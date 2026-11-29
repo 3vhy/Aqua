@@ -945,12 +945,16 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
-    private static volatile boolean blockAquaLayer;
+    /** 0: Aqua's HUD layer runs; 1: it never runs; 2: it runs 4 times a second (like Exordium). */
+    private static volatile int aquaLayerMode;
+    private static long lastAquaLayer;
     private static boolean blockerInstalled;
 
     /**
      * Some HUD mods and modded clients replace Minecraft's HUD drawing so Fabric's HUD layers never
      * run. Simulate that by suppressing Aqua's layer, and check that Aqua draws its HUD directly.
+     * Other mods (Exordium) redraw the HUD only a few times a second and show a saved picture in
+     * between; then Aqua must not draw its HUD a second time.
      */
     private void hudFallback(ClientGameTestContext context) {
         context.runOnClient(mc -> {
@@ -958,14 +962,28 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 blockerInstalled = true;
                 net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.replaceElement(
                         net.minecraft.util.Identifier.of("aqua", "hud"), original -> (ctx, tick) -> {
-                            if (!blockAquaLayer) {
+                            int mode = aquaLayerMode;
+                            long now = System.currentTimeMillis();
+                            if (mode == 0 || (mode == 2 && now - lastAquaLayer >= 250)) {
+                                lastAquaLayer = now;
                                 original.render(ctx, tick);
                             }
                         });
             }
-            blockAquaLayer = true;
+            aquaLayerMode = 2;
         });
         context.waitTicks(5);
+        long sr0 = context.computeOnClient(mc -> dev.aqua.client.hud.HudFallback.layerRuns());
+        long sb0 = context.computeOnClient(mc -> dev.aqua.client.hud.HudFallback.fallbackFrames());
+        context.waitTicks(80);
+        String sometimes = context.computeOnClient(mc -> dev.aqua.client.hud.HudFallback.active() + "|"
+                + (dev.aqua.client.hud.HudFallback.layerRuns() - sr0) + "|" + (dev.aqua.client.hud.HudFallback.fallbackFrames() - sb0));
+        check(sometimes.startsWith("false|") && !sometimes.split("\\|")[1].equals("0") && sometimes.endsWith("|0"),
+                "A mod that redraws the HUD only a few times a second (like Exordium) does not make Aqua draw it twice"
+                        + " (fallback active | layer runs | fallback frames: " + sometimes + ")");
+        context.runOnClient(mc -> aquaLayerMode = 1);
+        // Aqua waits a moment before taking over (a mod like the one above lets the layer run again soon).
+        context.waitFor(mc -> dev.aqua.client.hud.HudFallback.active(), 400);
         long f0 = context.computeOnClient(mc -> Aqua.hud().frames());
         long r0 = context.computeOnClient(mc -> dev.aqua.client.hud.HudFallback.layerRuns());
         context.waitTicks(15);
@@ -974,7 +992,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("50_hud_drawn_by_fallback");
         check(blocked.startsWith("true|") && !blocked.split("\\|")[1].equals("0") && blocked.endsWith("|0"),
                 "HUD still draws when another mod stops Fabric's HUD layers (fallback active | HUD frames | layer runs: " + blocked + ")");
-        context.runOnClient(mc -> blockAquaLayer = false);
+        context.runOnClient(mc -> aquaLayerMode = 0);
         context.waitTicks(10);
         long r1 = context.computeOnClient(mc -> dev.aqua.client.hud.HudFallback.layerRuns());
         long b1 = context.computeOnClient(mc -> dev.aqua.client.hud.HudFallback.fallbackFrames());
