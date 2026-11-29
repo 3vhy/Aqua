@@ -43,7 +43,7 @@ import java.util.Locale;
  */
 public final class ClickGuiScreen extends Screen implements PageHost {
     public enum Tab {
-        MODULES("Modules"), HUD("HUD"), FRIENDS("Friends"), THEME("Theme"), CONFIG("Config");
+        MODULES("Modules"), HUD("HUD"), WARDROBE("Wardrobe"), MUSIC("Music"), FRIENDS("Friends"), THEME("Theme"), CONFIG("Config");
         public final String label;
 
         Tab(String l) {
@@ -99,6 +99,8 @@ public final class ClickGuiScreen extends Screen implements PageHost {
     @Nullable private Module tipModule;
     private long tipSince;
     // tab pages
+    private final dev.aqua.client.gui.pages.WardrobePage wardrobePage = new dev.aqua.client.gui.pages.WardrobePage();
+    private final Page musicPage = new dev.aqua.client.gui.pages.MusicPage();
     private final Page friendsPage = new FriendsPage();
     private final Page themesPage = new ThemesPage();
     private final Page settingsPage = new SettingsPage();
@@ -138,6 +140,11 @@ public final class ClickGuiScreen extends Screen implements PageHost {
     /** The current tab (used by the in-game tests). */
     public Tab tab() {
         return tab;
+    }
+
+    /** The Wardrobe tab's page (used by the in-game tests to pick a wardrobe section). */
+    public dev.aqua.client.gui.pages.WardrobePage wardrobe() {
+        return wardrobePage;
     }
 
     public void setTab(Tab t) {
@@ -183,21 +190,15 @@ public final class ClickGuiScreen extends Screen implements PageHost {
         List<SettingsCard.Extra> l = new ArrayList<>();
         String id = m.id();
         if (List.of("character_skin", "wings", "hats", "cape", "knives", "emotes", "kill_effects", "three_d_hand", "pharaoh_headdress").contains(id)) {
-            l.add(new SettingsCard.Extra("Open Wardrobe", Icon.HANGER, () -> openClassic(AquaMenuScreen.Nav.WARDROBE)));
+            l.add(new SettingsCard.Extra("Open Wardrobe", Icon.HANGER, () -> setTab(Tab.WARDROBE)));
         }
         if (id.equals("music") || id.equals("music_card")) {
-            l.add(new SettingsCard.Extra("Open Music page", Icon.NOTE, () -> openClassic(AquaMenuScreen.Nav.MUSIC)));
+            l.add(new SettingsCard.Extra("Open Music page", Icon.NOTE, () -> setTab(Tab.MUSIC)));
         }
         if (m instanceof HudWidget || id.equals("hud")) {
             l.add(new SettingsCard.Extra("Edit HUD layout", Icon.MOVE, () -> client.setScreen(new HudEditorScreen(this))));
         }
         return l;
-    }
-
-    private void openClassic(AquaMenuScreen.Nav nav) {
-        AquaMenuScreen s = new AquaMenuScreen(this);
-        s.showPage(nav);
-        client.setScreen(s);
     }
 
     // ------------------------------------------------------------------ layout persistence
@@ -690,6 +691,8 @@ public final class ClickGuiScreen extends Screen implements PageHost {
         float x = (CW - w) / 2f, y = 40;
         panelFrame(ctx, x, y, w, h, a);
         Icon icon = switch (tab) {
+            case WARDROBE -> Icon.HANGER;
+            case MUSIC -> Icon.NOTE;
             case FRIENDS -> Icon.USER;
             case THEME -> Icon.PALETTE;
             default -> Icon.FOLDER;
@@ -706,6 +709,8 @@ public final class ClickGuiScreen extends Screen implements PageHost {
         float cy = top + 2 - scrolled;
         float cx = x + 9, cw = w - 22;
         switch (tab) {
+            case WARDROBE -> cy = wardrobePage.render(ui, ctx, cx, cy, cw, a, this);
+            case MUSIC -> cy = musicPage.render(ui, ctx, cx, cy, cw, a, this);
             case FRIENDS -> cy = friendsPage.render(ui, ctx, cx, cy, cw, a, this);
             case THEME -> {
                 cy = themesPage.render(ui, ctx, cx, cy, cw, a, this) + 6;

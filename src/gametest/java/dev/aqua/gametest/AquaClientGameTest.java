@@ -2,7 +2,6 @@ package dev.aqua.gametest;
 
 import dev.aqua.client.Aqua;
 import dev.aqua.client.cosmetic.Emotes;
-import dev.aqua.client.gui.AquaMenuScreen;
 import dev.aqua.client.gui.AquaTitleScreen;
 import dev.aqua.client.gui.Ui;
 import dev.aqua.client.hud.HudWidget;
@@ -200,7 +199,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         pass("No excluded/cheat module names or ids among " + (ids.size() / 2) + " modules (whole-word scan)");
 
         // Menu from the title screen.
-        context.setScreen(() -> new AquaMenuScreen(new AquaTitleScreen()));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(new AquaTitleScreen()));
         context.waitTicks(15);
         context.takeScreenshot("02_menu_title_hud_page");
 
@@ -338,8 +337,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> dev.aqua.client.music.MusicPlayer.get().seek(15000));
         context.waitTicks(60);
         context.takeScreenshot("03c_music_online_lyrics");
-        context.setScreen(() -> new AquaMenuScreen(null));
-        context.runOnClient(mc -> setNav((AquaMenuScreen) mc.currentScreen, "MUSIC"));
+        openTab(context, "MUSIC");
         context.waitTicks(20);
         context.takeScreenshot("03d_music_page");
         context.setScreen(() -> null);
@@ -460,18 +458,21 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     }
 
     private void menuPages(ClientGameTestContext context) {
-        context.setScreen(() -> new AquaMenuScreen(null));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.waitTicks(15);
-        context.takeScreenshot("04_menu_hud");
-        String[] navs = {"VISUALS", "COSMETICS", "QOL", "PERFORMANCE", "WARDROBE", "MUSIC", "THEMES", "PROFILES", "KEYBINDS", "SETTINGS"};
+        context.takeScreenshot("04_menu_modules");
+        String[] tabs = {"WARDROBE", "MUSIC", "FRIENDS", "THEME", "CONFIG"};
         int n = 5;
-        for (String nav : navs) {
-            context.runOnClient(mc -> setNav((AquaMenuScreen) mc.currentScreen, nav));
+        for (String tab : tabs) {
+            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.valueOf(tab)));
             context.waitTicks(12);
-            context.takeScreenshot(String.format("%02d_menu_%s", n++, nav.toLowerCase(Locale.ROOT)));
+            boolean on = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.ClickGuiScreen g && g.tab().name().equals(tab));
+            check(on, "Menu tab " + tab.toLowerCase(Locale.ROOT) + " opens");
+            context.takeScreenshot(String.format("%02d_menu_%s", n++, tab.toLowerCase(Locale.ROOT)));
         }
         // Search by keyword
-        context.runOnClient(mc -> setNav((AquaMenuScreen) mc.currentScreen, "HUD"));
+        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.MODULES));
+        context.waitTicks(5);
         context.getInput().typeChars("lyrics");
         context.waitTicks(10);
         context.takeScreenshot("14_menu_search_lyrics");
@@ -483,14 +484,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(closed, "Escape clears search, then closes the menu");
     }
 
-    private static void setNav(AquaMenuScreen menu, String nav) {
-        try {
-            var m = AquaMenuScreen.class.getDeclaredMethod("setNav", AquaMenuScreen.Nav.class);
-            m.setAccessible(true);
-            m.invoke(menu, AquaMenuScreen.Nav.valueOf(nav));
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
+    /** Opens Aqua's menu on one of its tabs (MODULES, WARDROBE, MUSIC, FRIENDS, THEME, CONFIG). */
+    private static void openTab(ClientGameTestContext context, String tab) {
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.valueOf(tab)));
     }
 
     private void airborneMenu(ClientGameTestContext context) {
@@ -523,19 +520,19 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     }
 
     private void keybindCapture(ClientGameTestContext context) {
-        context.setScreen(() -> new AquaMenuScreen(null));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.waitTicks(5);
         AtomicReference<Ui.KeyCapture> got = new AtomicReference<>();
-        context.runOnClient(mc -> ((AquaMenuScreen) mc.currentScreen).ui().startCapture("test", got::set));
+        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).ui().startCapture("test", got::set));
         context.getInput().pressKey(GLFW.GLFW_KEY_K);
         context.waitTicks(2);
         check(got.get() != null && got.get().code() == GLFW.GLFW_KEY_K && got.get().type() == InputUtil.Type.KEYSYM,
                 "Keybind capture records the pressed key");
         got.set(null);
-        context.runOnClient(mc -> ((AquaMenuScreen) mc.currentScreen).ui().startCapture("test2", got::set));
+        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).ui().startCapture("test2", got::set));
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         context.waitTicks(2);
-        boolean stillOpen = context.computeOnClient(mc -> mc.currentScreen instanceof AquaMenuScreen);
+        boolean stillOpen = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.ClickGuiScreen);
         check(got.get() != null && got.get().cancelled() && stillOpen, "Escape cancels capture without closing the menu");
         List<String> conflicts = context.computeOnClient(mc -> {
             Module zoom = Aqua.modules().byId("fireflies");
@@ -675,8 +672,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             mc.options.setPerspective(Perspective.FIRST_PERSON);
             Emotes.stop();
         });
-        context.setScreen(() -> new AquaMenuScreen(null));
-        context.runOnClient(mc -> setNav((AquaMenuScreen) mc.currentScreen, "WARDROBE"));
+        openTab(context, "WARDROBE");
         context.waitTicks(20);
         context.takeScreenshot("24_wardrobe_preview");
         context.setScreen(() -> null);
@@ -816,16 +812,15 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         pass("Kill effect styles rendered (lightning, soul, firework)");
 
         // Wardrobe: every tab, with live 3D previews in the cards
-        context.setScreen(() -> new AquaMenuScreen(null));
-        context.runOnClient(mc -> setNav((AquaMenuScreen) mc.currentScreen, "WARDROBE"));
+        openTab(context, "WARDROBE");
         String[] tabs = {"SKINS", "WINGS", "HATS", "CAPES", "KNIVES", "EMOTES", "KILL"};
         for (String tab : tabs) {
-            context.runOnClient(mc -> setWardrobeTab((AquaMenuScreen) mc.currentScreen, tab));
+            context.runOnClient(mc -> setWardrobeTab((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen, tab));
             context.waitTicks(10);
             context.takeScreenshot("41_wardrobe_" + tab.toLowerCase(Locale.ROOT));
         }
         // Selecting a 3D skin card enables it
-        context.runOnClient(mc -> setWardrobeTab((AquaMenuScreen) mc.currentScreen, "SKINS"));
+        context.runOnClient(mc -> setWardrobeTab((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen, "SKINS"));
         context.waitTicks(5);
         boolean picked = context.computeOnClient(mc -> {
             var cs = Aqua.modules().get(dev.aqua.client.module.cosmetic.CharacterSkin.class);
@@ -1096,8 +1091,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             String calls = Files.exists(log) ? Files.readString(log) : "";
             check(next.equals("'Tis the Gift to Be Simple|Joseph Brackett") && calls.contains("call PlayPause") && calls.contains("call Next"),
                     "Play/pause and next from Aqua reach Spotify (" + next + ")");
-            context.setScreen(() -> new AquaMenuScreen(null));
-            context.runOnClient(mc -> setNav((AquaMenuScreen) mc.currentScreen, "MUSIC"));
+            openTab(context, "MUSIC");
             context.waitTicks(20);
             context.takeScreenshot("54_music_page_spotify");
             context.setScreen(() -> null);
@@ -1481,27 +1475,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             }
             return l;
         });
-        context.setScreen(() -> new AquaMenuScreen(null));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.waitTicks(10);
         for (String[] m : mods) {
-            context.runOnClient(mc -> {
-                try {
-                    AquaMenuScreen menu = (AquaMenuScreen) mc.currentScreen;
-                    var exp = AquaMenuScreen.class.getDeclaredField("expanded");
-                    exp.setAccessible(true);
-                    java.util.Set<String> set = (java.util.Set<String>) exp.get(null);
-                    set.clear();
-                    set.add(m[0]);
-                    var q = AquaMenuScreen.class.getDeclaredField("query");
-                    q.setAccessible(true);
-                    q.set(menu, m[1]);
-                    var uiF = AquaMenuScreen.class.getDeclaredField("ui");
-                    uiF.setAccessible(true);
-                    ((Ui) uiF.get(menu)).setText("search", m[1]);
-                } catch (ReflectiveOperationException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).openSettings(Aqua.modules().byId(m[0])));
             context.waitTicks(8);
             context.takeScreenshot("ms_" + m[0]);
         }
@@ -1533,18 +1510,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(c1 > c0, "glass HUD backgrounds blur the game view each frame");
         context.takeScreenshot("glass_hud");
 
-        context.setScreen(() -> new AquaMenuScreen(null));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.waitTicks(10);
-        for (String nav : new String[]{"HUD", "VISUALS", "COSMETICS", "WARDROBE", "MUSIC", "THEMES", "PROFILES", "KEYBINDS", "SETTINGS"}) {
-            context.runOnClient(mc -> {
-                try {
-                    var f = AquaMenuScreen.class.getDeclaredField("nav");
-                    f.setAccessible(true);
-                    f.set(mc.currentScreen, AquaMenuScreen.Nav.valueOf(nav));
-                } catch (ReflectiveOperationException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+        for (String nav : new String[]{"MODULES", "WARDROBE", "MUSIC", "FRIENDS", "THEME", "CONFIG"}) {
+            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.valueOf(nav)));
             context.waitTicks(8);
             context.takeScreenshot("glass_menu_" + nav.toLowerCase(java.util.Locale.ROOT));
         }
@@ -1579,17 +1548,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         context.waitTicks(10);
         context.takeScreenshot("glass_full_hud");
-        context.setScreen(() -> new AquaMenuScreen(null));
-        for (String nav : new String[]{"HUD", "COSMETICS", "SETTINGS"}) {
-            context.runOnClient(mc -> {
-                try {
-                    var f = AquaMenuScreen.class.getDeclaredField("nav");
-                    f.setAccessible(true);
-                    f.set(mc.currentScreen, AquaMenuScreen.Nav.valueOf(nav));
-                } catch (ReflectiveOperationException e) {
-                    throw new RuntimeException(e);
-                }
-            });
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        for (String nav : new String[]{"MODULES", "WARDROBE", "THEME"}) {
+            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.valueOf(nav)));
             context.waitTicks(12);
             context.takeScreenshot("glass_full_menu_" + nav.toLowerCase(java.util.Locale.ROOT));
         }
@@ -2486,19 +2447,25 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return String.valueOf(ok);
         });
         check(sync.equals("true"), "Colour Sync makes every module colour follow the theme");
-        context.setScreen(() -> new AquaMenuScreen(null));
+        // "In pause menu" in a module's settings card puts a quick switch for it on the pause menu.
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.runOnClient(mc -> {
-            if (!Aqua.ui().isStarred("hit_fx")) {
+            if (Aqua.ui().isStarred("hit_fx")) {
                 Aqua.ui().toggleStar("hit_fx");
             }
-            setNav((AquaMenuScreen) mc.currentScreen, "STARRED");
+            ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).openSettings(Aqua.modules().byId("hit_fx"));
+            Aqua.ui().toggleStar("hit_fx");
         });
         context.waitTicks(15);
-        context.takeScreenshot("76_menu_starred_legend");
-        boolean starred = context.computeOnClient(mc -> Aqua.ui().isStarred("hit_fx"));
+        context.takeScreenshot("76_menu_card_in_pause_menu");
+        context.setScreen(() -> null);
+        context.runOnClient(mc -> mc.openGameMenu(false));
+        context.waitTicks(12);
+        boolean listed = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.AquaPauseScreen p && p.quickToggleIds().contains("hit_fx"));
+        context.takeScreenshot("76_pause_menu_quick_toggle");
         context.setScreen(() -> null);
         context.runOnClient(mc -> Aqua.ui().toggleStar("hit_fx"));
-        check(starred, "Starring a module lists it under Starred in the menu");
+        check(listed, "A module set to 'In pause menu' gets a quick switch on the pause menu");
     }
 
     /** Whether the knife skin is drawn in the main hand during the next few frames. */
@@ -3052,14 +3019,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("pv_staff_damage");
         sp.getServer().runCommand("team remove aqua_mods");
         sp.getServer().runCommand("gamemode creative @a");
-        context.setScreen(() -> new AquaMenuScreen(null));
-        context.runOnClient(mc -> {
-            Aqua.ui().toggleStar("hit_fx");
-            Aqua.ui().toggleStar("custom_sky");
-            setNav((AquaMenuScreen) mc.currentScreen, "STARRED");
-        });
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.waitTicks(15);
-        context.takeScreenshot("pv_menu_starred");
+        context.takeScreenshot("pv_menu");
         context.setScreen(() -> null);
     }
 
@@ -3108,11 +3070,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
     }
 
-    private static void setWardrobeTab(AquaMenuScreen menu, String tab) {
+    private static void setWardrobeTab(dev.aqua.client.gui.ClickGuiScreen menu, String tab) {
         try {
-            Field pf = AquaMenuScreen.class.getDeclaredField("wardrobe");
-            pf.setAccessible(true);
-            Object page = pf.get(menu);
+            Object page = menu.wardrobe();
             Field tf = page.getClass().getDeclaredField("tab");
             tf.setAccessible(true);
             @SuppressWarnings({"unchecked", "rawtypes"})
@@ -3196,7 +3156,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("25_hud_854x480_gui" + scale);
         String off = offscreen(context);
         check(off.isEmpty(), "Widgets stay on screen at 854x480, GUI scale " + scale + (off.isEmpty() ? "" : " (" + off + ")"));
-        context.setScreen(() -> new AquaMenuScreen(null));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("26_menu_854x480_gui" + scale);
         context.setScreen(() -> null);
@@ -3213,7 +3173,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         off = offscreen(context);
         check(off.isEmpty(), "Widgets stay on screen at 1920x1080, GUI scale 4" + (off.isEmpty() ? "" : " (" + off + ")"));
         context.takeScreenshot("27_hud_1920x1080_gui4");
-        context.setScreen(() -> new AquaMenuScreen(null));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("27b_menu_1920x1080_gui4");
         context.setScreen(() -> null);
@@ -3230,7 +3190,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.runOnClient(MinecraftClient::reloadResources);
         context.waitFor(mc -> mc.getOverlay() == null, 1200);
         context.waitTicks(20);
-        context.setScreen(() -> new AquaMenuScreen(null));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("28_menu_after_resource_reload");
         context.setScreen(() -> null);

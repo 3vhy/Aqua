@@ -50,19 +50,6 @@ public final class UiSettings {
         }
     }
 
-    public enum MenuStyle implements EnumSetting.Displayable {
-        PANELS("Panels"), CLASSIC("Classic window");
-        final String label;
-
-        MenuStyle(String l) {
-            label = l;
-        }
-
-        public String displayName() {
-            return label;
-        }
-    }
-
     public enum TitleBackground implements EnumSetting.Displayable {
         PANORAMA("Minecraft panorama"), FLAT("Flat dark");
         final String label;
@@ -78,8 +65,6 @@ public final class UiSettings {
 
     private final List<Setting<?>> all = new ArrayList<>();
 
-    public final EnumSetting<MenuStyle> menuStyle = add(new EnumSetting<>("menu_style", "Menu style", MenuStyle.PANELS)
-            .describe("Panels: a floating panel per category. Classic window: one window with a sidebar"));
     /** Panel positions and open state of the panel menu (managed by the menu). */
     public final dev.aqua.client.setting.StringSetting panelLayout = add(new dev.aqua.client.setting.StringSetting("panel_layout", "Panel layout", "", 4000)
             .visibleWhen(() -> false));

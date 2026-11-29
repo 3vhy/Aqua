@@ -13,7 +13,7 @@ import dev.aqua.client.setting.StringSetting;
 import dev.aqua.client.theme.Theme;
 import net.minecraft.client.gui.DrawContext;
 
-/** The setting row used by the classic menu and by content pages. */
+/** The setting row used by the panel menu's tab pages (Theme, Config, Wardrobe, Music). */
 public final class SettingRows {
     private SettingRows() {}
 

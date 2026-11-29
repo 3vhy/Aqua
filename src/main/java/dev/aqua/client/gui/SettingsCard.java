@@ -126,6 +126,16 @@ final class SettingsCard {
             module.setToggleMessage(msg);
         }
         cy2 = rowDivider(ctx, lx, rw, cy2, a);
+        boolean starred = Aqua.ui().isStarred(module.id());
+        boolean star = cardSwitch(ui, ctx, "card_star", lx + rw - 15, rowControlY(cy2), starred, a);
+        rowLabel(ctx, "In pause menu", lx, cy2, starred, a);
+        if (ui.hover(lx, cy2, 70, ROW)) {
+            ui.tooltip("A quick on/off switch for this module on the pause menu");
+        }
+        if (star != starred) {
+            Aqua.ui().toggleStar(module.id());
+        }
+        cy2 = rowDivider(ctx, lx, rw, cy2, a);
         for (Setting<?> s : module.settings()) {
             if (!s.isVisible()) {
                 continue;

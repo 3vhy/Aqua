@@ -243,6 +243,17 @@ public final class AquaPauseScreen extends GameMenuScreen {
         R2D.textCentered(ctx, label, x + bw / 2f, y + bh / 2f, 6f, AquaFont.Weight.SEMIBOLD, Colors.fade(fg, fade));
     }
 
+    /** Ids of the modules shown as quick switches (used by the in-game tests). */
+    public List<String> quickToggleIds() {
+        List<String> l = new ArrayList<>();
+        if (quick != null) {
+            for (Module m : quick) {
+                l.add(m.id());
+            }
+        }
+        return l;
+    }
+
     private void quickToggles(DrawContext ctx, Theme t, float a) {
         float x0 = cardX + PAD;
         float w = cardW - PAD * 2;

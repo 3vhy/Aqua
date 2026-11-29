@@ -1,7 +1,6 @@
 package dev.aqua.client;
 
 import dev.aqua.client.cosmetic.CosmeticFeature;
-import dev.aqua.client.gui.AquaMenuScreen;
 import dev.aqua.client.hud.widgets.EffectsWidget;
 import dev.aqua.client.hud.widgets.ScoreboardWidget;
 import dev.aqua.client.module.Module;
