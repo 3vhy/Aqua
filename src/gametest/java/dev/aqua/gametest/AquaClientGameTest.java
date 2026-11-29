@@ -1273,10 +1273,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         now.set(new dev.aqua.client.music.external.NowPlaying("Spotify.exe", "Blinding Lights", "The Weeknd", "After Hours", 200_000, 26_500, true,
                 System.currentTimeMillis(), blue.toString(), null, null));
         context.waitFor(mc -> Math.abs(mp.positionMs() - 27_000) < 1500, 100);
-        long p1 = context.computeOnClient(mc -> mp.positionMs());
+        long[] s1 = context.computeOnClient(mc -> new long[]{mp.positionMs(), System.currentTimeMillis()});
         context.waitTicks(20);
-        long p2 = context.computeOnClient(mc -> mp.positionMs());
-        check(p2 - p1 > 700 && p2 - p1 < 1400, "Between reports the position keeps running (" + (p2 - p1) + " ms in 20 ticks)");
+        long[] s2 = context.computeOnClient(mc -> new long[]{mp.positionMs(), System.currentTimeMillis()});
+        long moved = s2[0] - s1[0], real = s2[1] - s1[1];
+        check(moved > 500 && Math.abs(moved - real) < 300,
+                "Between reports the position keeps running (" + moved + " ms in " + real + " ms of real time)");
         context.waitFor(mc -> !Aqua.modules().get(dev.aqua.client.module.cosmetic.SkyLyrics.class).shownLine().isEmpty(), 200);
         context.waitTicks(10);
         String sky = context.computeOnClient(mc -> {
