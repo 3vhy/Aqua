@@ -109,6 +109,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "knives" -> knifeRules(context, sp);
                         case "title_sizes" -> titleSizes(context);
                         case "hud_editor" -> hudEditor(context);
+                        case "event_features" -> eventFeatures(context, sp);
+                        case "menu_pages" -> menuPages(context);
+                        case "airborne_menu" -> airborneMenu(context);
+                        case "keybinds" -> keybindCapture(context);
+                        case "toggle_modules" -> toggleEveryModule(context);
                         case "nametags" -> nametagsModule(context, sp);
                         case "staff" -> {
                             context.runOnClient(mc -> Aqua.modules().byId("staff_list").setEnabled(true, false));
@@ -542,14 +547,26 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return c;
         });
         check(!conflicts.isEmpty(), "Conflict detected when binding W (" + String.join(", ", conflicts) + ")");
-        context.runOnClient(mc -> Aqua.modules().byId("fireflies").bind().set(InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G));
+        // A key no other key binding uses: other mods bind keys too (with Essential, G opens its Quick
+        // Access Menu, which then stays over the next screens; with Gamma Utils, G turns on fullbright).
+        int key = context.computeOnClient(mc -> {
+            Module m = Aqua.modules().byId("fireflies");
+            for (int k : new int[]{GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_KP_7, GLFW.GLFW_KEY_KP_8, GLFW.GLFW_KEY_KP_9, GLFW.GLFW_KEY_F7, GLFW.GLFW_KEY_F8}) {
+                m.bind().set(InputUtil.Type.KEYSYM, k);
+                if (Aqua.keybinds().conflicts(m.bind(), m).isEmpty()) {
+                    return k;
+                }
+            }
+            return GLFW.GLFW_KEY_KP_7;
+        });
+        String keyName = context.computeOnClient(mc -> InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText().getString());
         context.setScreen(() -> null);
         context.waitTicks(3);
         boolean before = context.computeOnClient(mc -> Aqua.modules().byId("fireflies").isEnabled());
-        context.getInput().pressKey(GLFW.GLFW_KEY_G);
+        context.getInput().pressKey(key);
         context.waitTicks(3);
         boolean after = context.computeOnClient(mc -> Aqua.modules().byId("fireflies").isEnabled());
-        check(before != after, "Module key bind toggles the module in game");
+        check(before != after, "Module key bind toggles the module in game (" + keyName + ")");
         context.waitTicks(10);
         context.takeScreenshot("16_toggle_notification");
         context.runOnClient(mc -> Aqua.modules().byId("fireflies").setEnabled(false, false));
