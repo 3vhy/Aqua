@@ -87,7 +87,7 @@ public final class PlayerNametags extends Module {
             .describe("A subtle dark see-through box behind the tag"));
     private final NumberSetting scale = add(new NumberSetting("scale", "Size", 1.0, 0.5, 2.0, 0.05).unit("x"));
     private final BoolSetting self = add(new BoolSetting("self", "Show my own nametag", false)
-            .describe("See your own nametag in third person"));
+            .describe("See your own nametag in third person. Other mods can show it too (Essential's \"Show my nameplate in third-person\" is on by default)."));
 
     /** Players whose health the server has sent (entity ids); without it the game only has a made-up default. */
     private static final Set<Integer> HEALTH_KNOWN = ConcurrentHashMap.newKeySet();

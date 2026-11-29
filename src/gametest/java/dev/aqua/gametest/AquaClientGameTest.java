@@ -2763,19 +2763,25 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.waitTicks(10);
         String ranked = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
         check(ranked.contains("[VIP] AquaFriend"), "The team prefix (rank) is kept in front of the name (" + ranked + ")");
-        // Own nametag in third person, off by default.
+        // Own nametag in third person: off by default, which leaves it to the game (and to other mods'
+        // settings: Essential shows your own nameplate by default); on shows it.
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.THIRD_PERSON_BACK));
         context.waitTicks(5);
-        boolean hiddenSelf = context.computeOnClient(mc -> !((dev.aqua.client.mixin.EntityRendererInvoker) mc.getEntityRenderDispatcher().getRenderer(mc.player))
-                .aqua$hasLabel(mc.player, 0));
+        java.util.function.Function<net.minecraft.client.MinecraftClient, Boolean> ownLabel = mc ->
+                ((dev.aqua.client.mixin.EntityRendererInvoker) mc.getEntityRenderDispatcher().getRenderer(mc.player)).aqua$hasLabel(mc.player, 0);
+        boolean selfDefaultOff = context.computeOnClient(mc -> !((dev.aqua.client.setting.BoolSetting) find("nametags", "self")).get());
+        context.runOnClient(mc -> Aqua.modules().get(T).setEnabled(false, false));
+        boolean withoutModule = context.computeOnClient(ownLabel::apply);
+        context.runOnClient(mc -> Aqua.modules().get(T).setEnabled(true, false));
+        boolean selfOff = context.computeOnClient(ownLabel::apply);
         context.runOnClient(mc -> ((dev.aqua.client.setting.BoolSetting) find("nametags", "self")).set(true));
         context.waitTicks(5);
-        boolean shownSelf = context.computeOnClient(mc -> ((dev.aqua.client.mixin.EntityRendererInvoker) mc.getEntityRenderDispatcher().getRenderer(mc.player))
-                .aqua$hasLabel(mc.player, 0));
+        boolean shownSelf = context.computeOnClient(ownLabel::apply);
         context.runOnClient(mc -> mc.player.setYaw(180f));
         context.waitTicks(10);
         context.takeScreenshot("59_nametag_self_third_person");
-        check(hiddenSelf && shownSelf, "'Show my own nametag' shows your tag in third person (off by default)");
+        check(selfDefaultOff && selfOff == withoutModule && shownSelf, "'Show my own nametag' shows your tag in third person; while off (the default)"
+                + " the game decides as without the module (" + (withoutModule ? "shown: another mod's setting shows it" : "hidden") + ")");
         context.runOnClient(mc -> {
             mc.options.setPerspective(Perspective.FIRST_PERSON);
             mc.world.removeEntity(fakeId, net.minecraft.entity.Entity.RemovalReason.DISCARDED);
