@@ -55,7 +55,7 @@ sha256sum aqua-client-1.0.0+mc1.21.11.jar
 
 | Action | Default key | Rebind in |
 |---|---|---|
-| Open / close the Aqua menu | Right Shift | Aqua > Keybinds, or Options > Controls |
+| Open / close the Aqua menu | Right Shift | Aqua > Config (Key bindings), or Options > Controls |
 | Zoom (hold, scroll to adjust) | C | same |
 | Freelook (hold) | Left Alt | same |
 | Emote wheel | B | same |
@@ -384,7 +384,7 @@ Everything is stored under `config/aqua/`:
 Saves happen one second after a change and when the game closes. Each save goes to a temporary file
 first and is then moved into place. A damaged file is renamed to `*.corrupt-<time>`, defaults are
 restored, and an in-game notification tells you. Profiles can be shared as a text **share code**
-(`AQUA1:...`): use the copy and paste buttons on the Profiles page.
+(`AQUA1:...`): use the copy and paste buttons on the Config tab (Profiles).
 
 ---
 
@@ -452,9 +452,16 @@ This regenerates the mod icon, the menu emblem, the small emblem and `branding/i
 3. **Hide while F3 is open** (on by default) hides the HUD only while the F3 debug screen is
    open. Single debug options such as hitboxes (F3+B) or chunk borders (F3+G) do not hide it.
 4. Another HUD mod, or a modded client with its own HUD, can replace Minecraft's HUD drawing so
-   that Fabric's HUD layers never run. Aqua notices this and draws its HUD itself; `latest.log`
-   then contains `Aqua is drawing its HUD directly`. If the HUD still does not appear, please share
+   that Fabric's HUD layers never run. Aqua notices this after two seconds and draws its HUD itself;
+   `latest.log` then contains `Aqua is drawing its HUD directly`. Mods that only redraw the HUD a
+   few times a second (Exordium) do not trigger this. If the HUD still does not appear, please share
    `logs/latest.log` and your list of mods.
+
+**A key does two things at once**
+
+Other mods bind keys too. With Essential's default keys, **C** is also Essential's zoom and **B**
+opens Essential's Cosmetic Studio, so pressing them works in both mods. Aqua > Config marks such
+clashes in its key bindings list; rebind one of the two (Aqua's in Aqua > Config or Options > Controls).
 
 ## Privacy and network use
 Aqua makes no network requests unless you use one of these features:
@@ -477,6 +484,9 @@ only that one Aqua feature switches off (it is listed in Aqua's problem list and
 game keeps running. Where another installed mod already does the same job on the same code, Aqua
 leaves it to that mod and its module says so: Background FPS Limit with Dynamic FPS, Freelook with
 another freelook mod, No Block Rotation with NoTextureRotations. Aqua bundles no libraries.
+
+Aqua's whole test suite was also run next to a real player's mod list (about 65 mods, including
+Sodium, Lithium, ImmediatelyFast, Essential, Exordium, CookeyMod, TierTagger and Simple Voice Chat).
 
 See `TESTING.md` for exactly what was tested and the versions involved.
 
