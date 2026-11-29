@@ -106,6 +106,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "menu_sweep" -> menuSweep(context);
                         case "music" -> music(context);
                         case "knife_gallery" -> knifeGallery(context, sp);
+                        case "knives" -> knifeRules(context, sp);
+                        case "inspect_frames" -> inspectFrames(context, sp);
                         case "identity" -> identity(context, sp);
                         case "glass" -> glassTour(context, sp);
                         case "restyle" -> restyle(context, sp);
@@ -213,6 +215,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             hudEditor(context);
             cosmetics(context);
             skinsAndKnives(context, sp);
+            knifeRules(context, sp);
             identity(context, sp);
             hudFallback(context);
             debugOverlay(context);
@@ -1301,6 +1304,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         if (s instanceof dev.aqua.client.setting.KeySetting) {
             return 2;
         }
+        if (s instanceof dev.aqua.client.setting.ListSetting) {
+            return 3;
+        }
         return 0;
     }
 
@@ -1323,6 +1329,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 k.setKey(InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F9);
             } else {
                 k.clear();
+            }
+        } else if (s instanceof dev.aqua.client.setting.ListSetting l) {
+            switch (v) {
+                case 0 -> l.set(List.of());
+                case 1 -> l.set(List.of("minecraft:stick", "\u201cna\u00efve\u201d \ud83d\ude00", "x".repeat(200), "minecraft:stick"));
+                default -> l.reset();
             }
         } else if (s instanceof dev.aqua.client.setting.StringSetting t) {
             String[] texts = {"", "\u201cna\u00efve\u201d \u2013 \u266a \u65e5\u672c \ud83d\ude00 <b>&amp;",
@@ -2359,6 +2371,196 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(starred, "Starring a module lists it under Starred in the menu");
     }
 
+    /** Whether the knife skin is drawn in the main hand during the next few frames. */
+    private boolean knifeDrawn(ClientGameTestContext context) {
+        long k0 = context.computeOnClient(mc -> dev.aqua.client.module.cosmetic.Knives.drawnMain());
+        context.waitTicks(4);
+        return context.computeOnClient(mc -> dev.aqua.client.module.cosmetic.Knives.drawnMain()) > k0;
+    }
+
+    /** Selects a hotbar slot and waits until the hand has finished switching to it. */
+    private void selectSlot(ClientGameTestContext context, int slot) {
+        context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(slot));
+        context.waitTicks(12);
+    }
+
+    /**
+     * Which held items count as knives (hotbar slots, the item list, or either), and the inspect
+     * animation: it plays only in the main hand, follows game ticks rather than frames, and resets
+     * fully when you switch slot.
+     */
+    @SuppressWarnings("unchecked")
+    private void knifeRules(ClientGameTestContext context, TestSingleplayerContext sp) {
+        var K = dev.aqua.client.module.cosmetic.Knives.class;
+        sp.getServer().runCommand("item replace entity @a hotbar.0 with minecraft:diamond_sword");
+        sp.getServer().runCommand("item replace entity @a hotbar.1 with minecraft:stick");
+        sp.getServer().runCommand("item replace entity @a hotbar.2 with minecraft:iron_axe");
+        sp.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:iron_sword");
+        context.runOnClient(mc -> {
+            mc.options.setPerspective(Perspective.FIRST_PERSON);
+            var k = Aqua.modules().get(K);
+            k.resetToDefaults();
+            k.select(dev.aqua.client.module.cosmetic.Knives.Type.KARAMBIT);
+            k.setEnabled(true, false);
+        });
+        selectSlot(context, 0);
+        boolean defaults = context.computeOnClient(mc -> {
+            var k = Aqua.modules().get(K);
+            return k.mode() == dev.aqua.client.module.cosmetic.Knives.Mode.ITEMS
+                    && k.items().get().equals(dev.aqua.client.module.cosmetic.Knives.SWORDS);
+        });
+        check(defaults, "Knife defaults: Items mode with every sword in the list");
+        check(knifeDrawn(context), "Items mode: the diamond sword (in the list) is drawn as a knife");
+        selectSlot(context, 1);
+        check(!knifeDrawnMain(context), "Items mode: a stick (not in the list) stays a stick");
+
+        // Add the held item with the button, then type an id, then remove one.
+        context.runOnClient(mc -> ((dev.aqua.client.setting.ActionSetting) find("knives", "add_held")).run());
+        boolean stickAdded = context.computeOnClient(mc -> Aqua.modules().get(K).items().contains("minecraft:stick"));
+        check(stickAdded && knifeDrawnMain(context), "'Add held item' adds the stick and it is drawn as a knife");
+        boolean typed = context.computeOnClient(mc -> {
+            var l = Aqua.modules().get(K).items();
+            return l.add("iron_axe") && l.contains("minecraft:iron_axe") && !l.add("not an item") && !l.add("Minecraft:Iron_Axe");
+        });
+        check(typed, "Typed item ids are checked: 'iron_axe' is added as minecraft:iron_axe, unknown ids and duplicates are refused");
+        context.runOnClient(mc -> Aqua.modules().get(K).items().remove("minecraft:stick"));
+        check(!knifeDrawnMain(context), "Removing the stick from the list makes it a stick again");
+
+        // Slots mode: only the chosen hotbar slots count.
+        context.runOnClient(mc -> {
+            var k = Aqua.modules().get(K);
+            ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.Knives.Mode>) find("knives", "mode"))
+                    .set(dev.aqua.client.module.cosmetic.Knives.Mode.SLOTS);
+            k.slot(1).set(true);
+        });
+        boolean slotsOk = knifeDrawnMain(context);
+        selectSlot(context, 0);
+        boolean swordNot = !knifeDrawnMain(context);
+        check(slotsOk && swordNot, "Slots mode: whatever is in hotbar slot 2 is a knife; the sword in slot 1 is not");
+        boolean offhand = context.computeOnClient(mc -> Aqua.modules().get(K).countsAsKnife(mc.player.getOffHandStack(), -1));
+        check(!offhand, "Slots mode: the off hand (no hotbar slot) never counts");
+
+        // Either: slot 2 by slot, the sword by item, the axe in slot 3 by item (added above).
+        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.Knives.Mode>) find("knives", "mode"))
+                .set(dev.aqua.client.module.cosmetic.Knives.Mode.EITHER));
+        boolean e0 = knifeDrawnMain(context);
+        selectSlot(context, 1);
+        boolean e1 = knifeDrawnMain(context);
+        context.runOnClient(mc -> Aqua.modules().get(K).slot(1).set(false));
+        boolean e1off = !knifeDrawnMain(context);
+        check(e0 && e1 && e1off, "Slots or Items: the sword (item) and slot 2 (slot) are knives; slot 2 stops when its switch is off");
+
+        // Inspect: tick based, main hand only, resets on slot change.
+        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.Knives.Mode>) find("knives", "mode"))
+                .set(dev.aqua.client.module.cosmetic.Knives.Mode.ITEMS));
+        selectSlot(context, 0);
+        var A = dev.aqua.client.module.visual.Animations.class;
+        float[] progress = new float[2];
+        int[] fps = {60, 10};
+        for (int i = 0; i < 2; i++) {
+            int f = fps[i];
+            context.runOnClient(mc -> mc.options.getMaxFps().setValue(f));
+            context.waitTicks(5);
+            context.getInput().pressKey(o -> Aqua.keybinds().inspect);
+            context.waitTicks(1);
+            boolean started = context.computeOnClient(mc -> Aqua.modules().get(A).inspectingKnife());
+            check(started, "Inspect key starts the knife inspect at " + f + " fps");
+            context.waitTicks(15);
+            progress[i] = context.computeOnClient(mc -> Aqua.modules().get(A).inspectProgress(0f));
+            if (i == 0) {
+                context.takeScreenshot("39_knife_inspect_karambit");
+            }
+            context.waitTicks(60);
+        }
+        context.runOnClient(mc -> mc.options.getMaxFps().setValue(30));
+        check(Math.abs(progress[0] - progress[1]) < 0.05f && progress[0] > 0.2f,
+                String.format(Locale.ROOT, "Inspect speed does not depend on frame rate (%.2f at 60 fps, %.2f at 10 fps after 15 ticks)",
+                        progress[0], progress[1]));
+        boolean done = context.computeOnClient(mc -> !Aqua.modules().get(A).inspecting());
+        check(done, "The inspect ends by itself");
+        org.joml.Vector3f off0 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(false));
+        org.joml.Vector3f main0 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(true));
+        context.runOnClient(mc -> Aqua.modules().get(K).select(dev.aqua.client.module.cosmetic.Knives.Type.BUTTERFLY));
+        context.getInput().pressKey(o -> Aqua.keybinds().inspect);
+        context.waitTicks(12);
+        float open = context.computeOnClient(mc -> dev.aqua.client.module.visual.Animations.butterflyOpen());
+        context.takeScreenshot("39_knife_inspect_butterfly");
+        org.joml.Vector3f off1 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(false));
+        org.joml.Vector3f main1 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(true));
+        check(main1.distance(main0) > 0.02f && off1.distance(off0) < 1e-4f, String.format(Locale.ROOT,
+                "The inspect moves only the main hand (main hand moved %.3f, off-hand sword moved %.5f)", main1.distance(main0), off1.distance(off0)));
+        context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
+        context.waitTicks(2);
+        boolean reset = context.computeOnClient(mc -> !Aqua.modules().get(A).inspecting()
+                && dev.aqua.client.module.visual.Animations.butterflyOpen() == 0f);
+        check(open > 0.05f && reset, String.format(Locale.ROOT,
+                "Switching slot stops the inspect and closes the butterfly knife again (it was %.2f open)", open));
+        selectSlot(context, 1);
+        context.getInput().pressKey(o -> Aqua.keybinds().inspect);
+        context.waitTicks(3);
+        boolean plain = context.computeOnClient(mc -> Aqua.modules().get(A).inspecting() && !Aqua.modules().get(A).inspectingKnife());
+        check(plain, "A stick (not a knife) gets the plain item inspect, not a knife animation");
+        context.waitTicks(60);
+        // The knife card: mode, hotbar slot switches, the item list with its add field, and Add held item.
+        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.Knives.Mode>) find("knives", "mode"))
+                .set(dev.aqua.client.module.cosmetic.Knives.Mode.EITHER));
+        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.waitTicks(5);
+        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).openSettings(Aqua.modules().get(K)));
+        context.waitTicks(15);
+        context.runOnClient(mc -> {
+            try {
+                var f = dev.aqua.client.gui.ClickGuiScreen.class.getDeclaredField("card");
+                f.setAccessible(true);
+                Object card = f.get(mc.currentScreen);
+                var st = card.getClass().getDeclaredField("scrollTarget");
+                st.setAccessible(true);
+                st.setFloat(card, 150f);
+            } catch (ReflectiveOperationException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        context.waitTicks(15);
+        context.takeScreenshot("39_knife_card_slots_and_items");
+        context.setScreen(() -> null);
+        sp.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:air");
+        context.runOnClient(mc -> {
+            var k = Aqua.modules().get(K);
+            k.resetToDefaults();
+            k.setEnabled(false, false);
+            mc.player.getInventory().setSelectedSlot(0);
+        });
+    }
+
+    /** Developer check: screenshots through each knife's inspect animation (not part of the full suite). */
+    private void inspectFrames(ClientGameTestContext context, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("time set noon");
+        sp.getServer().runCommand("item replace entity @a hotbar.0 with minecraft:diamond_sword");
+        context.runOnClient(mc -> {
+            mc.options.setPerspective(Perspective.FIRST_PERSON);
+            mc.player.getInventory().setSelectedSlot(0);
+            var k = Aqua.modules().get(dev.aqua.client.module.cosmetic.Knives.class);
+            k.resetToDefaults();
+            k.setEnabled(true, false);
+        });
+        for (var type : dev.aqua.client.module.cosmetic.Knives.Type.values()) {
+            context.runOnClient(mc -> Aqua.modules().get(dev.aqua.client.module.cosmetic.Knives.class).select(type));
+            context.waitTicks(5);
+            context.getInput().pressKey(o -> Aqua.keybinds().inspect);
+            for (int i = 1; i <= 4; i++) {
+                context.waitTicks(10);
+                context.takeScreenshot("if_" + type.name().toLowerCase(Locale.ROOT) + "_" + i);
+            }
+            context.waitTicks(20);
+        }
+        pass("Inspect frames captured");
+    }
+
+    private boolean knifeDrawnMain(ClientGameTestContext context) {
+        context.waitTicks(10);
+        return knifeDrawn(context);
+    }
+
     /** Developer preview of the R5-R8 modules (screenshots only). */
     private void previewNew(ClientGameTestContext context, TestSingleplayerContext sp) {
         sp.getServer().runCommand("time set noon");
@@ -2675,6 +2877,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             wm.setLayout(wm.anchor(), 123, 45);
             Aqua.modules().byId("chat_style").bind().set(InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J);
             Aqua.ui().reducedMotion.set(true);
+            var knives = Aqua.modules().get(dev.aqua.client.module.cosmetic.Knives.class);
+            knives.items().add("minecraft:trident");
+            knives.slot(4).set(true);
+            ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.Knives.Mode>) find("knives", "mode"))
+                    .set(dev.aqua.client.module.cosmetic.Knives.Mode.EITHER);
             Aqua.config().save();
         });
         try {
@@ -2736,6 +2943,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return zoom + "|" + chat + "|" + theme + "|" + nw.offX() + "," + nw.offY() + "|" + kb.code() + "|" + rm;
         });
         check(state.equals("7.5|false|Mint|123.0,45.0|" + GLFW.GLFW_KEY_J + "|true"), "Settings, theme, HUD layout and binds restored after restart (" + state + ")");
+        String knifeState = context.computeOnClient(mc -> {
+            var k = Aqua.modules().get(dev.aqua.client.module.cosmetic.Knives.class);
+            return k.mode() + "|" + k.items().contains("minecraft:trident") + "|" + k.slot(4).on() + "|" + k.items().get().size();
+        });
+        check(knifeState.equals("EITHER|true|true|8"), "Knife mode, slot switches and item list restored after restart (" + knifeState + ")");
         context.takeScreenshot("29_title_after_restart_mint");
         try (TestSingleplayerContext sp = createWorld(context)) {
             // Fixed wait: this world only provides a backdrop for the screenshot.

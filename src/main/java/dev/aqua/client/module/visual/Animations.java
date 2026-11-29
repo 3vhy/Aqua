@@ -41,9 +41,20 @@ public final class Animations extends Module {
     private final BoolSetting inspect = add(new BoolSetting("inspect", "Inspect animation", true)
             .describe("Press the Inspect key (default Y) to admire your held item"));
 
-    private long inspectStart = -1;
+    private final NumberSetting inspectSpeed = add(new NumberSetting("inspect_speed", "Inspect speed", 1.0, 0.5, 2.0, 0.05).unit("x")
+            .describe("How fast the inspect animation plays").visibleWhen(inspect::on));
+
+    // Inspect state. It advances once per game tick; frames in between are interpolated with the
+    // partial tick, so it plays at the same speed and just as smoothly at any frame rate.
+    private int inspectTicks = -1;
+    private int inspectDuration = 44;
+    private boolean inspectKnife;
+    private dev.aqua.client.module.cosmetic.Knives.Type inspectType = dev.aqua.client.module.cosmetic.Knives.Type.KARAMBIT;
     private ItemStack inspectStack = ItemStack.EMPTY;
     private int inspectSlot = -1;
+    private float lastPartialTick;
+    /** Where each hand's item ended up in the last frame, main hand first (used by the in-game tests). */
+    private final org.joml.Vector3f[] lastItemPos = {new org.joml.Vector3f(), new org.joml.Vector3f()};
 
     public Animations() {
         super("animations", "Swing Animation", "Swing, equip, hand position and item inspect animations.", Category.VISUALS, false,
@@ -72,77 +83,110 @@ public final class Animations extends Module {
      */
     public void tickInspect() {
         if (mc.player == null) {
+            stopInspect();
             return;
         }
+        if (inspectTicks >= 0) {
+            inspectTicks++;
+        }
         while (Aqua.keybinds().inspect.wasPressed()) {
-            if (inspect.on() && mc.currentScreen == null && !mc.player.getMainHandStack().isEmpty()) {
-                inspectStart = System.currentTimeMillis();
+            if (inspect.on() && mc.currentScreen == null && !mc.player.getMainHandStack().isEmpty()
+                    && mc.options.getPerspective().isFirstPerson()) {
+                dev.aqua.client.module.cosmetic.Knives knives = Aqua.module(dev.aqua.client.module.cosmetic.Knives.class);
+                inspectKnife = knives != null && knives.mainHandIsKnife();
+                inspectType = knives != null ? knives.type() : dev.aqua.client.module.cosmetic.Knives.Type.KARAMBIT;
                 inspectStack = mc.player.getMainHandStack();
                 inspectSlot = mc.player.getInventory().getSelectedSlot();
+                inspectDuration = Math.max(10, Math.round((inspectKnife ? 52 : 44) / inspectSpeed.f()));
+                inspectTicks = 0;
             }
         }
-        // Cancel the inspect when the slot or item changes, the item is used, a menu opens or the perspective changes.
-        if (inspectStart >= 0 && (mc.player.getInventory().getSelectedSlot() != inspectSlot
+        if (inspectTicks < 0) {
+            return;
+        }
+        // Stop when it has played, or when the slot or item changes, the item is used, you swing, a
+        // menu opens or the camera leaves first person. Everything it changed goes back at once.
+        if (inspectTicks >= inspectDuration || mc.player.getInventory().getSelectedSlot() != inspectSlot
                 || !ItemStack.areItemsEqual(inspectStack, mc.player.getMainHandStack())
                 || mc.player.isUsingItem() || mc.player.handSwinging || mc.currentScreen != null
-                || !mc.options.getPerspective().isFirstPerson())) {
-            inspectStart = -1;
+                || !mc.options.getPerspective().isFirstPerson()) {
+            stopInspect();
         }
     }
 
-    /** Knife-specific inspect animations (visual only). */
-    private static float butterflyOpen;
-
-    /** How far the butterfly knife's free handle is swung open (0..1) during its inspect. */
-    public static float butterflyOpen() {
-        return butterflyOpen;
+    private void stopInspect() {
+        inspectTicks = -1;
+        inspectStack = ItemStack.EMPTY;
+        inspectSlot = -1;
     }
 
-    private static void knifeInspect(MatrixStack m, dev.aqua.client.module.cosmetic.Knives.Type type, float t, float e) {
+    /** Inspect progress 0..1 at this partial tick, or -1 when not inspecting. */
+    public float inspectProgress(float partialTick) {
+        if (inspectTicks < 0) {
+            return -1f;
+        }
+        return Anim.clamp01((inspectTicks + partialTick) / inspectDuration);
+    }
+
+    public boolean inspecting() {
+        return inspectTicks >= 0;
+    }
+
+    public boolean inspectingKnife() {
+        return inspectTicks >= 0 && inspectKnife;
+    }
+
+    /** Where the main hand's (or off hand's) item was drawn in the last frame, in view space. */
+    public org.joml.Vector3f lastItemPos(boolean mainHand) {
+        return new org.joml.Vector3f(lastItemPos[mainHand ? 0 : 1]);
+    }
+
+    /** How far the butterfly knife's free handle is swung open (0..1) during its inspect, else 0. */
+    public static float butterflyOpen() {
+        Animations a = Aqua.module(Animations.class);
+        if (a == null || !a.inspectingKnife() || a.inspectType != dev.aqua.client.module.cosmetic.Knives.Type.BUTTERFLY) {
+            return 0f;
+        }
+        float flip = Anim.clamp01((a.inspectProgress(a.lastPartialTick) - 0.1f) / 0.7f);
+        return (float) Math.abs(Math.sin(flip * Math.PI * 2));
+    }
+
+    /**
+     * Knife inspect animations. They run at the hand, after the game has put the item in the hand, so
+     * every turn and spin pivots around the grip and the knife stays in view. {@code l} mirrors them for
+     * a left main hand.
+     */
+    private static void knifeInspect(MatrixStack m, dev.aqua.client.module.cosmetic.Knives.Type type, float t, float l) {
         switch (type) {
             case KARAMBIT -> {
-                // Spin twice around the finger ring, then present the blade.
-                float spin = Anim.easeInOutCubic(Anim.clamp01((t - 0.1f) / 0.5f)) * 720f;
-                m.translate(-0.1f * e, 0.12f * e, 0f);
-                m.translate(0.2f, -0.05f, 0f);
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-spin));
-                m.translate(-0.2f, 0.05f, 0f);
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-40f * e));
+                // Two spins around the finger ring, in the plane of the screen.
+                float spin = Anim.easeInOutCubic(Anim.clamp01((t - 0.15f) / 0.45f)) * 720f;
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin * l));
             }
             case BUTTERFLY -> {
-                // Flip the handles open and shut twice while turning the knife, then close it.
-                float flip = Anim.clamp01((t - 0.08f) / 0.75f);
-                butterflyOpen = (float) Math.abs(Math.sin(flip * Math.PI * 2));
-                float turn = Anim.easeInOutCubic(flip) * 720f;
-                m.translate(-0.08f * e, 0.1f * e, 0.04f * e);
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(turn));
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(15f * e));
+                // The handles flip open and shut (see butterflyOpen) while the knife turns once.
+                float turn = Anim.easeInOutCubic(Anim.clamp01((t - 0.1f) / 0.7f)) * 360f;
+                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(turn * l));
             }
             case BAYONET -> {
-                // Toss up, one full flip, catch.
-                float air = (float) Math.sin(Anim.clamp01((t - 0.15f) / 0.5f) * Math.PI);
-                float flip = Anim.easeInOutCubic(Anim.clamp01((t - 0.15f) / 0.5f)) * 360f;
-                m.translate(-0.06f * e, 0.35f * air, 0f);
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(flip));
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-30f * e));
+                // Toss it up a little, one flip, catch.
+                float k = Anim.clamp01((t - 0.2f) / 0.45f);
+                m.translate(0f, (float) Math.sin(k * Math.PI) * 0.28f, 0f);
+                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-360f * Anim.easeInOutCubic(k)));
             }
             case STILETTO -> {
-                // Twirl around the long axis.
+                // Twirl around the blade.
                 float spin = Anim.easeInOutCubic(Anim.clamp01((t - 0.1f) / 0.6f)) * 540f;
-                m.translate(-0.12f * e, 0.12f * e, 0.04f * e);
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(25f * e));
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin));
+                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin * l));
             }
             default -> {
-                // Swords: slowly turn the blade to show it off.
-                m.translate(-0.18f * e, 0.1f * e, 0.08f * e);
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-70f * e + (float) Math.sin(t * Math.PI * 2) * 20f * e));
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(35f * e));
+                // Fantasy swords: turn the blade slowly to show both sides.
+                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) Math.sin(t * Math.PI * 2) * 35f * l));
             }
         }
     }
 
-    /** Applies offsets, scale and the inspect pose to the first-person item transform. */
+    /** Hand position and scale (only while the module is on). Applied where the hand is set up. */
     public void apply(MatrixStack m, boolean mainHand) {
         if (isEnabled()) {
             m.translate(x.f() * (mainHand ? 1 : -1), y.f(), z.f());
@@ -151,26 +195,37 @@ public final class Animations extends Module {
                 m.scale(s, s, s);
             }
         }
-        if (mainHand && inspectStart >= 0) {
-            dev.aqua.client.module.cosmetic.Knives knives = Aqua.modules().get(dev.aqua.client.module.cosmetic.Knives.class);
-            boolean knife = knives != null && mc.player != null && knives.appliesTo(mc.player.getMainHandStack());
-            float dur = knife ? 2600f : 2200f;
-            float t = (System.currentTimeMillis() - inspectStart) / dur;
-            if (t >= 1f) {
-                inspectStart = -1;
-                butterflyOpen = 0f;
-                return;
-            }
-            float env = Math.min(1f, Math.min(t * 5f, (1f - t) * 5f));
-            float e = Anim.easeInOutCubic(env);
-            if (knife) {
-                knifeInspect(m, knives.type(), t, e);
-                return;
-            }
-            m.translate(-0.12f * e, 0.08f * e, 0.05f * e);
-            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-35f * e + (float) Math.sin(t * Math.PI * 2) * 25f * e));
-            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(20f * e));
-            m.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) Math.sin(t * Math.PI) * 15f * e));
+    }
+
+    /**
+     * The inspect pose, applied just before the held item is drawn (main hand only), with the partial
+     * tick of this frame. {@code rightArm} is whether the main hand is the right one.
+     */
+    public void applyInspect(MatrixStack m, boolean mainHand, boolean rightArm, float partialTick) {
+        lastPartialTick = partialTick;
+        float t = inspectProgress(partialTick);
+        if (t >= 0f && mainHand) {
+            inspectPose(m, rightArm ? 1f : -1f, t);
+        }
+        m.peek().getPositionMatrix().getTranslation(lastItemPos[mainHand ? 0 : 1]);
+    }
+
+    private void inspectPose(MatrixStack m, float l, float t) {
+        // Raise the item towards the middle of the screen and turn its face to you, then lower it.
+        // Knives come up further, so their spins and flips stay on screen.
+        float e = Anim.easeInOutCubic(Math.min(1f, Math.min(t * 5f, (1f - t) * 5f)));
+        if (inspectKnife) {
+            m.translate(-0.2f * l * e, 0.2f * e, 0.04f * e);
+        } else {
+            m.translate(-0.14f * l * e, 0.07f * e, 0.06f * e);
+        }
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-25f * l * e));
+        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(10f * l * e));
+        if (inspectKnife) {
+            knifeInspect(m, inspectType, t, l);
+        } else {
+            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((-25f + (float) Math.sin(t * Math.PI * 2) * 25f) * l * e));
+            m.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) Math.sin(t * Math.PI) * 12f * e));
         }
     }
 }

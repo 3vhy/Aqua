@@ -30,7 +30,7 @@ public abstract class ItemModelManagerMixin {
             return;
         }
         Knives k = Aqua.module(Knives.class);
-        if (k != null && k.appliesTo(stack)) {
+        if (k != null && k.isKnife(stack, context, mc.player)) {
             ((GlintAccess) state).aqua$setKnife(context);
         }
     }

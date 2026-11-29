@@ -51,6 +51,11 @@ public final class SettingRows {
                     k.setKey(c.type(), c.code());
                 }
             }, k::clear);
+        } else if (s instanceof dev.aqua.client.setting.ListSetting list) {
+            // Compact form: the entries as text, edited as a comma-separated list.
+            float fw = Math.min(170, w * 0.6f);
+            ui.textField(id, right - fw, y, fw, 12, String.join(", ", list.get()), list.placeholder(), 2000, null, null,
+                    v -> list.set(java.util.Arrays.stream(v.split(",")).map(String::strip).filter(e -> !e.isEmpty()).toList()));
         } else if (s instanceof StringSetting str) {
             float fw = Math.min(150, w * 0.55f);
             ui.textField(id, right - fw, y, fw, 12, str.get(), "", str.maxLength(), null, str::set, str::set);

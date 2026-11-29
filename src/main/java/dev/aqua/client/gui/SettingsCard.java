@@ -215,6 +215,9 @@ final class SettingsCard {
             }
             return y + 15;
         }
+        if (s instanceof dev.aqua.client.setting.ListSetting list) {
+            return listRows(ui, ctx, id, list, x, y, w, changed, a);
+        }
         rowLabel(ctx, s.name(), x, y, changed, a);
         if (ui.hover(x, y, 70, ROW) && !s.description().isEmpty()) {
             ui.tooltip(s.description());
@@ -257,6 +260,82 @@ final class SettingsCard {
             ui.bareFields = false;
         }
         return rowDivider(ctx, x, w, y, a);
+    }
+
+    /** Text typed into a list's "add" field, per list (kept while the card is open). */
+    private final java.util.Map<String, String> listDrafts = new java.util.HashMap<>();
+
+    /**
+     * An editable list: a header with the count, one line per entry with a remove button, then a
+     * field to type a new entry and an Add button (Enter also adds).
+     */
+    private float listRows(Ui ui, DrawContext ctx, String id, dev.aqua.client.setting.ListSetting list, float x, float y, float w,
+                           boolean changed, float a) {
+        rowLabel(ctx, list.name(), x, y, changed, a);
+        if (ui.hover(x, y, 70, ROW) && !list.description().isEmpty()) {
+            ui.tooltip(list.description());
+        }
+        int n = list.get().size();
+        R2D.textRight(ctx, n == 0 ? "empty" : n + (n == 1 ? " entry" : " entries"), x + w, y + ROW / 2f, 4.6f, AquaFont.Weight.MEDIUM,
+                Colors.fade(ClickStyle.cardMuted(), a));
+        float cy = y + ROW;
+        String removed = null;
+        for (String entry : list.get()) {
+            float lh = 9;
+            boolean hov = ui.hover(x, cy, w, lh);
+            if (hov) {
+                R2D.round(ctx, x - 2, cy, w + 4, lh, 2.5f, Colors.fade(0x14FFFFFF, a));
+            }
+            R2D.textMid(ctx, AquaFont.ellipsize(list.display(entry), w - 16, 4.9f, AquaFont.Weight.MEDIUM), x + 2, cy + lh / 2f, 4.9f,
+                    AquaFont.Weight.MEDIUM, Colors.fade(ClickStyle.CARD_TEXT, a));
+            float bx = x + w - 7.5f, by = cy + 1;
+            boolean bh = ui.hover(bx - 1, by - 1, 9, 9);
+            R2D.circle(ctx, bx + 3.5f, by + 3.5f, 3.5f, Colors.fade(bh ? 0xFFE0475A : ClickStyle.CARD_DARK, a));
+            R2D.textCentered(ctx, "\u00d7", bx + 3.5f, by + 3.6f, 5.2f, AquaFont.Weight.SEMIBOLD, Colors.fade(0xFFFFFFFF, a));
+            if (ui.clickedIn(bx - 1, by - 1, 9, 9)) {
+                UiSounds.click(1f);
+                removed = entry;
+            }
+            cy += lh + 1;
+        }
+        if (removed != null) {
+            list.remove(removed);
+        }
+        // Add field
+        float bw = 22;
+        float fw = w - bw - 3, fy = cy + 1.5f;
+        String fid = id + "#add";
+        boolean focus = fid.equals(ui.focus);
+        R2D.round(ctx, x, fy, fw, 10, 3, Colors.fade(ClickStyle.CARD_DARK, a));
+        R2D.outline(ctx, x, fy, fw, 10, 3, 0.5f, Colors.withAlpha(focus ? ClickStyle.blue() : 0x30FFFFFF, a));
+        String draft = listDrafts.getOrDefault(fid, "");
+        boolean[] submit = {false};
+        ui.bareFields = true;
+        ui.textField(fid, x, fy, fw, 10, draft, list.placeholder(), list.maxLength(), null, v -> listDrafts.put(fid, v), v -> {
+            listDrafts.put(fid, v);
+            submit[0] = true;
+        });
+        ui.bareFields = false;
+        if (blueButton(ui, ctx, fid + "#btn", x + fw + 3, fy, bw, 10, "Add", a)) {
+            submit[0] = true;
+        }
+        if (submit[0]) {
+            String text = listDrafts.getOrDefault(fid, "");
+            if (!text.isBlank()) {
+                if (list.add(text)) {
+                    listDrafts.put(fid, "");
+                } else if (list.normalize(text) == null) {
+                    Aqua.notifications().warn(list.name(), "\"" + text.strip() + "\" is not valid here");
+                } else if (list.contains(list.normalize(text))) {
+                    Aqua.notifications().info(list.name(), "Already in the list");
+                } else {
+                    Aqua.notifications().warn(list.name(), "The list is full");
+                }
+            }
+        }
+        cy = fy + 12.5f;
+        R2D.rect(ctx, x, cy - 0.25f, w, 0.5f, Colors.fade(ClickStyle.CARD_LINE, a));
+        return cy + 1;
     }
 
     // ------------------------------------------------------------------ controls in the card's style

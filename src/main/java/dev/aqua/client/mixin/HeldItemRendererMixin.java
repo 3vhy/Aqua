@@ -42,7 +42,7 @@ public abstract class HeldItemRendererMixin {
                                 CallbackInfo ci) {
         Animations a = Aqua.module(Animations.class);
         if (a != null) {
-            // Offsets and scale only while Animations is on; the inspect pose always.
+            // Hand position and scale (only while Animations is on).
             a.apply(matrices, hand == Hand.MAIN_HAND);
         }
         dev.aqua.client.module.visual.HandPose pose = Aqua.module(dev.aqua.client.module.visual.HandPose.class);
@@ -55,6 +55,38 @@ public abstract class HeldItemRendererMixin {
             if (d > 0) {
                 matrices.translate(0f, -d, 0f);
             }
+        }
+    }
+
+    /**
+     * The inspect pose, right before the held item is drawn: by then the game has moved the item into
+     * the hand (equip and swing included), so the inspect turns pivot around the grip. It is inside
+     * the method's own push/pop, so nothing leaks into other drawing.
+     */
+    @Inject(method = "renderFirstPersonItem", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemDisplayContext;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;I)V"))
+    private void aqua$inspect(AbstractClientPlayerEntity player, float tickProgress, float pitch, Hand hand, float swingProgress,
+                              ItemStack item, float equipProgress, MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
+                              CallbackInfo ci) {
+        Animations a = Aqua.module(Animations.class);
+        if (a != null) {
+            a.applyInspect(matrices, hand == Hand.MAIN_HAND, player.getMainArm() == net.minecraft.util.Arm.RIGHT, tickProgress);
+        }
+    }
+
+    @org.spongepowered.asm.mixin.Shadow
+    private ItemStack mainHand;
+
+    /**
+     * Which hotbar slot the first-person main hand is showing. While you switch slots the game still
+     * shows the old item for a moment (it lowers it first), so the knife check uses this slot rather
+     * than the newly selected one.
+     */
+    @Inject(method = "updateHeldItems", at = @At("TAIL"))
+    private void aqua$shownSlot(CallbackInfo ci) {
+        net.minecraft.client.network.ClientPlayerEntity p = net.minecraft.client.MinecraftClient.getInstance().player;
+        if (p != null && this.mainHand == p.getMainHandStack()) {
+            dev.aqua.client.module.cosmetic.Knives.setShownMainSlot(p.getInventory().getSelectedSlot());
         }
     }
 
