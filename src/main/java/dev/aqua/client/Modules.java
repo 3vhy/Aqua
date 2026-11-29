@@ -98,6 +98,7 @@ final class Modules {
         m.add(new dev.aqua.client.module.visual.LowHealthWarning());
         m.add(new dev.aqua.client.module.qol.Waypoints());
         m.add(new dev.aqua.client.module.qol.Nametags());
+        m.add(new dev.aqua.client.module.visual.PlayerNametags());
         m.add(new dev.aqua.client.module.qol.AutoReconnect());
         m.add(new dev.aqua.client.module.qol.CoordSnapper());
         m.add(new dev.aqua.client.module.qol.SlowSwing());

@@ -251,6 +251,7 @@ public final class Hooks {
     // ------------------------------------------------------------------ events
 
     static void onJoin() {
+        dev.aqua.client.module.visual.PlayerNametags.resetHealth();
         dev.aqua.client.module.qol.AutoReconnect ar = Aqua.modules().get(dev.aqua.client.module.qol.AutoReconnect.class);
         if (ar != null) {
             MinecraftClient.getInstance().execute(ar::onJoin);
@@ -269,9 +270,19 @@ public final class Hooks {
         if (state.displayName == null || Aqua.modules() == null) {
             return;
         }
-        dev.aqua.client.module.qol.Nametags nt = on(dev.aqua.client.module.qol.Nametags.class);
-        if (nt != null && entity instanceof net.minecraft.entity.player.PlayerEntity pe) {
-            state.displayName = nt.decorate(state.displayName, pe);
+        dev.aqua.client.module.visual.PlayerNametags tags = on(dev.aqua.client.module.visual.PlayerNametags.class);
+        if (tags != null && entity instanceof net.minecraft.entity.player.PlayerEntity pe) {
+            // Nametags replaces the whole tag (and takes over from Nametag Style). The health score
+            // under the name, if the server shows one, is part of the new tag, so that line goes.
+            state.displayName = tags.compose(pe, state.displayName);
+            if (dev.aqua.client.module.visual.PlayerNametags.belowNameHealth(pe.getEntityWorld().getScoreboard()) != null) {
+                state.playerName = null;
+            }
+        } else {
+            dev.aqua.client.module.qol.Nametags nt = on(dev.aqua.client.module.qol.Nametags.class);
+            if (nt != null && entity instanceof net.minecraft.entity.player.PlayerEntity pe) {
+                state.displayName = nt.decorate(state.displayName, pe);
+            }
         }
         dev.aqua.client.module.qol.AquaBadge b = Aqua.modules().get(dev.aqua.client.module.qol.AquaBadge.class);
         if (b != null && b.onNametags()) {

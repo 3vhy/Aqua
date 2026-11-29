@@ -11,7 +11,7 @@ import java.util.List;
  * the window.
  */
 public enum MenuPanel {
-    RENDER("Render", Icon.EYE, 25, 62, List.of("freelook", "low_health_warning", "nametag_style", "time_changer", "waypoints",
+    RENDER("Render", Icon.EYE, 25, 62, List.of("freelook", "low_health_warning", "nametags", "nametag_style", "time_changer", "waypoints",
             "death_waypoints", "weather_changer", "world_tint", "custom_fog", "custom_rain", "rain_splashes", "water_colour",
             "no_block_rotation", "low_overlays", "smooth_camera")),
     SERVER("Server", Icon.GLOBE, 95.5f, 61, List.of("staff_list", "auto_reconnect", "aqua_badge", "streamer_mode")),

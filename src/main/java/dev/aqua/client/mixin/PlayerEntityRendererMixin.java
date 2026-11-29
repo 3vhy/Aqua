@@ -68,7 +68,9 @@ public abstract class PlayerEntityRendererMixin {
         if (mc.player != null && entity == mc.player && !mc.options.getPerspective().isFirstPerson() && MinecraftClient.isHudEnabled()
                 && Aqua.modules() != null) {
             dev.aqua.client.module.qol.AquaBadge b = Aqua.module(dev.aqua.client.module.qol.AquaBadge.class);
-            if (b != null && b.ownNametag() && !mc.player.isInvisible()) {
+            dev.aqua.client.module.visual.PlayerNametags tags = Aqua.module(dev.aqua.client.module.visual.PlayerNametags.class);
+            boolean own = (b != null && b.ownNametag()) || (tags != null && tags.isEnabled() && tags.showSelf());
+            if (own && !mc.player.isInvisible()) {
                 cir.setReturnValue(true);
             }
         }

@@ -23,17 +23,31 @@ public abstract class EntityLabelMixin {
     private void aqua$scaleLabel(OrderedRenderCommandQueue queue, MatrixStack matrices, Vec3d pos, int y, Text text, boolean notSneaking, int light,
                                  double distance, CameraRenderState camera, Operation<Void> original,
                                  @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) EntityRenderState state) {
-        Nametags n = Aqua.module(Nametags.class);
-        if (n == null || !n.isEnabled() || !(state instanceof PlayerEntityRenderState) || pos == null) {
+        if (!(state instanceof PlayerEntityRenderState) || pos == null) {
             original.call(queue, matrices, pos, y, text, notSneaking, light, distance, camera);
             return;
         }
-        float s = n.scale();
+        dev.aqua.client.module.visual.PlayerNametags tags = Aqua.module(dev.aqua.client.module.visual.PlayerNametags.class);
+        Nametags n = Aqua.module(Nametags.class);
+        float s;
+        if (tags != null && tags.isEnabled()) {
+            s = tags.scale();
+            dev.aqua.client.module.visual.PlayerNametags.setLabelBackground(tags.background() ? 0.4f : 0f);
+        } else if (n != null && n.isEnabled()) {
+            s = n.scale();
+        } else {
+            original.call(queue, matrices, pos, y, text, notSneaking, light, distance, camera);
+            return;
+        }
         matrices.push();
         matrices.translate(pos.x, pos.y, pos.z);
         matrices.scale(s, s, s);
         matrices.translate(-pos.x, -pos.y, -pos.z);
-        original.call(queue, matrices, pos, y, text, notSneaking, light, distance, camera);
-        matrices.pop();
+        try {
+            original.call(queue, matrices, pos, y, text, notSneaking, light, distance, camera);
+        } finally {
+            dev.aqua.client.module.visual.PlayerNametags.setLabelBackground(-1f);
+            matrices.pop();
+        }
     }
 }

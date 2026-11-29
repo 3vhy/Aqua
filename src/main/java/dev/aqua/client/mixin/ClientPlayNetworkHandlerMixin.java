@@ -17,6 +17,18 @@ public abstract class ClientPlayNetworkHandlerMixin {
         TpsTracker.onWorldTimePacket();
     }
 
+    /** Nametags: remember which players' health the server really sends. */
+    @Inject(method = "onEntityTrackerUpdate", at = @At("HEAD"))
+    private void aqua$healthSent(net.minecraft.network.packet.s2c.play.EntityTrackerUpdateS2CPacket packet, CallbackInfo ci) {
+        int health = LivingEntityAccessor.aqua$healthKey().id();
+        for (var entry : packet.trackedValues()) {
+            if (entry.id() == health) {
+                dev.aqua.client.module.visual.PlayerNametags.healthReceived(packet.id());
+                return;
+            }
+        }
+    }
+
     @Inject(method = "onEntityStatus", at = @At("TAIL"))
     private void aqua$entityStatus(EntityStatusS2CPacket packet, CallbackInfo ci) {
         Hooks.onEntityStatus(packet);
