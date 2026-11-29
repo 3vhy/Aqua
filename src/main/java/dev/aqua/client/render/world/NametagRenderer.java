@@ -1,0 +1,405 @@
+package dev.aqua.client.render.world;
+
+import dev.aqua.client.AquaClient;
+import dev.aqua.client.module.visual.PlayerNametags;
+import dev.aqua.client.render.Colors;
+import dev.aqua.client.render.font.AquaFont;
+import dev.aqua.client.render.font.GlyphAtlas;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.render.state.CameraRenderState;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Vec3d;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Draws Aqua's player nametags: [rounded head] [media badge] [rank + name] [health ♥], in Aqua's smooth
+ * bold font with a thin dark outline, a smooth pink heart, and (optionally) a subtle dark box.
+ *
+ * <p>It is called where the game would draw the player's nametag and follows the game's rules for it:
+ * when the player is not sneaking the tag is drawn twice, once dim through walls and once normally;
+ * when they sneak it is drawn once, dimmed and hidden behind walls. Whether there is a tag at all
+ * (distance, invisibility, F1, teams) is still decided by the game.
+ */
+public final class NametagRenderer {
+    /** Cap height of the name, in nametag units (the game's own nametag letters are 7 units tall). */
+    private static final float H = 7f;
+    private static final AquaFont.Weight WEIGHT = AquaFont.Weight.BOLD;
+    private static final int ATLAS_PX = 64;
+    private static final int HEART_PINK = 0xFFFF5FB4;
+    private static final int OUTLINE = 0x8C000000;
+
+    private static final Map<PlayerEntityRenderState, PlayerNametags.Tag> TAGS = new WeakHashMap<>();
+    private static long drawn;
+
+    /** How many tags have been drawn (used by the in-game tests). */
+    public static long drawn() {
+        return drawn;
+    }
+
+    private NametagRenderer() {}
+
+    /** Remembers the tag to draw for this render state (set while the state is filled in). */
+    public static void attach(PlayerEntityRenderState state, PlayerNametags.Tag tag) {
+        TAGS.put(state, tag);
+    }
+
+    @Nullable
+    public static PlayerNametags.Tag tagOf(PlayerEntityRenderState state) {
+        return TAGS.get(state);
+    }
+
+    /** Rasterises the letters a tag needs (called on the game thread, outside world drawing). */
+    public static void prepare(PlayerNametags.Tag tag) {
+        GlyphAtlas atlas = AquaFont.worldAtlas(WEIGHT, ATLAS_PX);
+        for (PlayerNametags.Run r : tag.name()) {
+            atlas.prepare(r.text());
+        }
+        if (tag.health() != null) {
+            atlas.prepare(tag.health());
+        }
+        if (tag.skin() != null) {
+            HeadIcons.icon(tag.skin());
+        }
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    private record Quad(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, int color) {}
+
+    /** Quads grouped by texture, in drawing order. */
+    private static final class Batch {
+        final Map<Identifier, List<Quad>> byTexture = new LinkedHashMap<>();
+
+        void add(Identifier tex, Quad q) {
+            byTexture.computeIfAbsent(tex, k -> new ArrayList<>()).add(q);
+        }
+    }
+
+    public static void submit(OrderedRenderCommandQueue queue, MatrixStack matrices, Vec3d pos, int yOffset, PlayerNametags.Tag tag,
+                              boolean notSneaking, CameraRenderState camera, float scale, boolean background) {
+        drawn++;
+        GlyphAtlas atlas = AquaFont.worldAtlas(WEIGHT, ATLAS_PX);
+        float unit = H / (ATLAS_PX * 0.73f);
+        // Layout, left to right, centred on the tag's middle line.
+        float headS = tag.head() ? H * 1.75f : 0f;
+        float gapHead = tag.head() ? H * 0.55f : 0f;
+        float badgeH = H * 0.72f;
+        float badgeW = tag.badge() ? badgeH * Textures.BADGE_W / (float) Textures.BADGE_H : 0f;
+        float gapBadge = tag.badge() ? H * 0.22f : 0f;
+        float nameW = 0;
+        for (PlayerNametags.Run r : tag.name()) {
+            nameW += atlas.width(r.text()) * unit;
+        }
+        float healthW = 0;
+        float heartS = H * 1.08f;
+        if (tag.health() != null) {
+            healthW = H * 0.95f + atlas.width(tag.health()) * unit + H * 0.38f + heartS;
+        }
+        float total = headS + gapHead + badgeW + gapBadge + nameW + healthW;
+        float x0 = -total / 2f;
+        float cy = yOffset + 4f;
+
+        matrices.push();
+        matrices.translate(pos.x, pos.y + 0.5, pos.z);
+        matrices.multiply(camera.orientation);
+        float k = 0.025f * scale;
+        matrices.scale(k, -k, k);
+
+        // Like the game's nametags: not sneaking = dim through walls + normal; sneaking = dimmed, not through walls.
+        float[] alphas = notSneaking ? new float[]{0.32f, 1f} : new float[]{0.5f};
+        boolean[] through = notSneaking ? new boolean[]{true, false} : new boolean[]{false};
+        for (int pass = 0; pass < alphas.length; pass++) {
+            float a = alphas[pass];
+            boolean seeThrough = through[pass];
+            if (background) {
+                Batch box = new Batch();
+                float padX = 4f, padY = 3f;
+                float bh = Math.max(headS, H) + padY * 2;
+                nineSlice(box, Textures.box(), x0 - padX, cy - bh / 2f, total + padX * 2, bh, 4f, Colors.fade(0x55000000, a));
+                submitBatch(queue.getBatchingQueue(0), matrices, box, seeThrough);
+            }
+            Batch b = new Batch();
+            float x = x0;
+            if (tag.head()) {
+                Identifier icon = tag.skin() != null ? HeadIcons.icon(tag.skin()) : null;
+                float hy = cy - headS / 2f;
+                if (icon != null) {
+                    b.add(icon, new Quad(x, hy, x + headS, hy + headS, 0, 0, 1, 1, Colors.fade(0xFFFFFFFF, a)));
+                } else if (tag.skin() != null) {
+                    // Until the rounded icon is ready: the face and hat straight from the skin.
+                    b.add(tag.skin(), new Quad(x, hy, x + headS, hy + headS, 8 / 64f, 8 / 64f, 16 / 64f, 16 / 64f, Colors.fade(0xFFFFFFFF, a)));
+                    b.add(tag.skin(), new Quad(x, hy, x + headS, hy + headS, 40 / 64f, 8 / 64f, 48 / 64f, 16 / 64f, Colors.fade(0xFFFFFFFF, a)));
+                }
+                x += headS + gapHead;
+            }
+            if (tag.badge()) {
+                float by = cy - badgeH / 2f;
+                b.add(Textures.badge(), new Quad(x, by, x + badgeW, by + badgeH, 0, 0, 1, 1, Colors.fade(0xFFFFFFFF, a)));
+                x += badgeW + gapBadge;
+            }
+            for (PlayerNametags.Run r : tag.name()) {
+                x = text(b, atlas, unit, r.text(), x, cy, 0xFF000000 | r.rgb(), a, !seeThrough);
+            }
+            if (tag.health() != null) {
+                x += H * 0.95f;
+                x = text(b, atlas, unit, tag.health(), x, cy, 0xFFFFFFFF, a, !seeThrough);
+                x += H * 0.38f;
+                float hy = cy - heartS / 2f + H * 0.04f;
+                float o = heartS * 0.09f;
+                if (!seeThrough) {
+                    b.add(Textures.heart(), new Quad(x - o, hy - o, x + heartS + o, hy + heartS + o, 0, 0, 1, 1, Colors.fade(OUTLINE, a)));
+                }
+                b.add(Textures.heart(), new Quad(x, hy, x + heartS, hy + heartS, 0, 0, 1, 1, Colors.fade(HEART_PINK, a)));
+            }
+            // Box first, then the dim through-walls copy, then the tag itself on top (as the game orders them).
+            submitBatch(queue.getBatchingQueue(seeThrough ? 1 : 2), matrices, b, seeThrough);
+        }
+        matrices.pop();
+    }
+
+    /** One run of text with a thin dark outline; returns the pen position after it. */
+    private static float text(Batch b, GlyphAtlas atlas, float unit, String s, float x, float cy, int color, float a, boolean outline) {
+        float baseY = cy + H / 2f;
+        float o = H * 0.075f;
+        float[][] offsets = {{-o, 0}, {o, 0}, {0, -o}, {0, o}, {-o, -o}, {o, -o}, {-o, o}, {o, o}};
+        for (int pass = outline ? 0 : 1; pass < 2; pass++) {
+            float pen = x;
+            for (int i = 0; i < s.length(); i++) {
+                GlyphAtlas.Glyph g = atlas.glyph(s.charAt(i));
+                if (g.page() >= 0) {
+                    Identifier tex = atlas.page(g.page()).id();
+                    float gx0 = pen + g.offsetX() * unit;
+                    float gy0 = baseY + g.offsetY() * unit;
+                    float gx1 = gx0 + g.width() * unit;
+                    float gy1 = gy0 + g.height() * unit;
+                    if (pass == 0) {
+                        for (float[] d : offsets) {
+                            b.add(tex, new Quad(gx0 + d[0], gy0 + d[1], gx1 + d[0], gy1 + d[1], g.u0(), g.v0(), g.u1(), g.v1(),
+                                    Colors.fade(OUTLINE, a * 0.7f)));
+                        }
+                    } else {
+                        b.add(tex, new Quad(gx0, gy0, gx1, gy1, g.u0(), g.v0(), g.u1(), g.v1(), Colors.fade(color, a)));
+                    }
+                }
+                pen += g.advance() * unit;
+            }
+            if (pass == 1) {
+                return pen;
+            }
+        }
+        return x;
+    }
+
+    /** A rounded box from a small rounded texture: fixed corners, stretched edges and middle. */
+    private static void nineSlice(Batch b, Identifier tex, float x, float y, float w, float h, float c, int color) {
+        float[] xs = {x, x + c, x + w - c, x + w};
+        float[] ys = {y, y + c, y + h - c, y + h};
+        float[] us = {0, 0.5f, 0.5f, 1};
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                b.add(tex, new Quad(xs[i], ys[j], xs[i + 1], ys[j + 1], us[i], us[j], us[i + 1], us[j + 1], color));
+            }
+        }
+    }
+
+    private static void submitBatch(net.minecraft.client.render.command.RenderCommandQueue queue, MatrixStack matrices, Batch b,
+                                    boolean seeThrough) {
+        for (Map.Entry<Identifier, List<Quad>> e : b.byTexture.entrySet()) {
+            RenderLayer layer = seeThrough ? FxLayers.orderedSeeThrough(e.getKey()) : FxLayers.ordered(e.getKey());
+            List<Quad> quads = e.getValue();
+            queue.submitCustom(matrices, layer, (entry, vc) -> {
+                Matrix4f m = entry.getPositionMatrix();
+                for (Quad q : quads) {
+                    vc.vertex(m, q.x0(), q.y0(), 0).texture(q.u0(), q.v0()).color(q.color());
+                    vc.vertex(m, q.x0(), q.y1(), 0).texture(q.u0(), q.v1()).color(q.color());
+                    vc.vertex(m, q.x1(), q.y1(), 0).texture(q.u1(), q.v1()).color(q.color());
+                    vc.vertex(m, q.x1(), q.y0(), 0).texture(q.u1(), q.v0()).color(q.color());
+                }
+            });
+        }
+    }
+
+    // ------------------------------------------------------------------ textures
+
+    /** The badge, the heart and the box: made once, at first use. */
+    static final class Textures {
+        static final int BADGE_W = 35, BADGE_H = 24;
+        private static Identifier badge, heart, box;
+
+        static Identifier badge() {
+            if (badge == null) {
+                badge = Identifier.of("aqua", "dynamic/nametag_badge");
+                NativeImage out = new NativeImage(BADGE_W * 4, BADGE_H * 4, true);
+                Identifier src = Identifier.of("aqua", "textures/font/nametag_media_badge.png");
+                try (InputStream in = MinecraftClient.getInstance().getResourceManager().getResourceOrThrow(src).getInputStream();
+                     NativeImage img = NativeImage.read(in)) {
+                    // Pixel art: each pixel becomes a 4x4 block, so it stays crisp when drawn smaller or larger.
+                    for (int y = 0; y < out.getHeight(); y++) {
+                        for (int x = 0; x < out.getWidth(); x++) {
+                            out.setColorArgb(x, y, img.getColorArgb(Math.min(img.getWidth() - 1, x / 4), Math.min(img.getHeight() - 1, y / 4)));
+                        }
+                    }
+                } catch (Exception e) {
+                    AquaClient.LOGGER.warn("Nametag badge image could not be read", e);
+                }
+                register(badge, out);
+            }
+            return badge;
+        }
+
+        /** A smooth heart (white; tinted pink or dark when drawn). */
+        static Identifier heart() {
+            if (heart == null) {
+                heart = Identifier.of("aqua", "dynamic/nametag_heart");
+                int n = 64;
+                NativeImage img = new NativeImage(n, n, true);
+                for (int y = 0; y < n; y++) {
+                    for (int x = 0; x < n; x++) {
+                        int inside = 0;
+                        for (int sy = 0; sy < 4; sy++) {
+                            for (int sx = 0; sx < 4; sx++) {
+                                // Heart curve (x²+y²-1)³ - x²y³ <= 0, scaled into the square.
+                                double px = ((x + (sx + 0.5) / 4.0) / n - 0.5) * 2.5;
+                                double py = -((y + (sy + 0.5) / 4.0) / n - 0.47) * 2.6;
+                                double q = px * px + py * py - 1;
+                                if (q * q * q - px * px * py * py * py <= 0) {
+                                    inside++;
+                                }
+                            }
+                        }
+                        img.setColorArgb(x, y, (Math.round(inside / 16f * 255) << 24) | 0xFFFFFF);
+                    }
+                }
+                register(heart, img);
+            }
+            return heart;
+        }
+
+        /** A white rounded square for the box behind the tag. */
+        static Identifier box() {
+            if (box == null) {
+                box = Identifier.of("aqua", "dynamic/nametag_box");
+                int n = 32;
+                float r = 14f;
+                NativeImage img = new NativeImage(n, n, true);
+                for (int y = 0; y < n; y++) {
+                    for (int x = 0; x < n; x++) {
+                        float dx = Math.max(0, Math.max(r - (x + 0.5f), (x + 0.5f) - (n - r)));
+                        float dy = Math.max(0, Math.max(r - (y + 0.5f), (y + 0.5f) - (n - r)));
+                        float d = (float) Math.sqrt(dx * dx + dy * dy) - r;
+                        float alpha = Math.max(0f, Math.min(1f, 0.5f - d));
+                        img.setColorArgb(x, y, (Math.round(alpha * 255) << 24) | 0xFFFFFF);
+                    }
+                }
+                register(box, img);
+            }
+            return box;
+        }
+
+        static void register(Identifier id, NativeImage img) {
+            MinecraftClient.getInstance().getTextureManager().registerTexture(id, new NativeImageBackedTexture(id::toString, img));
+        }
+    }
+
+    /**
+     * Rounded head icons: the 8x8 face with the hat layer on top, scaled up, with soft rounded corners
+     * and a thin dark rim. Made once per skin, on the game thread.
+     */
+    static final class HeadIcons {
+        private static final Map<Identifier, Identifier> ICONS = new HashMap<>();
+        private static final Map<Identifier, Integer> TRIES = new HashMap<>();
+        private static int serial;
+
+        @Nullable
+        static Identifier icon(Identifier skin) {
+            Identifier done = ICONS.get(skin);
+            if (done != null || TRIES.getOrDefault(skin, 0) >= 3) {
+                return done;
+            }
+            TRIES.merge(skin, 1, Integer::sum);
+            NativeImage src = null;
+            boolean own = false;
+            try {
+                AbstractTexture t = MinecraftClient.getInstance().getTextureManager().getTexture(skin);
+                if (t instanceof NativeImageBackedTexture n && n.getImage() != null) {
+                    src = n.getImage();
+                } else {
+                    var res = MinecraftClient.getInstance().getResourceManager().getResource(skin);
+                    if (res.isPresent()) {
+                        try (InputStream in = res.get().getInputStream()) {
+                            src = NativeImage.read(in);
+                            own = true;
+                        }
+                    }
+                }
+                if (src == null || src.getWidth() < 64 || src.getHeight() < 32) {
+                    return null;
+                }
+                int scale = src.getWidth() / 64;
+                int size = 80, rim = 4, cell = 9;
+                float outerR = 15f, innerR = 11f;
+                NativeImage out = new NativeImage(size, size, true);
+                for (int y = 0; y < size; y++) {
+                    for (int x = 0; x < size; x++) {
+                        float outer = cover(x, y, 0, size, outerR);
+                        if (outer <= 0f) {
+                            out.setColorArgb(x, y, 0);
+                            continue;
+                        }
+                        float inner = cover(x, y, rim, size - rim, innerR);
+                        int face = 0xFF000000;
+                        if (inner > 0f) {
+                            int tx = Math.min(7, (x - rim) / cell), ty = Math.min(7, (y - rim) / cell);
+                            int base = src.getColorArgb((8 + tx) * scale, (8 + ty) * scale) | 0xFF000000;
+                            int hat = src.getHeight() >= 64 * scale || src.getHeight() == src.getWidth()
+                                    ? src.getColorArgb((40 + tx) * scale, (8 + ty) * scale) : 0;
+                            face = (hat >>> 24) > 0 ? Colors.lerp(base, hat | 0xFF000000, (hat >>> 24) / 255f) : base;
+                        }
+                        int rimColor = 0xFF14161A;
+                        int c = Colors.lerp(rimColor, face, inner);
+                        out.setColorArgb(x, y, (Math.round(outer * 235) << 24) | (c & 0xFFFFFF));
+                    }
+                }
+                Identifier id = Identifier.of("aqua", "dynamic/nametag_head_" + (serial++));
+                Textures.register(id, out);
+                ICONS.put(skin, id);
+                return id;
+            } catch (Exception e) {
+                AquaClient.LOGGER.debug("Head icon for {} not ready: {}", skin, e.toString());
+                return null;
+            } finally {
+                if (own && src != null) {
+                    src.close();
+                }
+            }
+        }
+
+        /** How much of pixel (x, y) lies inside a rounded square from lo to hi with corner radius r (0..1). */
+        private static float cover(int x, int y, int lo, int hi, float r) {
+            float px = x + 0.5f, py = y + 0.5f;
+            float dx = Math.max(0, Math.max(lo + r - px, px - (hi - r)));
+            float dy = Math.max(0, Math.max(lo + r - py, py - (hi - r)));
+            if (px < lo || px > hi || py < lo || py > hi) {
+                return 0f;
+            }
+            float d = (float) Math.sqrt(dx * dx + dy * dy) - r;
+            return Math.max(0f, Math.min(1f, 0.5f - d));
+        }
+    }
+}

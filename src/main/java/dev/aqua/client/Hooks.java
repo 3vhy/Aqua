@@ -273,7 +273,9 @@ public final class Hooks {
         if (tags != null && entity instanceof net.minecraft.entity.player.PlayerEntity pe) {
             // Nametags replaces the whole tag (and takes over from Nametag Style). The health score
             // under the name, if the server shows one, is part of the new tag, so that line goes.
-            state.displayName = tags.compose(pe, state.displayName);
+            if (state instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState ps) {
+                dev.aqua.client.render.world.NametagRenderer.attach(ps, tags.tagFor(pe, state.displayName));
+            }
             if (dev.aqua.client.module.visual.PlayerNametags.belowNameHealth(pe.getEntityWorld().getScoreboard()) != null) {
                 state.playerName = null;
             }

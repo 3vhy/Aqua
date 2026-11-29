@@ -66,6 +66,16 @@ public final class AquaPipelines {
                     .withCull(false)
                     .build());
 
+    /** World-space textured translucent quads drawn through walls (the dim part of a nametag, like vanilla's). */
+    public static final RenderPipeline WORLD_TEXTURED_SEETHROUGH = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/world_textured_seethrough"))
+                    .withBlend(BlendFunction.TRANSLUCENT)
+                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                    .withDepthWrite(false)
+                    .withCull(false)
+                    .build());
+
     /** World-space textured additive quads (text glow). */
     public static final RenderPipeline WORLD_TEXTURED_GLOW = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)

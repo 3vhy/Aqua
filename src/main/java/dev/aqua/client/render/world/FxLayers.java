@@ -21,6 +21,8 @@ public final class FxLayers {
             RenderSetup.builder(AquaPipelines.WORLD_COLOR).translucent().expectedBufferSize(131072).build());
     private static final Map<Identifier, RenderLayer> TEXTURED = new HashMap<>();
     private static final Map<Identifier, RenderLayer> TEXTURED_GLOW = new HashMap<>();
+    private static final Map<Identifier, RenderLayer> ORDERED = new HashMap<>();
+    private static final Map<Identifier, RenderLayer> ORDERED_SEETHROUGH = new HashMap<>();
 
     public static final Identifier SPARK = Identifier.of("aqua", "dynamic/spark");
     private static boolean sparkReady;
@@ -52,6 +54,22 @@ public final class FxLayers {
         return TEXTURED.computeIfAbsent(tex, t -> RenderLayer.of("aqua_textured",
                 RenderSetup.builder(AquaPipelines.WORLD_TEXTURED).texture("Sampler0", t, FxLayers::linear).translucent()
                         .expectedBufferSize(65536).build()));
+    }
+
+    /**
+     * Textured translucent quads drawn in the order they were added (no depth sorting), for flat
+     * things drawn on one plane, like a nametag's outline under its letters.
+     */
+    public static RenderLayer ordered(Identifier tex) {
+        return ORDERED.computeIfAbsent(tex, t -> RenderLayer.of("aqua_textured_ordered",
+                RenderSetup.builder(AquaPipelines.WORLD_TEXTURED).texture("Sampler0", t, FxLayers::linear).expectedBufferSize(16384).build()));
+    }
+
+    /** Like {@link #ordered}, but drawn through walls (no depth test). */
+    public static RenderLayer orderedSeeThrough(Identifier tex) {
+        return ORDERED_SEETHROUGH.computeIfAbsent(tex, t -> RenderLayer.of("aqua_textured_ordered_seethrough",
+                RenderSetup.builder(AquaPipelines.WORLD_TEXTURED_SEETHROUGH).texture("Sampler0", t, FxLayers::linear)
+                        .expectedBufferSize(16384).build()));
     }
 
     public static RenderLayer texturedGlow(Identifier tex) {

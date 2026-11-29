@@ -2658,24 +2658,6 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         return knifeDrawn(context);
     }
 
-    /** Plain text of a nametag, with the head shown as [H], the badge as [B] and the heart as [♥]. */
-    private static String tagText(net.minecraft.text.Text t) {
-        StringBuilder sb = new StringBuilder();
-        t.visit((style, str) -> {
-            if (t != null && str.contains("\ue100")) {
-                sb.append(str.replace("\ue100", "[B]"));
-            } else if (str.contains("\ue101")) {
-                sb.append(str.replace("\ue101", "[\u2665]"));
-            } else if (str.equals("\ufffc") || str.endsWith(" head]")) {
-                sb.append("[H]");
-            } else {
-                sb.append(str);
-            }
-            return java.util.Optional.empty();
-        }, net.minecraft.text.Style.EMPTY);
-        return sb.toString();
-    }
-
     /**
      * Nametags: head, media badge, rank and name, and real health (unknown until the server sends it;
      * a health score under names wins), shown for another player and for yourself in third person.
@@ -2700,10 +2682,13 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return other.getId();
         });
         context.waitTicks(10);
-        String unknown = context.computeOnClient(mc -> tagText(Aqua.modules().get(T).compose(
-                (net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName())));
+        String unknown = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
         check(unknown.startsWith("[H] [B] AquaFriend") && !unknown.contains("[\u2665]"),
                 "Nametag: head, media badge and name; no health while the server has not sent it (" + unknown + ")");
+        long d0 = context.computeOnClient(mc -> dev.aqua.client.render.world.NametagRenderer.drawn());
+        context.waitTicks(3);
+        long d1 = context.computeOnClient(mc -> dev.aqua.client.render.world.NametagRenderer.drawn());
+        check(d1 > d0, "Aqua draws the nametag in place of the game's (" + (d1 - d0) + " frames)");
         context.takeScreenshot("59_nametag_no_health");
         // The server sends the player's health (15) and absorption (4): 19 HP = 9.5 hearts.
         context.runOnClient(mc -> {
@@ -2717,14 +2702,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                     List.of(health, absorption)));
         });
         context.waitTicks(5);
-        String known = context.computeOnClient(mc -> tagText(Aqua.modules().get(T).compose(
-                (net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName())));
+        String known = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
         check(known.endsWith("AquaFriend 9.5 [\u2665]"), "Nametag shows real health with absorption once the server sends it (" + known + ")");
         context.takeScreenshot("59_nametag_health");
         context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.visual.PlayerNametags.HealthUnit>)
                 find("nametags", "health_unit")).set(dev.aqua.client.module.visual.PlayerNametags.HealthUnit.HP));
-        String hp = context.computeOnClient(mc -> tagText(Aqua.modules().get(T).compose(
-                (net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName())));
+        String hp = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
         check(hp.endsWith("AquaFriend 19 [\u2665]"), "Health can be shown as HP (" + hp + ")");
         // A health score under names wins (some servers send fake health in entity data).
         sp.getServer().runCommand("scoreboard objectives add aqua_hp dummy \"\u2764\"");
@@ -2732,8 +2715,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         sp.getServer().runCommand("scoreboard objectives setdisplay below_name aqua_hp");
         sp.getServer().runCommand("scoreboard players set AquaFriend aqua_hp 11");
         context.waitTicks(10);
-        String scored = context.computeOnClient(mc -> tagText(Aqua.modules().get(T).compose(
-                (net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName())));
+        String scored = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
         check(scored.endsWith("AquaFriend 11 [\u2665]"), "The server's health score under names is used instead (" + scored + ")");
         context.takeScreenshot("59_nametag_scoreboard_health");
         // Rank prefix from the team, with its colours.
@@ -2741,8 +2723,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         sp.getServer().runCommand("team modify aqua_vip prefix {\"text\":\"[VIP] \",\"color\":\"gold\"}");
         sp.getServer().runCommand("team join aqua_vip AquaFriend");
         context.waitTicks(10);
-        String ranked = context.computeOnClient(mc -> tagText(Aqua.modules().get(T).compose(
-                (net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName())));
+        String ranked = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
         check(ranked.contains("[VIP] AquaFriend"), "The team prefix (rank) is kept in front of the name (" + ranked + ")");
         // Own nametag in third person, off by default.
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.THIRD_PERSON_BACK));
