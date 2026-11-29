@@ -225,7 +225,8 @@ with a pink heart, in Aqua's smooth bold font with a thin dark outline. Health i
 (health + absorption) as the server reports it, shown as hearts (9) or HP (18); if the server shows
 a health score under names, that score is used instead, and if the server never sent a player's
 health, none is shown. Switches for head, badge, health and a subtle background box, a size
-setting, and **Show my own nametag** (third person). The tag follows the game's nametag rules: dim
+setting, and **Show my own nametag** (third person; Essential's own "Show my nameplate in
+third-person", on by default, shows it too). The tag follows the game's nametag rules: dim
 through walls, and hidden behind walls and dimmed while the player sneaks; invisible players and F1
 hide it. While it is on it takes over from Nametag Style.
 
