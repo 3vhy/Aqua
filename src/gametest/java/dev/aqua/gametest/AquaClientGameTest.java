@@ -108,6 +108,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "knife_gallery" -> knifeGallery(context, sp);
                         case "knives" -> knifeRules(context, sp);
                         case "title_sizes" -> titleSizes(context);
+                        case "hud_editor" -> hudEditor(context);
                         case "nametags" -> nametagsModule(context, sp);
                         case "staff" -> {
                             context.runOnClient(mc -> Aqua.modules().byId("staff_list").setEnabled(true, false));
