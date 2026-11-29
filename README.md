@@ -119,14 +119,13 @@ The rest of the game follows the same style:
   * all its settings, with a dot on the ones you changed, and **Reset all**
   * its **Key**
   * **Copy Config** and **Paste Config**, which share a module's settings as text
-  * modules with a page of their own also get **Open Wardrobe**, **Open Music page** or
-    **Edit HUD layout**
-* **Tab bar.** At the bottom: **Modules**; **HUD** (the drag-and-drop HUD editor); **Friends**
-  (friends get a green name in the tab list and on nametags); **Theme** (colour themes and
-  interface settings, plus Reset panel layout); and **Config** (profiles and every key binding).
-
-The earlier window menu, with its sidebar, Wardrobe, Music and Keybinds pages, is still available
-under *Settings → Menu style → Classic window*.
+  * **In pause menu**, which puts a quick on/off switch for the module on the pause menu
+  * modules with a page of their own also get **Open Wardrobe**, **Open Music page** (they switch
+    to those tabs) or **Edit HUD layout**
+* **Tab bar.** At the bottom: **Modules**; **HUD** (the drag-and-drop HUD editor); **Wardrobe**;
+  **Music**; **Friends** (friends get a green name in the tab list and on nametags); **Theme**
+  (colour themes and interface settings, plus Reset panel layout); and **Config** (profiles and
+  every key binding).
 
 ### Added from the panel-menu video
 * **Render:** **Low Health Warning** (red pulsing screen edges and a heartbeat when your own
@@ -189,9 +188,11 @@ The widgets are:
 * Inventory preview
 * Item counter
 * Compass: shows only your own heading
-* **Staff List**: players whose tab-list rank is a staff rank (Owner, Admin, Mod, Helper, …; the
-  words are editable). It only reads what the tab list already shows, so hidden or vanished staff
-  are never listed
+* **Staff List**: players whose tab-list rank is a staff rank (Owner, Admin, Mod, Helper, …),
+  sorted by rank and then name. The rank words are an editable list, most senior first; colour
+  codes, small capitals (ᴍᴏᴅ) and upper/lower case don't matter, and only the rank in front of a
+  name counts. It only reads what the tab list already shows, so hidden or vanished staff are never
+  listed
 * **Island**: brand, now playing and notifications
 * Music card with synced lyrics
 * Restyled scoreboard
@@ -216,8 +217,20 @@ position and scale), Item Glow, **Hand Glow** (glowing outline around your held 
 **Smooth Camera** (eases mouse movement; every bit of movement is still applied), **Attack
 Indicator** (ring or bar), **Low Fire & Shield**. The **inspect** key (Y) works on any held item.
 
+### Nametags
+**Nametags** (Visuals) replaces players' nametags with: the player's head (face and hat layer, as a
+rounded tile), a pink **media badge** for the players you list (default: 3vhy), their rank (the
+team prefix, or the rank in their tab-list name, with its colours), their name, and their health
+with a pink heart, in Aqua's smooth bold font with a thin dark outline. Health is the real value
+(health + absorption) as the server reports it, shown as hearts (9) or HP (18); if the server shows
+a health score under names, that score is used instead, and if the server never sent a player's
+health, none is shown. Switches for head, badge, health and a subtle background box, a size
+setting, and **Show my own nametag** (third person). The tag follows the game's nametag rules: dim
+through walls, and hidden behind walls and dimmed while the player sneaks; invisible players and F1
+hide it. While it is on it takes over from Nametag Style.
+
 ### Wardrobe
-Aqua > **Wardrobe** has tabs for **3D Skins, Wings, Hats, Capes, Knives, Emotes and Kill FX**. A large
+The **Wardrobe** tab of the menu has tabs for **3D Skins, Wings, Hats, Capes, Knives, Emotes and Kill FX**. A large
 preview of your player spins on the left; every card shows a live 3D preview of that item, and
 hovering a card shows it in the large preview. Click a card to wear it; **Show in game** turns the
 category on or off.
@@ -226,9 +239,13 @@ category on or off.
   Shark, Snowman, Blob). The player model poses them, so walking, swinging and emotes all animate.
 * **Knives & swords:** karambit (held reverse-grip), butterfly knife, M9-style bayonet and stiletto,
   in Emerald, Crimson, Silver, Urban, Night, Aqua Fade, Gold or Theme finishes, plus four fantasy
-  swords (Frostbite, Sunforge, Voidrend, Thornheart). They are drawn instead of your sword
-  (optionally axes). Press **Y** to inspect: the karambit spins, the butterfly knife flips open.
-  Only the look changes: the item, damage and reach are vanilla.
+  swords (Frostbite, Sunforge, Voidrend, Thornheart). **Knife is** decides what counts as a knife:
+  *Items* (the **Knife items** list, every sword by default; type an item id or use **Add held
+  item**), *Slots* (a switch per hotbar slot) or *Slots or Items*. Press **Y** to inspect a knife:
+  the karambit spins on its ring, the butterfly knife flips open, the bayonet is tossed, the
+  stiletto twirls. The inspect plays in your main hand only, at the same speed at any frame rate
+  (**Inspect speed** in Swing Animation), and stops cleanly when you switch slot. Only the look
+  changes: the item, damage and reach are vanilla.
 * **Wings:** angel, devil, butterfly, crystal and feather, with custom colours, size and flap.
 * **Hats:** glow hat, top hat, crown, witch hat, horns and cat ears.
 * **Capes:** Aqua, Theme, Topographic, Galaxy and Flame, flowing with your movement.
@@ -283,11 +300,12 @@ quality** (Low/Medium/High), **Cosmetic intensity**, **Reduced motion**, the **I
 (Glass or Solid) and **Soft shadows**.
 
 ### Title screen
-The Aqua emblem and wordmark intro. Behind it are drifting coloured lights, or the Minecraft
-panorama if you pick that under *Settings → Title background*. The **Singleplayer, Multiplayer,
-Options, Aqua Settings and Quit** buttons sit on a glass card and open the real Minecraft screens. A
-glass bar in the corner holds the language and accessibility shortcuts and a one-click switch to the
-vanilla title screen. You can turn the Aqua title screen off in Settings.
+A large **Aqua** wordmark at the top left; under it the menu as a plain list (Singleplayer,
+Multiplayer, Mods when Mod Menu is installed, Options, Aqua Settings, Quit Game) and a row of small
+links (Language, Accessibility, Vanilla title screen). The item under the mouse, or picked with the
+arrow keys, gets a thin accent bar and moves slightly. Behind it is Minecraft's panorama, darkened,
+or a flat dark background (*Settings → Title background*). The version and your name are in the
+bottom left corner. You can turn the Aqua title screen off in Settings.
 
 ---
 
@@ -299,18 +317,21 @@ vanilla title screen. You can turn the Aqua title screen off in Settings.
    * Cover art: covers embedded in the song's tags are used automatically. You can also add
      `Artist - Title.png` (or `.jpg`) or `cover.png` next to the song. Songs without one get a cover
      looked up online (see below).
-2. Open Aqua > **Music**, press **Rescan**, then click a song. The Music page is a full player:
+2. Open the **Music** tab of the menu, press **Rescan**, then click a song. The Music page is a full player:
    seek bar, previous/play/next, shuffle, repeat, volume, a lyrics preview and your library. You can
    also use Quality of Life > Music Player and the play/pause and next keys.
 
 **Spotify.** Play music in the Spotify app and Aqua shows it on the music card, the island and the
-sky lyrics, with cover art, the song's progress and synced lyrics. Play/pause, next, previous and
+sky lyrics, with cover art, the song's progress and synced lyrics. This works whenever one of those
+is on, even with the Music Player module off. Play/pause, next, previous and
 the seek bar on the Music page control Spotify. Aqua reads this from your computer's media controls,
 so there is no Spotify login and nothing is sent to Spotify:
 
 * **Windows 10/11**: the system media session (what Windows shows next to the volume flyout), read
-  by a small PowerShell script that ships inside the jar. If PowerShell is blocked on your PC, Aqua
-  falls back to Spotify's window title, which gives the song but no progress or controls.
+  by a small PowerShell script that ships inside the jar. Spotify hands Windows a new song's cover a
+  moment after its title, so the cover is read again for a few seconds after every song change. If
+  PowerShell is blocked on your PC, Aqua falls back to Spotify's window title, which gives the song
+  but no progress or controls.
 * **macOS**: AppleScript, only while Spotify is open. macOS asks once whether Minecraft may control
   Spotify.
 * **Linux**: MPRIS over D-Bus, using the `gdbus` command.
@@ -323,10 +344,18 @@ song plays in Aqua's own player, that song is shown instead.
 Apple's public iTunes Search by artist and title and caches it in `config/aqua/cache/covers/`.
 Turn this off with *Find cover art online* in the Music Player settings.
 
-**Automatic lyrics.** When a song has no `.lrc` file, Aqua looks up synced lyrics on
-[LRCLIB](https://lrclib.net), a free public lyrics database, and saves them in
-`config/aqua/lyrics/` so each song is looked up once. Only the song's **title, artist and length**
-are sent. Turn this off with *Find lyrics online (LRCLIB)* in the Music Player settings.
+**Automatic lyrics.** When a song has no `.lrc` file, Aqua looks up lyrics on
+[LRCLIB](https://lrclib.net), a free public lyrics database (no account): first the exact song
+(title, artist, album and length), then a search, also with a cleaned title ("Song - Remastered
+2011" becomes "Song"). Synced lyrics are used when they exist; otherwise plain lyrics, spread over
+the song; instrumentals are recognised. Results are saved in `config/aqua/lyrics/` so each song is
+looked up once. Only the song's **title, artist, album and length** are sent. Turn this off with
+*Find lyrics online (LRCLIB)* in the Music Player settings.
+
+**Sky Lyrics** shows the current line large and the next line smaller under it, and slides from
+one to the next. **What is going on?** Hover the status line on the Music page: it lists where the
+song comes from, whether the position is reported by the app or estimated, the song's length, and
+what happened to its cover and lyrics.
 
 **No lyrics at all.** Switch **Lyrics** off on the Music page (or in the Music Player settings) to
 use the player on its own: the music card, island and sky text then show no lyrics. The music card
@@ -385,9 +414,14 @@ twice; the second launch checks that settings were restored.
 ./tools/run_gametests.sh compat
 ```
 
+```bash
+./tools/run_gametests.sh usermods /path/to/your/mods
+```
+
 The default mode runs in the development environment. `production` runs the remapped release jar in
 the real (intermediary-mapped) game. `compat` does the same with unmodified Sodium, Iris and Mod Menu
-jars from Modrinth added. Each run writes its results, logs and screenshots to
+jars from Modrinth added. `usermods` does the same next to every mod jar in a folder (a player's mod
+folder). Each run writes its results, logs and screenshots to
 `build/test-results-<mode>/`. The music test uses a sine tone that is generated at test time
 (`tools/make_test_music.sh`) and is never packaged.
 
@@ -427,7 +461,7 @@ Aqua makes no network requests unless you use one of these features:
 
 | Feature | Sends | To |
 |---|---|---|
-| Automatic lyrics | song title, artist and length (for your songs and Spotify's) | `lrclib.net` |
+| Automatic lyrics | song title, artist, album and length (for your songs and Spotify's) | `lrclib.net` |
 | Spotify cover art (macOS, Linux) | nothing (downloads the cover image Spotify links to) | Spotify's image server (`i.scdn.co`) |
 | Automatic covers | song artist and title | Apple iTunes Search (`itunes.apple.com`, images from `mzstatic.com`) |
 | Skin Change (player name) | the player name you typed | Mojang (`api.mojang.com`, `sessionserver.mojang.com`, `textures.minecraft.net`) |
@@ -437,6 +471,13 @@ Aqua makes no network requests unless you use one of these features:
 Your own account details are never sent by Aqua.
 
 ## Compatibility
+Aqua's mixins only use hooks that chain with other mods' (`@Inject` and MixinExtras wraps; no
+`@Overwrite` or `@Redirect`), and none of them is required: if another mod rewrites code Aqua hooks,
+only that one Aqua feature switches off (it is listed in Aqua's problem list and the log), and the
+game keeps running. Where another installed mod already does the same job on the same code, Aqua
+leaves it to that mod and its module says so: Background FPS Limit with Dynamic FPS, Freelook with
+another freelook mod, No Block Rotation with NoTextureRotations. Aqua bundles no libraries.
+
 See `TESTING.md` for exactly what was tested and the versions involved.
 
 ## Licence
