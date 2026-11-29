@@ -18,7 +18,7 @@ public abstract class PlayerEntityModelMixin {
     @Inject(method = "setAngles(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;)V", at = @At("TAIL"))
     private void aqua$emote(PlayerEntityRenderState state, CallbackInfo ci) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        EmotesModule mod = Aqua.modules() != null ? Aqua.modules().get(EmotesModule.class) : null;
+        EmotesModule mod = Aqua.module(EmotesModule.class);
         if (mod == null || !mod.isEnabled() || mc.player == null || state.id != mc.player.getId()) {
             return;
         }

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class InactivityFpsLimiterMixin {
     @Inject(method = "update", at = @At("RETURN"), cancellable = true)
     private void aqua$unfocused(CallbackInfoReturnable<Integer> cir) {
-        UnfocusedFps m = Aqua.modules() != null ? Aqua.modules().get(UnfocusedFps.class) : null;
+        UnfocusedFps m = Aqua.module(UnfocusedFps.class);
         if (m != null) {
             cir.setReturnValue(m.limit(cir.getReturnValueI()));
         }

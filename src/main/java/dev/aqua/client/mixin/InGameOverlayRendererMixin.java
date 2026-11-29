@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class InGameOverlayRendererMixin {
     @Inject(method = "renderFireOverlay", at = @At("HEAD"))
     private static void aqua$lowFire(MatrixStack matrices, VertexConsumerProvider vcp, Sprite sprite, CallbackInfo ci) {
-        LowOverlays low = Aqua.modules() != null ? Aqua.modules().get(LowOverlays.class) : null;
+        LowOverlays low = Aqua.module(LowOverlays.class);
         if (low != null && low.fireOffset() > 0) {
             matrices.translate(0f, -low.fireOffset(), 0f);
         }

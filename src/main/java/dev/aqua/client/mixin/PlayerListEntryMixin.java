@@ -19,7 +19,7 @@ public abstract class PlayerListEntryMixin {
         if (Aqua.modules() == null || mc.player == null || !((PlayerListEntry) (Object) this).getProfile().id().equals(mc.player.getUuid())) {
             return;
         }
-        SkinProtect sp = Aqua.modules().get(SkinProtect.class);
+        SkinProtect sp = Aqua.module(SkinProtect.class);
         SkinTextures o = sp != null ? sp.override() : null;
         if (o != null) {
             cir.setReturnValue(o);

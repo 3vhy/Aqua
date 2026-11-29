@@ -21,6 +21,12 @@ public final class Problems {
         AquaClient.LOGGER.error("{}", what, t);
     }
 
+    /** A problem with no exception behind it (for example a hook another mod blocked). */
+    public static void report(String what) {
+        LIST.add(what);
+        AquaClient.LOGGER.error("{}", what);
+    }
+
     public static List<String> all() {
         synchronized (LIST) {
             return List.copyOf(LIST);

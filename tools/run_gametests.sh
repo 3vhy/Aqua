@@ -5,15 +5,19 @@
 #   tools/run_gametests.sh            # development environment (Loom runClientGameTest)
 #   tools/run_gametests.sh production # remapped release jar in the production (intermediary) game
 #   tools/run_gametests.sh compat     # production + Sodium, Iris and Mod Menu from Modrinth
+#   tools/run_gametests.sh usermods <dir>  # production + every mod jar in <dir> (a player's mod folder)
 #
 # Results and screenshots are collected in build/test-results-<mode>/.
 set -uo pipefail
+EXTRA=""
 cd "$(dirname "$0")/.."
 MODE="${1:-dev}"
 case "$MODE" in
   dev) TASK=runClientGameTest; DIR=build/run/clientGameTest; STATE=$DIR ;;
   production) TASK=runProductionGameTest; DIR=build/run/productionTest; STATE=build/run/productionTest-state ;;
   compat) TASK=runCompatGameTest; DIR=build/run/compatTest; STATE=build/run/compatTest-state ;;
+  usermods) TASK=runUserModsGameTest; DIR=build/run/userModsTest; STATE=build/run/userModsTest-state
+            EXTRA="-Paqua.userMods=$(cd "${2:?mod folder}" && pwd)" ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac
 OUT=build/test-results-$MODE
@@ -38,7 +42,7 @@ mkdir -p build/test-fixtures && ffmpeg -v error -y -i branding/icons/aqua_256.pn
 export AQUA_TEST_MOCK_MPRIS="$PWD/tools/mock_mpris_player.py" AQUA_TEST_MOCK_ART="$PWD/build/test-fixtures/spotify_cover.jpg"
 for phase in 1 2; do
   echo "=== Aqua game tests ($MODE): launch $phase ==="
-  xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew "$TASK" --no-daemon
+  xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew "$TASK" $EXTRA --no-daemon
   code=$?
   if [ -d "$DIR/screenshots" ]; then mkdir -p "$OUT/screenshots"; cp "$DIR"/screenshots/*.png "$OUT/screenshots/" 2>/dev/null; fi
   cp "$STATE"/aqua-test-results-phase*.txt "$OUT/" 2>/dev/null

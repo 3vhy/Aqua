@@ -54,7 +54,7 @@ public abstract class ItemRenderStateMixin implements GlintAccess {
         if (aqua$knifeContext == null || Aqua.modules() == null) {
             return;
         }
-        Knives k = Aqua.modules().get(Knives.class);
+        Knives k = Aqua.module(Knives.class);
         if (k != null && k.isEnabled()) {
             k.render(matrices, queue, aqua$knifeContext, light);
             ci.cancel();

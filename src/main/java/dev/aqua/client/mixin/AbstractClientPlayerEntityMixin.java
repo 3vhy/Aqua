@@ -18,7 +18,7 @@ public abstract class AbstractClientPlayerEntityMixin {
         if (Aqua.modules() == null || (Object) this != MinecraftClient.getInstance().player) {
             return;
         }
-        SkinProtect sp = Aqua.modules().get(SkinProtect.class);
+        SkinProtect sp = Aqua.module(SkinProtect.class);
         SkinTextures o = sp != null ? sp.override() : null;
         if (o != null) {
             cir.setReturnValue(o);

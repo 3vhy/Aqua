@@ -15,7 +15,7 @@ public abstract class ChatHudMixin {
     @ModifyVariable(method = "addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V",
             at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private Text aqua$timestamp(Text message) {
-        ChatStyle s = Aqua.modules() != null ? Aqua.modules().get(ChatStyle.class) : null;
+        ChatStyle s = Aqua.module(ChatStyle.class);
         return s != null ? s.decorate(message) : message;
     }
 }

@@ -1,7 +1,8 @@
 {
-  "required": true,
+  "required": false,
   "minVersion": "0.8",
   "package": "dev.aqua.client.mixin",
+  "plugin": "dev.aqua.client.compat.AquaMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerEntityMixin",
@@ -49,6 +50,6 @@
     "WorldMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

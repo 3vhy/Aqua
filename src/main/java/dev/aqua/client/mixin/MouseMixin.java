@@ -31,7 +31,7 @@ public abstract class MouseMixin {
         aqua$lastNanos = now;
         MinecraftClient mc = MinecraftClient.getInstance();
         dev.aqua.client.module.visual.SmoothCamera smooth = Aqua.modules() != null
-                ? Aqua.modules().get(dev.aqua.client.module.visual.SmoothCamera.class) : null;
+                ? Aqua.module(dev.aqua.client.module.visual.SmoothCamera.class) : null;
         if (smooth != null && smooth.isEnabled() && mc.currentScreen == null && mc.mouse.isCursorLocked()) {
             double[] out = smooth.smooth(cursorDeltaX, cursorDeltaY, seconds);
             cursorDeltaX = out[0];
@@ -61,7 +61,7 @@ public abstract class MouseMixin {
 
     @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
     private void aqua$zoomScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
-        Zoom zoom = Aqua.modules() != null ? Aqua.modules().get(Zoom.class) : null;
+        Zoom zoom = Aqua.module(Zoom.class);
         if (zoom != null && zoom.onScroll(vertical)) {
             ci.cancel();
         }
@@ -70,7 +70,7 @@ public abstract class MouseMixin {
     @ModifyExpressionValue(method = "updateMouse", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/option/SimpleOption;getValue()Ljava/lang/Object;", ordinal = 0))
     private Object aqua$zoomSensitivity(Object original) {
-        Zoom zoom = Aqua.modules() != null ? Aqua.modules().get(Zoom.class) : null;
+        Zoom zoom = Aqua.module(Zoom.class);
         if (zoom != null && original instanceof Double d) {
             return d * zoom.sensitivityFactor();
         }

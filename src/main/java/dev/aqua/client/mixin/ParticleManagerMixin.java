@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ParticleManagerMixin {
     @Inject(method = "addParticle(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"), cancellable = true)
     private void aqua$limit(Particle particle, CallbackInfo ci) {
-        ParticleLimiter l = Aqua.modules() != null ? Aqua.modules().get(ParticleLimiter.class) : null;
+        ParticleLimiter l = Aqua.module(ParticleLimiter.class);
         if (l != null && !l.allow()) {
             ci.cancel();
         }

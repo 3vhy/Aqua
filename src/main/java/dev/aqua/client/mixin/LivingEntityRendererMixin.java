@@ -34,7 +34,7 @@ public abstract class LivingEntityRendererMixin {
                 return;
             }
             dev.aqua.client.module.cosmetic.GlassSkin glass = look != null && dev.aqua.client.Aqua.modules() != null
-                    ? dev.aqua.client.Aqua.modules().get(dev.aqua.client.module.cosmetic.GlassSkin.class) : null;
+                    ? dev.aqua.client.Aqua.module(dev.aqua.client.module.cosmetic.GlassSkin.class) : null;
             if (glass != null && glass.isEnabled() && ps.skinTextures != null && !ps.invisible) {
                 // Your own player only (a Look is attached to your player's render state alone).
                 RenderLayer clear = net.minecraft.client.render.RenderLayers.entityTranslucent(ps.skinTextures.body().texturePath());

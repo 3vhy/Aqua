@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class PlayerListHudMixin {
     @Inject(method = "getPlayerName", at = @At("RETURN"), cancellable = true)
     private void aqua$badge(PlayerListEntry entry, CallbackInfoReturnable<Text> cir) {
-        AquaBadge badge = Aqua.modules() != null ? Aqua.modules().get(AquaBadge.class) : null;
+        AquaBadge badge = Aqua.module(AquaBadge.class);
         if (badge != null && badge.inTab()) {
             cir.setReturnValue(AquaBadge.decorate(cir.getReturnValue(), entry.getProfile().id()));
         }

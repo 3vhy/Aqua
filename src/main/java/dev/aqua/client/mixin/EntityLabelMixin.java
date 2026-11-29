@@ -23,7 +23,7 @@ public abstract class EntityLabelMixin {
     private void aqua$scaleLabel(OrderedRenderCommandQueue queue, MatrixStack matrices, Vec3d pos, int y, Text text, boolean notSneaking, int light,
                                  double distance, CameraRenderState camera, Operation<Void> original,
                                  @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) EntityRenderState state) {
-        Nametags n = Aqua.modules() != null ? Aqua.modules().get(Nametags.class) : null;
+        Nametags n = Aqua.module(Nametags.class);
         if (n == null || !n.isEnabled() || !(state instanceof PlayerEntityRenderState) || pos == null) {
             original.call(queue, matrices, pos, y, text, notSneaking, light, distance, camera);
             return;

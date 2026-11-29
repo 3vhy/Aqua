@@ -29,7 +29,7 @@ public abstract class ItemModelManagerMixin {
                 && context != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND && context != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
             return;
         }
-        Knives k = Aqua.modules().get(Knives.class);
+        Knives k = Aqua.module(Knives.class);
         if (k != null && k.appliesTo(stack)) {
             ((GlintAccess) state).aqua$setKnife(context);
         }

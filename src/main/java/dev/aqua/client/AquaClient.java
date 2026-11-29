@@ -106,7 +106,15 @@ public final class AquaClient implements ClientModInitializer {
         }
     }
 
+    private static final java.util.Set<String> REPORTED_HOOKS = new java.util.HashSet<>();
+
     private static void tick(MinecraftClient mc) {
+        // Hooks are checked as their classes load; report any that another mod blocked (once each).
+        for (String hook : dev.aqua.client.compat.AquaMixinPlugin.missingHooks()) {
+            if (REPORTED_HOOKS.add(hook)) {
+                dev.aqua.client.util.Problems.report("Aqua hook " + hook + " was blocked by another mod; that feature is off");
+            }
+        }
         Aqua.modules.tick();
         Aqua.modules.get(dev.aqua.client.module.visual.Animations.class).tickInspect();
         Aqua.config.tick();

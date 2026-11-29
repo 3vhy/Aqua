@@ -128,7 +128,7 @@ def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task
     addNestedDependencies = false
 }
 
-def productionTest = { String name, boolean compat ->
+def productionTest = { String name, String dirName, boolean compat, boolean userMods ->
     tasks.register(name, net.fabricmc.loom.task.prod.ClientProductionRunTask) {
         dependsOn remapJar, remapGametestJar
         mods.from(tasks.named('remapJar').flatMap { it.archiveFile })
@@ -137,7 +137,13 @@ def productionTest = { String name, boolean compat ->
         if (compat) {
             mods.from(configurations.compatTestMods)
         }
-        def dirName = compat ? 'compatTest' : 'productionTest'
+        if (userMods) {
+            // A player's own mod folder (jars downloaded from Modrinth), given with -Paqua.userMods=<dir>.
+            def dir = project.findProperty('aqua.userMods')
+            if (dir != null) {
+                mods.from(fileTree(dir.toString()) { include '*.jar' })
+            }
+        }
         // The production run directory is recreated for every launch, so test state lives beside it.
         jvmArgs.addAll('-Dfabric.client.gametest', '-Xmx3G',
                 "-Daqua.test.stateDir=${project.projectDir}/build/run/${dirName}-state".toString(),
@@ -146,5 +152,6 @@ def productionTest = { String name, boolean compat ->
         outputs.upToDateWhen { false }
     }
 }
-productionTest('runProductionGameTest', false)
-productionTest('runCompatGameTest', true)
+productionTest('runProductionGameTest', 'productionTest', false, false)
+productionTest('runCompatGameTest', 'compatTest', true, false)
+productionTest('runUserModsGameTest', 'userModsTest', false, true)

@@ -23,7 +23,7 @@ public abstract class PlayerArmMixin {
     @Inject(method = "renderArm", at = @At("HEAD"), cancellable = true)
     private void aqua$characterArm(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, Identifier skinTexture, ModelPart arm,
                                    boolean sleeveVisible, CallbackInfo ci) {
-        ThreeDHand h = Aqua.modules() != null ? Aqua.modules().get(ThreeDHand.class) : null;
+        ThreeDHand h = Aqua.module(ThreeDHand.class);
         Characters c = h != null ? h.character() : null;
         if (c == null) {
             return;

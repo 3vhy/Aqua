@@ -14,23 +14,28 @@ import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.PlayerLikeEntity;
 import net.minecraft.util.Identifier;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerEntityRenderer.class)
 public abstract class PlayerEntityRendererMixin {
-    /** 3D skins replace the vanilla model, so vanilla layers (armour, held items, cape) are skipped too. */
-    /** Hand Shader: restyle the first-person arm (this method is only used for first-person arms). */
-    @Redirect(method = "renderArm", at = @At(value = "INVOKE",
+    /**
+     * Hand Shader: restyle the first-person arm (this method is only used for first-person arms).
+     * A wrap rather than a redirect, so other mods that change this same call (CookeyMod's
+     * transparent hand, for example) keep working: while Hand Shader is off the call goes through
+     * untouched, and the other mods' changes run as usual.
+     */
+    @WrapOperation(method = "renderArm", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;submitModelPart(Lnet/minecraft/client/model/ModelPart;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/RenderLayer;IILnet/minecraft/client/texture/Sprite;)V"))
     private void aqua$handShader(OrderedRenderCommandQueue queue, ModelPart part, MatrixStack matrices, RenderLayer layer, int light,
-                                 int overlay, Sprite sprite) {
-        HandShader hs = Aqua.modules() != null ? Aqua.modules().get(HandShader.class) : null;
+                                 int overlay, Sprite sprite, Operation<Void> original) {
+        HandShader hs = Aqua.module(HandShader.class);
         if (hs == null || !hs.isEnabled()) {
-            queue.submitModelPart(part, matrices, layer, light, overlay, sprite);
+            original.call(queue, part, matrices, layer, light, overlay, sprite);
             return;
         }
         RenderLayer l = layer;
@@ -62,7 +67,7 @@ public abstract class PlayerEntityRendererMixin {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player != null && entity == mc.player && !mc.options.getPerspective().isFirstPerson() && MinecraftClient.isHudEnabled()
                 && Aqua.modules() != null) {
-            dev.aqua.client.module.qol.AquaBadge b = Aqua.modules().get(dev.aqua.client.module.qol.AquaBadge.class);
+            dev.aqua.client.module.qol.AquaBadge b = Aqua.module(dev.aqua.client.module.qol.AquaBadge.class);
             if (b != null && b.ownNametag() && !mc.player.isInvisible()) {
                 cir.setReturnValue(true);
             }

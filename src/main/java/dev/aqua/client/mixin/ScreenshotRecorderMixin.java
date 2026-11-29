@@ -20,7 +20,7 @@ public abstract class ScreenshotRecorderMixin {
             at = @At("HEAD"), argsOnly = true)
     private static Consumer<Text> aqua$notify(Consumer<Text> receiver) {
         return text -> {
-            ScreenshotHelper helper = Aqua.modules() != null ? Aqua.modules().get(ScreenshotHelper.class) : null;
+            ScreenshotHelper helper = Aqua.module(ScreenshotHelper.class);
             File file = null;
             if (text.getContent() instanceof TranslatableTextContent tr && "screenshot.success".equals(tr.getKey())) {
                 for (Object arg : tr.getArgs()) {

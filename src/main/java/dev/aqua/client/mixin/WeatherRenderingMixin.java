@@ -13,7 +13,7 @@ public abstract class WeatherRenderingMixin {
     @ModifyExpressionValue(method = "renderPieces", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/util/math/ColorHelper;getWhite(F)I"))
     private int aqua$tint(int original) {
-        CustomRain r = Aqua.modules() != null ? Aqua.modules().get(CustomRain.class) : null;
+        CustomRain r = Aqua.module(CustomRain.class);
         return r != null && r.isEnabled() ? r.tint(original) : original;
     }
 }

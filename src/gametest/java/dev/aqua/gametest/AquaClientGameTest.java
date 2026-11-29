@@ -150,8 +150,17 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.waitTicks(30);
         String version = context.computeOnClient(mc -> net.minecraft.SharedConstants.getGameVersion().name());
         check("1.21.11".equals(version), "Running on Minecraft " + version);
+        // Other mods may open a dialog over the title screen at start (an "update available" prompt):
+        // answer it the way a player closing it would, then the title screen underneath is checked.
+        for (int i = 0; i < 3 && context.computeOnClient(mc -> mc.currentScreen instanceof net.minecraft.client.gui.screen.ConfirmScreen); i++) {
+            String popup = context.computeOnClient(mc -> mc.currentScreen.getTitle().getString());
+            context.runOnClient(mc -> mc.currentScreen.close());
+            context.waitTicks(10);
+            pass("Closed a dialog another mod opened at start (\"" + popup + "\")");
+        }
         boolean aquaTitle = context.computeOnClient(mc -> mc.currentScreen instanceof AquaTitleScreen);
-        check(aquaTitle, "Aqua title screen replaces the vanilla title screen");
+        String shown = context.computeOnClient(mc -> mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getName());
+        check(aquaTitle, "Aqua title screen replaces the vanilla title screen" + (aquaTitle ? "" : " (showing " + shown + ")"));
         context.waitTicks(40);
         context.takeScreenshot("01_title_screen");
 
@@ -545,7 +554,17 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return l;
         });
         int count = 0;
+        List<String> elsewhere = new ArrayList<>();
         for (String id : ids) {
+            String other = context.computeOnClient(mc -> Aqua.modules().byId(id).handledBy());
+            if (other != null) {
+                // Another installed mod does this job on the same game code: Aqua's module must stay off.
+                context.runOnClient(mc -> Aqua.modules().byId(id).setEnabled(true, false));
+                check(context.computeOnClient(mc -> !Aqua.modules().byId(id).isEnabled()),
+                        "Module '" + id + "' stays off because " + other + " is installed");
+                elsewhere.add(id);
+                continue;
+            }
             boolean original = context.computeOnClient(mc -> Aqua.modules().byId(id).isEnabled());
             context.runOnClient(mc -> Aqua.modules().byId(id).setEnabled(true, false));
             context.waitTicks(3);
@@ -558,7 +577,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> Aqua.modules().byId(id).setEnabled(original, false));
             count++;
         }
-        pass("Enabled and disabled all " + count + " modules");
+        pass("Enabled and disabled all " + count + " modules" + (elsewhere.isEmpty() ? "" : " (left to other mods: " + elsewhere + ")"));
         // Exercise every boolean setting of every module once (render a frame with it flipped).
         int flipped = context.computeOnClient(mc -> {
             int n = 0;
@@ -1170,6 +1189,20 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     }
 
     /**
+     * Aqua's mixins are not "required", so a mod that changes the same game code can only switch off one
+     * Aqua feature, never crash the game. Here every hook must have landed (in this test's mod set), and
+     * the mixins Aqua leaves to another mod are listed.
+     */
+    private void mixinHealth(ClientGameTestContext context) {
+        var skipped = dev.aqua.client.compat.AquaMixinPlugin.skipped();
+        List<String> blocked = dev.aqua.client.compat.AquaMixinPlugin.missingHooks();
+        int applied = dev.aqua.client.compat.AquaMixinPlugin.applied().size();
+        pass("Aqua mixins left to other installed mods: " + (skipped.isEmpty() ? "none" : skipped.toString()));
+        check(blocked.isEmpty() && applied >= 30, "Every Aqua hook landed in the game code (" + applied + " mixins applied"
+                + (blocked.isEmpty() ? "" : "; blocked by other mods: " + blocked) + ")");
+    }
+
+    /**
      * Bug sweep: every module is switched on and driven through every option it has (each choice of
      * every list, the lowest and highest value of every slider, every switch, odd text and colours),
      * with frames rendered in between, in first and third person. No error may be caught anywhere.
@@ -1191,6 +1224,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             Perspective view = pass == 0 ? Perspective.THIRD_PERSON_BACK : Perspective.FIRST_PERSON;
             context.runOnClient(mc -> mc.options.setPerspective(view));
             for (String id : ids) {
+                if (context.computeOnClient(mc -> Aqua.modules().byId(id).handledBy() != null)) {
+                    continue; // another installed mod does this job; Aqua's module stays off
+                }
                 boolean original = context.computeOnClient(mc -> Aqua.modules().byId(id).isEnabled());
                 context.runOnClient(mc -> Aqua.modules().byId(id).setEnabled(true, false));
                 context.waitTicks(1);
@@ -2629,6 +2665,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     }
 
     private void prepareRestart(ClientGameTestContext context, Path marker) {
+        mixinHealth(context);
         context.runOnClient(mc -> {
             ((NumberSetting) find("zoom", "factor")).set(7.5);
             // Chat Style is on by default, so switching it off is the change that must survive.

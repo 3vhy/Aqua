@@ -140,7 +140,17 @@ public abstract class Module {
     }
 
     public String description() {
-        return description;
+        String other = handledBy();
+        return other == null ? description : description + " Not available while " + other + " is installed: it already does this.";
+    }
+
+    /**
+     * The name of another installed mod that does this module's job on the same game code, or null.
+     * Aqua then leaves that code to the other mod (see {@code AquaMixinPlugin}) and this module stays off.
+     */
+    @org.jetbrains.annotations.Nullable
+    public String handledBy() {
+        return dev.aqua.client.compat.AquaMixinPlugin.handledBy(id);
     }
 
     public Category category() {
@@ -173,6 +183,12 @@ public abstract class Module {
 
     public void setEnabled(boolean on, boolean notify) {
         if (on == enabled) {
+            return;
+        }
+        if (on && handledBy() != null) {
+            if (notify && Aqua.notifications() != null) {
+                Aqua.notifications().info(name, handledBy() + " is installed and already does this");
+            }
             return;
         }
         enabled = on;

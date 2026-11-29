@@ -16,7 +16,7 @@ public abstract class KeyboardMixin {
     private void aqua$moduleBinds(long window, int action, KeyInput input, CallbackInfo ci) {
         if (action == InputUtil.GLFW_PRESS && dev.aqua.client.Aqua.modules() != null
                 && window == net.minecraft.client.MinecraftClient.getInstance().getWindow().getHandle()) {
-            dev.aqua.client.module.qol.CreamyKeys ck = dev.aqua.client.Aqua.modules().get(dev.aqua.client.module.qol.CreamyKeys.class);
+            dev.aqua.client.module.qol.CreamyKeys ck = dev.aqua.client.Aqua.module(dev.aqua.client.module.qol.CreamyKeys.class);
             if (ck != null) {
                 ck.onKeyPress();
             }

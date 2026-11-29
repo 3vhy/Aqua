@@ -5,6 +5,7 @@ import dev.aqua.client.gui.AquaTitleScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -25,6 +26,20 @@ public abstract class MinecraftClientMixin {
         if (screen != null && screen.getClass() == net.minecraft.client.gui.screen.GameMenuScreen.class && Aqua.ui() != null
                 && Aqua.ui().customPause.on()) {
             return new dev.aqua.client.gui.AquaPauseScreen(((net.minecraft.client.gui.screen.GameMenuScreen) screen).shouldShowMenu());
+        }
+        return screen;
+    }
+
+    /**
+     * {@code setScreen(null)} outside a world makes the game build a fresh vanilla title screen inside
+     * setScreen, after the swap above has already run. That happens whenever a dialog or screen with
+     * no parent closes at the main menu (for example the notice Exordium shows at first start), and
+     * it is how the vanilla title screen used to come back. Swap that one too.
+     */
+    @ModifyExpressionValue(method = "setScreen", at = @At(value = "NEW", target = "net/minecraft/client/gui/screen/TitleScreen"))
+    private TitleScreen aqua$swapFallbackTitle(TitleScreen screen) {
+        if (Aqua.ui() != null && Aqua.ui().customTitle.on()) {
+            return new AquaTitleScreen();
         }
         return screen;
     }

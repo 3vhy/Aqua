@@ -17,11 +17,11 @@ public abstract class LivingEntityMixin {
         if (Aqua.modules() == null || (Object) this != MinecraftClient.getInstance().player) {
             return;
         }
-        Animations a = Aqua.modules().get(Animations.class);
+        Animations a = Aqua.module(Animations.class);
         if (a != null && a.isEnabled()) {
             cir.setReturnValue(a.swingDuration(cir.getReturnValueI()));
         }
-        dev.aqua.client.module.qol.SlowSwing ss = Aqua.modules().get(dev.aqua.client.module.qol.SlowSwing.class);
+        dev.aqua.client.module.qol.SlowSwing ss = Aqua.module(dev.aqua.client.module.qol.SlowSwing.class);
         if (ss != null && ss.isEnabled()) {
             cir.setReturnValue(ss.swingDuration(cir.getReturnValueI()));
         }

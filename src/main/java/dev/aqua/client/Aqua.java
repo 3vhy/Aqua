@@ -40,6 +40,16 @@ public final class Aqua {
         return modules;
     }
 
+    /**
+     * A module, or null before Aqua has started. Mixins use this: another mod can make the game draw or
+     * tick before Aqua's client entrypoint has run, and that must not crash.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static <T extends dev.aqua.client.module.Module> T module(Class<T> type) {
+        ModuleManager m = modules;
+        return m == null ? null : m.get(type);
+    }
+
     public static HudManager hud() {
         return hud;
     }

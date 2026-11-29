@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class TextureTransformMixin {
     @Inject(method = "getGlintTransformation", at = @At("HEAD"), cancellable = true)
     private static void aqua$glint(float scale, CallbackInfoReturnable<Matrix4f> cir) {
-        CustomGlint g = Aqua.modules() != null ? Aqua.modules().get(CustomGlint.class) : null;
+        CustomGlint g = Aqua.module(CustomGlint.class);
         if (g == null || !g.isEnabled()) {
             return;
         }
