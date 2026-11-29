@@ -109,6 +109,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "knife_gallery" -> knifeGallery(context, sp);
                         case "knives" -> knifeRules(context, sp);
                         case "nametags" -> nametagsModule(context, sp);
+                        case "staff" -> {
+                            context.runOnClient(mc -> Aqua.modules().byId("staff_list").setEnabled(true, false));
+                            staffListRules(context);
+                        }
                         case "inspect_frames" -> inspectFrames(context, sp);
                         case "identity" -> identity(context, sp);
                         case "glass" -> glassTour(context, sp);
@@ -2239,6 +2243,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(staff.startsWith("true|") && Float.parseFloat(staff.split("\\|")[1]) > 20,
                 "Staff List shows a player whose tab-list rank is [Mod] (" + staff + ")");
         sp.getServer().runCommand("team remove aqua_mods");
+        staffListRules(context);
         context.runOnClient(mc -> Aqua.modules().byId("staff_list").setEnabled(false, false));
 
         // Hit FX, Swing Trails and Damage FX on a real hit and real damage.
@@ -2795,6 +2800,100 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         sp.getServer().runCommand("team remove aqua_vip");
     }
 
+    /** Adds (or with display null removes) a tab-list entry on the client, as a server would. */
+    @SuppressWarnings("unchecked")
+    private static void tabEntry(net.minecraft.client.MinecraftClient mc, java.util.UUID id, String name, @org.jetbrains.annotations.Nullable net.minecraft.text.Text display, boolean remove) {
+        try {
+            var nh = mc.getNetworkHandler();
+            java.util.Map<java.util.UUID, net.minecraft.client.network.PlayerListEntry> all = null;
+            java.util.Set<net.minecraft.client.network.PlayerListEntry> listed = null;
+            for (Field f : nh.getClass().getDeclaredFields()) {
+                f.setAccessible(true);
+                Object v = f.get(nh);
+                if (v instanceof java.util.Map<?, ?> m && m.containsKey(mc.player.getUuid()) && m.get(mc.player.getUuid()) instanceof net.minecraft.client.network.PlayerListEntry) {
+                    all = (java.util.Map<java.util.UUID, net.minecraft.client.network.PlayerListEntry>) m;
+                } else if (v instanceof java.util.Set<?> set && !set.isEmpty() && set.iterator().next() instanceof net.minecraft.client.network.PlayerListEntry) {
+                    listed = (java.util.Set<net.minecraft.client.network.PlayerListEntry>) set;
+                }
+            }
+            if (remove) {
+                var e = all.remove(id);
+                if (e != null) {
+                    listed.remove(e);
+                }
+                return;
+            }
+            var e = new net.minecraft.client.network.PlayerListEntry(new com.mojang.authlib.GameProfile(id, name), false);
+            e.setDisplayName(display);
+            all.put(id, e);
+            listed.add(e);
+        } catch (ReflectiveOperationException ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+    /**
+     * Staff List: colour codes, name case, small capitals, text after the name, rank order, duplicates,
+     * players leaving and the empty state.
+     */
+    private void staffListRules(ClientGameTestContext context) {
+        java.util.UUID[] ids = new java.util.UUID[8];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = java.util.UUID.nameUUIDFromBytes(("aqua-staff-" + i).getBytes(StandardCharsets.UTF_8));
+        }
+        context.runOnClient(mc -> {
+            find("staff_list", "rank_words").reset();
+            tabEntry(mc, ids[0], "LegacyMod", net.minecraft.text.Text.literal("\u00a7cMod \u00a7fLegacyMod"), false);
+            tabEntry(mc, ids[1], "capsname", net.minecraft.text.Text.literal("[ADMIN] CAPSNAME"), false);
+            tabEntry(mc, ids[2], "Builder2", net.minecraft.text.Text.literal("Builder2 [Mod Squad] 42ms"), false);
+            tabEntry(mc, ids[3], "SmallCaps", net.minecraft.text.Text.literal("\u1d0d\u1d0f\u1d05 SmallCaps"), false);
+            tabEntry(mc, ids[4], "SeniorMod", net.minecraft.text.Text.literal("[Sr Mod] SeniorMod"), false);
+            tabEntry(mc, ids[5], "Zed", net.minecraft.text.Text.literal("[").append(net.minecraft.text.Text.literal("Owner")
+                    .formatted(net.minecraft.util.Formatting.DARK_RED)).append("] Zed"), false);
+            tabEntry(mc, ids[6], "DupMod", net.minecraft.text.Text.literal("[Mod] DupMod"), false);
+            tabEntry(mc, ids[7], "DupMod", net.minecraft.text.Text.literal("[Mod] DupMod"), false);
+        });
+        context.waitTicks(25);
+        String list = context.computeOnClient(mc -> {
+            var w = (dev.aqua.client.hud.widgets.StaffListWidget) Aqua.modules().byId("staff_list");
+            List<String> l = new ArrayList<>();
+            for (var st : w.staff()) {
+                l.add(st.rank() + ":" + st.name());
+            }
+            return String.join(", ", l);
+        });
+        context.takeScreenshot("61_staff_list_ranks");
+        check(list.startsWith("Owner:Zed, ADMIN:capsname, Sr Mod:SeniorMod, "), "Staff List is sorted by rank, then name (" + list + ")");
+        check(list.contains("Mod:LegacyMod") && !list.contains("c Mod"), "Colour codes in tab names are ignored (" + list + ")");
+        check(list.contains(":capsname"), "Names are matched whatever their case in the tab list");
+        check(list.contains("mod:SmallCaps"), "Small-capital ranks are recognised");
+        check(!list.contains("Builder2"), "Text after a name (a clan called 'Mod Squad', ping) is not taken as a rank");
+        check(list.indexOf("DupMod") == list.lastIndexOf("DupMod"), "A player listed twice appears once");
+        int ownerColor = context.computeOnClient(mc -> ((dev.aqua.client.hud.widgets.StaffListWidget) Aqua.modules().byId("staff_list")).staff().get(0).color());
+        check(ownerColor == (0xFF000000 | net.minecraft.util.Formatting.DARK_RED.getColorValue()), "The rank keeps its colour from the tab list");
+        // Leaving: the player is gone at the next refresh (half a second).
+        context.runOnClient(mc -> tabEntry(mc, ids[5], "Zed", null, true));
+        context.waitTicks(12);
+        boolean gone = context.computeOnClient(mc -> ((dev.aqua.client.hud.widgets.StaffListWidget) Aqua.modules().byId("staff_list")).staff()
+                .stream().noneMatch(st -> st.name().equals("Zed")));
+        check(gone, "A player who leaves drops off the list");
+        context.runOnClient(mc -> {
+            for (var id : ids) {
+                tabEntry(mc, id, "", null, true);
+            }
+        });
+        context.waitTicks(12);
+        boolean emptyShown = context.computeOnClient(mc -> {
+            var w = (dev.aqua.client.hud.widgets.StaffListWidget) Aqua.modules().byId("staff_list");
+            return w.staff().isEmpty() && w.hasContent();
+        });
+        context.takeScreenshot("61_staff_list_empty");
+        context.runOnClient(mc -> ((BoolSetting) find("staff_list", "hide_empty")).set(true));
+        boolean hidden = context.computeOnClient(mc -> !((HudWidget) Aqua.modules().byId("staff_list")).hasContent());
+        context.runOnClient(mc -> ((BoolSetting) find("staff_list", "hide_empty")).set(false));
+        check(emptyShown && hidden, "With no staff online the list says so (or hides, if chosen)");
+    }
+
     /** Developer preview of the R5-R8 modules (screenshots only). */
     private void previewNew(ClientGameTestContext context, TestSingleplayerContext sp) {
         sp.getServer().runCommand("time set noon");
@@ -3109,6 +3208,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             Aqua.themes().select("Mint");
             HudWidget wm = (HudWidget) Aqua.modules().byId("network");
             wm.setLayout(wm.anchor(), 123, 45);
+            HudWidget staffW = (HudWidget) Aqua.modules().byId("staff_list");
+            staffW.setLayout(staffW.anchor(), -77, 33);
             Aqua.modules().byId("chat_style").bind().set(InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J);
             Aqua.ui().reducedMotion.set(true);
             var knives = Aqua.modules().get(dev.aqua.client.module.cosmetic.Knives.class);
@@ -3182,6 +3283,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return k.mode() + "|" + k.items().contains("minecraft:trident") + "|" + k.slot(4).on() + "|" + k.items().get().size();
         });
         check(knifeState.equals("EITHER|true|true|8"), "Knife mode, slot switches and item list restored after restart (" + knifeState + ")");
+        String staffPos = context.computeOnClient(mc -> {
+            HudWidget w = (HudWidget) Aqua.modules().byId("staff_list");
+            return w.offX() + "," + w.offY();
+        });
+        check(staffPos.equals("-77.0,33.0"), "Staff List position restored after restart (" + staffPos + ")");
         context.takeScreenshot("29_title_after_restart_mint");
         try (TestSingleplayerContext sp = createWorld(context)) {
             // Fixed wait: this world only provides a backdrop for the screenshot.
