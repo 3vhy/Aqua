@@ -59,6 +59,8 @@ public final class ExternalMedia {
     private long ownBase;
     private long ownTime;
     private long durationMs;
+    private String album = "";
+    private long trackSince;
     private volatile Path downloadedCover;
     private volatile String downloadedFor;
 
@@ -71,7 +73,9 @@ public final class ExternalMedia {
     /** Called every client tick: starts or stops the reader and follows track changes. */
     public void tick() {
         MusicModule m = Aqua.modules() != null ? Aqua.modules().get(MusicModule.class) : null;
-        boolean want = m != null && m.isEnabled() && m.externalEnabled();
+        // Read the other app while anything shows music: the Music Player, the Spotify HUD, the
+        // island or Sky Lyrics (not only while the Music Player module itself is on).
+        boolean want = m != null && m.externalEnabled() && (m.isEnabled() || shown("music_card") || shown("island") || shown("sky_lyrics"));
         boolean spotifyOnly = m == null || m.spotifyOnly();
         if (want && (thread == null || spotifyOnly != runningSpotifyOnly)) {
             stop();
@@ -98,6 +102,7 @@ public final class ExternalMedia {
         long raw = np.positionMs();
         if (changed) {
             trackKey = np.key();
+            trackSince = now;
             positionUnreliable = false;
             ownBase = Math.max(0, raw);
             ownTime = now;
@@ -119,8 +124,15 @@ public final class ExternalMedia {
             ownTime = now;
         }
         // A playing app that says 0 is not trusted (Spotify on Linux); Aqua's own clock is used instead.
-        basePosition = raw > 0 && !positionUnreliable ? reported : ownPosition(now);
-        baseTime = now;
+        long next = raw > 0 && !positionUnreliable ? reported : ownPosition(now);
+        // Between reports the position runs on from the last one. A new report that agrees within a
+        // third of a second is not applied, so lyrics don't jitter; a bigger difference (a seek) is.
+        long predicted = positionMs();
+        if (changed || !np.playing() || Math.abs(next - predicted) > 350) {
+            basePosition = next;
+            baseTime = now;
+        }
+        album = np.album() == null ? "" : np.album();
         Path cover = np.coverPath() != null ? Path.of(np.coverPath()) : (np.coverUrl() != null && np.coverUrl().equals(downloadedFor) ? downloadedCover : null);
         if (np.coverPath() == null && np.coverUrl() != null && !np.coverUrl().equals(downloadedFor)) {
             downloadCover(np.coverUrl());
@@ -157,6 +169,21 @@ public final class ExternalMedia {
             p = Math.min(p, durationMs);
         }
         return Math.max(0, p);
+    }
+
+    private static boolean shown(String moduleId) {
+        dev.aqua.client.module.Module mod = Aqua.modules().byId(moduleId);
+        return mod != null && mod.isEnabled();
+    }
+
+    /** How long ago the other app's current song started being shown, in ms. */
+    public long trackAge() {
+        return System.currentTimeMillis() - trackSince;
+    }
+
+    /** The album of the other app's track ("" when unknown). */
+    public String album() {
+        return track == null ? "" : album;
     }
 
     /** Whether the position comes from the app (true) or is Aqua's estimate since the song started. */
@@ -249,7 +276,37 @@ public final class ExternalMedia {
     }
 
     @Nullable
+    private static volatile java.util.function.Supplier<NowPlaying> testSource;
+
+    /**
+     * Tests only: read "now playing" from this supplier instead of the operating system, the way the
+     * Windows reader reports it (null goes back to the real reader).
+     */
+    public static void simulateForTests(@Nullable java.util.function.Supplier<NowPlaying> source) {
+        testSource = source;
+        INSTANCE.stop();
+    }
+
+    @Nullable
     private static MediaBackend createBackend(boolean spotifyOnly) {
+        java.util.function.Supplier<NowPlaying> ts = testSource;
+        if (ts != null) {
+            return new MediaBackend() {
+                @Override
+                public String name() {
+                    return "test media";
+                }
+
+                @Override
+                public NowPlaying poll(boolean only) {
+                    return ts.get();
+                }
+
+                @Override
+                public void control(Command command, long arg) {
+                }
+            };
+        }
         String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
         if (os.contains("win")) {
             return new WindowsMediaBackend(cacheDir(), spotifyOnly);

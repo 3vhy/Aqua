@@ -55,14 +55,25 @@ public final class MusicPlayer {
     private long pausedTotal;
     private long resumeAt;
     private int startWaitTicks;
-    private Identifier coverId;
-    private Path coverFor;
-    private volatile NativeImage pendingCover;
+    /** Loaded cover textures by cover file (most recently used last); a few are kept so switching back is instant. */
+    private final java.util.LinkedHashMap<Path, Identifier> coverTextures = new java.util.LinkedHashMap<>(8, 0.75f, true);
+    private final java.util.Set<Path> coverLoading = ConcurrentHashMap.newKeySet();
+    private record DecodedCover(Path file, NativeImage image) {}
+
+    private final java.util.concurrent.ConcurrentLinkedQueue<DecodedCover> decodedCovers = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private int coverSerial;
+    private int lyricRecheck;
     private String lastError = "";
     private final ConcurrentHashMap<Path, List<LyricLine>> onlineLyrics = new ConcurrentHashMap<>();
+    /** The last lookup per song: its result, whether it knew the song's length, and when it ended. */
+    private record LyricLookup(LyricsFetcher.Result result, boolean knewLength, long at, String status) {}
+
+    private final ConcurrentHashMap<Path, LyricLookup> lyricLookups = new ConcurrentHashMap<>();
+    private final java.util.Set<Path> lyricsInFlight = ConcurrentHashMap.newKeySet();
     private final ConcurrentHashMap<Path, Path> onlineCovers = new ConcurrentHashMap<>();
     private final java.util.Set<Path> coverRequested = ConcurrentHashMap.newKeySet();
     private volatile String lyricStatus = "";
+    private volatile String coverStatus = "";
     private final Random random = new Random();
 
     public static MusicPlayer get() {
@@ -289,28 +300,60 @@ public final class MusicPlayer {
             lyricStatus = "Lyrics from .lrc file";
             return;
         }
-        if (onlineLyrics.containsKey(t.file())) {
-            lyricStatus = onlineLyrics.get(t.file()).isEmpty() ? "No synced lyrics found" : "Lyrics from LRCLIB";
+        LyricLookup last = lyricLookups.get(t.file());
+        if (last != null && !shouldRetry(last, t)) {
+            lyricStatus = last.status();
             return;
         }
         if (m == null || !m.fetchOnline()) {
             lyricStatus = "";
             return;
         }
-        lyricStatus = "Searching lyrics online…";
-        LyricsFetcher.fetch(t).thenAccept(o -> {
-            switch (o.result()) {
-                case FOUND -> {
-                    onlineLyrics.put(t.file(), List.copyOf(o.lines()));
-                    lyricStatus = "Lyrics from LRCLIB";
-                }
-                case NOT_FOUND -> {
-                    onlineLyrics.put(t.file(), List.of());
-                    lyricStatus = "No synced lyrics found";
-                }
-                case FAILED -> lyricStatus = "Lyrics lookup failed (offline?)";
+        if (isExternalTrack(t) && t.durationMs() <= 0 && ExternalMedia.get().trackAge() < 3000) {
+            // Apps report the song's length a moment after its title; the length picks the right version.
+            lyricStatus = "Waiting for the song's length…";
+            return;
+        }
+        if (!lyricsInFlight.add(t.file())) {
+            return;
+        }
+        lyricStatus = "Searching lyrics on LRCLIB…";
+        String album = isExternalTrack(t) ? ExternalMedia.get().album() : "";
+        LyricsFetcher.fetch(t, album).thenAccept(o -> {
+            String status = switch (o.result()) {
+                case SYNCED -> "Synced lyrics from LRCLIB";
+                case PLAIN -> o.lines().isEmpty() ? "Only unsynced lyrics on LRCLIB (song length unknown)"
+                        : "Unsynced lyrics from LRCLIB (timing estimated)";
+                case INSTRUMENTAL -> "Instrumental (no lyrics)";
+                case NOT_FOUND -> "No lyrics found on LRCLIB";
+                case FAILED -> "Lyrics lookup failed: " + o.detail();
+            };
+            if (o.result() != LyricsFetcher.Result.FAILED) {
+                onlineLyrics.put(t.file(), List.copyOf(o.lines()));
+            }
+            lyricLookups.put(t.file(), new LyricLookup(o.result(), t.durationMs() > 0, System.currentTimeMillis(), status));
+            lyricsInFlight.remove(t.file());
+            Track cur = current();
+            if (cur != null && cur.file().equals(t.file())) {
+                lyricStatus = status;
             }
         });
+    }
+
+    /**
+     * A failed lookup is tried again after 30 seconds; a lookup made before the song's length was known
+     * (the media controls often report it a moment late) is tried again once it is known.
+     */
+    private static boolean shouldRetry(LyricLookup last, Track t) {
+        if (last.result() == LyricsFetcher.Result.FAILED) {
+            return System.currentTimeMillis() - last.at() > 30_000;
+        }
+        // Found without knowing the length: it may be another version with other timings; look again.
+        return last.result() != LyricsFetcher.Result.INSTRUMENTAL && !last.knewLength() && t.durationMs() > 0;
+    }
+
+    private static boolean isExternalTrack(Track t) {
+        return t.file().getNameCount() > 0 && "external".equals(t.file().getName(0).toString());
     }
 
     /** Lyrics for a track: its .lrc file first, otherwise lyrics found online. Empty when lyrics are off. */
@@ -331,6 +374,29 @@ public final class MusicPlayer {
     public String lyricStatus() {
         MusicModule m = Aqua.modules().get(MusicModule.class);
         return m != null && !m.lyricsEnabled() ? "Lyrics off" : lyricStatus;
+    }
+
+    /** Every step for the current song, one line each (shown when hovering the Music page status). */
+    public List<String> diagnostics() {
+        List<String> l = new java.util.ArrayList<>();
+        Track t = current();
+        ExternalMedia em = ExternalMedia.get();
+        if (isExternal()) {
+            l.add("Song: " + em.status());
+            l.add("Position: " + (em.exactPosition() ? "reported by " + em.appName() : "estimated (" + em.appName()
+                    + " does not report it; counted from the song change)"));
+        } else {
+            l.add("Song: " + (t == null ? "none" : "Aqua's own player"));
+        }
+        l.add("Length: " + (t != null && t.durationMs() > 0 ? dev.aqua.client.util.Session.format(t.durationMs()) : "unknown"));
+        l.add("Cover: " + (coverStatus.isEmpty() ? "-" : coverStatus));
+        l.add("Lyrics: " + (lyricStatus().isEmpty() ? "-" : lyricStatus()));
+        return l;
+    }
+
+    /** One line about the cover of the current song, for the Music page. */
+    public String coverStatus() {
+        return coverStatus;
     }
 
     /** Restarts the current track from a position (used by the seek bar). */
@@ -480,11 +546,9 @@ public final class MusicPlayer {
                 externalLyricsFor = ext.file();
                 externalCoverFor = null;
                 requestLyrics(ext);
-                requestCover(ext);
-            }
-            if (ext.cover() != null && !ext.cover().equals(externalCoverFor)) {
-                externalCoverFor = ext.cover();
-                requestCover(ext);
+            } else if (++lyricRecheck % 20 == 0) {
+                // Once a second: retry a failed lookup, or look again now the song's length is known.
+                requestLyrics(ext);
             }
         } else if (externalLyricsFor != null) {
             externalLyricsFor = null;
@@ -495,14 +559,25 @@ public final class MusicPlayer {
                 requestLyrics(local);
             }
         }
-        if (pendingCover != null) {
-            NativeImage img = pendingCover;
-            pendingCover = null;
-            if (coverId != null) {
-                mc.getTextureManager().destroyTexture(coverId);
+        // Covers are decoded on a worker thread; textures are created here, on the game thread.
+        DecodedCover dc;
+        while ((dc = decodedCovers.poll()) != null) {
+            Identifier id = Identifier.of("aqua", "dynamic/music_cover_" + (coverSerial++));
+            mc.getTextureManager().registerTexture(id, new NativeImageBackedTexture(() -> "aqua_cover", dc.image()));
+            Identifier old = coverTextures.put(dc.file(), id);
+            if (old != null) {
+                mc.getTextureManager().destroyTexture(old);
             }
-            coverId = Identifier.of("aqua", "dynamic/music_cover");
-            mc.getTextureManager().registerTexture(coverId, new NativeImageBackedTexture(() -> "aqua_cover", img));
+            coverLoading.remove(dc.file());
+            while (coverTextures.size() > 6) {
+                var eldest = coverTextures.entrySet().iterator().next();
+                mc.getTextureManager().destroyTexture(eldest.getValue());
+                coverTextures.remove(eldest.getKey());
+            }
+        }
+        Track shown = current();
+        if (shown != null && state() != State.EMPTY) {
+            requestCover(shown);
         }
         if (state == State.PLAYING) {
             if (mc.isPaused()) {
@@ -560,73 +635,112 @@ public final class MusicPlayer {
     private void requestCover(Track t) {
         Path p = coverPath(t);
         if (p == null) {
-            coverFor = null;
             MusicModule m = Aqua.modules().get(MusicModule.class);
+            String from = isExternalTrack(t) ? ExternalMedia.get().appName() : "the file";
             if (m != null && m.fetchCovers() && coverRequested.add(t.file())) {
+                coverStatus = "No cover from " + from + "; looking one up online…";
                 CoverFetcher.fetch(t).thenAccept(found -> {
                     if (found != null) {
                         onlineCovers.put(t.file(), found);
-                        MinecraftClient.getInstance().execute(() -> {
-                            Track cur = current();
-                            if (cur != null && cur.file().equals(t.file())) {
-                                requestCover(cur);
-                            }
-                        });
+                    } else {
+                        coverStatus = "No cover from " + from + " and none found online";
                     }
                 });
+            } else if (!coverRequested.contains(t.file())) {
+                coverStatus = "No cover from " + from;
             }
             return;
         }
-        if (p.equals(coverFor)) {
+        if (coverTextures.containsKey(p)) {
+            coverStatus = "Cover loaded" + (isExternalTrack(t) ? " (from " + ExternalMedia.get().appName() + ")" : "");
             return;
         }
-        coverFor = p;
+        if (!coverLoading.add(p)) {
+            return;
+        }
+        coverStatus = "Loading cover…";
         IO.execute(() -> {
             try {
                 if (Files.size(p) > 8L * 1024 * 1024) {
-                    return;
+                    throw new java.io.IOException("the image is larger than 8 MB");
                 }
-                pendingCover = decodeCover(p);
+                decodedCovers.add(new DecodedCover(p, decodeCover(p)));
             } catch (Exception e) {
-                AquaClient.LOGGER.warn("Could not load cover art {}", p);
+                coverStatus = "Cover could not be read: " + e.getMessage();
+                AquaClient.LOGGER.warn("Could not load cover art {}: {}", p, e.toString());
+                // Leave it marked as loading so a broken file is not decoded again every tick.
             }
         });
     }
 
     /**
-     * Minecraft's image loader only accepts PNG, and cover art is usually JPEG (Spotify's always is),
-     * so covers are decoded with Java's image reader and scaled down to at most 256 pixels.
+     * Decodes a cover (JPEG, PNG, BMP, GIF ...) into a texture image of at most 256 pixels. Spotify's
+     * covers are JPEG, which Minecraft's own image loader refuses ("Bad PNG Signature"), so they are
+     * decoded with the STB decoder that ships with Minecraft, or Java's image reader if that fails.
+     * Pixels go into the NativeImage as ARGB; setColorArgb stores them in the texture's own order.
      */
-    private static NativeImage decodeCover(Path p) throws java.io.IOException {
-        java.awt.image.BufferedImage src;
-        try (InputStream in = Files.newInputStream(p)) {
-            src = javax.imageio.ImageIO.read(in);
+    static NativeImage decodeCover(Path p) throws java.io.IOException {
+        byte[] bytes = Files.readAllBytes(p);
+        int[] argb;
+        int w, h;
+        java.nio.ByteBuffer buf = org.lwjgl.system.MemoryUtil.memAlloc(bytes.length);
+        try (org.lwjgl.system.MemoryStack stack = org.lwjgl.system.MemoryStack.stackPush()) {
+            buf.put(bytes).flip();
+            java.nio.IntBuffer pw = stack.mallocInt(1), ph = stack.mallocInt(1), pc = stack.mallocInt(1);
+            java.nio.ByteBuffer px = org.lwjgl.stb.STBImage.stbi_load_from_memory(buf, pw, ph, pc, 4);
+            if (px != null) {
+                w = pw.get(0);
+                h = ph.get(0);
+                argb = new int[w * h];
+                for (int i = 0; i < argb.length; i++) {
+                    int r = px.get(i * 4) & 0xFF, g = px.get(i * 4 + 1) & 0xFF, b = px.get(i * 4 + 2) & 0xFF, a = px.get(i * 4 + 3) & 0xFF;
+                    argb[i] = a << 24 | r << 16 | g << 8 | b;
+                }
+                org.lwjgl.stb.STBImage.stbi_image_free(px);
+            } else {
+                java.awt.image.BufferedImage src = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+                if (src == null) {
+                    throw new java.io.IOException("unsupported image format (" + org.lwjgl.stb.STBImage.stbi_failure_reason() + ")");
+                }
+                w = src.getWidth();
+                h = src.getHeight();
+                argb = src.getRGB(0, 0, w, h, null, 0, w);
+            }
+        } finally {
+            org.lwjgl.system.MemoryUtil.memFree(buf);
         }
-        if (src == null) {
-            throw new java.io.IOException("unsupported image format");
+        if (w <= 0 || h <= 0) {
+            throw new java.io.IOException("empty image");
         }
-        int max = 256;
-        float k = Math.min(1f, max / (float) Math.max(src.getWidth(), src.getHeight()));
-        int w = Math.max(1, Math.round(src.getWidth() * k));
-        int h = Math.max(1, Math.round(src.getHeight() * k));
-        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        java.awt.Graphics2D g = img.createGraphics();
-        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(src, 0, 0, w, h, null);
-        g.dispose();
-        NativeImage out = new NativeImage(w, h, false);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                out.setColorArgb(x, y, img.getRGB(x, y));
+        // Scale down to at most 256 pixels (box filter), fully opaque.
+        float k = Math.min(1f, 256f / Math.max(w, h));
+        int ow = Math.max(1, Math.round(w * k)), oh = Math.max(1, Math.round(h * k));
+        NativeImage out = new NativeImage(ow, oh, false);
+        for (int y = 0; y < oh; y++) {
+            int y0 = y * h / oh, y1 = Math.max(y0 + 1, (y + 1) * h / oh);
+            for (int x = 0; x < ow; x++) {
+                int x0 = x * w / ow, x1 = Math.max(x0 + 1, (x + 1) * w / ow);
+                long r = 0, g = 0, b = 0, n = 0;
+                for (int yy = y0; yy < y1; yy++) {
+                    for (int xx = x0; xx < x1; xx++) {
+                        int c = argb[yy * w + xx];
+                        r += (c >> 16) & 0xFF;
+                        g += (c >> 8) & 0xFF;
+                        b += c & 0xFF;
+                        n++;
+                    }
+                }
+                out.setColorArgb(x, y, 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n));
             }
         }
         return out;
     }
 
+    /** The current song's cover texture, or null while it loads or when there is none (a placeholder is drawn then). */
     @Nullable
     public Identifier cover() {
         Path p = coverPath(current());
-        return p != null && p.equals(coverFor) ? coverId : null;
+        return p == null ? null : coverTextures.get(p);
     }
 
     /** Opens the stream for a sound token (called by the SoundLoader mixin on the loader thread). */

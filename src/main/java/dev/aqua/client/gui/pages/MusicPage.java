@@ -75,6 +75,10 @@ public final class MusicPage implements Page {
             R2D.text(ctx, AquaFont.ellipsize(status, tw - 7, 4.6f, AquaFont.Weight.MEDIUM), tx + 7, y + 29.5f, 4.6f, AquaFont.Weight.MEDIUM,
                     Colors.fade(t.muted(), a));
         }
+        // Hovering the status shows every step: where the song comes from, its cover, lyrics and position.
+        if (ui.hover(tx, y + 27, tw, 8)) {
+            ui.tooltip(String.join("\n", mp.diagnostics()));
+        }
         // seek bar
         long pos = mp.positionMs();
         long dur = tr != null ? tr.durationMs() : 0;

@@ -98,6 +98,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "hud_fallback" -> hudFallback(context);
                         case "debug_overlay" -> debugOverlay(context);
                         case "external_media" -> externalMedia(context);
+                        case "media_pipeline" -> mediaPipeline(context);
                         case "freelook" -> freelook(context);
                         case "sky_lyrics" -> skyLyricsText(context);
                         case "preview_new" -> previewNew(context, sp);
@@ -220,6 +221,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             hudFallback(context);
             debugOverlay(context);
             externalMedia(context);
+            mediaPipeline(context);
             freelook(context);
             skyLyricsText(context);
             videoModules(context, sp);
@@ -321,7 +323,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             var p = dev.aqua.client.music.MusicPlayer.get();
             return p.lyricStatus() + "|" + p.lyricsFor(p.current()).size();
         });
-        check(found.startsWith("Lyrics from LRCLIB|") && !found.endsWith("|0"),
+        check(found.startsWith("Synced lyrics from LRCLIB|") && !found.endsWith("|0"),
                 "Music: synced lyrics fetched automatically from LRCLIB for a song without a .lrc file (" + found + " lines)");
         // This song has no cover file and none embedded: one is looked up online by artist and title.
         context.waitFor(mc -> dev.aqua.client.music.MusicPlayer.get().cover() != null, 1200);
@@ -1061,7 +1063,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 var p = dev.aqua.client.music.MusicPlayer.get();
                 return p.lyricStatus() + "|" + p.lyricsFor(p.current()).size();
             });
-            check(lyrics.startsWith("Lyrics from LRCLIB|") && !lyrics.endsWith("|0"),
+            check(lyrics.startsWith("Synced lyrics from LRCLIB|") && !lyrics.endsWith("|0"),
                     "Synced lyrics are found automatically for the Spotify track (" + lyrics + " lines)");
             context.waitFor(mc -> dev.aqua.client.music.MusicPlayer.get().cover() != null, 200);
             pass("Spotify cover art loaded on the music card");
@@ -1189,6 +1191,126 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             Aqua.modules().byId("sky_lyrics").setEnabled(false, false);
             mc.player.setPitch(0f);
         });
+    }
+
+    /** Writes a small single-colour JPEG (Spotify's covers are JPEG). */
+    private static java.nio.file.Path testCover(String name, int rgb) {
+        try {
+            java.nio.file.Path dir = Files.createTempDirectory("aqua-covers");
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(300, 300, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            for (int y = 0; y < 300; y++) {
+                for (int x = 0; x < 300; x++) {
+                    img.setRGB(x, y, rgb);
+                }
+            }
+            java.nio.file.Path f = dir.resolve(name + ".img");
+            javax.imageio.ImageIO.write(img, "jpg", f.toFile());
+            return f;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * Song -> cover -> lyrics -> sync -> sky, fed the way the Windows reader reports Spotify: the length
+     * arrives a moment after the title, the cover arrives late and changes, and the position may be
+     * missing. Lyrics come from LRCLIB (synced, instrumental, a "Remastered" title, an unknown song).
+     */
+    private void mediaPipeline(ClientGameTestContext context) {
+        var mp = dev.aqua.client.music.MusicPlayer.get();
+        java.nio.file.Path red = testCover("late_cover_red", 0xD02030);
+        java.nio.file.Path blue = testCover("late_cover_blue", 0x2050D0);
+        java.util.concurrent.atomic.AtomicReference<dev.aqua.client.music.external.NowPlaying> now = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.function.BiFunction<Long, Long, dev.aqua.client.music.external.NowPlaying> blinding = (len, pos) -> null;
+        long t0 = System.currentTimeMillis();
+        // 1: title first, no length, no position, first (red) cover
+        now.set(new dev.aqua.client.music.external.NowPlaying("Spotify.exe", "Blinding Lights", "The Weeknd", "After Hours", 0, -1, true,
+                t0, red.toString(), null, null));
+        context.runOnClient(mc -> {
+            // Only Sky Lyrics shows music: the reader must still run with the Music Player module off.
+            Aqua.modules().get(dev.aqua.client.music.MusicModule.class).setEnabled(false, false);
+            Aqua.modules().byId("sky_lyrics").setEnabled(true, false);
+            ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.SkyLyrics.Source>) find("sky_lyrics", "source"))
+                    .set(dev.aqua.client.module.cosmetic.SkyLyrics.Source.LYRICS);
+            // Like a real app: a reported position moves on while playing (from when it was set).
+            dev.aqua.client.music.external.ExternalMedia.simulateForTests(() -> {
+                var np = now.get();
+                if (np == null) {
+                    return null;
+                }
+                long t = System.currentTimeMillis();
+                long pos = np.positionMs() < 0 ? -1 : np.positionMs() + (np.playing() ? t - np.sampledAt() : 0);
+                return new dev.aqua.client.music.external.NowPlaying(np.app(), np.title(), np.artist(), np.album(),
+                        np.durationMs(), pos, np.playing(), t, np.coverPath(), null, null);
+            });
+        });
+        context.waitFor(mc -> mp.current() != null && "Blinding Lights".equals(mp.current().title()), 200);
+        pass("The song is read with only Sky Lyrics on (the Music Player module is off)");
+        context.waitFor(mc -> mp.cover() != null, 200);
+        net.minecraft.util.Identifier firstCover = context.computeOnClient(mc -> mp.cover());
+        pass("The first cover (JPEG) is decoded and shown");
+        // 2: a moment later the length is known and the real (blue) cover replaces the first one
+        now.set(new dev.aqua.client.music.external.NowPlaying("Spotify.exe", "Blinding Lights", "The Weeknd", "After Hours", 200_000, -1, true,
+                t0, blue.toString(), null, null));
+        context.waitFor(mc -> mp.cover() != null && !mp.cover().equals(firstCover), 200);
+        int px = context.computeOnClient(mc -> {
+            var tex = mc.getTextureManager().getTexture(mp.cover());
+            return tex instanceof net.minecraft.client.texture.NativeImageBackedTexture n && n.getImage() != null
+                    ? n.getImage().getColorArgb(10, 10) : 0;
+        });
+        int r = (px >> 16) & 0xFF, b = px & 0xFF, alpha = (px >>> 24);
+        check(b > 150 && r < 90 && alpha == 255, String.format(Locale.ROOT,
+                "A cover that arrives late replaces the first one, right colours and opaque (pixel %08X)", px));
+        context.waitFor(mc -> mp.lyricStatus().startsWith("Synced lyrics") || mp.lyricStatus().startsWith("Lyrics lookup failed"), 600);
+        String st = context.computeOnClient(mc -> mp.lyricStatus() + "|" + mp.lyricsFor(mp.current()).size());
+        check(st.startsWith("Synced lyrics from LRCLIB|") && !st.endsWith("|0"),
+                "Synced lyrics are found on LRCLIB once the song's length is known (" + st + " lines)");
+        String diag = context.computeOnClient(mc -> String.join(" / ", mp.diagnostics()));
+        check(diag.contains("Position: estimated"), "Without a position from the app, Aqua counts from the song change (" + diag + ")");
+        // 3: the app reports a position: 26.5 s, just before the first line at 27.4 s
+        now.set(new dev.aqua.client.music.external.NowPlaying("Spotify.exe", "Blinding Lights", "The Weeknd", "After Hours", 200_000, 26_500, true,
+                System.currentTimeMillis(), blue.toString(), null, null));
+        context.waitFor(mc -> Math.abs(mp.positionMs() - 27_000) < 1500, 100);
+        long p1 = context.computeOnClient(mc -> mp.positionMs());
+        context.waitTicks(20);
+        long p2 = context.computeOnClient(mc -> mp.positionMs());
+        check(p2 - p1 > 700 && p2 - p1 < 1400, "Between reports the position keeps running (" + (p2 - p1) + " ms in 20 ticks)");
+        context.waitFor(mc -> !Aqua.modules().get(dev.aqua.client.module.cosmetic.SkyLyrics.class).shownLine().isEmpty(), 200);
+        context.waitTicks(10);
+        String sky = context.computeOnClient(mc -> {
+            var sl = Aqua.modules().get(dev.aqua.client.module.cosmetic.SkyLyrics.class);
+            return sl.shownLine() + "|" + sl.upcomingLine();
+        });
+        context.takeScreenshot("58_sky_lyrics_current_and_next");
+        check(sky.startsWith("I been tryna call") && !sky.endsWith("|"),
+                "Sky Lyrics shows the current line, highlighted, with the next one under it (" + sky + ")");
+        // 4: pause holds the position; the line stays
+        now.set(new dev.aqua.client.music.external.NowPlaying("Spotify.exe", "Blinding Lights", "The Weeknd", "After Hours", 200_000, 30_000, false,
+                System.currentTimeMillis(), blue.toString(), null, null));
+        context.waitFor(mc -> !dev.aqua.client.music.external.ExternalMedia.get().playing(), 100);
+        long q1 = context.computeOnClient(mc -> mp.positionMs());
+        context.waitTicks(30);
+        long q2 = context.computeOnClient(mc -> mp.positionMs());
+        check(Math.abs(q2 - q1) < 50 && Math.abs(q1 - 30_000) < 100, "Pause holds the position (" + q1 + " -> " + q2 + " ms)");
+        // 5: other songs: instrumental, a "Remastered" title, and an unknown song
+        String[][] songs = {
+                {"Weightless", "Vaski, Beak Nasty", "", "260000", "Instrumental"},
+                {"Here Comes The Sun - Remastered 2009", "The Beatles", "Abbey Road (Remastered)", "185000", "Synced lyrics from LRCLIB"},
+                {"Zzqx Aqua Test Song", "Nobody Aqua", "", "201000", "No lyrics found"}};
+        for (String[] song : songs) {
+            now.set(new dev.aqua.client.music.external.NowPlaying("Spotify.exe", song[0], song[1], song[2], Long.parseLong(song[3]), 5_000, true,
+                    System.currentTimeMillis(), null, null, null));
+            context.waitFor(mc -> mp.current() != null && song[0].equals(mp.current().title())
+                    && !mp.lyricStatus().startsWith("Searching"), 600);
+            String got = context.computeOnClient(mc -> mp.lyricStatus());
+            check(got.startsWith(song[4]), "'" + song[0] + "': " + got);
+        }
+        context.runOnClient(mc -> {
+            dev.aqua.client.music.external.ExternalMedia.simulateForTests(null);
+            Aqua.modules().byId("sky_lyrics").setEnabled(false, false);
+            Aqua.modules().get(dev.aqua.client.music.MusicModule.class).setEnabled(true, false);
+        });
+        context.waitTicks(20);
     }
 
     /**

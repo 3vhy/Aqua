@@ -31,9 +31,10 @@ $manager = Await ($managerType::RequestAsync()) $managerType
 
 $anyApp = $env:AQUA_MEDIA_FILTER -eq 'any'
 $coverDir = $env:AQUA_COVER_DIR
-$coverSlot = 0
 $lastKey = $null
 $coverPath = ''
+$coverPolls = 0
+$sha1 = [System.Security.Cryptography.SHA1]::Create()
 # [Console]::In reads synchronously even through ReadLineAsync, so read the raw input stream instead:
 # its ReadLineAsync really runs in the background and the loop below never waits for a command.
 $stdin = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), (New-Object System.Text.UTF8Encoding $false))
@@ -84,38 +85,50 @@ while ($true) {
             if ($key -ne $lastKey) {
                 $lastKey = $key
                 $coverPath = ''
-                if ($null -ne $props.Thumbnail -and $coverDir) {
-                    $coverSlot = 1 - $coverSlot
-                    $file = Join-Path $coverDir ('windows_cover_' + $coverSlot + '.img')
+                $coverPolls = 0
+            }
+            # Apps (Spotify especially) send the new title first and the new cover a moment later, so
+            # the cover is read again on every poll for 10 seconds after a song change, then every
+            # 6 seconds. Covers are saved under a name made from their content: a changed picture
+            # always gets a new file name, so Aqua sees it change.
+            $coverPolls++
+            if ($null -ne $props.Thumbnail -and $coverDir -and ($coverPolls -le 14 -or $coverPolls % 8 -eq 0)) {
+                try {
+                    $bytes = $null
+                    $stream = Await ($props.Thumbnail.OpenReadAsync()) $streamType
                     try {
-                        # Read the thumbnail with a WinRT DataReader (works from Windows PowerShell 5.1).
-                        $stream = Await ($props.Thumbnail.OpenReadAsync()) $streamType
                         $size = [uint32]$stream.Size
                         if ($size -gt 0 -and $size -lt 8MB) {
+                            # Read the thumbnail with a WinRT DataReader (works from Windows PowerShell 5.1).
                             $reader = [Windows.Storage.Streams.DataReader]::new($stream.GetInputStreamAt(0))
                             $null = Await ($reader.LoadAsync($size)) ([uint32])
                             $bytes = New-Object byte[] $size
                             $reader.ReadBytes($bytes)
                             $reader.Dispose()
-                            [System.IO.File]::WriteAllBytes($file, $bytes)
-                            $coverPath = $file
                         }
-                        $stream.Dispose()
-                    } catch {
-                        try {
-                            $stream = Await ($props.Thumbnail.OpenReadAsync()) $streamType
-                            $source = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
-                            $target = [System.IO.File]::Create($file)
-                            try { $source.CopyTo($target) } finally { $target.Dispose(); $source.Dispose() }
-                            $coverPath = $file
-                        } catch { $coverPath = '' }
+                    } finally { $stream.Dispose() }
+                    if ($null -ne $bytes -and $bytes.Length -gt 0) {
+                        $hash = -join ($sha1.ComputeHash($bytes)[0..7] | ForEach-Object { $_.ToString('x2') })
+                        $file = Join-Path $coverDir ('windows_cover_' + $hash + '.img')
+                        if (-not (Test-Path -LiteralPath $file)) {
+                            [System.IO.File]::WriteAllBytes($file, $bytes)
+                            # Keep the eight newest covers; older ones are no longer shown.
+                            Get-ChildItem -LiteralPath $coverDir -Filter 'windows_cover_*.img' | Sort-Object LastWriteTime -Descending |
+                                Select-Object -Skip 8 | Remove-Item -Force -ErrorAction SilentlyContinue
+                        }
+                        $coverPath = $file
                     }
-                }
+                } catch { }
             }
             $playing = $playback.PlaybackStatus.ToString() -eq 'Playing'
-            $position = $timeline.Position.TotalMilliseconds
-            if ($playing -and $timeline.LastUpdatedTime.Year -gt 2000) {
-                $position += ([DateTimeOffset]::UtcNow - $timeline.LastUpdatedTime).TotalMilliseconds
+            # Some apps report no timeline (length 0, never updated): then the position is unknown (-1)
+            # and Aqua keeps its own clock from the moment the song changed.
+            $position = -1
+            if ($timeline.EndTime.TotalMilliseconds -gt 0 -and $timeline.LastUpdatedTime.Year -gt 2000) {
+                $position = $timeline.Position.TotalMilliseconds
+                if ($playing) {
+                    $position += ([DateTimeOffset]::UtcNow - $timeline.LastUpdatedTime).TotalMilliseconds
+                }
             }
             Emit ([ordered]@{
                 app = [string]$session.SourceAppUserModelId

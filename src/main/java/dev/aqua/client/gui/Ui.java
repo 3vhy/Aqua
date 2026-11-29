@@ -356,8 +356,14 @@ public final class Ui {
         float a = tooltipFade.target(1f).get();
         Theme t = t();
         float size = 5.2f;
-        float w = AquaFont.width(s, size, AquaFont.Weight.MEDIUM) + 10;
-        float h = 11;
+        String[] lines = s.split("\n");
+        float tw = 0;
+        for (String l : lines) {
+            tw = Math.max(tw, AquaFont.width(l, size, AquaFont.Weight.MEDIUM));
+        }
+        float w = Math.min(maxW - 4, tw + 10);
+        float lineH = 8;
+        float h = 3 + lineH * lines.length;
         float x = Math.max(2, Math.min(mx - w / 2f, maxW - w - 2));
         float y = my - h - 9;
         if (y < 2) {
@@ -365,7 +371,10 @@ public final class Ui {
         }
         y = Math.min(y, maxH - h - 2);
         Glass.popup(ctx, x, y, w, h, 3.5f, a);
-        R2D.textMid(ctx, s, x + 5, y + h / 2f, size, AquaFont.Weight.MEDIUM, Colors.fade(t.text(), a));
+        for (int i = 0; i < lines.length; i++) {
+            R2D.textMid(ctx, AquaFont.ellipsize(lines[i], w - 10, size, AquaFont.Weight.MEDIUM), x + 5, y + 1.5f + lineH * i + lineH / 2f, size,
+                    AquaFont.Weight.MEDIUM, Colors.fade(t.text(), a));
+        }
     }
 
     /** How long the mouse rests on something before its tooltip shows. */
