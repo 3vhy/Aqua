@@ -107,22 +107,7 @@ public final class HudEditorScreen extends Screen {
         guides.clear();
         if (dragging != null) {
             if (ui.down) {
-                float nx = ui.mx - grabX;
-                float ny = ui.my - grabY;
-                if (Math.abs(nx - dragging.sx) > 0.5f || Math.abs(ny - dragging.sy) > 0.5f) {
-                    moved = true;
-                }
-                boolean free = hasAltDown();
-                if (Aqua.hud().snapping.on() && !free) {
-                    float[] snapped = snap(dragging, nx, ny, sw, sh);
-                    nx = snapped[0];
-                    ny = snapped[1];
-                }
-                nx = Math.max(0, Math.min(sw - dragging.sw, nx));
-                ny = Math.max(0, Math.min(sh - dragging.sh, ny));
-                dragX = nx;
-                dragY = ny;
-                dragging.moveTo(nx, ny, sw, sh);
+                dragTo(ui.mx, ui.my);
             } else {
                 dragging = null;
             }
@@ -482,10 +467,69 @@ public final class HudEditorScreen extends Screen {
         return GLFW.glfwGetKey(h, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS || GLFW.glfwGetKey(h, GLFW.GLFW_KEY_RIGHT_ALT) == GLFW.GLFW_PRESS;
     }
 
+    /** Moves the widget being dragged so the point it was grabbed at is under (mx, my). */
+    private void dragTo(float mx, float my) {
+        float sw = width, sh = height;
+        float nx = mx - grabX;
+        float ny = my - grabY;
+        if (Math.abs(nx - dragging.sx) > 0.5f || Math.abs(ny - dragging.sy) > 0.5f) {
+            moved = true;
+        }
+        if (Aqua.hud().snapping.on() && !hasAltDown()) {
+            float[] snapped = snap(dragging, nx, ny, sw, sh);
+            nx = snapped[0];
+            ny = snapped[1];
+        }
+        nx = Math.max(0, Math.min(sw - dragging.sw, nx));
+        ny = Math.max(0, Math.min(sh - dragging.sh, ny));
+        dragX = nx;
+        dragY = ny;
+        dragging.moveTo(nx, ny, sw, sh);
+    }
+
+    /** The widget drawn under a point (the last frame's positions), or null. */
+    @Nullable
+    private HudWidget widgetAt(float x, float y) {
+        HudWidget hit = null;
+        for (HudWidget w : Aqua.hud().widgets()) {
+            if (visibleInEditor(w) && x >= w.sx && y >= w.sy && x < w.sx + w.sw && y < w.sy + w.sh) {
+                hit = w;
+            }
+        }
+        return hit;
+    }
+
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
+        float x = (float) click.x(), y = (float) click.y();
+        boolean overBars = (x >= tbX && y >= tbY && x < tbX + tbW && y < tbY + tbH)
+                || (selected != null && x >= inX && y >= inY && x < inX + inW && y < inY + inH);
+        HudWidget hit = click.button() == 0 && !overBars && ui.popup == null ? widgetAt(x, y) : null;
+        if (hit != null) {
+            // Picked up from the press itself (not the next frame), so even a quick drag at a low
+            // frame rate moves the widget.
+            selected = hit;
+            UiSounds.click(1.05f);
+            if (!hit.locked()) {
+                dragging = hit;
+                grabX = x - hit.sx;
+                grabY = y - hit.sy;
+                moved = false;
+            }
+            ui.down = true;
+            return true;
+        }
         ui.onClick(click.button());
         return true;
+    }
+
+    @Override
+    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        if (dragging != null) {
+            dragTo((float) click.x(), (float) click.y());
+            return true;
+        }
+        return super.mouseDragged(click, offsetX, offsetY);
     }
 
     @Override
