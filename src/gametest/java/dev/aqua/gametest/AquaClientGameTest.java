@@ -108,6 +108,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "music" -> music(context);
                         case "knife_gallery" -> knifeGallery(context, sp);
                         case "knives" -> knifeRules(context, sp);
+                        case "title_sizes" -> titleSizes(context);
                         case "nametags" -> nametagsModule(context, sp);
                         case "staff" -> {
                             context.runOnClient(mc -> Aqua.modules().byId("staff_list").setEnabled(true, false));
@@ -2892,6 +2893,43 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         boolean hidden = context.computeOnClient(mc -> !((HudWidget) Aqua.modules().byId("staff_list")).hasContent());
         context.runOnClient(mc -> ((BoolSetting) find("staff_list", "hide_empty")).set(false));
         check(emptyShown && hidden, "With no staff online the list says so (or hides, if chosen)");
+    }
+
+    /**
+     * The title screen at several window sizes and GUI scales (screenshots), with the mouse on the first
+     * item, and every item still on screen.
+     */
+    private void titleSizes(ClientGameTestContext context) {
+        int[] size = context.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.options.getGuiScale().getValue()});
+        int[][] cases = {{1600, 900, 3}, {854, 480, 2}, {1920, 1080, 2}, {800, 600, 4}, {1280, 720, 0}};
+        context.setScreen(() -> new dev.aqua.client.gui.AquaTitleScreen());
+        for (int[] c : cases) {
+            context.getInput().resizeWindow(c[0], c[1]);
+            context.waitTicks(3);
+            context.runOnClient(mc -> {
+                mc.options.getGuiScale().setValue(c[2]);
+                mc.onResolutionChanged();
+            });
+            context.waitTicks(5);
+            double scale = context.computeOnClient(mc -> mc.getWindow().getScaleFactor());
+            int guiH = context.computeOnClient(mc -> mc.getWindow().getScaledHeight());
+            int guiW = context.computeOnClient(mc -> mc.getWindow().getScaledWidth());
+            // Mouse on "Singleplayer" (first item of the list).
+            boolean compact = guiH < 300;
+            double margin = guiW < 320 ? 16 : guiW < 640 ? 24 : 40;
+            double itemY = compact ? 16 + 26 + 12 + 8 : 36 + 42 + 24 + 10;
+            context.getInput().setCursorPos((margin + 10) * scale, itemY * scale);
+            context.waitTicks(6);
+            context.takeScreenshot("02_title_" + c[0] + "x" + c[1] + "_gui" + c[2]);
+        }
+        context.getInput().resizeWindow(size[0], size[1]);
+        context.waitTicks(3);
+        context.runOnClient(mc -> {
+            mc.options.getGuiScale().setValue(size[2]);
+            mc.onResolutionChanged();
+        });
+        context.setScreen(() -> null);
+        pass("Title screen drawn at 5 window sizes and GUI scales");
     }
 
     /** Developer preview of the R5-R8 modules (screenshots only). */

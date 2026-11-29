@@ -1,18 +1,14 @@
 package dev.aqua.client.gui;
 
 import dev.aqua.client.Aqua;
-import dev.aqua.client.hud.widgets.WatermarkWidget;
 import dev.aqua.client.render.Anim;
 import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.Glass;
-import dev.aqua.client.render.Icon;
 import dev.aqua.client.render.R2D;
 import dev.aqua.client.render.font.AquaFont;
 import dev.aqua.client.theme.Theme;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen;
@@ -22,47 +18,63 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Aqua title screen: emblem + wordmark intro (inspired by R4's logo reveal), restrained animated
- * background, and buttons wired to the real vanilla screens.
+ * Aqua's title screen: a left-aligned column with the "Aqua" wordmark at the top left, the menu as a
+ * plain list of text, a small row of secondary links, and the version and player name in the bottom
+ * left corner. The background is Minecraft's panorama, darkened (or flat dark). Aqua's one accent colour
+ * only marks the item under the mouse or the keyboard selection: a 2 px bar, and the text moves 4 px.
+ *
+ * <p>Everything sits on a 4-unit grid. Short windows (small window or large GUI scale) get a compact
+ * version of the same layout.
  */
 public final class AquaTitleScreen extends TitleScreen {
     private final Ui ui = new Ui();
-    private final Anim intro = new Anim(0f, 900f);
-    private final long openedAt = System.currentTimeMillis();
+    private final Anim intro = new Anim(0f, 150f);
     private int focused = -1;
-    private static boolean firstShown;
     /** One-shot request to show the vanilla title screen (consumed by the screen-swap mixin). */
     public static boolean vanillaRequested;
-    private final boolean playIntro;
 
-    private record Entry(String label, Icon icon, Runnable action) {}
+    /** Hover and keyboard-selection transitions, in ms. */
+    private static final float HOVER_MS = 120f;
+    private static final int BACKDROP_DARKEN = 0x8C000000;
+    private static final int FLAT_BACKGROUND = 0xFF0E1116;
+
+    private record Item(String label, Runnable action, boolean secondary) {}
 
     public AquaTitleScreen() {
         // Extends TitleScreen so that code checking "instanceof TitleScreen" keeps working.
         super(false, null);
-        playIntro = !firstShown;
-        firstShown = true;
-        intro.snap(playIntro ? 0f : 1f).target(1f);
+        intro.snap(0f).target(1f);
     }
 
-    private Entry[] entries() {
-        return new Entry[]{
-                new Entry("Singleplayer", Icon.USER, () -> client.setScreen(new SelectWorldScreen(this))),
-                new Entry("Multiplayer", Icon.GLOBE, () -> {
-                    if (!client.isMultiplayerEnabled()) {
-                        Aqua.notifications().warn("Multiplayer", "Multiplayer is disabled for this account");
-                        return;
-                    }
-                    client.setScreen(client.options.skipMultiplayerWarning ? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this));
-                }),
-                new Entry("Options", Icon.GEAR, () -> client.setScreen(new OptionsScreen(this, client.options))),
-                new Entry("Aqua Settings", Icon.DROP, () -> client.setScreen(Menus.create(this))),
-                new Entry("Quit Game", Icon.POWER, () -> client.scheduleStop())
-        };
+    private List<Item> items() {
+        List<Item> l = new ArrayList<>();
+        l.add(new Item("Singleplayer", () -> client.setScreen(new SelectWorldScreen(this)), false));
+        l.add(new Item("Multiplayer", () -> {
+            if (!client.isMultiplayerEnabled()) {
+                Aqua.notifications().warn("Multiplayer", "Multiplayer is disabled for this account");
+                return;
+            }
+            client.setScreen(client.options.skipMultiplayerWarning ? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this));
+        }, false));
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu")) {
+            l.add(new Item("Mods", () -> client.setScreen(dev.aqua.client.compat.ModMenuIntegration.modsScreen(this)), false));
+        }
+        l.add(new Item("Options", () -> client.setScreen(new OptionsScreen(this, client.options)), false));
+        l.add(new Item("Aqua Settings", () -> client.setScreen(Menus.create(this)), false));
+        l.add(new Item("Quit Game", () -> client.scheduleStop(), false));
+        l.add(new Item("Language", () -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager())), true));
+        l.add(new Item("Accessibility", () -> client.setScreen(new AccessibilityOptionsScreen(this, client.options)), true));
+        l.add(new Item("Vanilla title screen", () -> {
+            vanillaRequested = true;
+            client.setScreen(new TitleScreen(false, null));
+        }, true));
+        return l;
     }
 
     @Override
@@ -81,154 +93,109 @@ public final class AquaTitleScreen extends TitleScreen {
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        Theme t = Aqua.theme();
-        float time = (System.currentTimeMillis() - openedAt) / 1000f;
-        boolean glass = Glass.on();
-        float motion = Aqua.ui().reducedMotion.on() ? 0f : 1f;
-        if (Aqua.ui().titleBackground.get() == dev.aqua.client.config.UiSettings.TitleBackground.PANORAMA) {
-            renderPanoramaBackground(ctx, delta);
-            R2D.roundGradientV(ctx, 0, 0, width, height, 0, Colors.withAlpha(t.background(), 0.15f), Colors.withAlpha(t.background(), 0.55f));
+        if (Aqua.ui().titleBackground.get() == dev.aqua.client.config.UiSettings.TitleBackground.FLAT) {
+            ctx.fill(0, 0, width, height, FLAT_BACKGROUND);
         } else {
-            R2D.roundGradientV(ctx, 0, 0, width, height, 0, Colors.darken(t.background(), 0.2f), Colors.lerp(t.background(), t.panel(), 0.6f));
-            // Slow drifting lights. With the Glass style they are brighter, so the glass has colour to frost.
-            int[] colors = {t.accent(), Colors.lerp(t.accent(), 0xFF3A6BFF, 0.6f), Colors.lerp(t.accent(), 0xFFB36BFF, 0.6f),
-                    Colors.lerp(t.accent(), 0xFF2BD4A0, 0.5f)};
-            int n = glass ? 4 : 3;
-            for (int i = 0; i < n; i++) {
-                float phase = time * 0.05f * motion + i * 2.1f;
-                float cx = width * (0.2f + 0.6f * (0.5f + 0.5f * (float) Math.sin(phase * 1.3f + i)));
-                float cy = height * (0.25f + 0.5f * (0.5f + 0.5f * (float) Math.cos(phase + i * 0.7f)));
-                float r = Math.min(width, height) * (glass ? 0.26f + 0.06f * (i % 2) : 0.18f + 0.05f * i);
-                R2D.shadow(ctx, cx - r / 2f, cy - r / 2f, r, r, r / 2f, glass ? 70 : 60, Colors.withAlpha(colors[i], glass ? 0.36f : 0.10f));
-            }
+            renderPanoramaBackground(ctx, delta);
+            ctx.fill(0, 0, width, height, BACKDROP_DARKEN);
         }
-        // Gentle wave lines along the bottom (matches the emblem's wave)
-        for (int k = 0; k < 2; k++) {
-            float base = height - 22 - k * 9;
-            float prevX = 0;
-            float prevY = base;
-            for (int x = 0; x <= width; x += 6) {
-                float y = base + (float) Math.sin(x * 0.02f + time * 0.6f * motion + k) * 3f;
-                if (x > 0) {
-                    R2D.line(ctx, prevX, prevY, x, y, 0.8f, Colors.withAlpha(t.accent(), 0.10f - k * 0.04f));
-                }
-                prevX = x;
-                prevY = y;
-            }
+    }
+
+    /** Sizes for this window: normal, or compact when the window is short. */
+    private record Metrics(float margin, float top, float word, float wordGap, float row, float itemSize, float linksGap, float linkSize) {
+        static Metrics of(int w, int h) {
+            boolean compact = h < 300;
+            float margin = w < 320 ? 16 : w < 640 ? 24 : 40;
+            return compact ? new Metrics(margin, 16, 24, 12, 16, 7f, 8, 5.5f) : new Metrics(margin, 36, 40, 24, 20, 8.5f, 12, 6f);
         }
-        Glass.backdrop(ctx, false);
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         Theme t = Aqua.theme();
         ui.begin(ctx, mouseX, mouseY);
-        float p = intro.get();
-        float logoA = Anim.easeOutCubic(Anim.clamp01(p * 1.6f));
-        float textA = Anim.easeOutCubic(Anim.clamp01((p - 0.25f) * 1.8f));
-        float btnA = Anim.easeOutCubic(Anim.clamp01((p - 0.45f) * 2.2f));
+        float a = intro.get();
+        int accent = t.accent();
+        int text = 0xFFF2F4F7;
+        int muted = 0xFFA3AAB4;
+        Metrics m = Metrics.of(width, height);
+        float x = m.margin();
+        float y = m.top();
 
-        float cx = width / 2f;
-        float top = Math.max(14, height * 0.17f);
-        float es = Math.min(46, height * 0.13f) * (0.85f + 0.15f * logoA);
-        R2D.shadow(ctx, cx - es / 2f, top + 4, es, es, es / 2f, 24, Colors.withAlpha(t.accent(), 0.22f * logoA));
-        R2D.texture(ctx, WatermarkWidget.EMBLEM, cx - es / 2f, top, es, es, Colors.withAlpha(0xFFFFFF, Math.round(255 * logoA)));
-        float wy = top + es + 6;
-        String word = "AQUA";
-        float size = Math.min(20, height * 0.06f);
-        float spacing = size * 0.35f * (1.6f - 0.6f * textA);
-        float ww = 0;
-        for (char c : word.toCharArray()) {
-            ww += AquaFont.width(String.valueOf(c), size, AquaFont.Weight.BOLD) + spacing;
+        // Wordmark
+        R2D.text(ctx, "Aqua", x, y, m.word(), AquaFont.Weight.BOLD, Colors.withAlpha(text, a));
+        y += AquaFont.height(m.word(), AquaFont.Weight.BOLD) + m.wordGap();
+
+        List<Item> items = items();
+        float listW = 0;
+        for (Item it : items) {
+            if (!it.secondary()) {
+                listW = Math.max(listW, R2D.width(it.label(), m.itemSize(), AquaFont.Weight.MEDIUM));
+            }
         }
-        ww -= spacing;
-        float x = cx - ww / 2f;
-        for (char c : word.toCharArray()) {
-            String s = String.valueOf(c);
-            R2D.text(ctx, s, x, wy, size, AquaFont.Weight.BOLD, Colors.withAlpha(t.text(), textA));
-            x += AquaFont.width(s, size, AquaFont.Weight.BOLD) + spacing;
+        // Main menu: a plain list of text
+        int index = 0;
+        Item clickedItem = null;
+        for (Item it : items) {
+            if (it.secondary()) {
+                continue;
+            }
+            int i = index++;
+            float rowY = y;
+            boolean hov = ui.hover(x - 8, rowY, listW + 16, m.row());
+            float p = ui.anim("title" + i, HOVER_MS, 0).target(hov || focused == i).get();
+            if (p > 0.01f) {
+                float barH = m.row() - 8;
+                ctx.fill((int) (x - 8), (int) (rowY + 4), (int) (x - 6), (int) (rowY + 4 + barH), Colors.withAlpha(accent, a * p));
+            }
+            R2D.textMid(ctx, it.label(), x + 4 * p, rowY + m.row() / 2f, m.itemSize(), AquaFont.Weight.MEDIUM,
+                    Colors.withAlpha(Colors.lerp(Colors.darken(text, 0.08f), text, p), a));
+            if (a > 0.5f && ui.clickedIn(x - 8, rowY, listW + 16, m.row())) {
+                clickedItem = it;
+            }
+            y += m.row();
         }
-        String sub = "C L I E N T   ·   1 . 2 1 . 1 1";
-        R2D.textCentered(ctx, sub, cx, wy + size * 1.25f + 3, 4.8f, AquaFont.Weight.SEMIBOLD, Colors.withAlpha(t.accent(), textA));
-        // R7: a short greeting (Name Protect's alias is used when it is on).
+
+        // Secondary links: one small row
+        y += m.linksGap();
+        float lx = x;
+        float linkH = 12;
+        for (Item it : items) {
+            if (!it.secondary()) {
+                continue;
+            }
+            int i = index++;
+            float w = R2D.width(it.label(), m.linkSize(), AquaFont.Weight.MEDIUM);
+            boolean hov = ui.hover(lx - 2, y, w + 4, linkH);
+            float p = ui.anim("title" + i, HOVER_MS, 0).target(hov || focused == i).get();
+            R2D.textMid(ctx, it.label(), lx, y + linkH / 2f - 1, m.linkSize(), AquaFont.Weight.MEDIUM,
+                    Colors.withAlpha(Colors.lerp(muted, text, p), a));
+            if (p > 0.01f) {
+                ctx.fill((int) lx, (int) (y + linkH - 2), (int) (lx + w * p), (int) (y + linkH), Colors.withAlpha(accent, a * p));
+            }
+            if (a > 0.5f && ui.clickedIn(lx - 2, y, w + 4, linkH)) {
+                clickedItem = it;
+            }
+            lx += w + 16;
+        }
+
+        // Footer: version and player name, small, bottom left; the legal line bottom right.
         String who = client != null && client.getSession() != null
                 ? dev.aqua.client.module.qol.NameProtect.filter(client.getSession().getUsername()) : "";
-        // Hidden when the window is too short for it to clear the button card.
-        float cardTop = Math.min(height - (15 + 4) * 5 - 30, wy + size * 1.25f + 34) - 8;
-        if (!who.isEmpty() && wy + size * 1.25f + 16 < cardTop) {
-            R2D.textCentered(ctx, greeting() + ", " + who, cx, wy + size * 1.25f + 11, 5f, AquaFont.Weight.MEDIUM,
-                    Colors.withAlpha(t.muted(), textA * 0.9f));
+        String footer = "Aqua " + Aqua.VERSION + "  ·  Minecraft " + SharedConstants.getGameVersion().name() + (who.isEmpty() ? "" : "  ·  " + who);
+        float fy = height - 12;
+        R2D.textMid(ctx, footer, x, fy, 5f, AquaFont.Weight.MEDIUM, Colors.withAlpha(muted, a * 0.9f));
+        if (width > R2D.width(footer, 5f, AquaFont.Weight.MEDIUM) + R2D.width("Not an official Minecraft product.", 5f, AquaFont.Weight.REGULAR) + x * 2 + 16) {
+            R2D.textRight(ctx, "Not an official Minecraft product.", width - x, fy, 5f, AquaFont.Weight.REGULAR, Colors.withAlpha(muted, a * 0.7f));
         }
-
-        // Buttons, on a glass card
-        Entry[] es2 = entries();
-        float bw = 130;
-        float bh = 15;
-        float gap = 4;
-        float pad = 8;
-        float by = Math.min(height - (bh + gap) * es2.length - 30, wy + size * 1.25f + 34);
-        float cardH = es2.length * (bh + gap) - gap + pad * 2;
-        Glass.window(ctx, cx - bw / 2f - pad, by - pad + (1f - btnA) * 8f, bw + pad * 2, cardH, 12, btnA);
-        for (int i = 0; i < es2.length; i++) {
-            Entry e = es2[i];
-            float bx = cx - bw / 2f;
-            float yy = by + i * (bh + gap) + (1f - btnA) * 8f;
-            boolean hov = ui.hover(bx, yy, bw, bh) || focused == i;
-            float ha = ui.anim("tb" + i, 140, 0).target(hov).get();
-            boolean primary = i == 0;
-            if (primary) {
-                Glass.accent(ctx, bx, yy, bw, bh, 6, btnA, ha);
-            } else {
-                Glass.chip(ctx, bx, yy, bw, bh, 6, btnA, ha);
-            }
-            int fg = primary ? t.onAccent() : t.text();
-            R2D.icon(ctx, e.icon(), bx + 9, yy + bh / 2f - 3.5f, 7, Colors.fade(fg, btnA));
-            R2D.textCentered(ctx, e.label(), cx + 3, yy + bh / 2f, 6f, AquaFont.Weight.SEMIBOLD, Colors.fade(fg, btnA));
-            if (btnA > 0.5f && ui.clickedIn(bx, yy, bw, bh)) {
-                UiSounds.click(1f);
-                e.action().run();
-                ui.end();
-                return;
-            }
-        }
-
-        // Small corner actions, on a glass bar
-        float ix = 6;
-        float iy = height - 18;
-        {
-            boolean mm = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu");
-            float textX = ix + 48 + (mm ? 15 : 0);
-            String l1 = "Minecraft " + SharedConstants.getGameVersion().name() + " • Fabric";
-            float tw = Math.max(R2D.width(l1, 4.8f, AquaFont.Weight.MEDIUM), R2D.width("Not an official Minecraft product.", 4.4f, AquaFont.Weight.REGULAR));
-            Glass.toast(ctx, ix - 3, iy - 3, textX - ix + tw + 9, 19, 7, btnA);
-        }
-        if (ui.iconButton("lang", ix, iy, 13, Icon.GLOBE, t.muted(), "Language")) {
-            client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager()));
-        }
-        if (ui.iconButton("access", ix + 15, iy, 13, Icon.EYE, t.muted(), "Accessibility")) {
-            client.setScreen(new AccessibilityOptionsScreen(this, client.options));
-        }
-        if (ui.iconButton("vanilla", ix + 30, iy, 13, Icon.LAYOUT, t.muted(), "Vanilla title screen")) {
-            vanillaRequested = true;
-            client.setScreen(new TitleScreen(false, null));
-        }
-        float tx = ix + 48;
-        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("modmenu")) {
-            if (ui.iconButton("mods", ix + 45, iy, 13, Icon.BOX, t.muted(), "Mods")) {
-                client.setScreen(dev.aqua.client.compat.ModMenuIntegration.modsScreen(this));
-            }
-            tx += 15;
-        }
-        R2D.text(ctx, "Minecraft " + SharedConstants.getGameVersion().name() + " • Fabric", tx, iy + 1, 4.8f,
-                AquaFont.Weight.MEDIUM, Colors.withAlpha(t.muted(), 0.85f));
-        R2D.text(ctx, "Not an official Minecraft product.", tx, iy + 7.5f, 4.4f, AquaFont.Weight.REGULAR,
-                Colors.withAlpha(t.muted(), 0.6f));
-        String right = "Aqua " + Aqua.VERSION;
-        R2D.textRight(ctx, right, width - 7, height - 11, 5f, AquaFont.Weight.MEDIUM, Colors.withAlpha(t.muted(), 0.85f));
 
         ui.drawTooltip(width, height);
         ui.end();
         Aqua.notifications().render(ctx);
+        if (clickedItem != null) {
+            UiSounds.click(1f);
+            clickedItem.action().run();
+        }
     }
 
     @Override
@@ -254,7 +221,20 @@ public final class AquaTitleScreen extends TitleScreen {
 
     @Override
     public boolean keyPressed(KeyInput input) {
-        int n = entries().length;
+        List<Item> items = items();
+        int n = items.size();
+        // Keyboard order follows the screen: the main list, then the links.
+        List<Item> ordered = new ArrayList<>();
+        for (Item it : items) {
+            if (!it.secondary()) {
+                ordered.add(it);
+            }
+        }
+        for (Item it : items) {
+            if (it.secondary()) {
+                ordered.add(it);
+            }
+        }
         switch (input.key()) {
             case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_TAB -> {
                 focused = (focused + 1 + n) % n;
@@ -265,8 +245,8 @@ public final class AquaTitleScreen extends TitleScreen {
                 return true;
             }
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE -> {
-                if (focused >= 0) {
-                    entries()[focused].action().run();
+                if (focused >= 0 && focused < n) {
+                    ordered.get(focused).action().run();
                     return true;
                 }
             }
@@ -279,10 +259,5 @@ public final class AquaTitleScreen extends TitleScreen {
     @Override
     public boolean charTyped(CharInput input) {
         return true;
-    }
-
-    private static String greeting() {
-        int h = java.time.LocalTime.now().getHour();
-        return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
     }
 }

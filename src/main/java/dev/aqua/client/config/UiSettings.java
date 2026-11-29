@@ -64,7 +64,7 @@ public final class UiSettings {
     }
 
     public enum TitleBackground implements EnumSetting.Displayable {
-        AQUA("Aqua lights"), PANORAMA("Minecraft panorama");
+        PANORAMA("Minecraft panorama"), FLAT("Flat dark");
         final String label;
 
         TitleBackground(String l) {
@@ -142,7 +142,7 @@ public final class UiSettings {
     public final BoolSetting vanillaStyle = add(new BoolSetting("vanilla_style", "Aqua-style Minecraft menus", true)
             .describe("Buttons, sliders, text boxes and item tooltips in every Minecraft menu use Aqua's style"));
     public final EnumSetting<TitleBackground> titleBackground = add(new EnumSetting<>("title_background", "Title background",
-            TitleBackground.AQUA).describe("What shows behind the glass on the Aqua title screen").visibleWhen(customTitle::on));
+            TitleBackground.PANORAMA).describe("Behind the Aqua title screen: Minecraft's panorama (darkened) or flat dark").visibleWhen(customTitle::on));
     public final NumberSetting menuScale = add(new NumberSetting("menu_scale", "Menu scale", 1.0, 0.75, 1.25, 0.05).unit("x"));
     public final BoolSetting menuDim = add(new BoolSetting("menu_dim", "Dim world behind menu", true));
 
