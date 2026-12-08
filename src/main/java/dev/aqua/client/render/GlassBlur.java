@@ -7,72 +7,94 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.AddressMode;
 import com.mojang.blaze3d.textures.FilterMode;
-import net.minecraft.client.gl.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
 import dev.aqua.client.util.Problems;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gl.GpuSampler;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.texture.TextureSetup;
+import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.OptionalInt;
 
 /**
- * The blur behind Aqua's glass surfaces. Once per frame, only when something glassy is on screen,
- * the frame is shrunk to a quarter size and blurred a few times; glass panels then show that
- * blurred picture through their rounded shape.
+ * The blur behind Aqua's glass surfaces and menu backgrounds: a dual-filter (Kawase) chain. The
+ * frame is halved again and again (one level per halving) and then grown back with a tent filter.
+ * More levels make a wider blur at almost no extra cost, because every extra level works on a
+ * picture a quarter of the size. It only runs in frames that show glass.
  *
  * <p>There are two captures. {@link Slot#WORLD} is the plain game view, taken when the GUI starts
  * drawing (used by HUD widgets and toasts). {@link Slot#BACKDROP} is taken where a screen asks for
  * it with {@link Glass#backdrop}: everything the screen drew before that point (its background,
  * the HUD under a menu) ends up behind its glass.
+ *
+ * <p>Strength is asked for per capture in levels relative to a 1080p window; larger windows get
+ * extra levels so a blur looks the same at every resolution. A screen whose backdrop is a still
+ * picture can let {@link #cacheBackdrop()} reuse the last blur while the camera does not move.
  */
 public final class GlassBlur {
     public enum Slot { WORLD, BACKDROP }
 
-    private static final int DOWNSCALE = 4;
+    /** Most halvings kept for one capture. */
+    private static final int MAX_LEVELS = 7;
+    /** While nothing moves, a cached backdrop is still refreshed this often (nanoseconds). */
+    private static final long CACHE_REFRESH_NANOS = 120_000_000L;
 
     private static final class Target {
-        @Nullable GpuTexture a;
-        @Nullable GpuTexture b;
-        @Nullable GpuTextureView va;
-        @Nullable GpuTextureView vb;
+        final GpuTexture[] tex = new GpuTexture[MAX_LEVELS];
+        final GpuTextureView[] view = new GpuTextureView[MAX_LEVELS];
+        final int[] w = new int[MAX_LEVELS];
+        final int[] h = new int[MAX_LEVELS];
+        int built;
+        int srcW;
+        int srcH;
         @Nullable TextureSetup setup;
-        int w;
-        int h;
         boolean drawn;
         boolean everDrawn;
+        // What the last blur was made from (for caching).
+        int lastLevels;
+        long lastNanos;
+        double camX = Double.NaN;
+        double camY;
+        double camZ;
+        float camYaw;
+        float camPitch;
 
         void close() {
-            if (va != null) {
-                va.close();
+            for (int i = 0; i < MAX_LEVELS; i++) {
+                if (view[i] != null) {
+                    view[i].close();
+                }
+                if (tex[i] != null) {
+                    tex[i].close();
+                }
+                view[i] = null;
+                tex[i] = null;
             }
-            if (vb != null) {
-                vb.close();
-            }
-            if (a != null) {
-                a.close();
-            }
-            if (b != null) {
-                b.close();
-            }
-            va = vb = null;
-            a = b = null;
+            built = 0;
+            srcW = srcH = 0;
             setup = null;
             everDrawn = false;
-            w = h = 0;
+            lastLevels = 0;
+            camX = Double.NaN;
         }
     }
 
     private static final Target[] TARGETS = {new Target(), new Target()};
     private static final boolean[] REQUESTED = new boolean[2];
+    /** Strength (levels at 1080p) asked for this frame per slot; 0 = use the frost setting. */
+    private static final int[] STRENGTH = new int[2];
     private static boolean backdropThisFrame;
     private static boolean replaceVanillaBlur;
+    private static boolean cacheBackdrop;
     private static int passes = 3;
     private static boolean broken;
     private static long captures;
+    private static long cacheHits;
     private static long frame;
 
     private static boolean lightMode() {
@@ -94,17 +116,34 @@ public final class GlassBlur {
         REQUESTED[slot.ordinal()] = true;
     }
 
+    /**
+     * Asks for at least this blur strength on a capture this frame, in levels at 1080p
+     * (3 = light frost, 5 = strong menu background, 6 = very soft).
+     */
+    public static void requestStrength(Slot slot, int levels) {
+        REQUESTED[slot.ordinal()] = true;
+        STRENGTH[slot.ordinal()] = Math.max(STRENGTH[slot.ordinal()], Math.max(1, Math.min(MAX_LEVELS, levels)));
+    }
+
     /** A screen drew its background; glass drawn from now on blurs what is behind it. */
     public static void markBackdrop(boolean replaceVanilla) {
         backdropThisFrame = true;
         replaceVanillaBlur = replaceVanilla;
     }
 
+    /**
+     * The screen's backdrop only changes when the camera moves, so its blur may be reused for a few
+     * frames (the world under a strong blur shows no detail that would give the reuse away).
+     */
+    public static void cacheBackdrop() {
+        cacheBackdrop = true;
+    }
+
     public static boolean backdropMarked() {
         return backdropThisFrame;
     }
 
-    /** Blur strength: number of blur passes (1 = light frost, 4 = heavy). */
+    /** Glass frost setting (1 = light, 5 = heavy); used where no explicit strength was asked for. */
     public static void setPasses(int n) {
         passes = Math.max(1, Math.min(5, n));
     }
@@ -116,6 +155,11 @@ public final class GlassBlur {
     /** How many blur captures were made (used by the in-game tests). */
     public static long captures() {
         return captures;
+    }
+
+    /** How many times a cached backdrop blur was reused instead of blurring again. */
+    public static long cacheHits() {
+        return cacheHits;
     }
 
     // ------------------------------------------------------------------ while the GUI is drawn
@@ -131,7 +175,8 @@ public final class GlassBlur {
                 Target t = TARGETS[s.ordinal()];
                 t.drawn = false;
                 if (REQUESTED[s.ordinal()]) {
-                    ensure(t, fb);
+                    // Textures exist before the GUI is prepared, so glass elements can point at them.
+                    ensure(t, fb, levelsFor(s, fb));
                 }
             }
             frame++;
@@ -139,7 +184,7 @@ public final class GlassBlur {
                 // Performance mode reuses last frame's blur every other frame.
                 Target wt = TARGETS[Slot.WORLD.ordinal()];
                 if (!(lightMode() && (frame & 1) == 1 && wt.everDrawn)) {
-                    blur(wt, fb);
+                    blur(wt, fb, levelsFor(Slot.WORLD, fb), false);
                 }
             }
         } catch (Throwable e) {
@@ -157,7 +202,8 @@ public final class GlassBlur {
         }
         if (!broken && REQUESTED[Slot.BACKDROP.ordinal()]) {
             try {
-                blur(TARGETS[Slot.BACKDROP.ordinal()], MinecraftClient.getInstance().getFramebuffer());
+                Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+                blur(TARGETS[Slot.BACKDROP.ordinal()], fb, levelsFor(Slot.BACKDROP, fb), cacheBackdrop);
             } catch (Throwable e) {
                 fail(e);
             }
@@ -168,8 +214,11 @@ public final class GlassBlur {
     public static void onGuiRenderEnd() {
         REQUESTED[0] = false;
         REQUESTED[1] = false;
+        STRENGTH[0] = 0;
+        STRENGTH[1] = 0;
         backdropThisFrame = false;
         replaceVanillaBlur = false;
+        cacheBackdrop = false;
     }
 
     /** True when glass elements of this slot can show a blur this frame. */
@@ -183,53 +232,125 @@ public final class GlassBlur {
         return TARGETS[slot.ordinal()].setup;
     }
 
-    private static void ensure(Target t, Framebuffer fb) {
-        int w = Math.max(1, fb.textureWidth / DOWNSCALE);
-        int h = Math.max(1, fb.textureHeight / DOWNSCALE);
-        if (t.a != null && t.w == w && t.h == h) {
+    // ------------------------------------------------------------------ the chain
+
+    /** Levels to use for a slot this frame, adjusted for the window height (one extra per doubling above 1080p). */
+    private static int levelsFor(Slot slot, Framebuffer fb) {
+        int base = STRENGTH[slot.ordinal()];
+        if (base <= 0) {
+            base = passes + 1;
+        }
+        if (lightMode()) {
+            base = Math.min(base, 4);
+        }
+        double rel = Math.max(1, fb.textureHeight) / 1080.0;
+        int adjust = (int) Math.round(Math.log(rel) / Math.log(2));
+        int levels = base + adjust;
+        // Never shrink below a few pixels.
+        int maxBySize = 1;
+        int sw = fb.textureWidth;
+        int sh = fb.textureHeight;
+        while (maxBySize < MAX_LEVELS && (sw >> (maxBySize + 1)) >= 4 && (sh >> (maxBySize + 1)) >= 4) {
+            maxBySize++;
+        }
+        return Math.max(1, Math.min(levels, maxBySize));
+    }
+
+    private static void ensure(Target t, Framebuffer fb, int levels) {
+        int sw = fb.textureWidth;
+        int sh = fb.textureHeight;
+        if (t.srcW != sw || t.srcH != sh) {
+            t.close();
+            t.srcW = sw;
+            t.srcH = sh;
+        }
+        if (t.built >= levels) {
             return;
         }
-        t.close();
         GpuDevice device = RenderSystem.getDevice();
-        int usage = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST;
-        t.a = device.createTexture(() -> "Aqua glass A", usage, TextureFormat.RGBA8, w, h, 1, 1);
-        t.b = device.createTexture(() -> "Aqua glass B", usage, TextureFormat.RGBA8, w, h, 1, 1);
-        t.va = device.createTextureView(t.a);
-        t.vb = device.createTextureView(t.b);
-        t.w = w;
-        t.h = h;
-        t.setup = TextureSetup.of(t.va, sampler());
-        // Start dark rather than with undefined memory.
         CommandEncoder enc = device.createCommandEncoder();
-        enc.clearColorTexture(t.a, 0xFF101418);
-        enc.clearColorTexture(t.b, 0xFF101418);
+        int usage = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST;
+        for (int i = t.built; i < levels; i++) {
+            int w = Math.max(1, sw >> (i + 1));
+            int h = Math.max(1, sh >> (i + 1));
+            final int level = i;
+            t.tex[i] = device.createTexture(() -> "Aqua blur level " + level, usage, TextureFormat.RGBA8, w, h, 1, 1);
+            t.view[i] = device.createTextureView(t.tex[i]);
+            t.w[i] = w;
+            t.h[i] = h;
+            // Start dark rather than with undefined memory.
+            enc.clearColorTexture(t.tex[i], 0xFF0C0717);
+        }
+        t.built = levels;
+        t.setup = TextureSetup.of(t.view[0], sampler());
     }
 
     private static GpuSampler sampler() {
         return RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
     }
 
-    private static void blur(Target t, Framebuffer fb) {
-        if (t.va == null || t.vb == null || t.drawn) {
+    private static void blur(Target t, Framebuffer fb, int levels, boolean mayReuse) {
+        if (t.drawn) {
+            return;
+        }
+        ensure(t, fb, levels);
+        if (mayReuse && canReuse(t, levels)) {
+            t.drawn = true;
+            cacheHits++;
             return;
         }
         CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
-        GpuSampler s = sampler();
-        pass(enc, AquaPipelines.GLASS_DOWNSAMPLE, fb.getColorAttachmentView(), t.va, s);
-        int n = lightMode() ? Math.min(2, passes) : passes;
-        for (int i = 0; i < n; i++) {
-            pass(enc, AquaPipelines.GLASS_BLUR_H, t.va, t.vb, s);
-            pass(enc, AquaPipelines.GLASS_BLUR_V, t.vb, t.va, s);
+        GpuTextureView src = fb.getColorAttachmentView();
+        for (int i = 0; i < levels; i++) {
+            pass(enc, AquaPipelines.KAWASE_DOWN, src, t.view[i]);
+            src = t.view[i];
+        }
+        for (int i = levels - 1; i > 0; i--) {
+            pass(enc, AquaPipelines.KAWASE_UP, t.view[i], t.view[i - 1]);
         }
         t.drawn = true;
         t.everDrawn = true;
+        t.lastLevels = levels;
+        t.lastNanos = System.nanoTime();
+        rememberCamera(t);
         captures++;
     }
 
-    private static void pass(CommandEncoder enc, RenderPipeline pipeline, GpuTextureView in, GpuTextureView out, GpuSampler sampler) {
-        try (RenderPass p = enc.createRenderPass(() -> "Aqua glass blur", out, OptionalInt.empty())) {
+    private static boolean canReuse(Target t, int levels) {
+        if (!t.everDrawn || t.lastLevels != levels || Double.isNaN(t.camX)) {
+            return false;
+        }
+        if (System.nanoTime() - t.lastNanos > CACHE_REFRESH_NANOS) {
+            return false;
+        }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || mc.gameRenderer == null) {
+            return false;
+        }
+        Camera cam = mc.gameRenderer.getCamera();
+        Vec3d p = cam.getCameraPos();
+        return p.x == t.camX && p.y == t.camY && p.z == t.camZ && cam.getYaw() == t.camYaw && cam.getPitch() == t.camPitch;
+    }
+
+    private static void rememberCamera(Target t) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || mc.gameRenderer == null) {
+            t.camX = Double.NaN;
+            return;
+        }
+        Camera cam = mc.gameRenderer.getCamera();
+        Vec3d p = cam.getCameraPos();
+        t.camX = p.x;
+        t.camY = p.y;
+        t.camZ = p.z;
+        t.camYaw = cam.getYaw();
+        t.camPitch = cam.getPitch();
+    }
+
+    private static void pass(CommandEncoder enc, RenderPipeline pipeline, GpuTextureView in, GpuTextureView out) {
+        try (RenderPass p = enc.createRenderPass(() -> "Aqua blur", out, OptionalInt.empty())) {
             p.setPipeline(pipeline);
-            p.bindTexture("InSampler", in, sampler);
+            p.bindTexture("InSampler", in, sampler());
             p.draw(0, 3);
         }
     }

@@ -75,7 +75,7 @@ Status column:
 | R4 | 0:55 | Widgets listed: Watermark, Module List, FPS, CPS, Coordinates, Keystrokes, Armor Status, Potion Effects, Inventory, Server Info, Direction, Clock, Ping, Speed, TPS | Include | All legitimate local information | `hud/widgets/*` | Done |
 | R4 | 0:55 | "Spotify" widget | Music service integration | Include (added on request) | Reads what the Spotify app is playing from the operating system's media controls (no Spotify account or Web API); shown on the music card, island and sky lyrics, with LRCLIB lyrics and play/pause/skip/seek | `music/external/*`, `MusicPlayer`, `MusicWidget` | Done |
 | R4 | 0:55 | Radar / Region Map / Staff Panel / Media Base Finder widgets | — | Exclude | Radar shows other entities; Region Map is a DonutSMP shard tool; Media Base Finder locates other players' bases (the Staff List was later added on request, see section 9) | — | n/a |
-| R2 | 0:01 | Staff List panel | Eye icon, list of online staff | Include (added on request) | First excluded as a moderator-evasion tool. Added when asked for: it lists only staff whose rank already shows in the tab list, and cannot find hidden or vanished staff | `hud/widgets/StaffListWidget` | Done |
+| R2 | 0:01 | Staff List panel | Eye icon, list of online staff | Include (added on request) | First excluded as a moderator-evasion tool. Added when asked for: it lists only staff whose rank already shows in the tab list, and cannot find hidden or vanished staff | removed | Removed in the 2026 redesign (no awareness tools, §0) |
 | R2 | 0:03 | Opponent tags with armour enchant levels ("P4", "U3 L3 S5") and health ring | Exclude | Reveals opponent data the vanilla client does not show | — | n/a |
 | R2 | 0:05 | Target card (head, name, health ring "10.0") | Exclude | Opponent health information | — | n/a |
 | R3 | 0:02 | Region grid "NA EAST 3" | Exclude | Server-specific shard map | — | n/a |
@@ -257,7 +257,7 @@ the videos".
 | R5, R6 | Knives: karambit, butterfly knife, stiletto, M9 bayonet (emerald, crimson, silver, urban finishes) | Include: replaces the old knife set | `cosmetic/knife/KnifeModels`, `module/cosmetic/Knives` | Done |
 | R8 | 3D Swords (Aether Fang, Solaris Greatblade, Void Reaver, Crimson Thorn …) | Adapt: four original fantasy swords (Frostbite, Sunforge, Voidrend, Thornheart) | `Knives` | Done |
 | R8 | Sword Inspect | Include (now works without the Animations module) | `module/visual/Animations` | Done |
-| R2, R7 | Staff List | Include (on request): reads staff ranks from the tab list only; cannot see hidden or vanished staff | `hud/widgets/StaffListWidget` | Done |
+| R2, R7 | Staff List | Include (on request): reads staff ranks from the tab list only; cannot see hidden or vanished staff | removed | Removed in the 2026 redesign (no awareness tools, §0) |
 | R6 | HitFX, Hit Sounds, Damage Markers, TargetAura | Include/Adapt: hit marker, slash/burst/star, ring at the target's feet that fades after the hit, floating HIT/CRIT markers (no damage numbers or health), hit sounds | `module/cosmetic/HitFx` | Done |
 | — | Damage FX (requested) | Include: red edge pulse when hurt, heartbeat glow at low health | `module/cosmetic/DamageFx` | Done |
 | R6 | Astral Weapon Trails | Include: glowing arc per swing | `module/cosmetic/SwingTrails` | Done |
@@ -352,7 +352,7 @@ to the video's name where it is the same thing), **Excluded** (cheat, exploit or
 | Donut | Anti Vanish, Player Detection, Netherite Finder, Spawner Notifier, Spawner Protect | Excluded: reveal hidden players or blocks | — |
 | Donut | Auto Relog | **Done** as Auto Reconnect (one reconnect after an unexpected disconnect) | Auto Reconnect |
 | Donut | Fake Stats | Excluded: fakes your stats in screenshots and videos | — |
-| Donut | Staff List | Have | Staff List |
+| Donut | Staff List | Removed in the 2026 redesign (§0) | — |
 | Misc | Auto Clicker, Auto Eat, Auto Replenish, Legit Auto Tool, Fast Use | Excluded: automation | — |
 | Misc | Auto Reconnect | **Done** | Auto Reconnect |
 | Misc | Block Notifier | Excluded: reports blocks you cannot see | — |
@@ -381,4 +381,4 @@ to the video's name where it is the same thing), **Excluded** (cheat, exploit or
 | Visuals | Color Grading | **Done** (brightness can only move a little, so it cannot light up dark places) | Color Grading |
 | Visuals | Custom Fov, Custom Glint, Hand Pose, Motion Blur, Particles, Pharaoh Headdress, Totem Spirit | **Done** | same names |
 | Visuals | Floating Relics | **Done** | Floating Relics |
-| Visuals | Target ESP | **Done** without seeing through walls | Target Marker |
+| Visuals | Target ESP | Removed in the 2026 redesign (§0: no Target ESP) | — |

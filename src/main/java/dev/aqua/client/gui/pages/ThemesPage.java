@@ -87,7 +87,7 @@ public final class ThemesPage implements Page {
             Aqua.themes().select("Custom");
         }
         if (ui.button("tc_reset", x + w - 9 - 62, ry + 2, 62, 11, "Reset custom", Icon.RESET, false)) {
-            Aqua.themes().setCustom(Theme.AQUA);
+            Aqua.themes().setCustom(dev.aqua.client.theme.ThemeManager.DEFAULT);
         }
         return y + h + 4;
     }

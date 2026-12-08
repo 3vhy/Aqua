@@ -14,7 +14,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * Heading compass. Adapted from the radar dials in R3/R4: it only shows which way you face,
+ * Heading compass. A round dial in the style of R3/R4: it only shows which way you face,
  * never entities, players or blocks.
  */
 public final class CompassWidget extends HudWidget {

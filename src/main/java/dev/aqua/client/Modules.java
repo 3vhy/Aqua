@@ -27,7 +27,6 @@ final class Modules {
         m.add(new NetworkWidget());
         m.add(new ClockWidget());
         m.add(new KeybindsWidget());
-        m.add(new dev.aqua.client.hud.widgets.StaffListWidget());
         m.add(new EffectsWidget());
         m.add(new ModuleListWidget());
         m.add(new KeystrokesWidget());
@@ -114,7 +113,6 @@ final class Modules {
         m.add(new dev.aqua.client.module.visual.CustomGlint());
         m.add(new dev.aqua.client.module.visual.HandPose());
         m.add(new dev.aqua.client.module.visual.ThreeDHand());
-        m.add(new dev.aqua.client.module.visual.TargetMarker());
         m.add(new dev.aqua.client.module.cosmetic.FloatingRelics());
         m.add(new dev.aqua.client.module.cosmetic.AuraParticles());
         m.add(new dev.aqua.client.module.cosmetic.PharaohHeaddress());

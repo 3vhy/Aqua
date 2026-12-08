@@ -123,7 +123,10 @@ public final class AquaClient implements ClientModInitializer {
         while (k.menu.wasPressed()) {
             if (mc.currentScreen == null) {
                 KeyBinding.unpressAll();
-                mc.setScreen(dev.aqua.client.gui.Menus.create(null));
+                // Ctrl + the menu key opens the design system's style guide (milestone 1 review).
+                boolean ctrl = net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow(), org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
+                        || net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow(), org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL);
+                mc.setScreen(ctrl ? new dev.aqua.client.design.StyleGuideScreen(null) : dev.aqua.client.gui.Menus.create(null));
             }
         }
         while (k.hudEditor.wasPressed()) {

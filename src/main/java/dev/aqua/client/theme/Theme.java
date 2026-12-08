@@ -5,13 +5,15 @@ import dev.aqua.client.render.Colors;
 /** Aqua colour palette. All colours are opaque ARGB; translucency is applied at use sites. */
 public record Theme(String name, int background, int panel, int elevated, int accent, int accent2, int text, int muted) {
 
+    /** The default: near-black with a blue-purple tint and a violet accent (see {@code design.Tokens}). */
+    public static final Theme NEBULA = new Theme("Nebula", 0xFF05040A, 0xFF0C0717, 0xFF130926, 0xFF880FF9, 0xFFB43CF0, 0xFFF4F0FA, 0xFFA9A2B8);
     public static final Theme AQUA = new Theme("Aqua", 0xFF101820, 0xFF18232D, 0xFF22323F, 0xFF52E4F2, 0xFFA8F3FF, 0xFFF2FAFC, 0xFF98ADB9);
     public static final Theme MONO = new Theme("Mono", 0xFF111214, 0xFF1A1B1E, 0xFF26282C, 0xFFE6EAEE, 0xFFFFFFFF, 0xFFF4F5F6, 0xFF9A9EA6);
     public static final Theme MINT = new Theme("Mint", 0xFF0F1813, 0xFF16231B, 0xFF213328, 0xFF5BE38C, 0xFFB6F5CC, 0xFFF1FBF4, 0xFF94B3A0);
     public static final Theme SAKURA = new Theme("Sakura", 0xFF160F14, 0xFF21161D, 0xFF2E1F29, 0xFFFF5FAE, 0xFFFFB8DA, 0xFFFDF2F7, 0xFFB79AAA);
     public static final Theme AMETHYST = new Theme("Amethyst", 0xFF120F1A, 0xFF1B1726, 0xFF272135, 0xFFB48CFF, 0xFFDCC9FF, 0xFFF6F2FF, 0xFFA69CBD);
     public static final Theme EMBER = new Theme("Ember", 0xFF17110E, 0xFF221915, 0xFF30231C, 0xFFFF8A4C, 0xFFFFC9A8, 0xFFFCF4EF, 0xFFB8A193);
-    public static final Theme[] PRESETS = {AQUA, MONO, MINT, SAKURA, AMETHYST, EMBER};
+    public static final Theme[] PRESETS = {NEBULA, AQUA, MONO, MINT, SAKURA, AMETHYST, EMBER};
 
     /** Window / large surface colour with the client's standard translucency. */
     public int windowBg(float opacity) {

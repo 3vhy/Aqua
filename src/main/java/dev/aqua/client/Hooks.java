@@ -168,10 +168,6 @@ public final class Hooks {
                 if (k != null) {
                     k.onAttack(entity);
                 }
-                dev.aqua.client.module.visual.TargetMarker tm = on(dev.aqua.client.module.visual.TargetMarker.class);
-                if (tm != null) {
-                    tm.onHit(entity);
-                }
             }
             return ActionResult.PASS;
         });

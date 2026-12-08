@@ -158,8 +158,6 @@ The rest of the game follows the same style:
   * **Motion Blur:** only while you turn.
   * **Particles:** rising streaks, motes or embers around you.
   * **Pharaoh Headdress:** a hat on your own model.
-  * **Target Marker:** a ring, orbs or a diamond on the mob or player you are fighting. It is hidden
-    behind blocks like everything else.
   * **Totem Spirit:** a glowing spirit rises when a totem saves someone.
 
 Several modules now use the video's names: 3D Character (was 3D Skin), Atmosphere (Custom Sky),
@@ -188,11 +186,6 @@ The widgets are:
 * Inventory preview
 * Item counter
 * Compass: shows only your own heading
-* **Staff List**: players whose tab-list rank is a staff rank (Owner, Admin, Mod, Helper, …),
-  sorted by rank and then name. The rank words are an editable list, most senior first; colour
-  codes, small capitals (ᴍᴏᴅ) and upper/lower case don't matter, and only the rank in front of a
-  name counts. It only reads what the tab list already shows, so hidden or vanished staff are never
-  listed
 * **Island**: brand, now playing and notifications
 * Music card with synced lyrics
 * Restyled scoreboard

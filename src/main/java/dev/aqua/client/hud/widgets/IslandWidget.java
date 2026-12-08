@@ -20,7 +20,7 @@ import net.minecraft.client.gui.DrawContext;
 
 /**
  * Top-centre capsule that morphs between the brand (idle), the playing track and toggle
- * notifications - the "Fern" / "trick - acoustic" / "FreeCam enabled" capsule of R1/R2.
+ * notifications (track title and artist, "Module enabled") - the capsule of R1/R2.
  */
 public final class IslandWidget extends HudWidget {
     private final BoolSetting showMusic = add(new BoolSetting("music", "Show playing music", true));

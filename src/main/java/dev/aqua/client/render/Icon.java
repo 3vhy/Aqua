@@ -837,6 +837,117 @@ public enum Icon {
                 g.draw(p);
             }
         }
+    },
+    /** Utility category: a wrench. */
+    WRENCH {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(14.2, 9.8);
+            p.lineTo(4.6, 19.4);
+            p.curveTo(3.8, 20.2, 3.8, 21.1, 4.6, 21.4);
+            p.curveTo(5.3, 22.2, 6.1, 22.1, 6.7, 21.5);
+            p.lineTo(16.3, 11.9);
+            g.draw(p);
+            Path2D head = new Path2D.Double();
+            head.moveTo(14.2, 9.8);
+            head.curveTo(13.0, 6.8, 14.6, 3.4, 17.9, 2.8);
+            head.curveTo(18.9, 2.6, 19.8, 2.7, 20.6, 3.1);
+            head.lineTo(17.4, 6.3);
+            head.lineTo(17.9, 8.2);
+            head.lineTo(19.8, 8.7);
+            head.lineTo(23.0, 5.5);
+            head.curveTo(23.4, 6.4, 23.4, 7.3, 23.3, 8.2);
+            head.curveTo(22.7, 11.5, 19.3, 13.1, 16.3, 11.9);
+            g.draw(head);
+        }
+    },
+    /** Configs category: three stacked layers. */
+    LAYERS {
+        void draw(Graphics2D g) {
+            Path2D top = new Path2D.Double();
+            top.moveTo(12, 3);
+            top.lineTo(21, 7.5);
+            top.lineTo(12, 12);
+            top.lineTo(3, 7.5);
+            top.closePath();
+            g.draw(top);
+            Path2D mid = new Path2D.Double();
+            mid.moveTo(3, 12);
+            mid.lineTo(12, 16.5);
+            mid.lineTo(21, 12);
+            g.draw(mid);
+            Path2D bottom = new Path2D.Double();
+            bottom.moveTo(3, 16.5);
+            bottom.lineTo(12, 21);
+            bottom.lineTo(21, 16.5);
+            g.draw(bottom);
+        }
+    },
+    /** The Shift key: an outlined up arrow. */
+    SHIFT {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(12, 3.5);
+            p.lineTo(20.5, 12.5);
+            p.lineTo(15.5, 12.5);
+            p.lineTo(15.5, 20);
+            p.lineTo(8.5, 20);
+            p.lineTo(8.5, 12.5);
+            p.lineTo(3.5, 12.5);
+            p.closePath();
+            g.draw(p);
+        }
+    },
+    /** Cosmetics category: a large and two small four-point stars. */
+    SPARKLES {
+        void draw(Graphics2D g) {
+            star(g, 10, 13, 7.5, 2.0);
+            star(g, 18.5, 5.5, 3.2, 0.9);
+            star(g, 19, 17.5, 2.2, 0.6);
+        }
+    },
+    /** A ringed planet (skies). */
+    ORBIT {
+        void draw(Graphics2D g) {
+            g.draw(new Ellipse2D.Double(7, 7, 10, 10));
+            AffineTransform old = g.getTransform();
+            g.rotate(Math.toRadians(-22), 12, 12);
+            g.draw(new Arc2D.Double(1.5, 8.6, 21, 6.8, -20, 220, Arc2D.OPEN));
+            g.setTransform(old);
+        }
+    },
+    /** A soft cloud with drifting lines (mist and haze). */
+    MIST {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(6.5, 14);
+            p.curveTo(3.5, 14, 3.5, 9.5, 6.5, 9.5);
+            p.curveTo(7, 5.5, 13.5, 4.5, 15, 8.5);
+            p.curveTo(19.5, 8, 20.5, 14, 16.5, 14);
+            p.closePath();
+            g.draw(p);
+            g.draw(new Line2D.Double(5, 18, 15, 18));
+            g.draw(new Line2D.Double(9, 21, 19, 21));
+        }
+    },
+    /** A ghost (afterglow: the fallen dissolve into light). */
+    GHOST {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(5, 21);
+            p.lineTo(5, 11);
+            p.curveTo(5, 2.5, 19, 2.5, 19, 11);
+            p.lineTo(19, 21);
+            p.lineTo(16.7, 19.2);
+            p.lineTo(14.3, 21);
+            p.lineTo(12, 19.2);
+            p.lineTo(9.7, 21);
+            p.lineTo(7.3, 19.2);
+            p.closePath();
+            g.draw(p);
+            g.fill(new Ellipse2D.Double(8.6, 9.6, 2, 2.4));
+            g.fill(new Ellipse2D.Double(13.4, 9.6, 2, 2.4));
+        }
     };
 
     abstract void draw(Graphics2D g);

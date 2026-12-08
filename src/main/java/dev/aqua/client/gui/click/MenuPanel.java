@@ -14,11 +14,11 @@ public enum MenuPanel {
     RENDER("Render", Icon.EYE, 25, 62, List.of("freelook", "low_health_warning", "nametags", "nametag_style", "time_changer", "waypoints",
             "death_waypoints", "weather_changer", "world_tint", "custom_fog", "custom_rain", "rain_splashes", "water_colour",
             "no_block_rotation", "low_overlays", "smooth_camera")),
-    SERVER("Server", Icon.GLOBE, 95.5f, 61, List.of("staff_list", "auto_reconnect", "aqua_badge", "streamer_mode")),
+    SERVER("Server", Icon.GLOBE, 95.5f, 61, List.of("auto_reconnect", "aqua_badge", "streamer_mode")),
     MISC("Misc", Icon.GRID, 164, 61, List.of("chat_macro", "chat_style", "coord_snapper", "creamy_keys", "media_hider", "music",
             "name_protect", "screenshot_toast", "skin_protect", "slow_swing", "weather_notifier")),
-    MOVEMENT("Movement", Icon.MOVE, 236.5f, 62, List.of("auto_jump", "toggle_sneak", "toggle_sprint")),
-    COMBAT("Combat", Icon.CROSSHAIR, 361, 56, List.of("attack_indicator", "damage_fx", "hit_fx", "kill_effects", "swing_trails",
+    CONTROLS("Controls", Icon.KEYBOARD, 236.5f, 62, List.of("auto_jump", "toggle_sneak", "toggle_sprint")),
+    HIT_EFFECTS("Hit Effects", Icon.SPARKLE, 361, 56, List.of("attack_indicator", "damage_fx", "hit_fx", "kill_effects", "swing_trails",
             "pop_effect", "projectile_trails")),
     CLIENT("Aqua Client", Icon.PIN, 434, 61, List.of("discord_presence", "hud", "keybinds", "performance_mode", "music_card",
             "account", "armor", "clock", "compass", "cps", "effects", "inventory", "island", "item_counter", "keystrokes",
@@ -29,7 +29,7 @@ public enum MenuPanel {
             "world_join_effect")),
     VISUALS("Visuals", Icon.MONITOR, 497.5f, 131, List.of("character_skin", "three_d_hand", "custom_sky", "block_outline",
             "color_grading", "knives", "crosshair", "custom_fov", "custom_glint", "floating_relics", "hand_glow", "hand_pose",
-            "hit_particles", "jump_circles", "motion_blur", "particles", "pharaoh_headdress", "animations", "target_marker",
+            "hit_particles", "jump_circles", "motion_blur", "particles", "pharaoh_headdress", "animations",
             "totem_spirit", "zoom", "hand_shader", "item_glow"));
 
     public final String title;

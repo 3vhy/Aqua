@@ -23,6 +23,17 @@ public final class AquaPipelines {
                     .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
                     .build());
 
+    /** Anti-aliased ellipse rings with depth fade and optional glow (the menu's orbit ring). */
+    public static final RenderPipeline RING = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/ring"))
+                    .withVertexShader(Identifier.of("aqua", "core/rounded"))
+                    .withFragmentShader(Identifier.of("aqua", "core/ring"))
+                    .withBlend(BlendFunction.TRANSLUCENT)
+                    .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                    .build());
+
     /** World-space translucent coloured geometry, depth tested, no depth write, no culling. */
     public static final RenderPipeline WORLD_COLOR = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
@@ -98,18 +109,18 @@ public final class AquaPipelines {
                     .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
                     .build());
 
-    public static final RenderPipeline GLASS_DOWNSAMPLE = blurPass("glass_downsample", "DOWNSAMPLE");
-    public static final RenderPipeline GLASS_BLUR_H = blurPass("glass_blur_h", "BLUR_H");
-    public static final RenderPipeline GLASS_BLUR_V = blurPass("glass_blur_v", "BLUR_V");
+    /** Dual-filter (Kawase) blur passes used by {@link GlassBlur}: halve the image, then double it back. */
+    public static final RenderPipeline KAWASE_DOWN = kawasePass("kawase_down", "DOWN");
+    public static final RenderPipeline KAWASE_UP = kawasePass("kawase_up", "UP");
 
-    private static RenderPipeline blurPass(String name, String define) {
+    private static RenderPipeline kawasePass(String name, String define) {
         return RenderPipelines.register(
                 RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
                         .withLocation(Identifier.of("aqua", "pipeline/" + name))
                         .withVertexShader(Identifier.ofVanilla("core/screenquad"))
-                        .withFragmentShader(Identifier.of("aqua", "core/glass_blur"))
+                        .withFragmentShader(Identifier.of("aqua", "core/kawase"))
                         .withShaderDefine(define)
-                        .withShaderDefine("SPREAD", 1.25f)
+                        .withShaderDefine("OFFSET", 1.0f)
                         .withSampler("InSampler")
                         .withoutBlend()
                         .build());

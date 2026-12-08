@@ -6,9 +6,12 @@ import dev.aqua.client.render.Colors;
 
 /** Holds the active palette (a preset or a user-defined custom palette). */
 public final class ThemeManager {
-    private String presetName = Theme.AQUA.name();
-    private Theme custom = Theme.AQUA.withName("Custom");
-    private Theme active = Theme.AQUA;
+    /** The theme new installs and resets start with. */
+    public static final Theme DEFAULT = Theme.NEBULA;
+
+    private String presetName = DEFAULT.name();
+    private Theme custom = DEFAULT.withName("Custom");
+    private Theme active = DEFAULT;
 
     private Theme glassBase;
     private Theme glassVariant;
@@ -67,9 +70,20 @@ public final class ThemeManager {
     }
 
     public void reset() {
-        presetName = Theme.AQUA.name();
-        custom = Theme.AQUA.withName("Custom");
-        active = Theme.AQUA;
+        presetName = DEFAULT.name();
+        custom = DEFAULT.withName("Custom");
+        active = DEFAULT;
+    }
+
+    /**
+     * Sets only the accent colour, keeping everything else of the current look (the Settings page's
+     * accent picker). The result is stored as the Custom palette.
+     */
+    public void setAccent(int accent) {
+        Theme base = active;
+        int a = accent | 0xFF000000;
+        setCustom(base.with("accent", a).with("accent2", dev.aqua.client.design.Tokens.gradientEnd(a)));
+        select("Custom");
     }
 
     public JsonObject toJson() {
@@ -95,15 +109,15 @@ public final class ThemeManager {
         try {
             if (o.has("custom") && o.get("custom").isJsonObject()) {
                 JsonObject c = o.getAsJsonObject("custom");
-                Theme d = Theme.AQUA;
+                Theme d = DEFAULT;
                 custom = new Theme("Custom",
                         col(c, "background", d.background()), col(c, "panel", d.panel()), col(c, "elevated", d.elevated()),
                         col(c, "accent", d.accent()), col(c, "accent2", d.accent2()), col(c, "text", d.text()), col(c, "muted", d.muted()));
             }
             if (o.has("preset")) {
                 String p = o.get("preset").getAsString();
-                presetName = Theme.AQUA.name();
-                active = Theme.AQUA;
+                presetName = DEFAULT.name();
+                active = DEFAULT;
                 if ("Custom".equals(p)) {
                     presetName = "Custom";
                     active = custom;
