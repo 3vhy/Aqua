@@ -2249,7 +2249,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         int[] size = context.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.options.getGuiScale().getValue()});
         sp.getServer().runCommand("time set 13000");
         sp.getServer().runCommand("weather clear");
-        String[] on = {"custom_sky", "fireflies", "wings", "halo"};
+        String[] on = {"custom_sky", "fireflies", "wings", "halo", "character_skin"};
         java.util.Map<String, Boolean> before = context.computeOnClient(mc -> {
             java.util.Map<String, Boolean> m0 = new java.util.HashMap<>();
             for (String id : on) {

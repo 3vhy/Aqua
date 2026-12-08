@@ -66,8 +66,12 @@ final class ConfigsPage implements Page {
                 g.focus("cfg.newname");
             }
         }
-        float iw = Controls.buttonWidth("Import", Icon.IMPORT);
-        if (Controls.button(g, "cfg.import", right - nw - 10 - iw, cy - 19, iw, 38, "Import", Icon.IMPORT, Controls.Style.GLASS)) {
+        // In the narrow column the title needs the room: Import shrinks to its icon.
+        boolean narrow = dev.aqua.client.design.Logical.narrow();
+        float iw = narrow ? 38 : Controls.buttonWidth("Import", Icon.IMPORT);
+        boolean imp = narrow ? Controls.iconButton(g, "cfg.import", right - nw - 10 - iw, cy - 19, 38, Icon.IMPORT, "Import a config")
+                : Controls.button(g, "cfg.import", right - nw - 10 - iw, cy - 19, iw, 38, "Import", Icon.IMPORT, Controls.Style.GLASS);
+        if (imp) {
             importing = !importing;
             creating = false;
         }

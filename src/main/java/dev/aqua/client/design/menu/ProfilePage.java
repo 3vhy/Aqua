@@ -175,7 +175,7 @@ final class ProfilePage implements Page {
         Paint.sectionLabel(g.ctx, "Your friends · " + list.size(), cx, y + 8, a);
         y += 24;
         if (list.isEmpty()) {
-            Type.CARD_DESC.draw(g.ctx, "No friends yet. Add a name above, or pick someone online below.", cx, y, Colors.withAlpha(Tokens.textMuted(), a));
+            Type.CARD_DESC.draw(g.ctx, "No friends yet. Add a name above to start.", cx, y, Colors.withAlpha(Tokens.textMuted(), a));
             y += 26;
         }
         String removed = null;

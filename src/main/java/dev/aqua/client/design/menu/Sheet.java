@@ -65,7 +65,7 @@ final class Sheet {
     private float contentH;
     private float viewH;
     private final Rows rows;
-    private float yaw = 24f;
+    private float yaw;
     private boolean turning;
     private float turnStartX;
     private float turnStartYaw;
@@ -79,6 +79,7 @@ final class Sheet {
         this.pre = "sheet." + module.id() + ".";
         this.focusSetting = focusSetting;
         this.rows = new Rows(pre);
+        this.yaw = frontYaw();
         appear.target(1f);
         if (Motion.reduced()) {
             appear.snap(1f);
@@ -363,8 +364,15 @@ final class Sheet {
 
     private float preview(Gui g, float x, float y, float w, float a) {
         DrawContext ctx = g.ctx;
+        // A 3D character hides worn cosmetics in game: show them on your own skin, and say so.
+        Look look = Look.current();
+        boolean hidden = !module.id().equals("character_skin") && look.character() != null;
+        if (hidden) {
+            look = look.withCharacter(null);
+        }
         Type.BODY_MEDIUM.drawMid(ctx, "Preview", x, y + 10, Colors.withAlpha(Tokens.textPrimary(), a));
-        Type.HINT.drawRight(ctx, "Drag to turn", x + w, y + 10, Colors.withAlpha(Tokens.textMuted(), a));
+        Type.HINT.drawRight(ctx, hidden ? "Your 3D character hides this in game" : "Drag to turn", x + w, y + 10,
+                Colors.withAlpha(hidden ? Tokens.gradientEnd() : Tokens.textMuted(), a));
         y += 24;
         float h = Math.min(190, w * 0.56f);
         stageBox(ctx, x, y, w, h, a);
@@ -390,9 +398,9 @@ final class Sheet {
             yaw += 0.25f;
         }
         if (g.doubled && over) {
-            yaw = 24f;
+            yaw = frontYaw();
         }
-        Stage.player(ctx, Look.current(), x, y + 6, w, h - 22, h * 0.36f, yaw, 0f);
+        Stage.player(ctx, look, x, y + 6, w, h - 22, h * 0.36f, yaw, 0f);
         return y + h;
     }
 
@@ -414,6 +422,14 @@ final class Sheet {
             dev.aqua.client.render.R2D.line(ctx, cx + i * w * 0.03f, horizon, bx, y + h - 2, 1f, Colors.fade(line, 0.7f));
         }
         Paint.border(ctx, x, y, w, h, 14, 1f, Colors.withAlpha(0xFFFFFFFF, 0.08f * a));
+    }
+
+    /** Wings and capes are worn on the back: their preview starts from behind. */
+    private float frontYaw() {
+        return switch (module.id()) {
+            case "wings", "cape" -> 155f;
+            default -> 24f;
+        };
     }
 
     // ------------------------------------------------------------------ style grids
@@ -533,10 +549,11 @@ final class Sheet {
                 Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(0xFFBDEFF4, a), Colors.withAlpha(0xFF6FD3E2, a));
                 for (int i = 0; i < 5; i++) {
                     float ly = y + h * (0.22f + i * 0.17f);
-                    for (int k = 0; k < 8; k++) {
-                        float sx = x + k * w / 8f;
-                        float wave = (float) Math.sin(k * 0.9f + i * 1.3f + t * 0.4f) * 2.5f;
-                        Paint.fill(ctx, sx, ly + wave, w / 8f + 1, 1f, 0, Colors.withAlpha(0xFF101A20, 0.45f * a));
+                    int steps = 28;
+                    for (int k = 0; k < steps; k++) {
+                        float sx = x + k * w / steps;
+                        float wave = (float) Math.sin(k * 0.28f + i * 1.3f + t * 0.4f) * 3f;
+                        Paint.fill(ctx, sx, ly + wave, w / steps + 0.6f, 1.1f, 0.5f, Colors.withAlpha(0xFF101A20, 0.4f * a));
                     }
                 }
             }
