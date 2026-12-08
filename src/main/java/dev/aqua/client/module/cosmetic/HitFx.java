@@ -87,7 +87,7 @@ public final class HitFx extends Module implements WorldEffect {
     private boolean markerCrit;
 
     public HitFx() {
-        super("hit_fx", "Hit FX", "Hit marker, slash, ring, floating CRIT markers and a hit sound when you hit.", Category.COSMETICS, false,
+        super("hit_fx", "Hit FX", "Hit marker, slash, ring, floating CRIT markers and a hit sound when you hit.", Category.RENDER, false,
                 "hit fx", "hitfx", "hit marker", "hit sound", "hit sounds", "damage markers", "target aura", "crit", "slash");
     }
 

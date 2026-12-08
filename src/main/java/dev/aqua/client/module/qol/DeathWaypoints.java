@@ -34,7 +34,7 @@ public final class DeathWaypoints extends Module implements WorldEffect {
     private boolean dead;
 
     public DeathWaypoints() {
-        super("death_waypoints", "Death Waypoints", "Marks where you last died so you can find your items.", Category.QOL, true,
+        super("death_waypoints", "Death Waypoints", "Marks where you last died so you can find your items.", Category.UTILITY, true,
                 "waypoint", "death", "grave", "marker");
         hideFromModuleList();
     }

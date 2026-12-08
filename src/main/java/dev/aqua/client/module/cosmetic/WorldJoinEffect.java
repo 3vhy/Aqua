@@ -26,7 +26,7 @@ public final class WorldJoinEffect extends Module {
     private String line2 = "";
 
     public WorldJoinEffect() {
-        super("world_join_effect", "World Join Effect", "A typewriter title with the time and place when you join.", Category.COSMETICS,
+        super("world_join_effect", "World Join Effect", "A typewriter title with the time and place when you join.", Category.RENDER,
                 true, "join title", "intro", "typewriter", "cinematic");
         hideFromModuleList();
     }

@@ -32,7 +32,7 @@ public final class RainSplashes extends Module implements WorldEffect {
     private final Random random = Random.create();
 
     public RainSplashes() {
-        super("rain_splashes", "Rain Splashes", "Ripples and droplets where the rain lands around you.", Category.VISUALS, false,
+        super("rain_splashes", "Rain Splashes", "Ripples and droplets where the rain lands around you.", Category.RENDER, false,
                 "rain", "splashes", "weather", "puddles", "ripples", "wet ground");
     }
 

@@ -15,7 +15,7 @@ public final class MotionBlur extends Module {
     private float amount;
 
     public MotionBlur() {
-        super("motion_blur", "Motion Blur", "Adds motion blur when you turn.", Category.VISUALS, false, "motion blur", "blur", "smooth");
+        super("motion_blur", "Motion Blur", "Adds motion blur when you turn.", Category.RENDER, false, "motion blur", "blur", "smooth");
     }
 
     /** How much of the previous frame to keep this frame (0 = none). Called once per frame. */

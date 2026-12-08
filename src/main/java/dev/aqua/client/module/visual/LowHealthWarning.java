@@ -26,7 +26,7 @@ public final class LowHealthWarning extends Module implements ScreenOverlay {
 
     public LowHealthWarning() {
         super("low_health_warning", "Low Health Warning", "Red pulsing screen edges and a heartbeat when your health is low.",
-                Category.VISUALS, false, "health", "low hp", "warning", "vignette");
+                Category.RENDER, false, "health", "low hp", "warning", "vignette");
     }
 
     /** True while your health is under the limit. */

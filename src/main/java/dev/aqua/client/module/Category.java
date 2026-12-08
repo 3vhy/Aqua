@@ -2,12 +2,13 @@ package dev.aqua.client.module;
 
 import dev.aqua.client.render.Icon;
 
+/** The menu's module categories, in the order of the orbit ring and the tab strip. */
 public enum Category {
-    HUD("HUD", "On-screen widgets", Icon.LAYOUT),
-    VISUALS("Visuals", "How the world looks", Icon.SPARKLE),
-    COSMETICS("Cosmetics", "Effects and wearables", Icon.STAR),
-    QOL("Quality of Life", "Comfort features", Icon.SLIDERS),
-    PERFORMANCE("Performance", "Effect budgets and limits", Icon.GAUGE);
+    RENDER("Render", "The world, painted your way", Icon.EYE),
+    PLAYER("Player", "Your hands, your moves, your look", Icon.USER),
+    UTILITY("Utility", "Small comforts that stay out of the way", Icon.WRENCH),
+    HUD("HUD", "Everything worth a glance", Icon.GRID),
+    COSMETICS("Cosmetics", "Wear a little light", Icon.SPARKLES);
 
     public final String title;
     public final String subtitle;

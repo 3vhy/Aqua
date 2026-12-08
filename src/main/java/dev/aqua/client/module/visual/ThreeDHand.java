@@ -15,7 +15,7 @@ public final class ThreeDHand extends Module {
     private static long drawn;
 
     public ThreeDHand() {
-        super("three_d_hand", "3D Hand", "Shows your 3D Character's arm in first person (needs 3D Character).", Category.VISUALS, false,
+        super("three_d_hand", "3D Hand", "Shows your 3D Character's arm in first person (needs 3D Character).", Category.PLAYER, false,
                 "3d hand", "arm", "first person", "character hand");
     }
 

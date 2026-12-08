@@ -93,7 +93,7 @@ public final class PlayerNametags extends Module {
     private static final Set<Integer> HEALTH_KNOWN = ConcurrentHashMap.newKeySet();
 
     public PlayerNametags() {
-        super("nametags", "Nametags", "Player nametags with head, media badge, rank, name and health.", Category.VISUALS, false,
+        super("nametags", "Nametags", "Player nametags with head, media badge, rank, name and health.", Category.RENDER, false,
                 "nametag", "name tag", "health", "hearts", "head", "badge", "media", "rank");
     }
 

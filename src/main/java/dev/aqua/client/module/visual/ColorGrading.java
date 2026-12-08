@@ -36,7 +36,7 @@ public final class ColorGrading extends Module {
     private final NumberSetting strength = add(new NumberSetting("strength", "Strength", 1, 0, 1, 0.05));
 
     public ColorGrading() {
-        super("color_grading", "Color Grading", "Adds color, contrast and a vignette to the world.", Category.VISUALS, false,
+        super("color_grading", "Color Grading", "Adds color, contrast and a vignette to the world.", Category.RENDER, false,
                 "color grading", "colour grading", "lut", "filter", "contrast", "saturation", "vignette");
     }
 

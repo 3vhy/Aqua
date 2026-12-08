@@ -23,7 +23,7 @@ public final class Zoom extends Module {
     private boolean cinematicBefore;
 
     public Zoom() {
-        super("zoom", "Zoom", "Smooth zoom while holding the zoom key.", Category.QOL, true, "zoom", "spyglass", "optifine zoom");
+        super("zoom", "Zoom", "Smooth zoom while holding the zoom key.", Category.UTILITY, true, "zoom", "spyglass", "optifine zoom");
         hideFromModuleList();
     }
 

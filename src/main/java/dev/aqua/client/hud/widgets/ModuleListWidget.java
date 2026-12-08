@@ -58,7 +58,7 @@ public final class ModuleListWidget extends HudWidget {
     private final EnumSetting<Case> textCase = add(new EnumSetting<>("case", "Text case", Case.NORMAL));
     private final BoolSetting accentBar = add(new BoolSetting("accent_bar", "Accent bar", false).describe("Thin accent line on the outer edge"));
     private final BoolSetting accentText = add(new BoolSetting("accent_text", "Accent text", false));
-    private final BoolSetting includeQol = add(new BoolSetting("include_qol", "Include quality-of-life modules", true));
+    private final BoolSetting includeQol = add(new BoolSetting("include_qol", "Include Utility modules", true));
 
     private final Map<Module, Anim> anims = new HashMap<>();
     private static final float ROW = 11.5f;
@@ -81,7 +81,7 @@ public final class ModuleListWidget extends HudWidget {
         if (!m.showInModuleList() || m.category() == Category.HUD) {
             return false;
         }
-        return includeQol.on() || m.category() != Category.QOL;
+        return includeQol.on() || m.category() != Category.UTILITY;
     }
 
     private List<Module> visible(boolean preview) {

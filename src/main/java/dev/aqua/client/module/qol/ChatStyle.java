@@ -25,7 +25,7 @@ public final class ChatStyle extends Module {
             .describe("Chat lines sit on frosted glass that blurs the world behind them (Glass style only)"));
 
     public ChatStyle() {
-        super("chat_style", "Chat Style", "Frosted glass chat, colours and timestamps.", Category.QOL, true,
+        super("chat_style", "Chat Style", "Frosted glass chat, colours and timestamps.", Category.UTILITY, true,
                 "chat", "timestamps", "background");
     }
 

@@ -23,7 +23,7 @@ public final class ChatMacro extends Module {
     private int sentCount;
 
     public ChatMacro() {
-        super("chat_macro", "Chat Macro", "Sends chat messages or commands with a key press.", Category.QOL, false,
+        super("chat_macro", "Chat Macro", "Sends chat messages or commands with a key press.", Category.UTILITY, false,
                 "macro", "chat macro", "command", "hotkey", "message");
         for (int i = 0; i < SLOTS; i++) {
             int idx = i;

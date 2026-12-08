@@ -12,7 +12,7 @@ public final class ItemGlow extends Module {
     private final BoolSetting offhand = add(new BoolSetting("offhand", "Off-hand too", true));
 
     public ItemGlow() {
-        super("item_glow", "Item Glow", "Adds a shimmering glint to items in your hands.", Category.VISUALS, false,
+        super("item_glow", "Item Glow", "Adds a shimmering glint to items in your hands.", Category.RENDER, false,
                 "glint", "item chams", "shimmer", "enchant glow");
     }
 

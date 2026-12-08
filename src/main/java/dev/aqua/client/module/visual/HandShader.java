@@ -37,7 +37,7 @@ public final class HandShader extends Module {
     private boolean texturesReady;
 
     public HandShader() {
-        super("hand_shader", "Hand Shader", "Restyles your first-person arm.", Category.VISUALS, false,
+        super("hand_shader", "Hand Shader", "Restyles your first-person arm.", Category.PLAYER, false,
                 "hand chams", "arm", "hand colour");
     }
 

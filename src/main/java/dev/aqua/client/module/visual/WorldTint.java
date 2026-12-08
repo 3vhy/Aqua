@@ -16,7 +16,7 @@ public final class WorldTint extends Module {
     private final NumberSetting strength = add(new NumberSetting("strength", "Strength", 0.12, 0.02, 0.35, 0.01));
 
     public WorldTint() {
-        super("world_tint", "World Tint", "Colour-grades the world with a subtle tint.", Category.VISUALS, false,
+        super("world_tint", "World Tint", "Colour-grades the world with a subtle tint.", Category.RENDER, false,
                 "world lighting", "colour grading", "filter");
     }
 

@@ -15,7 +15,7 @@ public final class NameProtect extends Module {
     private static volatile String replacement;
 
     public NameProtect() {
-        super("name_protect", "Name Protect", "Hides your username everywhere on your screen.", Category.QOL, false,
+        super("name_protect", "Name Protect", "Hides your username everywhere on your screen.", Category.PLAYER, false,
                 "name protect", "hide name", "nick", "streamer", "privacy");
         alias.onChange(v -> refresh());
     }

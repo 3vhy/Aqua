@@ -36,7 +36,7 @@ public final class CreamyKeys extends Module {
     private long lastAt;
 
     public CreamyKeys() {
-        super("creamy_keys", "Creamy Keys", "Every key press sounds like a creamy mechanical keyboard.", Category.QOL, false,
+        super("creamy_keys", "Creamy Keys", "Every key press sounds like a creamy mechanical keyboard.", Category.UTILITY, false,
                 "creamy keys", "keyboard sounds", "typing sounds", "thock", "asmr");
     }
 

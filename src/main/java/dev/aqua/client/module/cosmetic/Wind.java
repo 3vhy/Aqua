@@ -29,7 +29,7 @@ public final class Wind extends Module implements WorldEffect {
     private boolean seeded;
 
     public Wind() {
-        super("wind", "Wind", "Soft wind streaks drifting through the air.", Category.COSMETICS, false, "wind", "breeze", "streaks");
+        super("wind", "Wind", "Soft wind streaks drifting through the air.", Category.RENDER, false, "wind", "breeze", "streaks");
     }
 
     private void spawn(int i, double cx, double cy, double cz) {

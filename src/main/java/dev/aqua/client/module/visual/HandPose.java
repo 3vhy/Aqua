@@ -19,7 +19,7 @@ public final class HandPose extends Module {
     private final BoolSetting offhand = add(new BoolSetting("offhand", "Mirror for off-hand", true));
 
     public HandPose() {
-        super("hand_pose", "Hand Pose", "Moves, turns and resizes your first-person hand and item.", Category.VISUALS, false,
+        super("hand_pose", "Hand Pose", "Moves, turns and resizes your first-person hand and item.", Category.PLAYER, false,
                 "hand", "viewmodel", "item position", "pose", "hand position");
     }
 

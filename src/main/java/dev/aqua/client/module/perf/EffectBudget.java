@@ -14,7 +14,7 @@ public final class EffectBudget extends Module {
 
     public EffectBudget() {
         super("effect_budget", "Effect Budget", "Limits Aqua's particles and effects (see Settings > Effects quality).",
-                Category.PERFORMANCE, true, "performance", "particles", "budget", "quality");
+                Category.UTILITY, true, "performance", "particles", "budget", "quality");
         add(new ActionSetting("clear", "Active Aqua particles", "Clear now", Particles::clear));
         hideFromModuleList();
     }

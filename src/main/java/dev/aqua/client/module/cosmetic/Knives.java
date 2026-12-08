@@ -122,7 +122,7 @@ public final class Knives extends Module {
 
     public Knives() {
         super("knives", "CS Knife", "Karambit, butterfly knife, bayonet, stiletto or a fantasy sword instead of your sword (looks only).",
-                Category.COSMETICS, false, "knife", "karambit", "butterfly", "balisong", "bayonet", "stiletto", "sword skin", "3d swords",
+                Category.PLAYER, false, "knife", "karambit", "butterfly", "balisong", "bayonet", "stiletto", "sword skin", "3d swords",
                 "cs:go", "csgo", "knife skins", "knife slots", "knife items");
     }
 

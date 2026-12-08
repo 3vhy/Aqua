@@ -22,7 +22,7 @@ public final class WeatherChanger extends Module {
     private final EnumSetting<Weather> weather = add(new EnumSetting<>("weather", "Weather", Weather.CLEAR));
 
     public WeatherChanger() {
-        super("weather_changer", "Weather Changer", "Shows the weather you choose instead of the server's.", Category.VISUALS, false,
+        super("weather_changer", "Weather Changer", "Shows the weather you choose instead of the server's.", Category.RENDER, false,
                 "weather", "rain", "clear", "thunder");
     }
 

@@ -24,7 +24,7 @@ public final class FloatingCubes extends Module implements WorldEffect {
     private final float[] ox = new float[MAX], oy = new float[MAX], oz = new float[MAX], ph = new float[MAX], sc = new float[MAX];
 
     public FloatingCubes() {
-        super("floating_cubes", "Floating Cubes", "Slowly turning translucent cubes in the sky.", Category.COSMETICS, false,
+        super("floating_cubes", "Floating Cubes", "Slowly turning translucent cubes in the sky.", Category.RENDER, false,
                 "cubes", "ambient", "sky decoration");
         Random r = Random.create(42);
         for (int i = 0; i < MAX; i++) {

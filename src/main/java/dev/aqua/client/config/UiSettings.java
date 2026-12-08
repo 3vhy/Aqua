@@ -65,9 +65,6 @@ public final class UiSettings {
 
     private final List<Setting<?>> all = new ArrayList<>();
 
-    /** Panel positions and open state of the panel menu (managed by the menu). */
-    public final dev.aqua.client.setting.StringSetting panelLayout = add(new dev.aqua.client.setting.StringSetting("panel_layout", "Panel layout", "", 4000)
-            .visibleWhen(() -> false));
     /** Friends (comma-separated names), managed on the Friends tab. */
     public final dev.aqua.client.setting.StringSetting friends = add(new dev.aqua.client.setting.StringSetting("friends", "Friends", "", 4000)
             .visibleWhen(() -> false));

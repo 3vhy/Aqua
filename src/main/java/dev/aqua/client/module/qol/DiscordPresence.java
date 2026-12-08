@@ -39,7 +39,7 @@ public final class DiscordPresence extends Module {
     private final long started = System.currentTimeMillis() / 1000L;
 
     public DiscordPresence() {
-        super("discord_presence", "Discord Presence", "Shows Aqua Client and the server you are on in your Discord status.", Category.QOL, false,
+        super("discord_presence", "Discord Presence", "Shows Aqua Client and the server you are on in your Discord status.", Category.UTILITY, false,
                 "discord", "rich presence", "rpc", "status");
     }
 

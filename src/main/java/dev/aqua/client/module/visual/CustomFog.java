@@ -17,7 +17,7 @@ public final class CustomFog extends Module {
             .describe("0 keeps vanilla distance; higher values bring fog closer"));
 
     public CustomFog() {
-        super("custom_fog", "Custom Fog", "Changes fog colour and can make it thicker.", Category.VISUALS, false,
+        super("custom_fog", "Custom Fog", "Changes fog colour and can make it thicker.", Category.RENDER, false,
                 "fog", "atmosphere", "haze");
     }
 

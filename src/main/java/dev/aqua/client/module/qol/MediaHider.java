@@ -18,7 +18,7 @@ public final class MediaHider extends Module {
     private final BoolSetting inventories = add(new BoolSetting("inventories", "Also cover inventory screens", false));
 
     public MediaHider() {
-        super("media_hider", "Media Hider", "Covers your hotbar with an Aqua banner for videos and streams.", Category.QOL, false,
+        super("media_hider", "Media Hider", "Covers your hotbar with an Aqua banner for videos and streams.", Category.UTILITY, false,
                 "media hider", "stream", "record", "hide hotbar", "hide inventory", "no inv leak");
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen<?>) {

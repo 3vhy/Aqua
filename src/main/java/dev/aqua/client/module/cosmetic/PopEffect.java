@@ -16,7 +16,7 @@ public final class PopEffect extends Module {
     private final Random random = Random.create();
 
     public PopEffect() {
-        super("pop_effect", "Totem Pop Effect", "A themed burst of light when a totem is used.", Category.COSMETICS, false,
+        super("pop_effect", "Totem Pop Effect", "A themed burst of light when a totem is used.", Category.RENDER, false,
                 "totem", "pop", "burst");
     }
 

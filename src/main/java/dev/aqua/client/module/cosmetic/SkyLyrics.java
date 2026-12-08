@@ -70,7 +70,7 @@ public final class SkyLyrics extends Module implements WorldEffect {
     private final Anim change = new Anim(1f, 420f);
     private final Anim presence = new Anim(0f, 350f);
     public SkyLyrics() {
-        super("sky_lyrics", "Sky Lyrics", "Glowing lyric lines or your own words floating in the sky.", Category.COSMETICS, false,
+        super("sky_lyrics", "Sky Lyrics", "Glowing lyric lines or your own words floating in the sky.", Category.RENDER, false,
                 "lyrics text", "sky text", "3d text", "song lyrics");
     }
 

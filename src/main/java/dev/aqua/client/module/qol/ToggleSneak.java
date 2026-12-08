@@ -11,7 +11,7 @@ public final class ToggleSneak extends Module {
     private Boolean before;
 
     public ToggleSneak() {
-        super("toggle_sneak", "Sneak", "Toggle sneak: press the sneak key once instead of holding it.", Category.QOL, false,
+        super("toggle_sneak", "Sneak", "Toggle sneak: press the sneak key once instead of holding it.", Category.UTILITY, false,
                 "toggle sneak", "sneak", "crouch");
         hideFromModuleList();
     }

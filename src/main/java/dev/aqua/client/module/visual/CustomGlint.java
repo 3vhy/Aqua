@@ -27,7 +27,7 @@ public final class CustomGlint extends Module {
     private int lastColor;
 
     public CustomGlint() {
-        super("custom_glint", "Custom Glint", "Recolours the enchantment glint and changes its speed and pattern size.", Category.VISUALS, false,
+        super("custom_glint", "Custom Glint", "Recolours the enchantment glint and changes its speed and pattern size.", Category.RENDER, false,
                 "glint", "enchant", "enchantment", "colour", "color");
     }
 

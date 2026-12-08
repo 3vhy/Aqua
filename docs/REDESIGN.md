@@ -69,19 +69,64 @@ panel (hit and kill effects, trails, attack indicator; all cosmetic). They are n
 **Hit Effects**. The new menu in milestone 2 replaces these panels with the Render, Player,
 Cosmetics, Utility and HUD categories.
 
-Kept, but worth a decision (not on the list, and none sees hidden information):
+Kept after review (not on the list, and none sees hidden information; the owner chose to keep them):
 * **Toggle Sprint / Toggle Sneak / Auto Jump:** vanilla has all three as options.
 * **Chat Macro:** one key press sends one chat message or command that the player wrote.
 * **Waypoints / Death Waypoints:** markers the player places, drawn with a light beam.
 * **Freelook:** listed as allowed (Utility), with the per-server disable list to come in Settings.
 
+### Decisions from review
+* The default accent stays violet `#880FF9` (not Aqua's cyan).
+* The water drop is Aqua's mascot: it sits at the centre of the orbit, the splash and the title screen.
+* The old panel menu is removed completely (no fallback). Its pages moved into the new menu:
+  Theme, Interface, HUD options and Keybinds into **Settings**; Profiles into **Configs**; Friends
+  into **Profile**; the Wardrobe's previews and the Music player into the settings sheets of their
+  modules.
+* Categories: every module now belongs to **Render**, **Player**, **Utility**, **HUD** or
+  **Cosmetics** (`module/Category`). The old Visuals, Quality of Life and Performance groups are gone.
+
 ## 2. Milestones
 1. **Inspection + design-system primitives**: done, see `design/` and `StyleGuideScreen`
    (Ctrl + Right Shift in game). Screenshots: `docs/screenshots/redesign/m1-*.jpg` (the in-game
    test's `design_system` section takes them at 1920×1080 and 576×1024).
-2. Orbit + category grid + settings sheet + all controls + search.
+2. **Orbit + category grid + settings sheet + all controls + search**: done, see `design/menu/`.
+   Removing the old menu meant its pages had to move, so the Configs, Profile and Settings pages
+   (milestone 4) were built here too. Screenshots: `docs/screenshots/redesign/m2-*.jpg` (the
+   test's `menu_layouts` section takes them at 1920×1080 and 576×1024).
 3. HUD framework + editor + 19 elements incl. the custom hotbar toggle.
-4. Configs + Profile (mock `ClientApi`) + Settings.
+4. Configs + Profile (mock `ClientApi`) + Settings: the pages exist (see 2); what is left is the
+   import/export modals (refs 10–12) and the online profile.
 5. Render modules (Sky first), then Player, Cosmetics, Utility.
 6. Title screen, splash, other screens, toasts.
 7. Live preview mode.
+
+## 3. The menu (milestone 2)
+
+`design/menu/MenuScreen` is the only Aqua menu (`gui/Menus.create`). It is drawn in logical pixels
+with an immediate-mode input model (`Gui`): every control is a call that draws itself and reports
+what happened this frame, keyed by a stable id that keeps its springs (hover, toggle, open).
+
+| Piece | Class | Reference |
+|---|---|---|
+| Orbit: the mascot drop in a tilted ring of places; drag, scroll or ←/→ to turn, Enter to open | `OrbitView` | 01, 03 |
+| Category page: top bar with morphing tabs, title, "• N of M active", 2–4 column card grid | `MenuScreen.pageView`, `ModuleGrid` | 02, 04 |
+| Settings sheet: header, Enabled row, picture grids, setting rows, Module options, Reset | `Sheet`, `Rows` | 05, 06 |
+| 3D preview for looks (360° turn, drag to spin, double-click resets) | `Stage` | 06 |
+| Colour picker: SV square, hue and alpha bars, presets, "Follow the accent colour" | `Controls.picker` | 07 |
+| Configs: library grid, current-config bar (load, rename, duplicate, copy code, save file, delete), import | `ConfigsPage` | 09 |
+| Profile: Aqua ID card with the round head in an orbit ring; Friends with online players | `ProfilePage` | 13, 14 |
+| Settings: theme and custom palette, keys with conflicts, interface, HUD, reset | `SettingsPage` | — |
+| Search: modules, settings and places, ranked, grouped by category; ↑/↓ and Enter | `SearchView` | — |
+
+Input, everywhere in the menu:
+* Card: click toggles, right-click or the sliders glyph opens the sheet, middle-click waits for a key
+  (Escape cancels, Backspace clears).
+* Typing anywhere (or `/`) searches; a module whose name matches is the "Best match" at the top.
+* Escape steps back: closes a dropdown or picker, then the sheet, then search, then the page (back
+  to the orbit), then the menu. Tab / Shift+Tab move between pages.
+* Toggles from the menu are quiet (no toast); when another mod already does a module's job the
+  switch stays off and a note says which mod.
+
+Wardrobe → sheets: Character looks, Wings, Hats and Cape show 3D picture grids; Knives and Kill
+Effects show icon grids; Atmosphere shows painted sky thumbnails; Emotes has its emote grid; Music
+has the now-playing card, lyrics and library.

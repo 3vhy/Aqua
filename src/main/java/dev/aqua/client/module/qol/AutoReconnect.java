@@ -24,7 +24,7 @@ public final class AutoReconnect extends Module {
     private long disconnectedAt = -1;
 
     public AutoReconnect() {
-        super("auto_reconnect", "Auto Reconnect", "Reconnects to the last server after an unexpected disconnect.", Category.QOL, false,
+        super("auto_reconnect", "Auto Reconnect", "Reconnects to the last server after an unexpected disconnect.", Category.UTILITY, false,
                 "reconnect", "relog", "auto relog", "disconnect");
     }
 

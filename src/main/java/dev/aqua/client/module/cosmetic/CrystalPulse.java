@@ -20,7 +20,7 @@ public final class CrystalPulse extends Module implements WorldEffect {
     private final ColorSetting color = add(new ColorSetting("color", "Colour", 0xFFDCC9FF, false, false));
 
     public CrystalPulse() {
-        super("crystal_pulse", "Crystal Pulse", "Pulsing halos on end crystals you can see.", Category.COSMETICS, false,
+        super("crystal_pulse", "Crystal Pulse", "Pulsing halos on end crystals you can see.", Category.RENDER, false,
                 "end crystal", "halo", "pulse");
     }
 

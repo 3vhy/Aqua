@@ -321,18 +321,34 @@ public final class NametagRenderer {
      * Rounded head icons: the 8x8 face with the hat layer on top, scaled up, with soft rounded corners
      * and a thin dark rim. Made once per skin, on the game thread.
      */
-    static final class HeadIcons {
+    public static final class HeadIcons {
         private static final Map<Identifier, Identifier> ICONS = new HashMap<>();
+        private static final Map<Identifier, Identifier> ROUND = new HashMap<>();
         private static final Map<Identifier, Integer> TRIES = new HashMap<>();
+        private static final Map<Identifier, Integer> ROUND_TRIES = new HashMap<>();
         private static int serial;
 
+        /** The rounded-square head used on name tags. */
         @Nullable
-        static Identifier icon(Identifier skin) {
-            Identifier done = ICONS.get(skin);
-            if (done != null || TRIES.getOrDefault(skin, 0) >= 3) {
+        public static Identifier icon(Identifier skin) {
+            return make(skin, false);
+        }
+
+        /** A round head (a circle with a thin rim), used for the menu's profile avatar. */
+        @Nullable
+        public static Identifier round(Identifier skin) {
+            return make(skin, true);
+        }
+
+        @Nullable
+        private static Identifier make(Identifier skin, boolean circle) {
+            Map<Identifier, Identifier> cache = circle ? ROUND : ICONS;
+            Map<Identifier, Integer> tries = circle ? ROUND_TRIES : TRIES;
+            Identifier done = cache.get(skin);
+            if (done != null || tries.getOrDefault(skin, 0) >= 3) {
                 return done;
             }
-            TRIES.merge(skin, 1, Integer::sum);
+            tries.merge(skin, 1, Integer::sum);
             NativeImage src = null;
             boolean own = false;
             try {
@@ -352,8 +368,8 @@ public final class NametagRenderer {
                     return null;
                 }
                 int scale = src.getWidth() / 64;
-                int size = 80, rim = 4, cell = 9;
-                float outerR = 15f, innerR = 11f;
+                int size = 80, rim = circle ? 3 : 4, cell = circle ? 74 / 8 : 9;
+                float outerR = circle ? size / 2f : 15f, innerR = circle ? size / 2f - rim : 11f;
                 NativeImage out = new NativeImage(size, size, true);
                 for (int y = 0; y < size; y++) {
                     for (int x = 0; x < size; x++) {
@@ -376,9 +392,9 @@ public final class NametagRenderer {
                         out.setColorArgb(x, y, (Math.round(outer * 235) << 24) | (c & 0xFFFFFF));
                     }
                 }
-                Identifier id = Identifier.of("aqua", "dynamic/nametag_head_" + (serial++));
+                Identifier id = Identifier.of("aqua", "dynamic/" + (circle ? "round_head_" : "nametag_head_") + (serial++));
                 Textures.register(id, out);
-                ICONS.put(skin, id);
+                cache.put(skin, id);
                 return id;
             } catch (Exception e) {
                 AquaClient.LOGGER.debug("Head icon for {} not ready: {}", skin, e.toString());

@@ -10,7 +10,7 @@ public final class ParticleLimiter extends Module {
     private int counter;
 
     public ParticleLimiter() {
-        super("particle_limiter", "Particle Limiter", "Reduces how many vanilla particles are spawned.", Category.PERFORMANCE, false,
+        super("particle_limiter", "Particle Limiter", "Reduces how many vanilla particles are spawned.", Category.UTILITY, false,
                 "particles", "fps", "lag");
     }
 

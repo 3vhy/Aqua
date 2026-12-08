@@ -54,7 +54,7 @@ public final class MusicModule extends Module {
             .visibleWhen(lyrics::on));
 
     public MusicModule() {
-        super("music", "Music Player", "Plays your own .ogg files and shows what Spotify is playing, with synced lyrics.", Category.QOL, true,
+        super("music", "Music Player", "Plays your own .ogg files and shows what Spotify is playing, with synced lyrics.", Category.UTILITY, true,
                 "music", "songs", "lyrics", "spotify", "audio", "player");
         add(new ActionSetting("play_pause", "Playback", "Play / Pause", () -> MusicPlayer.get().togglePause()));
         add(new ActionSetting("next", "Next track", "Next", () -> MusicPlayer.get().next()));

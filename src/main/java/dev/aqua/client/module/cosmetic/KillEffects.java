@@ -61,7 +61,7 @@ public final class KillEffects extends Module implements WorldEffect {
     private int triggered;
 
     public KillEffects() {
-        super("kill_effects", "Kill Effects", "An effect where something you hit is defeated (you only).", Category.COSMETICS, false,
+        super("kill_effects", "Kill Effects", "An effect where something you hit is defeated (you only).", Category.RENDER, false,
                 "kill effect", "death effect", "lightning", "soul", "firework");
     }
 

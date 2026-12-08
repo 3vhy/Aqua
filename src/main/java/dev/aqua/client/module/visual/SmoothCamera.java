@@ -16,7 +16,7 @@ public final class SmoothCamera extends Module {
     private double pendingY;
 
     public SmoothCamera() {
-        super("smooth_camera", "Smooth Camera", "Eases your mouse movement for a cinematic camera.", Category.VISUALS, false,
+        super("smooth_camera", "Smooth Camera", "Eases your mouse movement for a cinematic camera.", Category.UTILITY, false,
                 "smooth camera", "smoothcamera", "cinematic", "mouse smoothing", "smooth");
     }
 

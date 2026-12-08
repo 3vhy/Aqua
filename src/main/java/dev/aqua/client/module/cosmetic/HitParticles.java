@@ -16,7 +16,7 @@ public final class HitParticles extends Module {
     private final Random random = Random.create();
 
     public HitParticles() {
-        super("hit_particles", "Hit Particles", "Sparks in your theme colour when you hit.", Category.COSMETICS, false,
+        super("hit_particles", "Hit Particles", "Sparks in your theme colour when you hit.", Category.RENDER, false,
                 "hit", "crit", "sparks", "particles");
     }
 

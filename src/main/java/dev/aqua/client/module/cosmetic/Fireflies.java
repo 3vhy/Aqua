@@ -28,7 +28,7 @@ public final class Fireflies extends Module implements WorldEffect {
     private final Random random = Random.create();
 
     public Fireflies() {
-        super("fireflies", "Fireflies", "Glowing specks floating around you.", Category.COSMETICS, false, "fireflies", "ambient", "particles");
+        super("fireflies", "Fireflies", "Glowing specks floating around you.", Category.RENDER, false, "fireflies", "ambient", "particles");
     }
 
     @Override

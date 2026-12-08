@@ -31,7 +31,7 @@ public final class TotemSpirit extends Module implements WorldEffect {
     private int popped;
 
     public TotemSpirit() {
-        super("totem_spirit", "Totem Spirit", "A glowing totem spirit rises when a totem of undying saves someone.", Category.COSMETICS, false,
+        super("totem_spirit", "Totem Spirit", "A glowing totem spirit rises when a totem of undying saves someone.", Category.RENDER, false,
                 "totem", "spirit", "pop", "undying");
     }
 

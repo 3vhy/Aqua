@@ -1,0 +1,156 @@
+package dev.aqua.client.design.menu;
+
+import dev.aqua.client.hud.HudWidget;
+import dev.aqua.client.module.Module;
+import dev.aqua.client.render.Icon;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * How each module appears in the menu: its icon tile and a short, poetic one-line description
+ * (the card and the top of its settings sheet). The module's own description, which says plainly
+ * what it does, is shown under the Enabled row of the sheet.
+ */
+public final class Catalog {
+    private Catalog() {}
+
+    private record Entry(Icon icon, String line) {}
+
+    private static final Map<String, Entry> ENTRIES = new HashMap<>();
+
+    private static void put(String id, Icon icon, String line) {
+        ENTRIES.put(id, new Entry(icon, line));
+    }
+
+    static {
+        // Render
+        put("custom_sky", Icon.ORBIT, "Skies that breathe, from starlight to storm");
+        put("time_changer", Icon.SUN, "Hold the sun wherever you like it");
+        put("weather_changer", Icon.CLOUD, "Pick your own sky's mood");
+        put("custom_rain", Icon.DROP, "Rain and snow in your colour");
+        put("custom_fog", Icon.MIST, "Fog as soft or as deep as you want");
+        put("world_tint", Icon.PALETTE, "A gentle wash of colour over everything");
+        put("block_outline", Icon.BOX, "A glowing edge on the block you look at");
+        put("color_grading", Icon.SLIDERS, "Warmth, contrast and a quiet vignette");
+        put("custom_glint", Icon.SPARKLE, "Enchantments that shimmer your way");
+        put("motion_blur", Icon.WAVE, "Turns that leave a soft streak behind");
+        put("nametags", Icon.USER, "Names written cleanly above every head");
+        put("nametag_style", Icon.PERSON, "Bigger tags with ping, distance and friends");
+        put("low_overlays", Icon.SHIELD, "Flames and shields that keep out of sight");
+        put("rain_splashes", Icon.DROP, "Little ripples where the rain lands");
+        put("water_colour", Icon.WAVE, "Water in any colour you dream of");
+        put("no_block_rotation", Icon.GRID, "Grass and sand that line up neatly");
+        put("ambience", Icon.SPARKLES, "Petals, leaves and snow drifting by");
+        put("fireflies", Icon.STAR, "Tiny lights that wander around you");
+        put("floating_cubes", Icon.BOX, "Glass cubes turning slowly in the sky");
+        put("wind", Icon.WAVE, "Soft streaks of wind through the air");
+        put("sky_lyrics", Icon.NOTE, "Your song, written across the sky");
+        put("crystal_pulse", Icon.BOLT, "End crystals that breathe with light");
+        put("hit_particles", Icon.SPARKLE, "Sparks where your hits land");
+        put("kill_effects", Icon.GHOST, "The fallen fade into something brighter");
+        put("totem_spirit", Icon.GHOST, "A spirit rises when a totem saves a life");
+        put("pop_effect", Icon.SUN, "A burst of light when a totem gives way");
+        put("crosshair", Icon.CROSSHAIR, "Your aim, drawn exactly how you like");
+        put("low_health_warning", Icon.SKULL, "A heartbeat at the edges when you're low");
+        put("damage_fx", Icon.BOLT, "A red pulse whenever something hurts");
+        put("hit_fx", Icon.CROSSHAIR, "Markers, slashes and rings on every hit");
+        put("attack_indicator", Icon.GAUGE, "Your cooldown as a calm little ring");
+        put("glass", Icon.SPARKLE, "You, made of clear glass and soft light");
+        put("item_glow", Icon.STAR, "A shimmer on whatever you hold");
+        put("hand_glow", Icon.HAND, "A glowing outline around your hand");
+        put("world_join_effect", Icon.GLOBE, "A typed-out welcome every time you arrive");
+        // Player
+        put("animations", Icon.HAND, "Swings, bobs and sways your way");
+        put("hand_pose", Icon.MOVE, "Move your hand exactly where it feels right");
+        put("hand_shader", Icon.PALETTE, "Your arm in a different light");
+        put("three_d_hand", Icon.HAND, "Your character's own arm, in first person");
+        put("slow_swing", Icon.CLOCK, "Swings as slow or quick as you like");
+        put("knives", Icon.KNIFE_KARAMBIT, "Swap your sword for a blade with tricks");
+        put("character_skin", Icon.PERSON, "Become someone else, just for you");
+        put("emotes", Icon.SMILE, "Wave, dance and bow from a wheel");
+        put("name_protect", Icon.LOCK, "Your name stays yours on screen");
+        put("skin_protect", Icon.HANGER, "Wear another skin, just on your screen");
+        // Cosmetics
+        put("wings", Icon.WING, "Wings for every mood, feathered or crystal");
+        put("halo", Icon.ORBIT, "A soft ring of light above you");
+        put("hats", Icon.HAT, "Crowns, top hats, horns and ears");
+        put("cape", Icon.CAPE, "A cape that flows behind you");
+        put("pharaoh_headdress", Icon.HAT, "A golden headdress fit for a ruler");
+        put("particles", Icon.SPARKLES, "Light that rises and swirls around you");
+        put("orbit", Icon.ORBIT, "Glowing orbs circling close");
+        put("floating_relics", Icon.STAR, "Relics that drift and leave a trail");
+        put("pet", Icon.SMILE, "A little companion at your side");
+        put("player_trail", Icon.SPARKLE, "Footprints of ice, light or echoes");
+        put("dash_trail", Icon.WAVE, "A ribbon of light wherever you run");
+        put("jump_circles", Icon.ORBIT, "Rings of light at every jump");
+        put("jump_effects", Icon.SPARKLES, "A little burst each time you leap");
+        put("swing_trails", Icon.WAVE, "Every swing leaves an arc of light");
+        put("projectile_trails", Icon.BOLT, "Arrows and pearls that leave a glow");
+        // Utility
+        put("zoom", Icon.SEARCH, "Look closer, smoothly");
+        put("freelook", Icon.EYE, "Look around while you keep walking");
+        put("smooth_camera", Icon.CAMERA, "A slow, cinematic camera");
+        put("custom_fov", Icon.EYE, "See wider or narrower");
+        put("music", Icon.NOTE, "Your music, playing while you play");
+        put("chat_macro", Icon.COMMAND, "Words ready at the press of a key");
+        put("chat_style", Icon.LIST, "Chat on frosted glass");
+        put("coord_snapper", Icon.PIN, "Your coordinates, copied in one press");
+        put("creamy_keys", Icon.KEYBOARD, "Every key press, soft and creamy");
+        put("waypoints", Icon.PIN, "Places worth coming back to");
+        put("death_waypoints", Icon.SKULL, "A light where you last fell");
+        put("discord_presence", Icon.DISC, "Let your friends see where you are");
+        put("media_hider", Icon.MONITOR, "Hides your hotbar for videos and streams");
+        put("screenshot_toast", Icon.CAMERA, "A little preview of every screenshot");
+        put("streamer_mode", Icon.MONITOR, "Keeps your location off the stream");
+        put("toggle_sprint", Icon.BOLT, "Sprint without holding a key");
+        put("toggle_sneak", Icon.SHIFT, "Sneak with one press");
+        put("auto_jump", Icon.MOVE, "Minecraft's own step-up, one click away");
+        put("auto_reconnect", Icon.WIFI, "Back to the server after a drop");
+        put("weather_notifier", Icon.CLOUD, "A note when the rain begins");
+        put("aqua_badge", Icon.DROP, "A little drop beside fellow Aqua players");
+        put("performance_mode", Icon.GAUGE, "Lighter on your computer, same look");
+        put("effect_budget", Icon.SLIDERS, "Keeps the sparkle from costing frames");
+        put("unfocused_fps", Icon.POWER, "Rests your computer while you're away");
+        put("particle_limiter", Icon.SPARKLE, "Fewer particles, smoother frames");
+        // HUD
+        put("hud", Icon.GRID, "Everything worth a glance");
+        put("watermark", Icon.DROP, "Aqua's little badge in the corner");
+        put("account", Icon.USER, "Your name, quietly shown");
+        put("performance", Icon.GAUGE, "Frames, timing and memory at a glance");
+        put("position", Icon.COMPASS, "Where you are and where you face");
+        put("network", Icon.WIFI, "Ping and server tick rate");
+        put("clock", Icon.CLOCK, "The time, and how long you've played");
+        put("keybinds", Icon.COMMAND, "Your bound modules and their keys");
+        put("effects", Icon.FLASK, "Potion effects and how long they last");
+        put("module_list", Icon.LIST, "What's on, neatly stacked");
+        put("keystrokes", Icon.KEYBOARD, "Your keys and clicks, as you press them");
+        put("cps", Icon.MOUSE, "Clicks per second");
+        put("armor", Icon.SHIELD, "Armour and durability at a glance");
+        put("inventory", Icon.BOX, "Your inventory, always in view");
+        put("item_counter", Icon.BOX, "Counts the items you care about");
+        put("compass", Icon.COMPASS, "The way you face, in a dial or a strip");
+        put("island", Icon.BELL, "Brand, music and toggles in one capsule");
+        put("music_card", Icon.NOTE, "Now playing, with lyrics in time");
+        put("scoreboard", Icon.LIST, "The server's sidebar, restyled");
+    }
+
+    public static Icon icon(Module m) {
+        Entry e = ENTRIES.get(m.id());
+        if (e != null) {
+            return e.icon;
+        }
+        return m instanceof HudWidget w ? w.icon() : m.category().icon;
+    }
+
+    /** The card's one-line description. */
+    public static String line(Module m) {
+        Entry e = ENTRIES.get(m.id());
+        return e != null ? e.line : m.description();
+    }
+
+    /** True when every module has its own icon and line (checked by the in-game tests). */
+    public static boolean covers(Module m) {
+        return ENTRIES.containsKey(m.id());
+    }
+}

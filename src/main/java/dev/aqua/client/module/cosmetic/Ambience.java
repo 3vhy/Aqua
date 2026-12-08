@@ -53,7 +53,7 @@ public final class Ambience extends Module implements WorldEffect {
     private Theme lastTheme;
 
     public Ambience() {
-        super("ambience", "Ambience", "Drifting cherry petals, autumn leaves, snow or Halloween bats around you.", Category.COSMETICS, false,
+        super("ambience", "Ambience", "Drifting cherry petals, autumn leaves, snow or Halloween bats around you.", Category.RENDER, false,
                 "cherry petals", "petals", "leaves", "autumn", "snow", "halloween", "bats", "seasonal", "ambient");
     }
 

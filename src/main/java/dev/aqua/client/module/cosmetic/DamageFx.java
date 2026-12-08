@@ -27,7 +27,7 @@ public final class DamageFx extends Module {
 
     public DamageFx() {
         super("damage_fx", "Damage FX", "A red pulse at the screen edges when you are hurt, and a heartbeat glow at low health.",
-                Category.COSMETICS, false, "damage fx", "damage", "hurt", "vignette", "low health", "blood");
+                Category.RENDER, false, "damage fx", "damage", "hurt", "vignette", "low health", "blood");
     }
 
     @Override
