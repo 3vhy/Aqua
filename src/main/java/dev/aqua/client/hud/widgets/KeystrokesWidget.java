@@ -44,6 +44,8 @@ public final class KeystrokesWidget extends HudWidget {
     private static final float KEY = 38f;
     private static final float LETTER = 17f;
     private final Anim[] press = new Anim[7];
+    /** A key lights up the moment it goes down and lets go quickly, so fast clicking stays readable. */
+    private static final float RELEASE_MS = 60f;
 
     public KeystrokesWidget() {
         super("keystrokes", "Keystrokes", "Shows your movement keys and mouse buttons.", Icon.KEYBOARD, false, Anchor.BOTTOM_RIGHT, -16, -16,
@@ -52,7 +54,7 @@ public final class KeystrokesWidget extends HudWidget {
         background.withDefault(false);
         hide(align);
         for (int i = 0; i < press.length; i++) {
-            press[i] = new Anim(0f, 110f);
+            press[i] = new Anim(0f, RELEASE_MS);
         }
     }
 
@@ -95,9 +97,17 @@ public final class KeystrokesWidget extends HudWidget {
         return s.length() > 3 ? fallback : s.toUpperCase();
     }
 
+    /** How lit a key is: full at once while held, fading over {@link #RELEASE_MS} after. */
+    private static float level(Anim anim, boolean down) {
+        if (down) {
+            anim.snap(1f);
+        }
+        return anim.target(down).get();
+    }
+
     /** One key centred at (cx, cy): its tile (Boxes) and its label, which grows a little while held. */
     private void key(DrawContext ctx, float cx, float cy, float w, float h, String label, String sub, Anim anim, boolean down, float alpha) {
-        float p = anim.target(down).get();
+        float p = level(anim, down);
         int acc = accentColor();
         if (boxes()) {
             HudKit.surface(ctx, this, cx - w / 2f, cy - h / 2f, w, h, 8, alpha);
@@ -135,7 +145,7 @@ public final class KeystrokesWidget extends HudWidget {
             y += mh;
         }
         if (space.on()) {
-            float p = press[6].target(o.jumpKey.isPressed()).get();
+            float p = level(press[6], o.jumpKey.isPressed());
             int acc = accentColor();
             if (boxes()) {
                 y += 6;

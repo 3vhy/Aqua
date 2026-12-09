@@ -69,13 +69,17 @@ public final class CustomHotbar extends Module {
     public final EnumSetting<Slots> slots = add(new EnumSetting<>("slots", "Slot backgrounds", Slots.ROUNDED)
             .describe("A soft frosted tile behind each slot"));
     public final EnumSetting<Highlight> highlight = add(new EnumSetting<>("highlight", "Selected slot", Highlight.BOX));
+    public final NumberSetting slideMs = add(new NumberSetting("slide_ms", "Slide time", 70, 0, 200, 10).unit("ms")
+            .describe("How long the highlight takes to reach a new slot; 0 jumps straight there"));
     public final BoolSetting durability = add(new BoolSetting("durability", "Durability bars", true));
     public final BoolSetting xpLine = add(new BoolSetting("xp_line", "Experience line", true)
             .describe("A thin accent line with your level in a badge, instead of the green bar"));
     public final BoolSetting itemName = add(new BoolSetting("item_name", "Held item name", true)
             .describe("The item's name above the hotbar in your accent, for two seconds"));
 
-    private final Spring slide = new Spring(4f, Motion.SNAPPY);
+    /** The highlight's slide: critically damped, so it lands on the slot without bouncing past it. */
+    private final Spring slide = new Spring(4f, new Motion(0.07f, 1f));
+    private int slideMsUsed = 70;
     private boolean placed;
     private int lastSlot = -1;
     private ItemStack lastStack = ItemStack.EMPTY;
@@ -146,7 +150,7 @@ public final class CustomHotbar extends Module {
 
         // A frosted tile behind every slot (and the off-hand while it holds something).
         if (!slots.is(Slots.NONE)) {
-            int bg = Aqua.theme().hudBg(0.42f);
+            int bg = Aqua.theme().hudBg(0.38f);
             for (int i = 0; i < 9; i++) {
                 tileAt(ctx, cx + (i - 4) * step, cy, t, r, bg);
             }
@@ -156,9 +160,15 @@ public final class CustomHotbar extends Module {
         }
 
         // Selected slot: slides between slots.
-        if (!placed) {
+        int ms = slideMs.i();
+        if (!placed || ms <= 0) {
             slide.snap(sel);
             placed = true;
+        }
+        if (ms != slideMsUsed) {
+            slideMsUsed = ms;
+            // A critically damped spring settles in about its period.
+            slide.motion(new Motion(Math.max(0.02f, ms / 1000f), 1f));
         }
         float hx = cx + (slide.target(sel).get() - 4) * step;
         int acc = Tokens.accent();
@@ -166,8 +176,8 @@ public final class CustomHotbar extends Module {
         float hy0 = cy - t / 2f;
         switch (highlight.get()) {
             case BOX -> {
-                Paint.fill(ctx, hx0, hy0, t, t, r, Colors.withAlpha(acc, 0.32f));
-                Paint.border(ctx, hx0, hy0, t, t, r, 0.7f, Colors.withAlpha(Colors.lerp(acc, 0xFFFFFFFF, 0.15f), 0.95f));
+                Paint.fill(ctx, hx0, hy0, t, t, r, Colors.withAlpha(acc, 0.38f));
+                Paint.border(ctx, hx0, hy0, t, t, r, 0.6f, Colors.withAlpha(Colors.lerp(acc, 0xFFFFFFFF, 0.25f), 0.5f));
             }
             case UNDERLINE -> Paint.fill(ctx, hx - 6 * k, hy0 + t - 1.9f * k, 12 * k, 1.3f * k, 0.65f * k, acc);
             case GLOW -> {
@@ -191,7 +201,7 @@ public final class CustomHotbar extends Module {
 
     private static void tileAt(DrawContext ctx, float x, float cy, float t, float r, int bg) {
         Glass.hud(ctx, x - t / 2f, cy - t / 2f, t, t, r, bg);
-        Paint.border(ctx, x - t / 2f, cy - t / 2f, t, t, r, 0.5f, 0x14FFFFFF);
+        Paint.border(ctx, x - t / 2f, cy - t / 2f, t, t, r, 0.5f, 0x0DFFFFFF);
     }
 
     /** One item centred at (x, cy) with its pop-in bounce, count, durability line and cooldown. */
@@ -217,7 +227,9 @@ public final class CustomHotbar extends Module {
         }
         if (durability.on() && st.isDamageable()) {
             float frac = 1f - st.getDamage() / (float) st.getMaxDamage();
-            HudKit.bar(ctx, x - 6 * k, cy + item / 2f - 0.2f * k, 12 * k, 1.1f * k, frac, HudKit.durabilityColor(frac), 1f);
+            // Pale like the reference: the usual green-to-red, washed towards white.
+            int dc = Colors.lerp(HudKit.durabilityColor(frac), 0xFFFFFFFF, 0.4f);
+            HudKit.bar(ctx, x - 6 * k, cy + item / 2f - 0.3f * k, 12 * k, 1.2f * k, frac, dc, 1f);
         }
         if (st.getCount() > 1) {
             String n = String.valueOf(st.getCount());
@@ -238,11 +250,11 @@ public final class CustomHotbar extends Module {
         float sh = ctx.getScaledWindowHeight();
         float cx = sw / 2f;
         float w = 182;
-        float lh = 1.6f;
+        float lh = 2f;
         // In vanilla's place (Hooks lifts it with the bars above).
         float y = sh - 26.5f - lh / 2f;
         float prog = Math.max(0f, Math.min(1f, p.experienceProgress));
-        Paint.fill(ctx, cx - w / 2f, y, w, lh, lh / 2f, 0x66000000);
+        Paint.fill(ctx, cx - w / 2f, y, w, lh, lh / 2f, 0x80000000);
         if (prog > 0.002f) {
             Paint.gradientH(ctx, cx - w / 2f, y, Math.max(lh, w * prog), lh, lh / 2f, Tokens.gradientStart(), Tokens.gradientEnd());
         }
@@ -252,11 +264,11 @@ public final class CustomHotbar extends Module {
             float size = 6f;
             float tw = AquaFont.width(t, size, Weight.BOLD);
             float bw = Math.max(9f, tw + 6f);
-            float bh = 8.5f;
+            float bh = 9f;
             // Where vanilla prints the level: just above the line, between hearts and hunger.
-            float by = y + lh / 2f - 4.9f - bh / 2f;
-            Paint.fill(ctx, cx - bw / 2f, by, bw, bh, bh / 2f, 0xE60E0A16);
-            Paint.border(ctx, cx - bw / 2f, by, bw, bh, bh / 2f, 0.5f, Colors.withAlpha(Tokens.accent(), 0.6f));
+            float by = y + lh / 2f - 5.4f - bh / 2f;
+            Paint.fill(ctx, cx - bw / 2f, by, bw, bh, bh / 2f, 0xEB120E1A);
+            Paint.border(ctx, cx - bw / 2f, by, bw, bh, bh / 2f, 0.5f, 0x1FFFFFFF);
             AquaFont.draw(ctx, t, cx - tw / 2f, by + bh / 2f - AquaFont.height(size, Weight.BOLD) / 2f, size, Weight.BOLD, 0xFFFFFFFF);
         }
     }

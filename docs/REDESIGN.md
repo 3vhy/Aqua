@@ -152,7 +152,7 @@ rows of icon + value + unit, bars, a live graph) and `HudData` (ping, server, cl
 | 3 | Coordinates: Card (X/Y/Z + facing, "South +Z") or Inline (X · Y · Z) | `position` | on | 18, 19 |
 | 4 | Compass: strip (ticks, names, N in accent, heading mark and degrees) or dial | `compass` | on, top centre | 18 |
 | 5 | Module List: Pills (accent bar on the outer edge) or Clean; slides in and out | `module_list` | on, top-right | 18, 25 |
-| 6 | Keystrokes: minimal W/A S D, LMB/RMB with CPS, a line for Space; or Boxes | `keystrokes` | off | 22 |
+| 6 | Keystrokes: minimal W/A S D, LMB/RMB with CPS, a line for Space; or Boxes. A key lights the instant it goes down and fades in 60 ms | `keystrokes` | off | 22 |
 | 7 | CPS | `cps` | off | — |
 | 8 | Status Bar: ping, server, clock, FPS; accent icons, no background | `status_bar` | off | 24 |
 | 9–11 | Ping, Server Address, Clock | `network`, `server_address`, `clock` | off | — |
@@ -174,10 +174,11 @@ comes from armour points, which follow from the armour you can see them wearing.
 each slot sits on its own soft frosted tile (rounded, or circles), the off-hand to the side with a gap,
 and the row floats 7.5 GUI units above the bottom of the screen. Hearts, armour, hunger, air, the
 experience bar and the held item's name move up by the same amount (`Hooks.hotbarLift()`), as in
-refs 19–21. The selected slot is an accent tile that slides (Box, Underline or Glow); durability bars,
+refs 19–21. The selected slot is an accent tile that slides (Box, Underline or Glow) in 70 ms by
+default, without overshoot (**Slide time**, 0–200 ms; 0 jumps); pale durability bars,
 counts in the UI font, the experience bar as a thin accent line with the level in a small dark badge
 just above it, and "• Item name" in accent that fades after about 2 s. Settings: scale, spacing, slot
-backgrounds, highlight style, durability bars, experience line, item name. It is switched from the HUD tab's header
+backgrounds, highlight style, slide time, durability bars, experience line, item name. It is switched from the HUD tab's header
 and the editor's toolbar (right-click there for its settings).
 
 **HUD editor** (`hud/editor/HudEditorScreen`; HUD tab → Edit layout, or its key): the world stays
