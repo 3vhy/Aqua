@@ -1,5 +1,6 @@
 package dev.aqua.client.hud.hotbar;
 
+import dev.aqua.client.Aqua;
 import dev.aqua.client.design.Motion;
 import dev.aqua.client.design.Paint;
 import dev.aqua.client.design.Spring;
@@ -8,6 +9,7 @@ import dev.aqua.client.hud.HudKit;
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Colors;
+import dev.aqua.client.render.Glass;
 import dev.aqua.client.render.font.AquaFont;
 import dev.aqua.client.render.font.AquaFont.Weight;
 import dev.aqua.client.setting.BoolSetting;
@@ -20,14 +22,16 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 
 /**
- * Custom Hotbar: Minecraft's hotbar without its slot boxes. The nine items sit evenly on a clear
- * row with the off-hand a little apart; the selected slot is a soft accent square that slides
- * from slot to slot; damageable items get a thin durability line and stack counts use Aqua's font.
- * The experience bar becomes a thin accent line with the level in a small round badge, and the
- * held item's name shows above in the accent for a couple of seconds.
+ * Custom Hotbar: Minecraft's hotbar without its stone frame. Each of the nine slots sits on its own
+ * soft frosted tile with the off-hand a little apart, and the row floats a few pixels above the
+ * bottom of the screen; the selected slot is an accent tile that slides from slot to slot; damageable
+ * items get a thin durability line and stack counts use Aqua's font. The experience bar becomes a
+ * thin accent line with the level in a small dark badge, and the held item's name shows above in the
+ * accent for a couple of seconds.
  *
- * <p>It is drawn where vanilla's hotbar is, in the same units, so hearts, armour and hunger stay
- * exactly where they are. Off, the vanilla hotbar is untouched. Spectators always get vanilla's.
+ * <p>It is drawn in vanilla's units. Raising the row lifts hearts, armour, hunger, air and the
+ * experience bar by the same amount ({@link #lift()}, applied in {@code Hooks}), so they keep their
+ * distance from it. Off, the vanilla hotbar is untouched. Spectators always get vanilla's.
  */
 public final class CustomHotbar extends Module {
     public enum Highlight implements EnumSetting.Displayable {
@@ -43,9 +47,27 @@ public final class CustomHotbar extends Module {
         }
     }
 
+    public enum Slots implements EnumSetting.Displayable {
+        ROUNDED("Rounded"), CIRCLE("Circle"), NONE("None");
+        final String l;
+
+        Slots(String l) {
+            this.l = l;
+        }
+
+        public String displayName() {
+            return l;
+        }
+    }
+
+    /** Space between the bottom of the screen and the bottom of the tiles. */
+    private static final float BOTTOM = 7.5f;
+
     public final NumberSetting scale = add(new NumberSetting("scale", "Scale", 1.0, 0.75, 1.5, 0.05).unit("x"));
     public final NumberSetting spacing = add(new NumberSetting("spacing", "Spacing", 20, 16, 26, 1)
             .describe("Distance between slots; vanilla's is 20"));
+    public final EnumSetting<Slots> slots = add(new EnumSetting<>("slots", "Slot backgrounds", Slots.ROUNDED)
+            .describe("A soft frosted tile behind each slot"));
     public final EnumSetting<Highlight> highlight = add(new EnumSetting<>("highlight", "Selected slot", Highlight.BOX));
     public final BoolSetting durability = add(new BoolSetting("durability", "Durability bars", true));
     public final BoolSetting xpLine = add(new BoolSetting("xp_line", "Experience line", true)
@@ -78,6 +100,34 @@ public final class CustomHotbar extends Module {
         return spacing.f() * s();
     }
 
+    /** Side of one slot's tile. */
+    public float tile() {
+        float k = s();
+        return Math.min(18f * k, step() - 1.2f * k);
+    }
+
+    /** Centre line of the row, in GUI units from the top. */
+    private float rowY(float sh) {
+        return sh - BOTTOM - tile() / 2f;
+    }
+
+    /** Top and bottom of the row's tiles (for covers drawn over the hotbar). */
+    public float[] rowBounds(float sh) {
+        return new float[]{sh - BOTTOM - tile(), sh - BOTTOM};
+    }
+
+    /**
+     * How far the bars above the hotbar (hearts, armour, hunger, air, experience, the held item's
+     * name) move up while the custom hotbar is on, so they keep their distance from the raised row.
+     */
+    public float lift() {
+        return Math.max(0f, BOTTOM + tile() - 19.5f);
+    }
+
+    private float radius(float t) {
+        return slots.is(Slots.CIRCLE) ? t / 2f : Math.min(t / 2f, 4.5f * s());
+    }
+
     // ------------------------------------------------------------------ hotbar
 
     public void renderHotbar(DrawContext ctx, RenderTickCounter tick, PlayerEntity p) {
@@ -86,9 +136,24 @@ public final class CustomHotbar extends Module {
         float cx = sw / 2f;
         float k = s();
         float step = step();
-        float item = 16 * k;
-        float cy = sh - 11 * Math.max(1f, k);
+        float cy = rowY(sh);
+        float t = tile();
+        float r = radius(t);
         int sel = p.getInventory().getSelectedSlot();
+        boolean left = p.getMainArm() == Arm.RIGHT;
+        float ox = left ? cx - 5 * step - 9 * k : cx + 5 * step + 9 * k;
+        ItemStack off = p.getOffHandStack();
+
+        // A frosted tile behind every slot (and the off-hand while it holds something).
+        if (!slots.is(Slots.NONE)) {
+            int bg = Aqua.theme().hudBg(0.42f);
+            for (int i = 0; i < 9; i++) {
+                tileAt(ctx, cx + (i - 4) * step, cy, t, r, bg);
+            }
+            if (!off.isEmpty()) {
+                tileAt(ctx, ox, cy, t, r, bg);
+            }
+        }
 
         // Selected slot: slides between slots.
         if (!placed) {
@@ -97,17 +162,17 @@ public final class CustomHotbar extends Module {
         }
         float hx = cx + (slide.target(sel).get() - 4) * step;
         int acc = Tokens.accent();
-        float hw = Math.min(step - 1.5f * k, 20 * k);
-        float hh = item + 4 * k;
+        float hx0 = hx - t / 2f;
+        float hy0 = cy - t / 2f;
         switch (highlight.get()) {
             case BOX -> {
-                Paint.fill(ctx, hx - hw / 2f, cy - hh / 2f, hw, hh, 3.2f * k, Colors.withAlpha(acc, 0.25f));
-                Paint.border(ctx, hx - hw / 2f, cy - hh / 2f, hw, hh, 3.2f * k, 0.7f, Colors.withAlpha(acc, 0.95f));
+                Paint.fill(ctx, hx0, hy0, t, t, r, Colors.withAlpha(acc, 0.32f));
+                Paint.border(ctx, hx0, hy0, t, t, r, 0.7f, Colors.withAlpha(Colors.lerp(acc, 0xFFFFFFFF, 0.15f), 0.95f));
             }
-            case UNDERLINE -> Paint.fill(ctx, hx - 6 * k, cy + item / 2f + 2.2f * k, 12 * k, 1.3f * k, 0.65f * k, acc);
+            case UNDERLINE -> Paint.fill(ctx, hx - 6 * k, hy0 + t - 1.9f * k, 12 * k, 1.3f * k, 0.65f * k, acc);
             case GLOW -> {
-                Paint.glow(ctx, hx - hw / 2f + 2, cy - hh / 2f + 2, hw - 4, hh - 4, 4 * k, 6 * k, Colors.withAlpha(acc, 0.45f));
-                Paint.fill(ctx, hx - hw / 2f, cy - hh / 2f, hw, hh, 3.2f * k, Colors.withAlpha(acc, 0.14f));
+                Paint.glow(ctx, hx0 + 2, hy0 + 2, t - 4, t - 4, r, 6 * k, Colors.withAlpha(acc, 0.45f));
+                Paint.fill(ctx, hx0, hy0, t, t, r, Colors.withAlpha(acc, 0.16f));
             }
         }
 
@@ -118,13 +183,15 @@ public final class CustomHotbar extends Module {
                 slot(ctx, p, st, cx + (i - 4) * step, cy, k, tickDelta, i + 1);
             }
         }
-        ItemStack off = p.getOffHandStack();
         if (!off.isEmpty()) {
-            boolean left = p.getMainArm() == Arm.RIGHT;
-            float ox = left ? cx - 4 * step - step - 9 * k : cx + 4 * step + step + 9 * k;
             slot(ctx, p, off, ox, cy, k, tickDelta, 10);
         }
         trackName(p, sel);
+    }
+
+    private static void tileAt(DrawContext ctx, float x, float cy, float t, float r, int bg) {
+        Glass.hud(ctx, x - t / 2f, cy - t / 2f, t, t, r, bg);
+        Paint.border(ctx, x - t / 2f, cy - t / 2f, t, t, r, 0.5f, 0x14FFFFFF);
     }
 
     /** One item centred at (x, cy) with its pop-in bounce, count, durability line and cooldown. */
@@ -150,14 +217,14 @@ public final class CustomHotbar extends Module {
         }
         if (durability.on() && st.isDamageable()) {
             float frac = 1f - st.getDamage() / (float) st.getMaxDamage();
-            HudKit.bar(ctx, x - 6 * k, cy + item / 2f + 1.4f * k, 12 * k, 1.1f * k, frac, HudKit.durabilityColor(frac), 1f);
+            HudKit.bar(ctx, x - 6 * k, cy + item / 2f - 0.2f * k, 12 * k, 1.1f * k, frac, HudKit.durabilityColor(frac), 1f);
         }
         if (st.getCount() > 1) {
             String n = String.valueOf(st.getCount());
             float size = 6.4f * k;
             float tw = AquaFont.width(n, size, Weight.BOLD);
-            float tx = x + item / 2f + 1 * k - tw;
-            float ty = cy + item / 2f - AquaFont.height(size, Weight.BOLD) + 1.6f * k;
+            float tx = x + item / 2f + 0.6f * k - tw;
+            float ty = cy + item / 2f - AquaFont.height(size, Weight.BOLD) + 1.2f * k;
             AquaFont.draw(ctx, n, tx + 0.45f, ty + 0.55f, size, Weight.BOLD, 0xAA000000);
             AquaFont.draw(ctx, n, tx, ty, size, Weight.BOLD, 0xFFFFFFFF);
         }
@@ -171,11 +238,13 @@ public final class CustomHotbar extends Module {
         float sh = ctx.getScaledWindowHeight();
         float cx = sw / 2f;
         float w = 182;
-        float y = sh - 26.5f;
+        float lh = 1.6f;
+        // In vanilla's place (Hooks lifts it with the bars above).
+        float y = sh - 26.5f - lh / 2f;
         float prog = Math.max(0f, Math.min(1f, p.experienceProgress));
-        Paint.fill(ctx, cx - w / 2f, y, w, 1.3f, 0.65f, 0x66000000);
+        Paint.fill(ctx, cx - w / 2f, y, w, lh, lh / 2f, 0x66000000);
         if (prog > 0.002f) {
-            Paint.gradientH(ctx, cx - w / 2f, y, Math.max(1.3f, w * prog), 1.3f, 0.65f, Tokens.gradientStart(), Tokens.gradientEnd());
+            Paint.gradientH(ctx, cx - w / 2f, y, Math.max(lh, w * prog), lh, lh / 2f, Tokens.gradientStart(), Tokens.gradientEnd());
         }
         int level = p.experienceLevel;
         if (level > 0) {
@@ -184,7 +253,8 @@ public final class CustomHotbar extends Module {
             float tw = AquaFont.width(t, size, Weight.BOLD);
             float bw = Math.max(9f, tw + 6f);
             float bh = 8.5f;
-            float by = y + 0.65f - bh / 2f;
+            // Where vanilla prints the level: just above the line, between hearts and hunger.
+            float by = y + lh / 2f - 4.9f - bh / 2f;
             Paint.fill(ctx, cx - bw / 2f, by, bw, bh, bh / 2f, 0xE60E0A16);
             Paint.border(ctx, cx - bw / 2f, by, bw, bh, bh / 2f, 0.5f, Colors.withAlpha(Tokens.accent(), 0.6f));
             AquaFont.draw(ctx, t, cx - tw / 2f, by + bh / 2f - AquaFont.height(size, Weight.BOLD) / 2f, size, Weight.BOLD, 0xFFFFFFFF);

@@ -170,11 +170,14 @@ number is the target's health as the server already sends it to every client (va
 mounts, not for other mobs or players); it is a setting, **Health number**, on by default. Armour %
 comes from armour points, which follow from the armour you can see them wearing.
 
-**Custom hotbar** (`hud/hotbar/CustomHotbar`): off means the vanilla hotbar. On: no slot boxes,
-the off-hand slot to the side with a gap, a selected-slot highlight that slides (Box, Underline or
-Glow), durability bars, counts in the UI font, the experience bar as a thin accent line with the level
-in a small dark badge, and "• Item name" in accent that fades after about 2 s. Settings: scale, spacing,
-highlight style, durability bars, experience line, item name. It is switched from the HUD tab's header
+**Custom hotbar** (`hud/hotbar/CustomHotbar`): off means the vanilla hotbar. On: no stone frame;
+each slot sits on its own soft frosted tile (rounded, or circles), the off-hand to the side with a gap,
+and the row floats 7.5 GUI units above the bottom of the screen. Hearts, armour, hunger, air, the
+experience bar and the held item's name move up by the same amount (`Hooks.hotbarLift()`), as in
+refs 19–21. The selected slot is an accent tile that slides (Box, Underline or Glow); durability bars,
+counts in the UI font, the experience bar as a thin accent line with the level in a small dark badge
+just above it, and "• Item name" in accent that fades after about 2 s. Settings: scale, spacing, slot
+backgrounds, highlight style, durability bars, experience line, item name. It is switched from the HUD tab's header
 and the editor's toolbar (right-click there for its settings).
 
 **HUD editor** (`hud/editor/HudEditorScreen`; HUD tab → Edit layout, or its key): the world stays

@@ -45,6 +45,30 @@ public final class Hooks {
 
     private Hooks() {}
 
+    /** How far the bars above the hotbar are raised: the custom hotbar's lift while it is drawn. */
+    public static float hotbarLift() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules() == null ? null
+                : Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+        return h != null && h.active(mc.player) ? h.lift() : 0f;
+    }
+
+    /** Runs a HUD draw raised by {@link #hotbarLift()}. */
+    private static void lifted(net.minecraft.client.gui.DrawContext ctx, Runnable draw) {
+        float lift = hotbarLift();
+        if (lift <= 0f) {
+            draw.run();
+            return;
+        }
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(0f, -lift);
+        try {
+            draw.run();
+        } finally {
+            ctx.getMatrices().popMatrix();
+        }
+    }
+
     private static <M extends Module> M on(Class<M> type) {
         if (Aqua.modules() == null) {
             return null;
@@ -82,7 +106,7 @@ public final class Hooks {
                 vanilla.render(ctx, tick);
             }
         });
-        HudElementRegistry.replaceElement(VanillaHudElements.INFO_BAR, vanilla -> (ctx, tick) -> {
+        HudElementRegistry.replaceElement(VanillaHudElements.INFO_BAR, vanilla -> (ctx, tick) -> lifted(ctx, () -> {
             dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
             MinecraftClient mc = MinecraftClient.getInstance();
             // Riding a horse keeps vanilla's jump bar.
@@ -93,16 +117,16 @@ public final class Hooks {
             } else {
                 vanilla.render(ctx, tick);
             }
-        });
-        HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, vanilla -> (ctx, tick) -> {
+        }));
+        HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, vanilla -> (ctx, tick) -> lifted(ctx, () -> {
             dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
             MinecraftClient mc = MinecraftClient.getInstance();
             boolean jumping = mc.player != null && mc.player.getJumpingMount() != null;
             if (!(h != null && h.active(mc.player) && h.xpLine.on() && !jumping)) {
                 vanilla.render(ctx, tick);
             }
-        });
-        HudElementRegistry.replaceElement(VanillaHudElements.HELD_ITEM_TOOLTIP, vanilla -> (ctx, tick) -> {
+        }));
+        HudElementRegistry.replaceElement(VanillaHudElements.HELD_ITEM_TOOLTIP, vanilla -> (ctx, tick) -> lifted(ctx, () -> {
             dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
             MinecraftClient mc = MinecraftClient.getInstance();
             if (h != null && h.active(mc.player) && h.itemName.on()) {
@@ -110,7 +134,12 @@ public final class Hooks {
             } else {
                 vanilla.render(ctx, tick);
             }
-        });
+        }));
+        // The custom hotbar floats a little above the bottom; the bars above it move up with it.
+        for (Identifier id : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR,
+                VanillaHudElements.AIR_BAR, VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.OVERLAY_MESSAGE}) {
+            HudElementRegistry.replaceElement(id, vanilla -> (ctx, tick) -> lifted(ctx, () -> vanilla.render(ctx, tick)));
+        }
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.of(AquaClient.MOD_ID, "media_hider"), (ctx, tick) -> {
             dev.aqua.client.module.qol.MediaHider mh = Aqua.modules().get(dev.aqua.client.module.qol.MediaHider.class);
             if (mh != null) {

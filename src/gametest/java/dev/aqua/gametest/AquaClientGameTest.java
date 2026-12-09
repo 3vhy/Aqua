@@ -756,6 +756,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             sp.getServer().runCommand("item replace entity @a hotbar." + i + " with minecraft:" + kit[i]);
         }
         sp.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:totem_of_undying");
+        sp.getServer().runCommand("item replace entity @a armor.head with minecraft:iron_helmet");
+        sp.getServer().runCommand("item replace entity @a armor.chest with minecraft:iron_chestplate");
         sp.getServer().runCommand("xp set @a 0 points");
         sp.getServer().runCommand("xp set @a 34 levels");
         sp.getServer().runCommand("xp add @a 60 points");
@@ -832,6 +834,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("61_hud_custom_red_accent");
         boolean customOn = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).isEnabled());
         check(customOn, "Custom hotbar switches on");
+        float lift = context.computeOnClient(mc -> dev.aqua.client.Hooks.hotbarLift());
+        check(lift > 3f, "The custom hotbar floats above the bottom and lifts the bars above it (" + lift + " GUI units)");
 
         // The custom hotbar's highlight styles, with the held item's name fading after about 2s.
         for (String style : new String[]{"BOX", "UNDERLINE", "GLOW"}) {
@@ -844,6 +848,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         }
         context.waitTicks(60);
         context.takeScreenshot("62d_custom_hotbar_name_faded");
+        context.runOnClient(mc -> setEnum("hotbar", "slots", "CIRCLE"));
+        context.waitTicks(3);
+        context.takeScreenshot("62f_custom_hotbar_circle_tiles");
+        context.runOnClient(mc -> setEnum("hotbar", "slots", "ROUNDED"));
         context.runOnClient(mc -> {
             setEnum("hotbar", "highlight", "BOX");
             ((dev.aqua.client.setting.BoolSetting) find("hotbar", "xp_line")).set(false);
@@ -925,6 +933,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             HudEditorScreen.autoArrange();
             Aqua.config().save();
         });
+        float liftOff = context.computeOnClient(mc -> dev.aqua.client.Hooks.hotbarLift());
+        check(liftOff == 0f, "With the custom hotbar off the vanilla bars stay where they are");
         sp.getServer().runCommand("gamemode creative @a");
         sp.getServer().runCommand("clear @a");
         context.waitTicks(5);

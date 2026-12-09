@@ -50,6 +50,13 @@ public final class MediaHider extends Module {
         covered++;
         float w = 184, h = 24;
         float x = ctx.getScaledWindowWidth() / 2f - w / 2f, y = ctx.getScaledWindowHeight() - h - 0.5f;
+        var custom = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+        if (custom != null && custom.active(mc.player)) {
+            // Over the custom hotbar's raised row instead.
+            float[] row = custom.rowBounds(ctx.getScaledWindowHeight());
+            y = row[0] - 1.5f;
+            h = row[1] - row[0] + 3f;
+        }
         banner(ctx, x, y, w, h);
     }
 

@@ -125,6 +125,8 @@ public final class HudManager {
         } else {
             gui = 69;
         }
+        // The custom hotbar raises everything above it.
+        gui += dev.aqua.client.Hooks.hotbarLift();
         return gui / unit();
     }
 
