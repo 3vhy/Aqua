@@ -9,6 +9,7 @@ import dev.aqua.client.setting.NumberSetting;
 import dev.aqua.client.setting.Setting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.util.Window;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,6 +17,8 @@ import java.util.List;
 
 /** Owns HUD widgets, the global HUD options and HUD layout persistence. */
 public final class HudManager {
+    /** Version of the units saved layouts are in: 2 = HUD pixels (see {@link #ratio()}). */
+    public static final int LAYOUT_UNITS = 2;
     private final List<HudWidget> widgets = new ArrayList<>();
     /** Set when the layout is fresh (new profile / reset); the first frame arranges the Fern cluster. */
     public boolean needsArrange = true;
@@ -52,6 +55,79 @@ public final class HudManager {
         return backgrounds.on();
     }
 
+    // ------------------------------------------------------------------ HUD pixels
+
+    /**
+     * Physical pixels per HUD pixel. The HUD is laid out in pixels of a 1080-row screen and scales
+     * with the window's height only, so it is the same size whatever Minecraft's GUI scale is, and a
+     * portrait window keeps the proportions of a landscape one.
+     */
+    public static float ratio() {
+        Window w = MinecraftClient.getInstance().getWindow();
+        return Math.max(0.5f, Math.min(4f, Math.max(1, w.getFramebufferHeight()) / 1080f));
+    }
+
+    /** GUI units per HUD pixel. */
+    public static float unit() {
+        return ratio() / Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
+    }
+
+    /** Screen width in HUD pixels. */
+    public static float screenW() {
+        return MinecraftClient.getInstance().getWindow().getFramebufferWidth() / ratio();
+    }
+
+    /** Screen height in HUD pixels. */
+    public static float screenH() {
+        return MinecraftClient.getInstance().getWindow().getFramebufferHeight() / ratio();
+    }
+
+    /** Converts a GUI-unit coordinate (the mouse) to HUD pixels. */
+    public static float fromGui(double gui) {
+        return (float) (gui / unit());
+    }
+
+    /** Starts drawing in HUD pixels. */
+    public static void push(DrawContext ctx) {
+        float u = unit();
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().scale(u, u);
+    }
+
+    public static void pop(DrawContext ctx) {
+        ctx.getMatrices().popMatrix();
+    }
+
+    /**
+     * How far above the bottom of the screen Minecraft's own bottom HUD reaches (hotbar, experience,
+     * hearts, armour, air and the held item's name), in HUD pixels. Bottom-centre elements are
+     * placed above it, so notifications sit just over the hotbar at any GUI scale.
+     */
+    public float hotbarClearance() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        float gui = 26;
+        if (mc.player != null && mc.interactionManager != null) {
+            if (mc.player.isSpectator()) {
+                gui = 26;
+            } else if (mc.interactionManager.hasStatusBars()) {
+                float maxHealth = Math.max(mc.player.getMaxHealth(), mc.player.getHealth());
+                int rows = (int) Math.ceil((maxHealth + mc.player.getAbsorptionAmount()) / 2f / 10f);
+                int rowH = Math.max(10 - (rows - 2), 3);
+                float top = 39 + Math.max(0, rows - 1) * rowH;
+                if (mc.player.getArmor() > 0) {
+                    top += 10;
+                }
+                // The held item's name sits above the bars.
+                gui = Math.max(top, 59) + 10;
+            } else {
+                gui = 55;
+            }
+        } else {
+            gui = 69;
+        }
+        return gui / unit();
+    }
+
     /** Renders every enabled widget; called from the HUD layer. */
     public void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -71,11 +147,12 @@ public final class HudManager {
             return;
         }
         frames++;
-        float sw = ctx.getScaledWindowWidth();
-        float sh = ctx.getScaledWindowHeight();
+        float sw = screenW();
+        float sh = screenH();
         if (needsArrange) {
             dev.aqua.client.hud.editor.HudEditorScreen.autoArrange();
         }
+        push(ctx);
         // The vanilla tab list is drawn at the top centre; widgets there step aside while it is open.
         boolean tab = mc.options.playerListKey.isPressed() && mc.currentScreen == null && mc.world != null;
         float tabFade = tabAnim.target(tab).get();
@@ -96,6 +173,7 @@ public final class HudManager {
             }
             drawWidget(ctx, w, sw, sh, false, a);
         }
+        pop(ctx);
     }
 
     private final dev.aqua.client.render.Anim tabAnim = new dev.aqua.client.render.Anim(0f, 140f);
@@ -112,7 +190,7 @@ public final class HudManager {
             w.layout(sw, sh, preview);
             ctx.getMatrices().pushMatrix();
             ctx.getMatrices().translate(w.sx, w.sy);
-            float s = w.totalScale();
+            float s = w.drawScale();
             ctx.getMatrices().scale(s, s);
             w.draw(ctx, preview, alpha * w.opacity());
             ctx.getMatrices().popMatrix();
@@ -149,6 +227,7 @@ public final class HudManager {
             l.add(w.id(), w.layoutJson());
         }
         o.add("layout", l);
+        o.addProperty("units", LAYOUT_UNITS);
         o.addProperty("arranged", !needsArrange);
         return o;
     }
@@ -163,6 +242,15 @@ public final class HudManager {
             }
         }
         if (o.has("layout") && o.get("layout").isJsonObject()) {
+            if (!o.has("units") || o.get("units").getAsInt() != LAYOUT_UNITS) {
+                // Saved by an older Aqua in GUI units: those positions no longer fit, so start from the
+                // new default layout once (the elements' on/off state and settings are kept).
+                for (HudWidget w : widgets) {
+                    w.resetLayout();
+                }
+                needsArrange = true;
+                return;
+            }
             needsArrange = o.has("arranged") && !o.get("arranged").getAsBoolean();
             JsonObject l = o.getAsJsonObject("layout");
             for (HudWidget w : widgets) {

@@ -1,25 +1,28 @@
 package dev.aqua.client.hud.widgets;
 
-import dev.aqua.client.Aqua;
+import dev.aqua.client.design.Paint;
+import dev.aqua.client.design.Tokens;
 import dev.aqua.client.hud.Anchor;
+import dev.aqua.client.hud.HudKit;
 import dev.aqua.client.hud.HudWidget;
 import dev.aqua.client.render.Anim;
 import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.Glass;
 import dev.aqua.client.render.Icon;
-import dev.aqua.client.render.R2D;
-import dev.aqua.client.render.font.AquaFont;
+import dev.aqua.client.render.font.AquaFont.Weight;
 import dev.aqua.client.setting.BoolSetting;
 import dev.aqua.client.setting.EnumSetting;
-import dev.aqua.client.theme.Theme;
 import dev.aqua.client.util.CpsTracker;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 
-/** W/A/S/D, LMB/RMB (optional CPS) and Space keys (Fern R1-R2, R3 0:02 style variants). */
+/**
+ * Your movement keys and mouse buttons as you press them. Minimal: just the letters, W above
+ * A S D, then LMB and RMB with their clicks per second, and a thin line for Space; a pressed key
+ * turns the accent colour and grows a little. Boxes: the same keys on small glass tiles.
+ */
 public final class KeystrokesWidget extends HudWidget {
     public enum Style implements EnumSetting.Displayable {
-        FERN("Fern"), SOFT("Soft"), OUTLINE("Outline");
+        MINIMAL("Minimal"), BOXES("Boxes");
         final String l;
 
         Style(String l) {
@@ -31,79 +34,57 @@ public final class KeystrokesWidget extends HudWidget {
         }
     }
 
-    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.FERN));
+    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.MINIMAL));
     private final BoolSetting mouse = add(new BoolSetting("mouse", "Mouse buttons", true));
-    private final BoolSetting cps = add(new BoolSetting("cps", "CPS in mouse keys", false));
-    private final BoolSetting mousePad = add(new BoolSetting("mouse_pad", "Mouse movement between LMB and RMB", true)
-            .describe("A dot that follows your real mouse movement (Fern style)"));
+    private final BoolSetting cps = add(new BoolSetting("cps", "Clicks per second", true).describe("Under LMB and RMB").visibleWhen(mouse::on));
     private final BoolSetting space = add(new BoolSetting("space", "Space bar", true));
-    private final BoolSetting spaceLabel = add(new BoolSetting("space_label", "SPACE label", true).visibleWhen(space::on));
 
-    private static final float K = 14f;
-    private static final float G = 2f;
+    /** Distance between key centres. */
+    private static final float K = 44f;
+    private static final float KEY = 38f;
+    private static final float LETTER = 17f;
     private final Anim[] press = new Anim[7];
 
     public KeystrokesWidget() {
-        super("keystrokes", "Keystrokes", "Shows your movement keys and mouse buttons.", Icon.KEYBOARD, true, Anchor.MIDDLE_LEFT, 5, 0,
+        super("keystrokes", "Keystrokes", "Shows your movement keys and mouse buttons.", Icon.KEYBOARD, false, Anchor.BOTTOM_RIGHT, -16, -16,
                 "keys", "wasd", "cps");
+        shadow.withDefault(true);
+        background.withDefault(false);
+        hide(align);
         for (int i = 0; i < press.length; i++) {
-            press[i] = new Anim(0f, 120f);
+            press[i] = new Anim(0f, 110f);
         }
+    }
+
+    /** Keys are read at a glance from the corner of your eye: drawn half as large again as the rest. */
+    @Override
+    public float unitScale() {
+        return 1.5f;
+    }
+
+    private boolean boxes() {
+        return style.is(Style.BOXES);
     }
 
     @Override
     public float width(boolean preview) {
-        return K * 3 + G * 2;
+        return K * 2 + KEY;
+    }
+
+    private float mouseRowH() {
+        return cps.on() ? 42 : 30;
     }
 
     @Override
     public float height(boolean preview) {
-        float h = K * 2 + G;
+        float h = K + KEY;
         if (mouse.on()) {
-            h += G + K;
+            h += 8 + mouseRowH();
         }
         if (space.on()) {
-            h += G + (spaceLabel.on() ? 10 : 7);
+            h += boxes() ? 6 + 12 : 14;
         }
         return h;
-    }
-
-    private void key(DrawContext ctx, float x, float y, float w, float h, String label, Anim anim, boolean down, float alpha) {
-        Theme t = Aqua.theme();
-        float p = anim.target(down).get();
-        int base = bg(alpha);
-        float r = style.is(Style.SOFT) ? Math.min(w, h) * 0.4f : 3.2f;
-        if (style.is(Style.OUTLINE)) {
-            if (showBackground()) {
-                Glass.hud(ctx, x, y, w, h, r, Colors.fade(base, 0.6f));
-            }
-            R2D.outline(ctx, x, y, w, h, r, 0.8f, Colors.fade(Colors.lerp(t.border(), t.accent(), p), alpha));
-        } else {
-            if (showBackground()) {
-                Glass.hud(ctx, x, y, w, h, r, base);
-            }
-            if (p > 0.01f) {
-                R2D.round(ctx, x, y, w, h, r, Colors.fade(style.is(Style.SOFT) ? t.accent2() : t.accent(), alpha * p));
-            }
-        }
-        int tc = Colors.lerp(t.text(), t.onAccent(), style.is(Style.OUTLINE) ? 0 : p);
-        float size = label.length() > 2 ? 4.6f : 5.6f;
-        R2D.textCentered(ctx, label, x + w / 2f, y + h / 2f, size, AquaFont.Weight.SEMIBOLD, Colors.fade(tc, alpha));
-    }
-
-    /** Small square whose dot follows your actual mouse movement and settles back to the centre. */
-    private void drawMousePad(DrawContext ctx, float x, float y, float w, float h, float alpha) {
-        Theme t = Aqua.theme();
-        if (showBackground()) {
-            Glass.hud(ctx, x, y, w, h, 3.2f, bg(alpha));
-        }
-        float cx = x + w / 2f, cy = y + h / 2f;
-        float range = Math.min(w, h) / 2f - 2.2f;
-        float dx = dev.aqua.client.util.MouseTracker.x() * range;
-        float dy = dev.aqua.client.util.MouseTracker.y() * range;
-        float moving = Math.min(1f, (float) Math.hypot(dx, dy) / Math.max(0.1f, range));
-        R2D.circle(ctx, cx, cy, 0.5f, Colors.fade(t.muted(), alpha * 0.5f));
-        R2D.circle(ctx, cx + dx, cy + dy, 1.4f, Colors.fade(Colors.lerp(t.text(), t.accent(), moving), alpha));
     }
 
     private static String keyName(KeyBinding kb, String fallback) {
@@ -114,47 +95,59 @@ public final class KeystrokesWidget extends HudWidget {
         return s.length() > 3 ? fallback : s.toUpperCase();
     }
 
+    /** One key centred at (cx, cy): its tile (Boxes) and its label, which grows a little while held. */
+    private void key(DrawContext ctx, float cx, float cy, float w, float h, String label, String sub, Anim anim, boolean down, float alpha) {
+        float p = anim.target(down).get();
+        int acc = accentColor();
+        if (boxes()) {
+            HudKit.surface(ctx, this, cx - w / 2f, cy - h / 2f, w, h, 8, alpha);
+            if (p > 0.01f) {
+                Paint.fill(ctx, cx - w / 2f, cy - h / 2f, w, h, 8, Colors.withAlpha(acc, 0.25f * p * alpha));
+                Paint.border(ctx, cx - w / 2f, cy - h / 2f, w, h, 8, 1f, Colors.withAlpha(acc, p * alpha));
+            }
+        }
+        int c = Colors.lerp(Tokens.textPrimary(), acc, p);
+        float grow = 1f + 0.12f * p;
+        float size = (label.length() > 1 ? 15f : LETTER) * grow;
+        float ly = sub == null ? cy : cy - 7;
+        HudKit.textCentered(ctx, this, label, cx, ly, size, Weight.SEMIBOLD, Colors.withAlpha(c, alpha));
+        if (sub != null) {
+            HudKit.textCentered(ctx, this, sub, cx, cy + 10, 11f, Weight.MEDIUM, Colors.withAlpha(Tokens.textSecondary(), alpha * 0.9f));
+        }
+    }
+
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
         var o = mc.options;
-        key(ctx, K + G, 0, K, K, keyName(o.forwardKey, "W"), press[0], o.forwardKey.isPressed(), alpha);
-        key(ctx, 0, K + G, K, K, keyName(o.leftKey, "A"), press[1], o.leftKey.isPressed(), alpha);
-        key(ctx, K + G, K + G, K, K, keyName(o.backKey, "S"), press[2], o.backKey.isPressed(), alpha);
-        key(ctx, (K + G) * 2, K + G, K, K, keyName(o.rightKey, "D"), press[3], o.rightKey.isPressed(), alpha);
-        float y = (K + G) * 2;
-        float full = K * 3 + G * 2;
+        float c0 = KEY / 2f;
+        key(ctx, c0 + K, c0, KEY, KEY, keyName(o.forwardKey, "W"), null, press[0], o.forwardKey.isPressed(), alpha);
+        key(ctx, c0, c0 + K, KEY, KEY, keyName(o.leftKey, "A"), null, press[1], o.leftKey.isPressed(), alpha);
+        key(ctx, c0 + K, c0 + K, KEY, KEY, keyName(o.backKey, "S"), null, press[2], o.backKey.isPressed(), alpha);
+        key(ctx, c0 + K * 2, c0 + K, KEY, KEY, keyName(o.rightKey, "D"), null, press[3], o.rightKey.isPressed(), alpha);
+        float y = K + KEY;
+        float full = K * 2 + KEY;
         if (mouse.on()) {
-            String l = cps.on() ? "LMB " + CpsTracker.left() : "LMB";
-            String r = cps.on() ? "RMB " + CpsTracker.right() : "RMB";
-            if (mousePad.on()) {
-                float pad = 10f;
-                float mw = (full - pad - G * 2) / 2f;
-                key(ctx, 0, y, mw, K, l, press[4], o.attackKey.isPressed(), alpha);
-                drawMousePad(ctx, mw + G, y, pad, K, alpha);
-                key(ctx, mw + G * 2 + pad, y, mw, K, r, press[5], o.useKey.isPressed(), alpha);
-            } else {
-                float mw = (full - G) / 2f;
-                key(ctx, 0, y, mw, K, l, press[4], o.attackKey.isPressed(), alpha);
-                key(ctx, mw + G, y, mw, K, r, press[5], o.useKey.isPressed(), alpha);
-            }
-            y += K + G;
+            y += 8;
+            float mh = mouseRowH();
+            float mw = (full - 6) / 2f;
+            key(ctx, mw / 2f, y + mh / 2f, mw, mh, "LMB", cps.on() ? CpsTracker.left() + " CPS" : null, press[4], o.attackKey.isPressed(), alpha);
+            key(ctx, full - mw / 2f, y + mh / 2f, mw, mh, "RMB", cps.on() ? CpsTracker.right() + " CPS" : null, press[5], o.useKey.isPressed(), alpha);
+            y += mh;
         }
         if (space.on()) {
-            Theme t = Aqua.theme();
-            float sh = spaceLabel.on() ? 10f : 7f;
             float p = press[6].target(o.jumpKey.isPressed()).get();
-            if (showBackground()) {
-                Glass.hud(ctx, 0, y, full, sh, 3, bg(alpha));
-            }
-            if (p > 0.01f) {
-                R2D.round(ctx, 0, y, full, sh, 3, Colors.fade(t.accent(), alpha * p));
-            }
-            int fg = Colors.fade(Colors.lerp(t.muted(), t.onAccent(), p), alpha);
-            if (spaceLabel.on()) {
-                String label = "S P A C E";
-                R2D.textCentered(ctx, label, full / 2f, y + sh / 2f, 4.2f, AquaFont.Weight.SEMIBOLD, fg);
+            int acc = accentColor();
+            if (boxes()) {
+                y += 6;
+                HudKit.surface(ctx, this, 0, y, full, 12, 6, alpha);
+                Paint.fill(ctx, full / 2f - 16, y + 5, 32, 2, 1, Colors.withAlpha(Colors.lerp(Tokens.textSecondary(), acc, p), alpha));
             } else {
-                R2D.round(ctx, full / 2f - 8, y + 3, 16, 1.1f, 0.55f, fg);
+                float lw = 40 + 10 * p;
+                if (textShadow()) {
+                    Paint.fill(ctx, full / 2f - lw / 2f + 0.6f, y + 9, lw, 2.5f, 1.25f, Colors.withAlpha(0xFF000000, 0.4f * alpha));
+                }
+                Paint.fill(ctx, full / 2f - lw / 2f, y + 8, lw, 2.5f, 1.25f,
+                        Colors.withAlpha(Colors.lerp(Tokens.textSecondary(), acc, p), alpha * (0.7f + 0.3f * p)));
             }
         }
     }

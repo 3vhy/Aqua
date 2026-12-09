@@ -31,7 +31,7 @@ import java.util.Map;
  * the matching control on the right, a hairline under each row. Holds the state the rows need
  * between frames (which colour picker is open, list drafts, the row a search result flashes).
  */
-final class Rows {
+public final class Rows {
     private final String pre;
     @Nullable private String openColor;
     private final Controls.PickerState picker = new Controls.PickerState();
@@ -41,12 +41,12 @@ final class Rows {
     /** Each drawn setting's row top, in the caller's content space. */
     final Map<String, Float> rowY = new HashMap<>();
 
-    Rows(String pre) {
+    public Rows(String pre) {
         this.pre = pre;
     }
 
     /** Closes an open colour picker; true if one was open. */
-    boolean back() {
+    public boolean back() {
         if (openColor != null) {
             openColor = null;
             return true;
@@ -65,13 +65,13 @@ final class Rows {
         flash.target(0f);
     }
 
-    static final float ROW = 52;
+    public static final float ROW = 52;
 
     /**
      * Draws a row's label and sub-label and its bottom hairline; returns the row's bottom. The
      * control goes at the row's vertical centre, {@code bottom - ROW / 2}.
      */
-    float row(Gui g, float x, float y, float w, String label, @Nullable String sub, boolean changed, float a) {
+    public float row(Gui g, float x, float y, float w, String label, @Nullable String sub, boolean changed, float a) {
         DrawContext ctx = g.ctx;
         float labelW = w * 0.5f;
         if (changed) {
@@ -91,7 +91,7 @@ final class Rows {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    float setting(Gui g, Setting<?> s, float x, float y, float w, float a) {
+    public float setting(Gui g, Setting<?> s, float x, float y, float w, float a) {
         String id = pre + s.id();
         rowY.put(s.id(), y);
         float fl = s.id().equals(lastFocus) ? flash.get01() : 0f;

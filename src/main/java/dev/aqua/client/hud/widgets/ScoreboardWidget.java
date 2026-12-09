@@ -31,9 +31,14 @@ import java.util.List;
  * Text keeps the server's formatting and is drawn with the vanilla text renderer.
  */
 public final class ScoreboardWidget extends HudWidget {
+    /** Built on the older capsule units; drawn at twice their size to match the other elements. */
+    @Override
+    public float unitScale() {
+        return 2f;
+    }
+
     private final BoolSetting numbers = add(new BoolSetting("numbers", "Show score numbers", true));
     private final BoolSetting accentTitle = add(new BoolSetting("accent_title", "Accent title bar", true));
-    private final BoolSetting textShadow = add(new BoolSetting("shadow", "Text shadow", false));
 
     private record Row(Text name, Text score, int scoreWidth) {}
 
@@ -41,7 +46,7 @@ public final class ScoreboardWidget extends HudWidget {
             .reversed().thenComparing(ScoreboardEntry::owner, String.CASE_INSENSITIVE_ORDER);
 
     public ScoreboardWidget() {
-        super("scoreboard", "Scoreboard", "Restyles the server sidebar scoreboard.", Icon.LIST, true, Anchor.MIDDLE_RIGHT, -4, 0,
+        super("scoreboard", "Scoreboard", "Restyles the server sidebar scoreboard.", Icon.LIST, true, Anchor.MIDDLE_RIGHT, -10, 0,
                 "sidebar", "score", "objective");
     }
 
@@ -124,15 +129,15 @@ public final class ScoreboardWidget extends HudWidget {
             R2D.roundCorners(ctx, 0, 0, w, 13, 5, R2D.TOP, Colors.fade(Colors.withAlpha(t.accent(), 0.22f), alpha));
         }
         Text title = obj.getDisplayName();
-        ctx.drawText(tr, title, Math.round((w - tr.getWidth(title)) / 2f), 3, Colors.withAlpha(0xFFFFFF, a), textShadow.on());
+        ctx.drawText(tr, title, Math.round((w - tr.getWidth(title)) / 2f), 3, Colors.withAlpha(0xFFFFFF, a), textShadow());
         List<Row> r = rows(obj, tr);
         for (int i = 0; i < r.size(); i++) {
             Row row = r.get(i);
             int y = 16 + Math.round(i * 9.5f);
-            ctx.drawText(tr, row.name, 6, y, Colors.withAlpha(0xFFFFFF, a), textShadow.on());
+            ctx.drawText(tr, row.name, 6, y, Colors.withAlpha(0xFFFFFF, a), textShadow());
             if (numbers.on()) {
                 ctx.drawText(tr, row.score, Math.round(w - 6 - row.scoreWidth), y, Colors.withAlpha(Formatting.RED.getColorValue(), a),
-                        textShadow.on());
+                        textShadow());
             }
         }
     }

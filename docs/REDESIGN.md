@@ -93,7 +93,8 @@ Kept after review (not on the list, and none sees hidden information; the owner 
    Removing the old menu meant its pages had to move, so the Configs, Profile and Settings pages
    (milestone 4) were built here too. Screenshots: `docs/screenshots/redesign/m2-*.jpg` (the
    test's `menu_layouts` section takes them at 1920×1080 and 576×1024).
-3. HUD framework + editor + 19 elements incl. the custom hotbar toggle.
+3. **HUD framework + editor + 19 elements + the custom hotbar toggle**: done, see `hud/`. Screenshots:
+   `docs/screenshots/redesign/m3-*.jpg` (the test's `hud_editor` and `hud_elements` sections).
 4. Configs + Profile (mock `ClientApi`) + Settings: the pages exist (see 2); what is left is the
    import/export modals (refs 10–12) and the online profile.
 5. Render modules (Sky first), then Player, Cosmetics, Utility.
@@ -130,3 +131,56 @@ Input, everywhere in the menu:
 Wardrobe → sheets: Character looks, Wings, Hats and Cape show 3D picture grids; Knives and Kill
 Effects show icon grids; Atmosphere shows painted sky thumbnails; Emotes has its emote grid; Music
 has the now-playing card, lyrics and library.
+
+## 4. The HUD (milestone 3)
+
+**HUD pixels.** The HUD is laid out in pixels of a 1080-row screen (`HudManager.ratio()`, `unit()`,
+`push`/`pop`): it scales with the window's height only, so it is the same size whatever Minecraft's
+GUI scale is and a portrait window keeps a landscape one's proportions. Layouts saved before this
+change are in GUI units; a config without the `"units": 2` marker resets every element to its default
+place once (and the left column and top centre are stacked again). Elements docked bottom-centre sit
+above Minecraft's own bottom HUD (`hotbarClearance()`: hotbar, bars, armour and the held item's name).
+
+**Every element** (`HudWidget`) has a Look group: scale, background and its strength, accent colour,
+text shadow and alignment (Auto follows the screen side). Shared parts live in `HudKit` (glass pills,
+rows of icon + value + unit, bars, a live graph) and `HudData` (ping, server, clock, session).
+
+| # | Element | id | Default | Reference |
+|---|---|---|---|---|
+| 1 | Watermark: drop + AQUA wordmark | `watermark` | on, top-left | 18 |
+| 2 | FPS: pulse icon, value, live bar graph | `performance` | on | 18 |
+| 3 | Coordinates: Card (X/Y/Z + facing, "South +Z") or Inline (X · Y · Z) | `position` | on | 18, 19 |
+| 4 | Compass: strip (ticks, names, N in accent, heading mark and degrees) or dial | `compass` | on, top centre | 18 |
+| 5 | Module List: Pills (accent bar on the outer edge) or Clean; slides in and out | `module_list` | on, top-right | 18, 25 |
+| 6 | Keystrokes: minimal W/A S D, LMB/RMB with CPS, a line for Space; or Boxes | `keystrokes` | off | 22 |
+| 7 | CPS | `cps` | off | — |
+| 8 | Status Bar: ping, server, clock, FPS; accent icons, no background | `status_bar` | off | 24 |
+| 9–11 | Ping, Server Address, Clock | `network`, `server_address`, `clock` | off | — |
+| 12 | Notifications: glass card, accent tile, accent sub-line, lifetime line | `notifications` | on, above the hotbar | 19, 21 |
+| 13 | Target HUD: face, name, item tag, hearts, distance, segmented bar, pops / off-hand / armour | `target_hud` | on, beside the crosshair | 20, 23 |
+| 14 | Custom hotbar (a switch, not a widget; see below) | `hotbar` | off | 21 |
+| 15 | Armour Status | `armor` | off | — |
+| 16 | Held Item: icon, durability left (or the stack count), thin bar | `held_item` | on, right middle | 18 |
+| 17 | Potion Effects: pills with the effect icon, "Night Vision II", timer, tinted outline | `effects` | on | — |
+| 18 | Now Playing (Music) | `music_card` | on, hidden while idle | — |
+| 19 | Session Timer | `session_timer` | off | — |
+
+The Target HUD shows only the entity you are hitting, and hides 3 s after your last hit. Its heart
+number is the target's health as the server already sends it to every client (vanilla shows it for
+mounts, not for other mobs or players); it is a setting, **Health number**, on by default. Armour %
+comes from armour points, which follow from the armour you can see them wearing.
+
+**Custom hotbar** (`hud/hotbar/CustomHotbar`): off means the vanilla hotbar. On: no slot boxes,
+the off-hand slot to the side with a gap, a selected-slot highlight that slides (Box, Underline or
+Glow), durability bars, counts in the UI font, the experience bar as a thin accent line with the level
+in a small dark badge, and "• Item name" in accent that fades after about 2 s. Settings: scale, spacing,
+highlight style, durability bars, experience line, item name. It is switched from the HUD tab's header
+and the editor's toolbar (right-click there for its settings).
+
+**HUD editor** (`hud/editor/HudEditorScreen`; HUD tab → Edit layout, or its key): the world stays
+visible behind a light dim. Drag an element (it snaps to the screen's edges and centre and to other
+elements, with accent guide lines; hold Alt to place freely); scroll over it to scale; right-click for
+its settings in a side panel; arrows nudge (Shift for 10), L locks, R resets, H or Delete hides.
+The toolbar holds Elements (a list to show, hide and open any element), Reset layout, Snap, the
+Custom hotbar switch and Done, and moves down out of the way of anything at the top centre.
+Esc closes the panel, then the list, then the editor.

@@ -117,22 +117,29 @@ public final class Catalog {
         put("hud", Icon.GRID, "Everything worth a glance");
         put("watermark", Icon.DROP, "Aqua's little badge in the corner");
         put("account", Icon.USER, "Your name, quietly shown");
-        put("performance", Icon.GAUGE, "Frames, timing and memory at a glance");
-        put("position", Icon.COMPASS, "Where you are and where you face");
-        put("network", Icon.WIFI, "Ping and server tick rate");
-        put("clock", Icon.CLOCK, "The time, and how long you've played");
+        put("performance", Icon.PULSE, "A heartbeat for your frame rate");
+        put("position", Icon.COMPASS, "Where you stand, and which way you look");
+        put("network", Icon.WIFI, "How far away the server feels");
+        put("clock", Icon.CLOCK, "The hour, in the corner of your eye");
         put("keybinds", Icon.COMMAND, "Your bound modules and their keys");
-        put("effects", Icon.FLASK, "Potion effects and how long they last");
+        put("effects", Icon.FLASK, "Every potion, and the time it has left");
         put("module_list", Icon.LIST, "What's on, neatly stacked");
         put("keystrokes", Icon.KEYBOARD, "Your keys and clicks, as you press them");
-        put("cps", Icon.MOUSE, "Clicks per second");
-        put("armor", Icon.SHIELD, "Armour and durability at a glance");
+        put("cps", Icon.MOUSE, "How quickly your fingers fly");
+        put("armor", Icon.SHIELD, "How much wear your armour can still take");
         put("inventory", Icon.BOX, "Your inventory, always in view");
         put("item_counter", Icon.BOX, "Counts the items you care about");
-        put("compass", Icon.COMPASS, "The way you face, in a dial or a strip");
+        put("compass", Icon.COMPASS, "North, always within reach");
         put("island", Icon.BELL, "Brand, music and toggles in one capsule");
-        put("music_card", Icon.NOTE, "Now playing, with lyrics in time");
+        put("music_card", Icon.NOTE, "The song in your ears, on your screen");
         put("scoreboard", Icon.LIST, "The server's sidebar, restyled");
+        put("status_bar", Icon.LIST, "Ping, server, time and frames in one quiet line");
+        put("server_address", Icon.SERVER, "The name of the world you're visiting");
+        put("session_timer", Icon.TIMER, "How long you've been away from the real world");
+        put("held_item", Icon.SWORD, "What's in your hand, and how long it'll last");
+        put("target_hud", Icon.CROSSHAIR, "A close look at whoever you're fighting");
+        put("notifications", Icon.TOAST, "Little notes from Aqua, just above the hotbar");
+        put("hotbar", Icon.HOTBAR, "Your hotbar, lighter, with a gliding highlight");
     }
 
     public static Icon icon(Module m) {

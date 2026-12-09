@@ -1,25 +1,27 @@
 package dev.aqua.client.hud.widgets;
 
-import dev.aqua.client.Aqua;
+import dev.aqua.client.design.Paint;
+import dev.aqua.client.design.Tokens;
 import dev.aqua.client.hud.Anchor;
+import dev.aqua.client.hud.HudKit;
 import dev.aqua.client.hud.HudWidget;
 import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.Glass;
 import dev.aqua.client.render.Icon;
 import dev.aqua.client.render.R2D;
-import dev.aqua.client.render.font.AquaFont;
+import dev.aqua.client.render.font.AquaFont.Weight;
+import dev.aqua.client.setting.BoolSetting;
 import dev.aqua.client.setting.EnumSetting;
-import dev.aqua.client.theme.Theme;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * Heading compass. A round dial in the style of R3/R4: it only shows which way you face,
- * never entities, players or blocks.
+ * Heading compass. Strip: {@code NW | | N | | NE | | E} sliding under a centre mark, North in the
+ * accent, with your bearing in degrees beneath. Dial: a small round compass. It only shows which
+ * way you face, never entities, players or blocks.
  */
 public final class CompassWidget extends HudWidget {
     public enum Style implements EnumSetting.Displayable {
-        DIAL("Dial"), STRIP("Strip");
+        STRIP("Strip"), DIAL("Dial");
         final String l;
 
         Style(String l) {
@@ -31,71 +33,116 @@ public final class CompassWidget extends HudWidget {
         }
     }
 
-    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.DIAL));
+    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.STRIP));
+    private final BoolSetting degrees = add(new BoolSetting("degrees", "Degrees", true).describe("Your bearing under the strip, like 37°"));
+
+    private static final float STRIP_W = 222f;
+    private static final float STRIP_H = 28f;
+    private static final float PX_PER_DEG = 1.27f;
+    private static final float DIAL = 72f;
+    private static final String[] NAMES = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     public CompassWidget() {
-        super("compass", "Compass", "Shows the direction you are facing.", Icon.COMPASS, false, Anchor.TOP_CENTER, 0, 22,
-                "direction", "heading", "north");
+        super("compass", "Compass", "Shows the direction you are facing.", Icon.COMPASS, true, Anchor.TOP_CENTER, 0, 10,
+                "direction", "heading", "north", "bearing");
+        hide(align);
     }
 
-    private float yaw(float tickDelta) {
-        return mc.player != null ? MathHelper.wrapDegrees(mc.player.getYaw(tickDelta)) : 30f;
+    /** Compass bearing: 0 = north, 90 = east, 180 = south, 270 = west. */
+    private float bearing() {
+        if (mc.player == null) {
+            return 37f;
+        }
+        float yaw = mc.player.getYaw(mc.getRenderTickCounter().getTickProgress(true));
+        // Minecraft yaw: 0 = south, 90 = west, 180 = north, -90 = east.
+        float b = MathHelper.wrapDegrees(yaw + 180f);
+        return b < 0 ? b + 360f : b;
     }
 
     @Override
     public float width(boolean preview) {
-        return style.is(Style.DIAL) ? 44 : 120;
+        return style.is(Style.DIAL) ? DIAL : STRIP_W;
     }
 
     @Override
     public float height(boolean preview) {
-        return style.is(Style.DIAL) ? 44 : 16;
+        if (style.is(Style.DIAL)) {
+            return DIAL + (degrees.on() ? 20 : 0);
+        }
+        return STRIP_H + (degrees.on() ? 24 : 5);
     }
 
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
-        Theme t = Aqua.theme();
-        float yaw = yaw(mc.getRenderTickCounter().getTickProgress(true));
         if (style.is(Style.DIAL)) {
-            float r = 22;
-            if (showBackground()) {
-                Glass.hudCircle(ctx, r, r, r, bg(alpha));
-            }
-            R2D.ring(ctx, r, r, r - 7, 0.6f, Colors.fade(t.border(), alpha));
-            String[] names = {"S", "W", "N", "E"};
-            for (int i = 0; i < 4; i++) {
-                // Minecraft yaw: 0 = south, 90 = west, 180 = north, -90 = east.
-                double a = Math.toRadians(i * 90 - yaw - 90 + 180);
-                float x = r + (float) Math.cos(a) * (r - 6.5f);
-                float y = r + (float) Math.sin(a) * (r - 6.5f);
-                int c = "N".equals(names[i]) ? t.accent() : t.text();
-                R2D.textCentered(ctx, names[i], x, y, 5.2f, AquaFont.Weight.SEMIBOLD, Colors.fade(c, alpha));
-            }
-            R2D.line(ctx, r, r, r, r - 8, 1.1f, Colors.fade(t.accent(), alpha));
-            R2D.circle(ctx, r, r, 1.6f, Colors.fade(t.accent(), alpha));
+            drawDial(ctx, alpha);
         } else {
-            float w = width(preview);
-            if (showBackground()) {
-                Glass.hud(ctx, 0, 0, w, 16, 5, bg(alpha));
+            drawStrip(ctx, alpha);
+        }
+    }
+
+    private void drawStrip(DrawContext ctx, float alpha) {
+        float w = STRIP_W;
+        float b = bearing();
+        HudKit.surface(ctx, this, 0, 0, w, STRIP_H, STRIP_H / 2f - 2, alpha);
+        int text = Tokens.textPrimary();
+        int acc = accentColor();
+        float cy = STRIP_H / 2f;
+        R2D.pushClip(ctx, 6, 0, w - 12, STRIP_H);
+        // Ticks every 15 degrees, names every 45.
+        int first = (int) Math.floor((b - 95) / 15f);
+        int last = (int) Math.ceil((b + 95) / 15f);
+        for (int i = first; i <= last; i++) {
+            float deg = i * 15f;
+            float x = w / 2f + (deg - b) * PX_PER_DEG;
+            float fade = 1f - Math.min(1f, Math.abs(x - w / 2f) / (w / 2f - 8));
+            fade = fade * fade * (3 - 2 * fade);
+            if (fade <= 0.01f) {
+                continue;
             }
-            R2D.pushClip(ctx, 2, 0, w - 4, 16);
-            float pxPerDeg = 1.1f;
-            String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
-            for (int i = -16; i <= 16; i++) {
-                float deg = Math.round(yaw / 45f) * 45f + i * 45f;
-                float dx = (deg - yaw) * pxPerDeg;
-                float x = w / 2f + dx;
-                if (x < -10 || x > w + 10) {
-                    continue;
-                }
-                int idx = Math.floorMod(Math.round(deg / 45f), 8);
-                String n = names[idx];
-                float fade = 1f - Math.min(1f, Math.abs(dx) / (w / 2f));
-                int c = "N".equals(n) ? t.accent() : t.text();
-                R2D.textCentered(ctx, n, x, 8, n.length() > 1 ? 4.6f : 5.6f, AquaFont.Weight.SEMIBOLD, Colors.fade(c, alpha * fade));
+            int idx = Math.floorMod(i, 24);
+            if (idx % 3 == 0) {
+                String n = NAMES[idx / 3];
+                boolean cardinal = n.length() == 1;
+                int c = "N".equals(n) ? acc : text;
+                float size = cardinal ? 15f : 12.5f;
+                HudKit.textCentered(ctx, this, n, x, cy, size, cardinal ? Weight.BOLD : Weight.SEMIBOLD,
+                        Colors.withAlpha(c, alpha * fade * (cardinal ? 1f : 0.82f)));
+            } else {
+                Paint.fill(ctx, x - 0.75f, cy - 3.5f, 1.5f, 7f, 0.75f, Colors.withAlpha(text, alpha * fade * 0.35f));
             }
-            R2D.popClip(ctx);
-            R2D.round(ctx, w / 2f - 0.5f, 1.5f, 1, 2.5f, 0.5f, Colors.fade(t.accent(), alpha));
+        }
+        R2D.popClip(ctx);
+        // Centre mark and the bearing.
+        Paint.fill(ctx, w / 2f - 9, STRIP_H + 3, 18, 2.5f, 1.25f, Colors.withAlpha(acc, alpha));
+        if (degrees.on()) {
+            HudKit.textCentered(ctx, this, Math.round(b) % 360 + "°", w / 2f, STRIP_H + 15.5f, 12f, Weight.SEMIBOLD,
+                    Colors.withAlpha(Tokens.textSecondary(), alpha));
+        }
+    }
+
+    private void drawDial(DrawContext ctx, float alpha) {
+        float r = DIAL / 2f;
+        float b = bearing();
+        if (showBackground()) {
+            HudKit.surface(ctx, this, 0, 0, DIAL, DIAL, r, alpha);
+        }
+        int text = Tokens.textPrimary();
+        int acc = accentColor();
+        R2D.ring(ctx, r, r, r - 12, 1f, Colors.withAlpha(text, 0.15f * alpha));
+        for (int i = 0; i < 4; i++) {
+            String n = NAMES[i * 2];
+            // Screen angle: the way you face points up.
+            double a = Math.toRadians(i * 90 - b - 90);
+            float x = r + (float) Math.cos(a) * (r - 11);
+            float y = r + (float) Math.sin(a) * (r - 11);
+            HudKit.textCentered(ctx, this, n, x, y, 11.5f, Weight.BOLD, Colors.withAlpha("N".equals(n) ? acc : text, alpha));
+        }
+        Paint.fill(ctx, r - 1.25f, 9, 2.5f, 9, 1.25f, Colors.withAlpha(acc, alpha));
+        Paint.circle(ctx, r, r, 2.5f, Colors.withAlpha(acc, alpha));
+        if (degrees.on()) {
+            HudKit.textCentered(ctx, this, Math.round(b) % 360 + "°", r, DIAL + 10, 12f, Weight.SEMIBOLD,
+                    Colors.withAlpha(Tokens.textSecondary(), alpha));
         }
     }
 }

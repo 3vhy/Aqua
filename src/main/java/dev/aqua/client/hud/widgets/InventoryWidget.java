@@ -13,11 +13,17 @@ import net.minecraft.item.Items;
 
 /** Preview of your own main inventory (27 slots). */
 public final class InventoryWidget extends HudWidget {
+    /** Built on the older capsule units; drawn at twice their size to match the other elements. */
+    @Override
+    public float unitScale() {
+        return 2f;
+    }
+
     private final BoolSetting slotBackgrounds = add(new BoolSetting("slots", "Slot backgrounds", true));
     private static final float S = 17f;
 
     public InventoryWidget() {
-        super("inventory", "Inventory", "A preview of your inventory.", Icon.BOX, false, Anchor.MIDDLE_LEFT, 5, 75,
+        super("inventory", "Inventory", "A preview of your inventory.", Icon.BOX, false, Anchor.MIDDLE_LEFT, 10, 150,
                 "items", "storage", "backpack");
     }
 

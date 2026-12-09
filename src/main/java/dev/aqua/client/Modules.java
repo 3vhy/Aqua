@@ -38,6 +38,13 @@ final class Modules {
         m.add(new IslandWidget());
         m.add(new MusicWidget());
         m.add(new ScoreboardWidget());
+        m.add(new StatusBarWidget());
+        m.add(new ServerAddressWidget());
+        m.add(new SessionTimerWidget());
+        m.add(new HeldItemWidget());
+        m.add(new TargetHudWidget());
+        m.add(new NotificationsWidget());
+        m.add(new dev.aqua.client.hud.hotbar.CustomHotbar());
         m.add(new CustomCrosshair());
         // Visuals
         m.add(new CustomSky());

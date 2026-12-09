@@ -360,13 +360,14 @@ public final class MenuScreen extends Screen {
         gui.blocked = false;
         gui.alpha = a;
         gui.renderOverlay();
-        tooltip(ctx, w, h, a);
+        tooltip(gui, ctx, w, h, a);
         ctx.getMatrices().popMatrix();
         Logical.pop(ctx);
         gui.end();
     }
 
-    private void tooltip(DrawContext ctx, float w, float h, float a) {
+    /** Draws the Gui's tooltip, once the mouse has rested, beside the mouse (logical pixels). */
+    public static void tooltip(Gui gui, DrawContext ctx, float w, float h, float a) {
         String tip = gui.shownTip();
         if (tip == null) {
             return;
@@ -459,8 +460,21 @@ public final class MenuScreen extends Screen {
             Type.BODY_MEDIUM.drawMid(ctx, count, right - cw, hcy, Colors.withAlpha(Tokens.textSecondary(), ca));
             if (tab == Tab.HUD) {
                 float bw = Controls.buttonWidth("Edit layout", Icon.MOVE);
-                if (Controls.button(gui, "hud.edit", right - cw - 30 - bw, hcy - 18, bw, 36, "Edit layout", Icon.MOVE, Controls.Style.GLASS)) {
+                float bx = right - cw - 30 - bw;
+                if (Controls.button(gui, "hud.edit", bx, hcy - 18, bw, 36, "Edit layout", Icon.MOVE, Controls.Style.GLASS)) {
                     openHudEditor();
+                }
+                // The custom hotbar is a switch, not a widget: it sits in the header beside the editor.
+                var hot = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+                if (hot != null && !narrow) {
+                    String label = "Custom hotbar";
+                    float tx = bx - 22 - Tokens.TOGGLE_W;
+                    boolean hotOn = hot.isEnabled();
+                    boolean nh = Controls.toggle(gui, "hud.hotbar", tx, hcy - Tokens.TOGGLE_H / 2f, hotOn);
+                    if (nh != hotOn) {
+                        hot.setEnabled(nh, true);
+                    }
+                    Type.BODY_MEDIUM.drawMid(ctx, label, tx - 10 - Type.BODY_MEDIUM.width(label), hcy, Colors.withAlpha(Tokens.textSecondary(), ca));
                 }
             }
         }

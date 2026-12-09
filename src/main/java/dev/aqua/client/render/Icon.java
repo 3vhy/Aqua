@@ -948,6 +948,82 @@ public enum Icon {
             g.fill(new Ellipse2D.Double(8.6, 9.6, 2, 2.4));
             g.fill(new Ellipse2D.Double(13.4, 9.6, 2, 2.4));
         }
+    },
+    /** Heartbeat line (the FPS element). */
+    PULSE {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(2.5, 12.5);
+            p.lineTo(7, 12.5);
+            p.lineTo(9.5, 6);
+            p.lineTo(13.5, 19);
+            p.lineTo(16, 12.5);
+            p.lineTo(21.5, 12.5);
+            g.draw(p);
+        }
+    },
+    /** Two stacked server units with status lights. */
+    SERVER {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3.5, 4, 17, 7, 3, 3));
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3.5, 13, 17, 7, 3, 3));
+            g.fill(new Ellipse2D.Double(6.4, 6.6, 1.9, 1.9));
+            g.fill(new Ellipse2D.Double(6.4, 15.6, 1.9, 1.9));
+        }
+    },
+    HEART {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(12, 20.5);
+            p.curveTo(5, 15.5, 2.5, 12, 2.5, 8.5);
+            p.curveTo(2.5, 5.5, 4.8, 3.5, 7.5, 3.5);
+            p.curveTo(9.4, 3.5, 11, 4.6, 12, 6.3);
+            p.curveTo(13, 4.6, 14.6, 3.5, 16.5, 3.5);
+            p.curveTo(19.2, 3.5, 21.5, 5.5, 21.5, 8.5);
+            p.curveTo(21.5, 12, 19, 15.5, 12, 20.5);
+            p.closePath();
+            g.fill(p);
+        }
+    },
+    /** Stopwatch (the session timer). */
+    TIMER {
+        void draw(Graphics2D g) {
+            g.draw(new Ellipse2D.Double(4, 5.5, 16, 16));
+            Path2D p = new Path2D.Double();
+            p.moveTo(9.5, 2.5);
+            p.lineTo(14.5, 2.5);
+            p.moveTo(12, 9.5);
+            p.lineTo(12, 13.5);
+            p.lineTo(14.8, 15);
+            p.moveTo(18.5, 6);
+            p.lineTo(20, 4.5);
+            g.draw(p);
+        }
+    },
+    /** A row of slots with the selected one raised (the custom hotbar). */
+    HOTBAR {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(2.5, 13, 5, 5, 1.6, 1.6));
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(9.5, 10.5, 5, 7.5, 1.6, 1.6));
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(16.5, 13, 5, 5, 1.6, 1.6));
+            Path2D p = new Path2D.Double();
+            p.moveTo(10, 21);
+            p.lineTo(14, 21);
+            g.draw(p);
+        }
+    },
+    /** A card with a tile and two lines of text (notifications). */
+    TOAST {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(2.5, 6, 19, 12, 4, 4));
+            g.fill(new java.awt.geom.RoundRectangle2D.Double(5.5, 9, 6, 6, 2, 2));
+            Path2D p = new Path2D.Double();
+            p.moveTo(14, 10);
+            p.lineTo(18.5, 10);
+            p.moveTo(14, 14);
+            p.lineTo(17, 14);
+            g.draw(p);
+        }
     };
 
     abstract void draw(Graphics2D g);

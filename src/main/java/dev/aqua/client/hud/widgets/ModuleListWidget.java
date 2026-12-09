@@ -1,20 +1,19 @@
 package dev.aqua.client.hud.widgets;
 
 import dev.aqua.client.Aqua;
+import dev.aqua.client.design.Paint;
+import dev.aqua.client.design.Tokens;
 import dev.aqua.client.hud.Anchor;
+import dev.aqua.client.hud.HudKit;
 import dev.aqua.client.hud.HudWidget;
-import dev.aqua.client.hud.Pill;
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Anim;
 import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.Glass;
 import dev.aqua.client.render.Icon;
-import dev.aqua.client.render.R2D;
-import dev.aqua.client.render.font.AquaFont;
+import dev.aqua.client.render.font.AquaFont.Weight;
 import dev.aqua.client.setting.BoolSetting;
 import dev.aqua.client.setting.EnumSetting;
-import dev.aqua.client.theme.Theme;
 import net.minecraft.client.gui.DrawContext;
 
 import java.util.ArrayList;
@@ -24,10 +23,24 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Enabled cosmetic / visual / QoL modules as right-aligned capsules sorted longest first
- * (Fern R1 0:01, R2 0:03). Only Aqua's own non-HUD modules are listed.
+ * Your enabled Aqua modules, sorted longest first and lined up with the screen edge. Pills: each
+ * name on its own dark capsule with a short accent bar on the outer edge. Clean: just the names,
+ * with a soft shadow. Names slide in and out as modules turn on and off.
  */
 public final class ModuleListWidget extends HudWidget {
+    public enum Style implements EnumSetting.Displayable {
+        PILLS("Pills"), CLEAN("Clean");
+        final String l;
+
+        Style(String l) {
+            this.l = l;
+        }
+
+        public String displayName() {
+            return l;
+        }
+    }
+
     public enum Case implements EnumSetting.Displayable {
         NORMAL("Normal"), UPPER("Uppercase"), LOWER("Lowercase");
         final String l;
@@ -54,19 +67,26 @@ public final class ModuleListWidget extends HudWidget {
         }
     }
 
+    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.PILLS));
     private final EnumSetting<Sort> sort = add(new EnumSetting<>("sort", "Sort", Sort.LENGTH));
     private final EnumSetting<Case> textCase = add(new EnumSetting<>("case", "Text case", Case.NORMAL));
-    private final BoolSetting accentBar = add(new BoolSetting("accent_bar", "Accent bar", false).describe("Thin accent line on the outer edge"));
-    private final BoolSetting accentText = add(new BoolSetting("accent_text", "Accent text", false));
+    private final BoolSetting accentBar = add(new BoolSetting("accent_bar", "Accent bar", true).describe("A short accent line on the outer edge")
+            .visibleWhen(() -> style.is(Style.PILLS)));
+    private final BoolSetting accentText = add(new BoolSetting("accent_text", "Accent text", false)
+            .describe("Names in the accent colour, fading to white down the list"));
     private final BoolSetting includeQol = add(new BoolSetting("include_qol", "Include Utility modules", true));
 
     private final Map<Module, Anim> anims = new HashMap<>();
-    private static final float ROW = 11.5f;
-    private static final float H = 10f;
+    private static final float ROW = 20f;
+    private static final float H = 19f;
+    private static final float SIZE = 13f;
+    private static final float PAD = 8f;
 
     public ModuleListWidget() {
-        super("module_list", "Module List", "Your enabled Aqua cosmetic and visual modules.", Icon.LIST, true, Anchor.TOP_RIGHT, -4, 4,
+        super("module_list", "Module List", "Your enabled Aqua cosmetic and visual modules.", Icon.LIST, true, Anchor.TOP_RIGHT, -10, 10,
                 "arraylist", "array list", "enabled modules");
+        shadow.withDefault(true);
+        background.visibleWhen(() -> style.is(Style.PILLS));
     }
 
     private String label(Module m) {
@@ -90,10 +110,18 @@ public final class ModuleListWidget extends HudWidget {
             if (!eligible(m)) {
                 continue;
             }
-            Anim a = anims.computeIfAbsent(m, k -> new Anim(m.isEnabled() ? 1f : 0f, 200f));
+            Anim a = anims.computeIfAbsent(m, k -> new Anim(m.isEnabled() ? 1f : 0f, 220f));
             a.target(m.isEnabled());
-            if (a.get() > 0.01f || (preview && out.size() < 4)) {
+            if (a.get() > 0.01f) {
                 out.add(m);
+            }
+        }
+        if (preview && out.isEmpty()) {
+            // Show a few modules in the editor so the element can be placed.
+            for (Module m : Aqua.modules().all()) {
+                if (eligible(m) && out.size() < 4) {
+                    out.add(m);
+                }
             }
         }
         if (sort.is(Sort.LENGTH)) {
@@ -105,7 +133,16 @@ public final class ModuleListWidget extends HudWidget {
     }
 
     private float rowWidth(Module m) {
-        return AquaFont.width(label(m), 5.8f, AquaFont.Weight.SEMIBOLD) + 10;
+        float tw = HudKit.width(label(m), SIZE, Weight.SEMIBOLD);
+        if (!style.is(Style.PILLS)) {
+            return tw;
+        }
+        return tw + PAD * 2 + (accentBar.on() ? 8 : 0);
+    }
+
+    private float vis(Module m, boolean preview) {
+        Anim a = anims.get(m);
+        return preview && !m.isEnabled() ? 1f : (a == null ? 1f : a.get());
     }
 
     @Override
@@ -115,7 +152,7 @@ public final class ModuleListWidget extends HudWidget {
 
     @Override
     public float width(boolean preview) {
-        float w = 40;
+        float w = 60;
         for (Module m : visible(preview)) {
             w = Math.max(w, rowWidth(m));
         }
@@ -126,33 +163,45 @@ public final class ModuleListWidget extends HudWidget {
     public float height(boolean preview) {
         float h = 0;
         for (Module m : visible(preview)) {
-            float a = preview && !m.isEnabled() ? 1f : anims.get(m).get();
-            h += ROW * a;
+            h += ROW * vis(m, preview);
         }
         return Math.max(H, h);
     }
 
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
-        Theme t = Aqua.theme();
         float w = width(preview);
-        boolean right = anchor().fx >= 0.5f;
+        List<Module> list = visible(preview);
+        Align al = alignment();
+        boolean right = al == Align.RIGHT;
+        int acc = accentColor();
         float y = 0;
-        for (Module m : visible(preview)) {
-            float a = preview && !m.isEnabled() ? 1f : anims.get(m).get();
+        for (int i = 0; i < list.size(); i++) {
+            Module m = list.get(i);
+            float a = vis(m, preview);
             float rw = rowWidth(m);
-            float slide = (1f - Anim.easeOutCubic(a)) * (rw + 6);
-            float x = right ? w - rw + slide : -slide;
+            float slide = (1f - Anim.easeOutCubic(a)) * (rw + 12);
+            float x = switch (al) {
+                case RIGHT -> w - rw + slide;
+                case CENTER -> (w - rw) / 2f;
+                default -> -slide;
+            };
             float ra = alpha * a;
-            if (showBackground()) {
-                Glass.hud(ctx, x, y, rw, H, Pill.RADIUS * 0.85f, bg(ra));
+            float cy = y + H / 2f;
+            float t = list.size() > 1 ? i / (float) (list.size() - 1) : 0f;
+            int c = accentText.on() && accent.on() ? Colors.lerp(acc, Tokens.textPrimary(), t * 0.75f) : Tokens.textPrimary();
+            if (style.is(Style.PILLS)) {
+                HudKit.surface(ctx, this, x, y, rw, H, 6, ra);
+                boolean bar = accentBar.on();
+                float tx = x + PAD + (bar && !right ? 8 : 0);
+                HudKit.text(ctx, this, label(m), tx, cy, SIZE, Weight.SEMIBOLD, Colors.withAlpha(c, ra));
+                if (bar) {
+                    float bx = right ? x + rw - 6 : x + 4;
+                    Paint.fill(ctx, bx, y + 4.5f, 2, H - 9, 1, Colors.withAlpha(acc, ra));
+                }
+            } else {
+                HudKit.text(ctx, this, label(m), x, cy, SIZE, Weight.SEMIBOLD, Colors.withAlpha(c, ra));
             }
-            if (accentBar.on()) {
-                float bx = right ? x + rw - 1.4f : x;
-                R2D.roundCorners(ctx, bx, y + 1.5f, 1.4f, H - 3, 0.7f, R2D.ALL, Colors.fade(t.accent(), ra));
-            }
-            int c = accentText.on() ? t.accent() : t.text();
-            R2D.textMid(ctx, label(m), x + 5, y + H / 2f, 5.8f, AquaFont.Weight.SEMIBOLD, Colors.fade(c, ra));
             y += ROW * a;
         }
     }

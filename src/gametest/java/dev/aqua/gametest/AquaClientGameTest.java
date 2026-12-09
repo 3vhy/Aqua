@@ -7,6 +7,7 @@ import dev.aqua.client.design.menu.Gui;
 import dev.aqua.client.design.menu.MenuScreen;
 import dev.aqua.client.design.menu.Tab;
 import dev.aqua.client.hud.HudWidget;
+import dev.aqua.client.hud.HudManager;
 import dev.aqua.client.hud.editor.HudEditorScreen;
 import dev.aqua.client.module.Keybind;
 import dev.aqua.client.module.Module;
@@ -91,6 +92,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         if (only != null) {
             // Developer shortcut: run selected sections in a fresh world (not part of the full suite).
             resultFile = stateDir.resolve("aqua-test-only.txt");
+            // The same window and frame cap as the full suite, so screenshots compare.
+            context.runOnClient(mc -> mc.options.getMaxFps().setValue(30));
+            context.getInput().resizeWindow(1600, 900);
+            context.waitTicks(10);
             try (TestSingleplayerContext sp = createWorld(context)) {
                 sp.getClientWorld().waitForChunksRender();
                 context.waitTicks(20);
@@ -111,6 +116,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "knives" -> knifeRules(context, sp);
                         case "title_sizes" -> titleSizes(context);
                         case "hud_editor" -> hudEditor(context);
+                        case "hud_elements" -> hudElements(context, sp);
                         case "event_features" -> eventFeatures(context, sp);
                         case "menu_pages" -> menuPages(context);
                         case "airborne_menu" -> airborneMenu(context);
@@ -230,6 +236,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             toggleEveryModule(context);
             settingsSweep(context, sp);
             hudEditor(context);
+            hudElements(context, sp);
             cosmetics(context);
             skinsAndKnives(context, sp);
             knifeRules(context, sp);
@@ -672,17 +679,18 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> new HudEditorScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("17_hud_editor");
-        // Drag the watermark with the mouse and verify it moved and stayed on screen.
+        // Drag the watermark with the mouse and verify it moved and stayed on screen. Widgets are laid
+        // out in HUD pixels; the cursor is in window pixels.
         float[] before = context.computeOnClient(mc -> {
             HudWidget w = (HudWidget) Aqua.modules().byId("watermark");
             return new float[]{w.sx, w.sy, w.sw, w.sh};
         });
-        double scale = context.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
-        context.getInput().setCursorPos((before[0] + before[2] / 2) * scale, (before[1] + before[3] / 2) * scale);
+        double ratio = context.computeOnClient(mc -> (double) HudManager.ratio());
+        context.getInput().setCursorPos((before[0] + before[2] / 2) * ratio, (before[1] + before[3] / 2) * ratio);
         context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
         for (int i = 0; i < 10; i++) {
-            context.getInput().moveCursor(25 * scale / 3, 12 * scale / 3);
+            context.getInput().moveCursor(30 * ratio, 14 * ratio);
             context.waitTicks(1);
         }
         context.waitTicks(2);
@@ -694,6 +702,27 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return new float[]{w.sx, w.sy, w.sw, w.sh};
         });
         check(Math.abs(after[0] - before[0]) > 10 || Math.abs(after[1] - before[1]) > 5, "HUD editor drag moves a widget");
+        boolean selected = context.computeOnClient(mc -> mc.currentScreen instanceof HudEditorScreen ed
+                && ed.selected() == Aqua.modules().byId("watermark"));
+        check(selected, "Clicking an element in the HUD editor selects it");
+        // Scroll over the selected element scales it.
+        float scaleBefore = context.computeOnClient(mc -> ((HudWidget) Aqua.modules().byId("watermark")).scale());
+        context.getInput().setCursorPos((after[0] + after[2] / 2) * ratio, (after[1] + after[3] / 2) * ratio);
+        context.waitTicks(1);
+        context.getInput().scroll(2);
+        context.waitTicks(3);
+        float scaleAfter = context.computeOnClient(mc -> ((HudWidget) Aqua.modules().byId("watermark")).scale());
+        check(scaleAfter > scaleBefore + 0.05f, "Scrolling over an element scales it (" + scaleBefore + " -> " + scaleAfter + ")");
+        // Right-click opens that element's settings beside it.
+        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.waitTicks(10);
+        boolean panel = context.computeOnClient(mc -> mc.currentScreen instanceof HudEditorScreen ed
+                && ed.settingsFor() == Aqua.modules().byId("watermark"));
+        check(panel, "Right-clicking an element opens its settings");
+        context.takeScreenshot("17b_hud_editor_settings");
+        context.runOnClient(mc -> ((HudEditorScreen) mc.currentScreen).showList(true));
+        context.waitTicks(10);
+        context.takeScreenshot("17c_hud_editor_list");
         context.runOnClient(mc -> {
             for (HudWidget w : Aqua.hud().widgets()) {
                 w.resetLayout();
@@ -702,12 +731,202 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         boolean restored = context.computeOnClient(mc -> {
             HudWidget w = (HudWidget) Aqua.modules().byId("watermark");
-            return w.offX() == 5f && w.offY() == 5f;
+            return w.offX() == 10f && w.offY() == 10f && Math.abs(w.scale() - 1f) < 0.001f;
         });
-        check(restored, "HUD editor 'Reset all' restores the default layout");
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-        context.waitTicks(3);
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        check(restored, "HUD editor 'Reset layout' restores the default layout");
+        // Esc steps back: settings, list, then the editor itself.
+        for (int i = 0; i < 4 && context.computeOnClient(mc -> mc.currentScreen != null); i++) {
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitTicks(4);
+        }
+        boolean closed = context.computeOnClient(mc -> mc.currentScreen == null);
+        check(closed, "Esc closes the HUD editor's panels, then the editor");
+    }
+
+    /** Sets an enum setting by its constant's name. */
+    private static void setEnum(String module, String setting, String value) {
+        find(module, setting).fromJson(new com.google.gson.JsonPrimitive(value));
+    }
+
+    /** Fills the hotbar and off-hand with a varied kit: tools with wear, stacks and a totem. */
+    private static void hotbarKit(TestSingleplayerContext sp) {
+        String[] kit = {"netherite_sword[damage=17]", "diamond_pickaxe[damage=900]", "bow[damage=300]", "golden_apple 16",
+                "pink_wool 64", "cooked_beef 64", "ender_pearl 16", "trident[damage=120]", "air"};
+        for (int i = 0; i < kit.length; i++) {
+            sp.getServer().runCommand("item replace entity @a hotbar." + i + " with minecraft:" + kit[i]);
+        }
+        sp.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:totem_of_undying");
+        sp.getServer().runCommand("xp set @a 0 points");
+        sp.getServer().runCommand("xp set @a 34 levels");
+        sp.getServer().runCommand("xp add @a 60 points");
+    }
+
+    /** Look-only modules switched on for the personalised HUD, so its module list has lines to show. */
+    private static final String[] SCENE_MODULES = {"block_outline", "jump_circles", "hit_particles", "cape", "halo", "emotes",
+            "item_glow", "weather_notifier", "particles"};
+
+    private void hudElements(ClientGameTestContext context, TestSingleplayerContext sp) {
+        // A fresh install's HUD: default elements, layout and accent, vanilla hotbar.
+        sp.getServer().runCommand("gamemode survival @a");
+        sp.getServer().runCommand("time set 6000");
+        sp.getServer().runCommand("weather clear");
+        sp.getServer().runCommand("effect clear @a");
+        hotbarKit(sp);
+        context.runOnClient(mc -> {
+            Aqua.themes().reset();
+            for (HudWidget w : Aqua.hud().widgets()) {
+                w.resetToDefaults();
+            }
+            Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).resetToDefaults();
+            HudEditorScreen.autoArrange();
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.player.setYaw(30f);
+            mc.player.setPitch(-12f);
+        });
+        context.waitTicks(60);
+        context.runOnClient(mc -> mc.getToastManager().clear());
+        context.waitTicks(2);
+        context.takeScreenshot("60_hud_default");
+        String off = offscreen(context);
+        check(off.isEmpty(), "Default HUD stays on screen at 1600x900" + (off.isEmpty() ? "" : " (" + off + ")"));
+        boolean vanillaHotbar = context.computeOnClient(mc -> !Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).isEnabled());
+        check(vanillaHotbar, "The custom hotbar is off by default (vanilla hotbar)");
+
+        // Portrait window, as in a phone recording: the HUD keeps its size relative to the height.
+        context.getInput().resizeWindow(576, 1024);
+        context.waitTicks(20);
+        context.takeScreenshot("60b_hud_default_portrait");
+        off = offscreen(context);
+        check(off.isEmpty(), "Default HUD stays on screen in a 576x1024 portrait window" + (off.isEmpty() ? "" : " (" + off + ")"));
+        context.getInput().resizeWindow(1600, 900);
+        context.waitTicks(20);
+
+        // A personalised HUD: red accent, status bar, inline coordinates, keystrokes, a clean module
+        // list and the custom hotbar.
+        context.runOnClient(mc -> {
+            Aqua.themes().setAccent(0xFFFF3B4E);
+            Aqua.modules().byId("status_bar").setEnabled(true, false);
+            Aqua.modules().byId("keystrokes").setEnabled(true, false);
+            Aqua.modules().byId("compass").setEnabled(false, false);
+            Aqua.modules().byId("watermark").setEnabled(false, false);
+            setEnum("position", "layout", "INLINE");
+            HudWidget pos = (HudWidget) Aqua.modules().byId("position");
+            pos.setLayout(dev.aqua.client.hud.Anchor.MIDDLE_LEFT, 40, -100);
+            ((dev.aqua.client.setting.BoolSetting) find("position", "background")).set(false);
+            ((dev.aqua.client.setting.BoolSetting) find("position", "shadow")).set(true);
+            pos.setScale(1.35f);
+            setEnum("module_list", "style", "CLEAN");
+            for (String id : SCENE_MODULES) {
+                Aqua.modules().byId(id).setEnabled(true, false);
+            }
+            Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).setEnabled(true, false);
+            mc.player.getInventory().setSelectedSlot(7);
+        });
+        context.waitTicks(8);
+        // The kit unlocks recipes; their vanilla toasts would cover the module list (and chat the HUD).
+        context.runOnClient(mc -> {
+            mc.getToastManager().clear();
+            mc.inGameHud.getChatHud().clear(false);
+        });
+        context.waitTicks(2);
+        context.takeScreenshot("61_hud_custom_red_accent");
+        boolean customOn = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).isEnabled());
+        check(customOn, "Custom hotbar switches on");
+
+        // The custom hotbar's highlight styles, with the held item's name fading after about 2s.
+        for (String style : new String[]{"BOX", "UNDERLINE", "GLOW"}) {
+            context.runOnClient(mc -> {
+                setEnum("hotbar", "highlight", style);
+                mc.player.getInventory().setSelectedSlot(style.equals("BOX") ? 1 : style.equals("UNDERLINE") ? 3 : 0);
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("62_custom_hotbar_" + style.toLowerCase(Locale.ROOT));
+        }
+        context.waitTicks(60);
+        context.takeScreenshot("62d_custom_hotbar_name_faded");
+        context.runOnClient(mc -> {
+            setEnum("hotbar", "highlight", "BOX");
+            ((dev.aqua.client.setting.BoolSetting) find("hotbar", "xp_line")).set(false);
+        });
+        context.waitTicks(4);
+        context.takeScreenshot("62e_custom_hotbar_vanilla_xp");
+        context.runOnClient(mc -> ((dev.aqua.client.setting.BoolSetting) find("hotbar", "xp_line")).set(true));
+
+        // Keystrokes: pressed keys turn accent.
+        context.getInput().holdKey(GLFW.GLFW_KEY_W);
+        context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.waitTicks(4);
+        context.takeScreenshot("63_keystrokes_pressed");
+        context.getInput().releaseKey(GLFW.GLFW_KEY_W);
+        context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.runOnClient(mc -> mc.player.setVelocity(0, 0, 0));
+        context.waitTicks(10);
+
+        // Target HUD: hit a training dummy that holds a crystal and a totem.
+        context.runOnClient(mc -> {
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.player.setYaw(0f);
+            mc.player.setPitch(10f);
+        });
+        context.waitTicks(4);
+        String pos = context.computeOnClient(mc -> String.format(Locale.ROOT, "%.2f %.2f %.2f", mc.player.getX(), mc.player.getY(), mc.player.getZ() + 2.2));
+        sp.getServer().runCommand("summon minecraft:zombie " + pos + " {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],"
+                + "CustomName:\"Training Dummy\",equipment:{mainhand:{id:\"minecraft:end_crystal\",count:1},"
+                + "offhand:{id:\"minecraft:totem_of_undying\",count:1},head:{id:\"minecraft:iron_helmet\",count:1},"
+                + "chest:{id:\"minecraft:iron_chestplate\",count:1}}}");
+        context.waitTicks(15);
+        context.getInput().pressKey(o -> o.attackKey);
+        context.waitTicks(12);
+        context.takeScreenshot("64_target_hud");
+        boolean targetShown = context.computeOnClient(mc -> Aqua.modules().byId("target_hud").isEnabled()
+                && ((HudWidget) Aqua.modules().byId("target_hud")).hasContent());
+        check(targetShown, "Target HUD shows the entity you hit");
+        context.waitTicks(80);
+        boolean targetHidden = context.computeOnClient(mc -> !((HudWidget) Aqua.modules().byId("target_hud")).hasContent());
+        check(targetHidden, "Target HUD hides 3 seconds after the last hit");
+        sp.getServer().runCommand("kill @e[type=minecraft:zombie]");
+
+        // Notifications dock above the hotbar.
+        context.runOnClient(mc -> {
+            Aqua.modules().byId("ambience").toggle();
+            Aqua.modules().byId("ambience").toggle();
+        });
+        context.waitTicks(8);
+        context.takeScreenshot("65_notifications_above_hotbar");
+
+        // Everything saves: layout units and the switches survive a save and load.
+        String saved = context.computeOnClient(mc -> {
+            Aqua.config().save();
+            com.google.gson.JsonObject hud = Aqua.hud().toJson();
+            if (!hud.has("units") || hud.get("units").getAsInt() != HudManager.LAYOUT_UNITS) {
+                return "no units marker";
+            }
+            HudWidget pos2 = (HudWidget) Aqua.modules().byId("position");
+            com.google.gson.JsonObject layout = pos2.layoutJson();
+            pos2.resetLayout();
+            pos2.layoutFromJson(layout);
+            if (pos2.offX() != 40f || pos2.offY() != -100f || Math.abs(pos2.scale() - 1.35f) > 0.001f) {
+                return "layout did not round-trip (" + pos2.offX() + ", " + pos2.offY() + ")";
+            }
+            return "ok";
+        });
+        check("ok".equals(saved), "HUD layout saves with its units marker and restores (" + saved + ")");
+
+        // Back to the defaults for the sections that follow.
+        context.runOnClient(mc -> {
+            for (String id : SCENE_MODULES) {
+                Aqua.modules().byId(id).setEnabled(Aqua.modules().byId(id).enabledByDefault(), false);
+            }
+            Aqua.themes().reset();
+            for (HudWidget w : Aqua.hud().widgets()) {
+                w.resetToDefaults();
+            }
+            Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).resetToDefaults();
+            HudEditorScreen.autoArrange();
+            Aqua.config().save();
+        });
+        sp.getServer().runCommand("gamemode creative @a");
+        sp.getServer().runCommand("clear @a");
         context.waitTicks(5);
     }
 
@@ -3322,8 +3541,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
 
     private String offscreen(ClientGameTestContext context) {
         return context.computeOnClient(mc -> {
-            float sw = mc.getWindow().getScaledWidth();
-            float sh = mc.getWindow().getScaledHeight();
+            float sw = HudManager.screenW();
+            float sh = HudManager.screenH();
             for (HudWidget w : Aqua.hud().widgets()) {
                 if (w.isEnabled() && w.hasContent()) {
                     w.layout(sw, sh, false);

@@ -1,50 +1,44 @@
 package dev.aqua.client.hud.widgets;
 
 import dev.aqua.client.hud.Anchor;
+import dev.aqua.client.hud.HudData;
+import dev.aqua.client.hud.HudKit;
 import dev.aqua.client.hud.HudWidget;
-import dev.aqua.client.hud.Pill;
 import dev.aqua.client.render.Icon;
 import dev.aqua.client.setting.BoolSetting;
-import dev.aqua.client.util.Session;
 import net.minecraft.client.gui.DrawContext;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
-
-/** Local clock and session duration (baseline addition). */
+/** Your computer's local time. */
 public final class ClockWidget extends HudWidget {
-    private static final DateTimeFormatter H24 = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter H12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
     private final BoolSetting twelveHour = add(new BoolSetting("twelve_hour", "12-hour clock", false));
-    private final BoolSetting session = add(new BoolSetting("session", "Session time", true));
+    private final BoolSetting session = add(new BoolSetting("session", "Session time", false)
+            .describe("How long you've played, beside the time (also its own element: Session Timer)"));
 
     public ClockWidget() {
-        super("clock", "Clock", "Local time and how long you have been playing.", Icon.CLOCK, false, Anchor.TOP_LEFT, 230, 21,
-                "time", "session", "playtime");
+        super("clock", "Clock", "Local time.", Icon.CLOCK, false, Anchor.TOP_LEFT, 10, 182, "time", "playtime");
+        hide(align);
     }
 
-    private Pill pill(boolean preview) {
-        Pill p = Pill.create().icon(Icon.CLOCK).value(LocalTime.now().format(twelveHour.on() ? H12 : H24));
+    private HudKit.Row row(boolean preview) {
+        HudKit.Row r = HudKit.row(this).icon(Icon.CLOCK).value(HudData.clock(twelveHour.on()));
         if (session.on()) {
-            long d = Session.durationMs();
-            p.dot().value(d < 0 && preview ? "12:34" : Session.format(d)).unit("session");
+            r.dot().value(HudData.session(preview)).unit("session");
         }
-        return p;
+        return r;
     }
 
     @Override
     public float width(boolean preview) {
-        return pill(preview).width();
+        return row(preview).width();
     }
 
     @Override
     public float height(boolean preview) {
-        return Pill.HEIGHT;
+        return HudKit.PILL_H;
     }
 
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
-        pill(preview).draw(ctx, 0, 0, showBackground(), bg(alpha), alpha);
+        row(preview).draw(ctx, 0, 0, true, alpha);
     }
 }

@@ -249,17 +249,23 @@ final class Sheet {
         y = extras(g, x, y, w, a);
         y = grid(g, x, y, w, a);
 
-        List<Setting<?>> shown = new ArrayList<>();
+        // The module's own settings first, then any named groups (a HUD element's "Look").
+        java.util.LinkedHashMap<String, List<Setting<?>>> groups = new java.util.LinkedHashMap<>();
+        groups.put("Settings", new ArrayList<>());
         for (Setting<?> s : module.settings()) {
             if (s.isVisible() && !GRID_SETTINGS.contains(module.id() + "/" + s.id())) {
-                shown.add(s);
+                String group = module.settingGroup(s);
+                groups.computeIfAbsent(group != null ? group : "Settings", k -> new ArrayList<>()).add(s);
             }
         }
-        if (!shown.isEmpty()) {
+        for (var e : groups.entrySet()) {
+            if (e.getValue().isEmpty()) {
+                continue;
+            }
             y += 8;
-            Paint.sectionLabel(ctx, "Settings", x, y + 8, a);
+            Paint.sectionLabel(ctx, e.getKey(), x, y + 8, a);
             y += 22;
-            for (Setting<?> s : shown) {
+            for (Setting<?> s : e.getValue()) {
                 y = rows.setting(g, s, x, y, w, a);
             }
         }

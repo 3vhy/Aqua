@@ -13,7 +13,7 @@ public abstract class Setting<T> {
     private final String name;
     private String description = "";
     protected T value;
-    protected final T defaultValue;
+    protected T defaultValue;
     private BooleanSupplier visible = () -> true;
     private final List<Consumer<T>> listeners = new ArrayList<>();
     private Runnable dirtyHook = () -> {};
@@ -65,6 +65,20 @@ public abstract class Setting<T> {
 
     public T defaultValue() {
         return defaultValue;
+    }
+
+    /**
+     * Changes the default (and the current value) while the owner is being built, for shared
+     * settings whose default differs per owner, such as a HUD element's text shadow.
+     */
+    @SuppressWarnings("unchecked")
+    public <S extends Setting<T>> S withDefault(T v) {
+        T validated = validate(v);
+        if (validated != null) {
+            defaultValue = validated;
+            value = validated;
+        }
+        return (S) this;
     }
 
     public void set(T v) {

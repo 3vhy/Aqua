@@ -23,6 +23,12 @@ import net.minecraft.client.gui.DrawContext;
  * notifications (track title and artist, "Module enabled") - the capsule of R1/R2.
  */
 public final class IslandWidget extends HudWidget {
+    /** Built on the older capsule units; drawn at twice their size to match the other elements. */
+    @Override
+    public float unitScale() {
+        return 2f;
+    }
+
     private final BoolSetting showMusic = add(new BoolSetting("music", "Show playing music", true));
     private final BoolSetting showIdle = add(new BoolSetting("idle", "Show brand when idle", true));
     private final Anim widthAnim = new Anim(60f, 220f);
@@ -30,7 +36,7 @@ public final class IslandWidget extends HudWidget {
     private Object lastContent;
 
     public IslandWidget() {
-        super("island", "Island", "Brand, now playing and notifications in one capsule.", Icon.BELL, true, Anchor.TOP_CENTER, 0, 4,
+        super("island", "Island", "Brand, now playing and notifications in one capsule.", Icon.BELL, false, Anchor.TOP_CENTER, 0, 10,
                 "notifications", "dynamic island", "now playing");
     }
 
