@@ -78,7 +78,7 @@ public final class CustomHotbar extends Module {
             .describe("The item's name above the hotbar in your accent, for two seconds"));
 
     /** The highlight's slide: critically damped, so it lands on the slot without bouncing past it. */
-    private final Spring slide = new Spring(4f, new Motion(0.07f, 1f));
+    private final Spring slide = new Spring(4f, slideMotion(70));
     private int slideMsUsed = 70;
     private boolean placed;
     private int lastSlot = -1;
@@ -89,6 +89,19 @@ public final class CustomHotbar extends Module {
         super("hotbar", "Custom Hotbar", "A clean hotbar with a sliding highlight.", Category.HUD, false,
                 "hotbar", "custom hotbar", "slots", "experience", "xp");
         hideFromModuleList();
+    }
+
+    /**
+     * The highlight's motion for a slide of {@code ms} milliseconds: a critically damped spring,
+     * which settles in about its period and never overshoots the slot.
+     */
+    public static Motion slideMotion(int ms) {
+        return new Motion(Math.max(0.02f, ms / 1000f), 1f);
+    }
+
+    /** Where the highlight is, in slots (0 to 8), as last drawn. */
+    public float highlightSlot() {
+        return slide.peek();
     }
 
     /** Whether to draw the custom hotbar for this player (spectators keep vanilla's). */
@@ -167,8 +180,7 @@ public final class CustomHotbar extends Module {
         }
         if (ms != slideMsUsed) {
             slideMsUsed = ms;
-            // A critically damped spring settles in about its period.
-            slide.motion(new Motion(Math.max(0.02f, ms / 1000f), 1f));
+            slide.motion(slideMotion(ms));
         }
         float hx = cx + (slide.target(sel).get() - 4) * step;
         int acc = Tokens.accent();

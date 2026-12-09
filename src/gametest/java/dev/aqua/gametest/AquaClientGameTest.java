@@ -837,6 +837,33 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         float lift = context.computeOnClient(mc -> dev.aqua.client.Hooks.hotbarLift());
         check(lift > 3f, "The custom hotbar floats above the bottom and lifts the bars above it (" + lift + " GUI units)");
 
+        // The highlight crosses the whole row in its slide time (70 ms) and lands without overshooting.
+        {
+            dev.aqua.client.design.Spring sp70 = new dev.aqua.client.design.Spring(0f, dev.aqua.client.hud.hotbar.CustomHotbar.slideMotion(70)).target(8f);
+            float peak = 0f;
+            float at35 = 0f;
+            for (int i = 1; i <= 70; i++) {
+                sp70.stepRaw(0.001f);
+                peak = Math.max(peak, sp70.peek());
+                if (i == 35) {
+                    at35 = sp70.peek();
+                }
+            }
+            check(sp70.peek() > 7.8f && peak <= 8.001f && at35 > 5.5f,
+                    "The hotbar highlight slides from slot 1 to slot 9 in 70 ms without overshoot (" + at35 + " at 35 ms, "
+                            + sp70.peek() + " at 70 ms, peak " + peak + ")");
+        }
+        context.runOnClient(mc -> {
+            ((dev.aqua.client.setting.NumberSetting) find("hotbar", "slide_ms")).set(0.0);
+            mc.player.getInventory().setSelectedSlot(0);
+        });
+        context.waitTicks(2);
+        context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(7));
+        context.waitTicks(1);
+        float jumped = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).highlightSlot());
+        check(jumped == 7f, "With a slide time of 0 the highlight jumps straight to the slot (" + jumped + ")");
+        context.runOnClient(mc -> find("hotbar", "slide_ms").reset());
+
         // The custom hotbar's highlight styles, with the held item's name fading after about 2s.
         for (String style : new String[]{"BOX", "UNDERLINE", "GLOW"}) {
             context.runOnClient(mc -> {
