@@ -4,288 +4,299 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aqua Client download</title>
-<meta name="description" content="Download Aqua Client 1.0.0, a cosmetic, HUD and quality-of-life Fabric mod for Minecraft Java Edition 1.21.11.">
+<meta name="description" content="Download Aqua Client 1.0.0, a cosmetic, HUD and quality-of-life Fabric mod for Minecraft Java Edition 1.21.11. Screenshots of the orbit menu and HUD, what each page holds, install steps and the file's checksum.">
 <link rel="icon" type="image/png" href="data:image/png;base64,@@FAVICON@@">
 <style>
-  :root {
-    --bg: #0a1117;
-    --text: #eef7fa;
-    --muted: #9db2bd;
-    --accent: #52e4f2;
-    --accent-2: #a8f3ff;
-    --accent-ink: #062028;
-    --glass: rgba(20, 32, 41, 0.52);
-    --glass-strong: rgba(16, 26, 34, 0.7);
-    --rim: rgba(255, 255, 255, 0.16);
-    --rim-low: rgba(255, 255, 255, 0.05);
-    --line: rgba(255, 255, 255, 0.09);
-    --code-bg: rgba(0, 0, 0, 0.28);
-    --orb-a: rgba(82, 228, 242, 0.42);
-    --orb-b: rgba(70, 110, 255, 0.36);
-    --orb-c: rgba(170, 110, 255, 0.30);
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #e9f3f6;
-      --text: #0d1a22;
-      --muted: #4d606b;
-      --accent: #0b9fb2;
-      --accent-2: #36c8da;
-      --accent-ink: #ffffff;
-      --glass: rgba(255, 255, 255, 0.55);
-      --glass-strong: rgba(255, 255, 255, 0.72);
-      --rim: rgba(255, 255, 255, 0.85);
-      --rim-low: rgba(255, 255, 255, 0.3);
-      --line: rgba(13, 26, 34, 0.09);
-      --code-bg: rgba(13, 26, 34, 0.06);
-      --orb-a: rgba(82, 228, 242, 0.45);
-      --orb-b: rgba(90, 130, 255, 0.28);
-      --orb-c: rgba(190, 130, 255, 0.26);
-    }
-  }
-  * { box-sizing: border-box; }
-  html { background: var(--bg); }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    background: var(--bg);
-    color: var(--text);
-    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
-    overflow-x: hidden;
-  }
-  /* Drifting lights behind the glass */
-  .lights { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-  .lights span { position: absolute; border-radius: 50%; filter: blur(60px); animation: drift 26s ease-in-out infinite alternate; }
-  .lights .a { width: 46vmax; height: 46vmax; left: -12vmax; top: -10vmax; background: var(--orb-a); }
-  .lights .b { width: 40vmax; height: 40vmax; right: -14vmax; top: 22vh; background: var(--orb-b); animation-delay: -8s; }
-  .lights .c { width: 34vmax; height: 34vmax; left: 18vw; bottom: -16vmax; background: var(--orb-c); animation-delay: -15s; }
-  @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(4vmax, 3vmax) scale(1.08); } }
-  @media (prefers-reduced-motion: reduce) { .lights span { animation: none; } }
+/* VOICE everyday: a release page for a game mod, calm and exact
+   IDEA the mod's own menu at night: deep violet sky, glass cards, the drop
+   PICTURE a wide gallery of real in-game screenshots, the menu and the HUD
+   COLOUR night violet ground, white ink, violet #880FF9 accent, drop aqua as support
+   TYPE Inter (the client's own UI face), bold titles, regular text
+   LAYOUT title and download across the top, gallery full width beneath, then pages and setup; phones stack */
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(data:font/ttf;base64,@@FONT_REGULAR@@) format("truetype")}
+@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(data:font/ttf;base64,@@FONT_BOLD@@) format("truetype")}
+:root{color-scheme:dark;--bg:#0b0815;--panel:#151024;--panel-2:#1c1530;--ink:#f3effb;--muted:#a79fbd;--line:rgba(255,255,255,.08);--accent:#880ff9;--accent-ink:#c79bff;--aqua:#5ec8ef}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.sky{background:radial-gradient(70% 90% at 50% 0%,rgba(136,15,249,.28),transparent 70%),var(--bg)}
+a{color:var(--accent-ink)}
+:focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}
+h1{margin:0;font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:700}
+h2{margin:0 0 6px;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;font-weight:700}
+h3{margin:0;font-size:18px;line-height:1.2;font-weight:700}
+p{margin:0}
+.lede{color:var(--muted);max-width:62ch}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 
-  main { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 44px 16px 40px; }
-  .glass {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 45%), var(--glass);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
-    backdrop-filter: blur(22px) saturate(150%);
-    border: 1px solid var(--rim-low);
-    border-top-color: var(--rim);
-    border-radius: 18px;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--rim);
-  }
-  header { text-align: center; margin-bottom: 22px; }
-  header img { width: 84px; height: 84px; filter: drop-shadow(0 8px 26px rgba(82, 228, 242, 0.45)); }
-  h1 { margin: 10px 0 0; font-size: 40px; line-height: 1.1; letter-spacing: 0.12em; font-weight: 800; }
-  .tag { margin: 6px 0 0; color: var(--accent); font-weight: 700; letter-spacing: 0.32em; font-size: 12px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
-  .chip { padding: 4px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); }
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:center}
+header.band{padding-bottom:22px}
+.brand{display:flex;gap:18px;align-items:center}
+.brand img{width:72px;height:72px;flex:none;filter:drop-shadow(0 6px 22px rgba(94,200,239,.45))}
+.facts{margin-top:8px;color:var(--muted)}
+.facts span{white-space:nowrap}
+.get{display:grid;gap:8px;justify-items:stretch;min-width:300px}
+.dl{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:14px;background:var(--accent);color:#fff;font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 10px 30px rgba(136,15,249,.45),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .12s ease,box-shadow .12s ease}
+.dl:hover{transform:translateY(-1px);box-shadow:0 14px 36px rgba(136,15,249,.55),inset 0 1px 0 rgba(255,255,255,.32)}
+.file{color:var(--muted);font-size:14px;text-align:center}
+.file b{color:var(--ink);font-weight:400;overflow-wrap:anywhere}
+#status{font-size:14px;text-align:center;color:var(--aqua)}
+#status:empty{display:none}
+#status.bad{color:#ff7a8a}
 
-  .card { padding: 24px; margin-bottom: 16px; }
-  .download {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    width: 100%; padding: 15px 20px;
-    background: linear-gradient(180deg, var(--accent-2), var(--accent));
-    color: var(--accent-ink);
-    border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 17px;
-    box-shadow: 0 8px 28px rgba(82, 228, 242, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
-  }
-  .download:hover { transform: translateY(-1px); box-shadow: 0 12px 34px rgba(82, 228, 242, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
-  .download:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  #dl-status:empty { display: none; }
-  .meta { margin: 12px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+.gallery{padding-top:0}
+.frame{position:relative;border-radius:18px;overflow:hidden;background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip figure{flex:0 0 100%;margin:0;scroll-snap-align:start}
+.strip img{display:block;width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;background:#120d1f}
+.bar{display:flex;align-items:center;gap:14px;margin-top:14px}
+.cap{flex:1;color:var(--muted);min-height:3.1em}
+.cap b{color:var(--ink);font-weight:700}
+.nav{display:flex;gap:8px;flex:none}
+.nav button,.copy{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font:inherit;cursor:pointer}
+.nav button:hover,.copy:hover{border-color:var(--accent-ink)}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .2s,width .2s}
+.dots i.on{width:22px;border-radius:4px;background:var(--accent)}
 
-  .shot { padding: 8px; margin-bottom: 16px; }
-  .shot img { display: block; width: 100%; height: auto; border-radius: 12px; }
-  .shot p { margin: 8px 6px 2px; color: var(--muted); font-size: 13px; text-align: center; }
+.pages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px}
+.page{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.page .n{font-size:30px;font-weight:700;color:var(--aqua);line-height:1;font-variant-numeric:tabular-nums}
+.page .t{color:var(--muted);font-size:14px;margin:4px 0 12px}
+.page ul{margin:0;padding:0;list-style:none;font-size:15px}
+.page li{padding:5px 0;border-top:1px solid var(--line)}
+.honest{margin-top:18px;color:var(--muted);font-size:15px;max-width:80ch}
 
-  h2 { margin: 0 0 12px; font-size: 18px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 32px; } }
-  .grid .card { margin-bottom: 0; }
-  .hash { display: flex; gap: 8px; align-items: stretch; }
-  code {
-    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
-  }
-  .hash code { flex: 1; min-width: 0; padding: 8px 10px; overflow-wrap: anywhere; }
-  button {
-    flex: none; padding: 0 14px; border-radius: 9px; cursor: pointer;
-    background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid var(--rim-low); border-top-color: var(--rim);
-    font: inherit; font-size: 14px;
-  }
-  button:hover { border-color: var(--accent); }
-  pre { margin: 10px 0 0; }
-  pre code { display: block; padding: 10px 12px; overflow-x: auto; }
-  ol, ul { margin: 0; padding-left: 22px; }
-  li + li { margin-top: 6px; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  td { padding: 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  tr:last-child td { border-bottom: 0; }
-  td:last-child { text-align: right; color: var(--muted); padding-left: 12px; }
-  a { color: var(--accent); }
-  .note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
-  .ic { display: inline-block; padding: 1px 5px; }
-  footer { position: relative; z-index: 1; color: var(--muted); font-size: 13px; text-align: center; margin-top: 24px; }
+.setup{background:#100b1d;border-top:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin-bottom:12px}
+.card ol{margin:0;padding-left:22px}
+.card li+li{margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}
+tr:first-child td{border-top:0}
+td+td{text-align:right;padding-left:14px;color:var(--muted)}
+td.v{white-space:nowrap}
+.note{color:var(--muted);font-size:14px;margin-top:12px}
+.hash{display:flex;gap:8px;align-items:stretch}
+.hash code{flex:1;display:block;padding:10px 12px;border-radius:10px}
+.copy{padding:0 16px}
+pre{margin:12px 0 0;overflow-x:auto}
+pre code{display:block;padding:10px 12px;border-radius:10px;overflow-wrap:normal;white-space:pre}
+footer{padding:22px max(5vw,16px) 36px;color:var(--muted);font-size:14px;text-align:center}
+
+@media(max-width:1000px){.pages{grid-template-columns:minmax(0,1fr)}.page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 22px}.page ul{grid-column:2;grid-row:1/4;display:flex;flex-wrap:wrap;gap:6px 8px}.page li{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.get{min-width:0}.cards{grid-template-columns:minmax(0,1fr)}.page{grid-template-columns:minmax(0,1fr)}.page ul{grid-column:auto;grid-row:auto;margin-top:6px}}
+@media(max-width:520px){.brand img{width:56px;height:56px}.bar{flex-wrap:wrap}.cap{flex-basis:100%;order:2}.nav{order:1;margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.dl,.dots i{transition:none}.strip{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="lights" aria-hidden="true"><span class="a"></span><span class="b"></span><span class="c"></span></div>
-<main>
-  <header>
-    <img src="data:image/png;base64,@@LOGO@@" alt="">
-    <h1>AQUA</h1>
-    <p class="tag">CLIENT &middot; 1.21.11</p>
-    <div class="chips">
-      <span class="chip glass">Version 1.0.0</span>
-      <span class="chip glass">Minecraft Java 1.21.11</span>
-      <span class="chip glass">Fabric</span>
-      <span class="chip glass">No cheats</span>
+<div class="sky">
+  <header class="band"><div class="wrap top">
+    <div class="brand">
+      <img src="data:image/png;base64,@@LOGO@@" alt="Aqua's mascot, a water drop">
+      <div>
+        <h1>Aqua Client</h1>
+        <p class="facts"><span>Version 1.0.0</span> · <span>Minecraft Java 1.21.11</span> · <span>Fabric</span> · <span>111 modules, no cheats</span></p>
+      </div>
     </div>
-  </header>
+    <div class="get">
+      <a class="dl" id="download" href="#download">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Download Aqua Client
+      </a>
+      <p class="file"><b>@@JAR@@</b><br>@@SIZE@@ · a Fabric mod for your <code>mods</code> folder</p>
+      <p id="status" role="status" aria-live="polite"></p>
+    </div>
+  </div></header>
 
-  <section class="card glass">
-    <a class="download" id="download" href="@@JAR@@" download="@@JAR@@">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-      Download Aqua Client
-    </a>
-    <p class="meta"><code class="ic" style="overflow-wrap:anywhere">@@JAR@@</code><br><span style="white-space:nowrap">@@SIZE@@</span> &middot; a Fabric mod for your <code class="ic">mods</code> folder, not a launcher</p>
-    <p class="meta" id="dl-status" role="status" aria-live="polite"></p>
-  </section>
+  <section class="band gallery" aria-label="Screenshots"><div class="wrap">
+    <div class="frame">
+      <div class="strip" id="strip" tabindex="0" aria-label="Screenshots, use the arrow keys to move">
+        <figure><img src="data:image/jpeg;base64,@@SHOT1@@" alt="The Aqua orbit menu: a glowing water drop in a tilted ring of places, with Render selected and its module count." width="1280" height="720"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT2@@" alt="The Render page: a grid of module cards, each with an icon, a name, a short line and a switch." width="1280" height="720" loading="lazy"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT3@@" alt="The Wings settings sheet, with a 3D preview of the character wearing angel wings and a grid of wing styles." width="1280" height="720" loading="lazy"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT4@@" alt="In game with a red accent: a status bar, inline coordinates, a clean module list, keystrokes and the custom hotbar." width="1600" height="900" loading="lazy"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT5@@" alt="The HUD editor: a toolbar at the top, elements outlined on screen and the Watermark's settings in a side panel." width="1600" height="900" loading="lazy"></figure>
+      </div>
+    </div>
+    <div class="bar">
+      <p class="cap" id="cap"></p>
+      <div class="nav">
+        <button type="button" id="prev" aria-label="Previous screenshot">&#8592;</button>
+        <button type="button" id="next" aria-label="Next screenshot">&#8594;</button>
+      </div>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div></section>
+</div>
 
-  <figure class="shot glass" style="margin-left:0;margin-right:0">
-    <img src="data:image/jpeg;base64,@@SHOT@@" alt="The Aqua panel menu: floating category panels with module lists, enabled modules in blue, a search box, and a tab bar at the bottom." width="1280" height="720" loading="lazy">
-    <p>The new panel menu, in game: one panel per category; right-click a module for its settings.</p>
-  </figure>
-
-  <section class="card glass">
-    <h2>What&rsquo;s inside</h2>
-    <ul>
-      <li>A panel menu with a search box, a settings card for every module, and Friends, Theme and Config tabs</li>
-      <li>A glass interface: the HUD, pause menu, title screen, tooltips and even Minecraft&rsquo;s own buttons and chat</li>
-      <li>Fern-style HUD with a drag-and-drop editor</li>
-      <li>Wardrobe: original 3D skins, wings, hats, capes, knives and fantasy swords, emotes, kill effects and a pet</li>
-      <li>Hit and damage effects, swing and player trails, nebula and aurora skies, a staff list</li>
-      <li>Music player for your own <code class="ic">.ogg</code> files and the song playing in Spotify, with synced lyrics found automatically</li>
-      <li>Waypoints, chat macros, Discord status, Color Grading, Motion Blur, Custom FOV and glint, Low Health Warning</li>
-      <li>Zoom, Freelook, Name Protect, Skin Change, screenshot notifications, profiles and themes</li>
-    </ul>
-    <p class="note">No cheats: no combat, movement, x-ray, ESP or other unfair features. Cosmetics are only visible to you. Some servers do not allow freelook; check each server&rsquo;s rules before you play.</p>
-  </section>
-
-  <div class="grid">
-    <section class="card glass">
-      <h2>You also need</h2>
-      <table>
-        <tr><td>Minecraft Java Edition</td><td>1.21.11</td></tr>
-        <tr><td><a href="https://fabricmc.net/use/installer/">Fabric Loader</a></td><td>0.20.1+</td></tr>
-        <tr><td><a href="https://modrinth.com/mod/fabric-api">Fabric API</a></td><td>0.141.6+</td></tr>
-        <tr><td>Java</td><td>21 (in the launcher)</td></tr>
-      </table>
-      <p class="note">Sodium, Iris and Mod Menu are optional and were tested alongside Aqua.</p>
-    </section>
-
-    <section class="card glass">
-      <h2>Install</h2>
-      <ol>
-        <li>Install Fabric Loader for 1.21.11 with the <a href="https://fabricmc.net/use/installer/">Fabric installer</a>.</li>
-        <li>Start the <code class="ic">fabric-loader-1.21.11</code> profile once, then close the game.</li>
-        <li>Put Fabric API and the Aqua jar in your <code class="ic">mods</code> folder.</li>
-        <li>Start the Fabric profile and press <strong>Right Shift</strong>.</li>
-      </ol>
-    </section>
+<section class="band" aria-labelledby="inside"><div class="wrap">
+  <h2 id="inside">Five pages, 111 modules</h2>
+  <p class="lede">Press Right Shift in game and the menu opens on an orbit of pages. Type anywhere to search every module and setting.</p>
+  <div class="pages">
+    <article class="page"><h3>Render</h3><p class="n">35</p><p class="t">The world, painted your way</p>
+      <ul><li>Atmosphere skies</li><li>Ambience and Fireflies</li><li>Sky Lyrics</li><li>Motion Blur, Color Grading</li><li>Custom Crosshair</li><li>Time and Weather Changer</li></ul></article>
+    <article class="page"><h3>Player</h3><p class="n">12</p><p class="t">Your hands, your moves, your look</p>
+      <ul><li>3D Character skins</li><li>Swing Animation, Hand Pose</li><li>Emotes</li><li>Hit FX and Kill Effects</li><li>CS Knife</li><li>Name Protect, Skin Change</li></ul></article>
+    <article class="page"><h3>Cosmetics</h3><p class="n">15</p><p class="t">Wear a little light</p>
+      <ul><li>Wings, Halo, Cape</li><li>Hats</li><li>Pet</li><li>Jump Circles</li><li>Player and Dash Trails</li><li>Floating Relics</li></ul></article>
+    <article class="page"><h3>HUD</h3><p class="n">25</p><p class="t">Everything worth a glance</p>
+      <ul><li>Coordinates, Compass, FPS</li><li>Module List, Keystrokes</li><li>Status Bar, Target HUD</li><li>Potion Effects, Now Playing</li><li>Custom hotbar</li><li>Drag-and-drop editor</li></ul></article>
+    <article class="page"><h3>Utility</h3><p class="n">24</p><p class="t">Small comforts that stay out of the way</p>
+      <ul><li>Zoom and Freelook</li><li>Waypoints</li><li>Chat Macro</li><li>Discord status</li><li>Streamer Mode</li><li>Sprint, Sneak, Performance</li></ul></article>
   </div>
+  <p class="honest">No cheats: nothing that fights, moves or plays for you, and no x-ray, ESP or anything else that shows what Minecraft hides. Cosmetics are only visible to you. Some servers do not allow Freelook, so check each server&rsquo;s rules before you play.</p>
+</div></section>
 
-  <section class="card glass" style="margin-top:16px">
-    <h2>Where is my mods folder?</h2>
-    <table>
-      <tr><td>Windows</td><td><code class="ic">%APPDATA%\.minecraft\mods</code></td></tr>
-      <tr><td>macOS</td><td><code class="ic">~/Library/Application Support/minecraft/mods</code></td></tr>
-      <tr><td>Linux</td><td><code class="ic">~/.minecraft/mods</code></td></tr>
-    </table>
-  </section>
-
-  <section class="card glass">
-    <h2>Check the download</h2>
-    <div class="hash">
-      <code id="sha">@@SHA256@@</code>
-      <button type="button" id="copy">Copy</button>
+<section class="band setup" aria-labelledby="setup-title">
+  <div class="wrap">
+    <h2 id="setup-title">Install in four steps</h2>
+    <p class="lede">Aqua is a regular Fabric mod, not a launcher: it runs inside your normal Fabric installation.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Install</h3>
+        <ol>
+          <li>Install Fabric Loader for 1.21.11 with the <a href="https://fabricmc.net/use/installer/">Fabric installer</a>.</li>
+          <li>Start the <code>fabric-loader-1.21.11</code> profile once, then close the game.</li>
+          <li>Put <a href="https://modrinth.com/mod/fabric-api">Fabric API</a> and the Aqua jar in your <code>mods</code> folder.</li>
+          <li>Start the Fabric profile and press <strong>Right Shift</strong>.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>You also need</h3>
+        <table>
+          <tr><td>Minecraft Java Edition</td><td class="v">1.21.11</td></tr>
+          <tr><td>Fabric Loader</td><td class="v">0.20.1 or newer</td></tr>
+          <tr><td>Fabric API</td><td class="v">0.141.6 or newer</td></tr>
+          <tr><td>Java</td><td class="v">21, in the launcher</td></tr>
+        </table>
+        <p class="note">Sodium, Iris and Mod Menu are optional.</p>
+      </div>
+      <div class="card">
+        <h3>Where is my mods folder?</h3>
+        <table>
+          <tr><td>Windows</td><td><code>%APPDATA%\.minecraft\mods</code></td></tr>
+          <tr><td>macOS</td><td><code>~/Library/Application Support/minecraft/mods</code></td></tr>
+          <tr><td>Linux</td><td><code>~/.minecraft/mods</code></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Check the download</h3>
+        <div class="hash"><code id="sha">@@SHA256@@</code><button type="button" class="copy" id="copy">Copy</button></div>
+        <p class="note">The jar&rsquo;s SHA-256. This page checks it before the download starts; to check the saved file yourself:</p>
+        <pre><code>sha256sum @@JAR@@</code></pre>
+      </div>
     </div>
-    <p class="note">This is the SHA-256 of the jar. The page checks it before the download starts, and you can check the saved file with:</p>
-    <pre><code>sha256sum @@JAR@@</code></pre>
-  </section>
+  </div>
+</section>
 
-  <footer>Aqua Client is released under the MIT licence. Not an official Minecraft product.</footer>
-</main>
-<script type="application/octet-stream" id="jar-data">@@JARDATA@@</script>
+<footer>Aqua Client is released under the MIT licence. Not an official Minecraft product; not affiliated with Mojang or Microsoft.</footer>
+
+<script type="application/octet-stream" id="jar-data">
+@@JARDATA@@
+</script>
 <script>
-  (function () {
-    var NAME = '@@JAR@@';
-    var SHA = '@@SHA256@@';
-    var link = document.getElementById('download');
-    var status = document.getElementById('dl-status');
-    var url = null;
+{
+  const NAME = '@@JAR@@';
+  const SHA = '@@SHA256@@';
+  const CAPS = [
+    ['The orbit.', 'Turn to a page with the mouse or the arrow keys, or just start typing to search.'],
+    ['A page of cards.', 'Click a card to switch the module; right-click it for its settings.'],
+    ['Settings sheets.', 'Looks like Wings get a live 3D preview of your character.'],
+    ['Make the HUD yours.', 'Any accent colour, a status bar, inline coordinates, keystrokes and the custom hotbar.'],
+    ['The HUD editor.', 'Drag and snap elements, scroll to resize, right-click for an element’s settings.']
+  ];
 
-    function bytes() {
-      var b64 = document.getElementById('jar-data').textContent.replace(/\s+/g, '');
-      var bin = atob(b64);
-      var out = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-      return out;
-    }
+  const link = document.getElementById('download');
+  const status = document.getElementById('status');
+  let url = null;
 
-    function hex(buf) {
-      return Array.prototype.map.call(new Uint8Array(buf), function (x) {
-        return ('0' + x.toString(16)).slice(-2);
-      }).join('');
-    }
+  const bytes = () => {
+    const bin = atob(document.getElementById('jar-data').textContent.replace(/\s+/g, ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  };
+  const hex = (buf) => Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join('');
+  const save = () => {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = NAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
 
-    function save() {
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = NAME;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }
-
-    link.addEventListener('click', function (e) {
-      e.preventDefault();
-      if (url) { save(); return; }
-      var data;
-      try { data = bytes(); } catch (err) { status.textContent = 'The download could not be prepared.'; return; }
-      var blob = new Blob([data], { type: 'application/java-archive' });
-      if (window.crypto && crypto.subtle) {
-        crypto.subtle.digest('SHA-256', data).then(function (d) {
-          if (hex(d) !== SHA) { status.textContent = 'Checksum mismatch: this page is damaged, so the download was stopped.'; return; }
-          url = URL.createObjectURL(blob);
-          status.textContent = 'Checksum verified.';
-          save();
-        }, function () { url = URL.createObjectURL(blob); save(); });
-      } else {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (url) { save(); return; }
+    let data;
+    try { data = bytes(); } catch (err) { status.className = 'bad'; status.textContent = 'The download could not be prepared.'; return; }
+    const blob = new Blob([data], { type: 'application/java-archive' });
+    if (window.crypto && crypto.subtle) {
+      crypto.subtle.digest('SHA-256', data).then((d) => {
+        if (hex(d) !== SHA) { status.className = 'bad'; status.textContent = 'Checksum mismatch: this page is damaged, so the download was stopped.'; return; }
         url = URL.createObjectURL(blob);
+        status.textContent = 'Checksum verified. Saving ' + NAME;
         save();
-      }
-    });
+      }, () => { url = URL.createObjectURL(blob); save(); });
+    } else {
+      url = URL.createObjectURL(blob);
+      save();
+    }
+  });
 
-    var btn = document.getElementById('copy');
-    var text = document.getElementById('sha').textContent;
-    btn.addEventListener('click', function () {
-      function done(ok) {
-        btn.textContent = ok ? 'Copied' : 'Select and copy';
-        setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-      } else {
-        try {
-          var r = document.createRange();
-          r.selectNodeContents(document.getElementById('sha'));
-          var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-          done(document.execCommand('copy'));
-        } catch (e) { done(false); }
-      }
-    });
-  })();
+  const copy = document.getElementById('copy');
+  copy.addEventListener('click', () => {
+    const done = (ok) => { copy.textContent = ok ? 'Copied' : 'Select it'; setTimeout(() => { copy.textContent = 'Copy'; }, 1600); };
+    const text = document.getElementById('sha').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => done(true), () => done(false));
+    } else {
+      done(false);
+    }
+  });
+
+  const strip = document.getElementById('strip');
+  const cap = document.getElementById('cap');
+  const dots = document.getElementById('dots');
+  const shots = Array.from(strip.children);
+  dots.innerHTML = shots.map(() => '<i></i>').join('');
+  let index = 0;
+  const show = (i) => {
+    index = i;
+    cap.innerHTML = '<b>' + CAPS[i][0] + '</b> ' + CAPS[i][1];
+    Array.from(dots.children).forEach((d, k) => d.classList.toggle('on', k === i));
+  };
+  const go = (i) => {
+    const n = (i + shots.length) % shots.length;
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    strip.scrollTo({ left: n * strip.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+    show(n);
+  };
+  document.getElementById('prev').addEventListener('click', () => go(index - 1));
+  document.getElementById('next').addEventListener('click', () => go(index + 1));
+  strip.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }
+  });
+  let settle = 0;
+  strip.addEventListener('scroll', () => {
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      const i = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
+      if (i !== index) show(Math.max(0, Math.min(shots.length - 1, i)));
+    }, 80);
+  });
+  addEventListener('resize', () => { strip.scrollLeft = index * strip.clientWidth; });
+  show(0);
+}
 </script>
 </body>
 </html>
