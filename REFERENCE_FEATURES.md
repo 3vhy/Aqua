@@ -382,3 +382,38 @@ to the video's name where it is the same thing), **Excluded** (cheat, exploit or
 | Visuals | Custom Fov, Custom Glint, Hand Pose, Motion Blur, Particles, Pharaoh Headdress, Totem Spirit | **Done** | same names |
 | Visuals | Floating Relics | **Done** | Floating Relics |
 | Visuals | Target ESP | Removed in the 2026 redesign (§0: no Target ESP) | — |
+
+## 12. Purxiy videos (Visuals update, 1.3.0)
+
+Source: 31 short videos supplied together (`Refrence videos purxiy.zip`), 30 of them from the Purxiy
+client's channel and one (the last, "Nova+") from a different client. All were reviewed as contact
+sheets (one frame every 2 s). Purxiy's name, dog mascot and wordmark are **not** copied: the menu,
+title screen and wordmark say Aqua and keep the water drop. The 1.2.0 jar that was supplied with the
+videos carried Purxiy's logo and wordmark; this build replaces them with an Aqua wordmark drawn in the
+same wide style (`textures/gui/word.png`) and the water-drop emblem.
+
+**Source recovery.** The 1.2.0 ("Dusk") jar had changes that were never pushed (Bokeh, Shockwave, the
+Dusk/Saturn/Rose skies, the looks gallery, the plume wings, outfits, the Lens menu scale, larger type,
+the brighter Nebula accent, the module renames). They were rebuilt from the jar: remapped to Yarn,
+decompiled, merged over the last pushed source, rebuilt and checked against the jar class by class.
+
+| Video feature | Decision | Aqua |
+|---|---|---|
+| Sky styles: Galaxy, Aether (veins of light, gold or any colour), Nocturne, Amethyst, Opaline, Rain, Snow, Fire | **Done** (Galaxy is Saturn, Amethyst is Violet/Dusk, Rain is Storm) | Sky, six new painted skies; the Sky sheet shows a real picture of each |
+| Weather "Rain on glass" / "Glass ground", "Glass floor" | **Done**: flat ground reflects the world (screen-space reflections), always or in rain, with ripples | Glass Floor |
+| Chroma ("the world waltzes in grey, colour blooms where you walk") | **Done** | Chroma |
+| Cyberspace ("a digital dimension of light, wires and data") | **Done**: block edges and outlines glow on dark glass, grid dome sky | Cyberspace |
+| X-Ray ("see the bones of every player", three looks) | **Done** as Skeleton (named so because "xray" means the ore cheat; bones are drawn on the visible player model only, depth tested) | Skeleton |
+| Cute World: mob faces (Sparkle, Sleepy, Happy), rosy cheeks, player faces, pastel scenery, hearts | **Done** | Cute World |
+| Place Animation ("blocks grow into place as you build") | **Done** (Grow, Pop, Drop in, Rise) | Place Animation |
+| Hit Splash, Ripple, "crits throw stars" | **Done** | Hit FX styles and Crits throw stars |
+| Knives: Katana, Greatsword, Scythe (M9 Bayonet and Butterfly already existed) | **Done** | CS Knife types |
+| Purxiy Weather card (temperature, condition, "feels like", week strip) | **Done** with the weather your client already knows | Weather (HUD) |
+| Glass, Bokeh, Shockwave, Afterglow, Radiance, Mist, Ambience, Halo, Wings, Aura, Cape, Trail, 3D Skins, Hand Movement, Lyrics in the sky, Keybinds HUD, Time, Sky colours, configs gallery, orbit menu | Have (from 1.2.0 and earlier) | same names |
+| Radar (player heads around you) | Excluded: shows players you cannot see | — |
+| "Full" edition: Silent Aura, Target ESP, Mace Bot, Triggerbot, Auto Totem, Player ESP, Crystal Aura, Sword Bot, Anti Vanish | Excluded: combat cheats, automation and hidden information | — |
+| Advent calendar finder, "Opsec" base finding through stone | Excluded: finds hidden things | — |
+| Garage: real car models (Porsche, BMW, Lamborghini) | Not implemented: real brands and models | — |
+| Stream Pro (stream sees vanilla, you see visuals) | Not implemented: Minecraft gives one picture to the screen and the capture | — |
+| Config share codes and Discover (online) | Not implemented: needs Purxiy's online service | — |
+| Interactive title-screen scene, setup tour, patch-notes card | Not done in this build | — |

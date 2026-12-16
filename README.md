@@ -32,7 +32,7 @@ each server before you play, because no client mod is approved everywhere.
    In the official launcher this creates a profile called `fabric-loader-1.21.11`.
 2. Start that profile once and then close the game. This creates the `mods` folder.
 3. Download **Fabric API** for 1.21.11 (from Modrinth or CurseForge) and put its `.jar` in your `mods` folder.
-4. Put `aqua-client-1.0.0+mc1.21.11.jar` in the same `mods` folder:
+4. Put `aqua-client-1.3.0+mc1.21.11.jar` in the same `mods` folder:
    * Windows: `%APPDATA%\.minecraft\mods`
    * macOS: `~/Library/Application Support/minecraft/mods`
    * Linux: `~/.minecraft/mods`
@@ -43,10 +43,10 @@ each server before you play, because no client mod is approved everywhere.
 wherever it is opened or hosted. It checks the jar's SHA-256 before the download starts. After
 rebuilding the jar, regenerate it with `python3 tools/make_download_page.py`.
 
-To check the download, compare its SHA-256 checksum with `aqua-client-1.0.0+mc1.21.11.jar.sha256`:
+To check the download, compare its SHA-256 checksum with `aqua-client-1.3.0+mc1.21.11.jar.sha256`:
 
 ```bash
-sha256sum aqua-client-1.0.0+mc1.21.11.jar
+sha256sum aqua-client-1.3.0+mc1.21.11.jar
 ```
 
 ---
@@ -199,6 +199,31 @@ widgets, with alignment guides. Each widget has its own scale, opacity, anchor (
 background, lock and reset. **Auto layout** arranges the Fern-style cluster. Widgets that have
 nothing to show display clearly marked **SAMPLE** data. Widgets stay on screen when you resize the
 window or change the GUI scale.
+
+### Visuals update (1.3.0, from the Purxiy videos)
+All of these are in the menu's **Render** page (Weather is in **HUD**) and change only your own view.
+* **Sky**: six new painted skies: **Aether** (veins of light that flow through the sky; gold by
+  default, any colour under *Light colour*, *Flow speed* 0 holds it still), **Nocturne**, **Opaline**,
+  **Storm**, **Snow** and **Fire**. The Sky sheet now shows a real picture of every sky.
+* **Glass Floor**: flat ground reflects the world like wet glass, always or only while it rains, with
+  rain ripples. Reflections come from what is on screen.
+* **Chroma**: the world turns grey; colour stays in a circle around you and lingers where you walked.
+* **Cyberspace**: the world becomes dark glass with glowing block edges and outlines, under a dome of
+  grid lines.
+* **Skeleton** (Purxiy's "X-Ray"): glowing bones on every player you can see, as X-Ray film, over the
+  skin, or neon on black. Players behind walls stay hidden, as in vanilla.
+* **Cute World**: anime eyes (Sparkle, Happy, Sleepy, Wink), rosy cheeks and little smiles on mobs and
+  players, pixel hearts floating up from them, and a soft Sakura, Lavender or Peach light.
+* **Place Animation**: blocks you place grow into place (Grow, Pop, Drop in, Rise).
+* **Hit FX**: new *Hit Splash* (glowing ink on the ground) and *Ripple* (rings and cracks of light)
+  styles, and *Crits throw stars*.
+* **CS Knife**: Katana, Greatsword and Scythe.
+* **Weather** (HUD): a weather card with the temperature where you stand, the condition, a
+  "feels like" line and the world's day on a week strip.
+
+Glass Floor, Chroma, Cyberspace and Cute World's pastel light share one full-screen pass that reads
+the depth buffer. If the graphics driver cannot run it, those modules switch off and the reason is
+logged. With Sodium, Place Animation still plays but the real block shows at full size meanwhile.
 
 ### Visuals
 **Atmosphere** (custom sky: topographic contours, gradient, **Nebula** in violet, emerald, azure, crimson or
@@ -388,7 +413,7 @@ restored, and an in-game notification tells you. Profiles can be shared as a tex
 ./gradlew build
 ```
 
-The output is `build/libs/aqua-client-1.0.0+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
+The output is `build/libs/aqua-client-1.3.0+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
 file. Toolchain versions are pinned in `gradle.properties`: Minecraft 1.21.11, Yarn
 1.21.11+build.6, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, Loom 1.14.10, Gradle 9.2.1 and
 Java 21.
