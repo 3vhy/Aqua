@@ -96,11 +96,13 @@ final class VisualsShots {
             case "visuals_world" -> world(context, sp);
             case "visuals_player" -> player(context, sp);
             case "visuals_hits" -> hits(context, sp);
+            case "visuals_cute" -> cute(context, sp);
             case "visuals" -> {
                 skies(context, sp);
                 world(context, sp);
                 player(context, sp);
                 hits(context, sp);
+                cute(context, sp);
             }
             default -> throw new IllegalArgumentException(part);
         }
@@ -232,5 +234,36 @@ final class VisualsShots {
         context.takeScreenshot("vis_place_done");
         off(context, "place_animation");
         s.runCommand("time set 6000");
+    }
+
+    static void cute(ClientGameTestContext context, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("time set 6000");
+        s.runCommand("tp @a 0.5 -60 3.2 0 0");
+        s.runCommand("kill @e[type=!player]");
+        s.runCommand("summon minecraft:creeper -0.6 -60 5.6 {NoAI:1b,Rotation:[180f,0f],Silent:1b,PersistenceRequired:1b}");
+        s.runCommand("summon minecraft:zombie 0.8 -60 5.8 {NoAI:1b,Rotation:[180f,0f],Silent:1b,PersistenceRequired:1b}");
+        s.runCommand("summon minecraft:cow 2.4 -60 6.2 {NoAI:1b,Rotation:[180f,0f],Silent:1b,PersistenceRequired:1b}");
+        s.runCommand("summon minecraft:pig -2.3 -60 5.8 {NoAI:1b,Rotation:[180f,0f],Silent:1b,PersistenceRequired:1b}");
+        context.runOnClient(mc -> {
+            mc.options.setPerspective(Perspective.FIRST_PERSON);
+            mc.player.setYaw(0f);
+            mc.player.setPitch(14f);
+        });
+        context.waitTicks(20);
+        on(context, "cute_world");
+        for (String e : new String[]{"SPARKLE", "HAPPY"}) {
+            context.runOnClient(mc -> set("cute_world", "expression", e));
+            context.waitTicks(30);
+            context.takeScreenshot("vis_cute_" + e.toLowerCase(Locale.ROOT));
+        }
+        context.runOnClient(mc -> {
+            mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+            set("cute_world", "expression", "SPARKLE");
+        });
+        context.waitTicks(10);
+        context.takeScreenshot("vis_cute_player");
+        off(context, "cute_world");
+        context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
     }
 }

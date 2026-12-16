@@ -30,7 +30,7 @@ import java.util.OptionalInt;
 public final class WorldFx {
     private WorldFx() {}
 
-    private static final int UBO_SIZE = 64 * 2 + 16 * 5 + 16 * 8;
+    private static final int UBO_SIZE = 64 * 2 + 16 * 6 + 16 * 8;
     private static final Matrix4f projection = new Matrix4f();
     private static boolean haveProjection;
     @Nullable private static GpuBuffer ubo;
@@ -53,7 +53,9 @@ public final class WorldFx {
             return false;
         }
         GlassFloor g = on(GlassFloor.class);
-        return on(Chroma.class) != null || on(Cyberspace.class) != null || (g != null && g.amount() > 0.01f);
+        dev.aqua.client.module.visual.CuteWorld cw = on(dev.aqua.client.module.visual.CuteWorld.class);
+        return on(Chroma.class) != null || on(Cyberspace.class) != null || (g != null && g.amount() > 0.01f)
+                || (cw != null && cw.pastel()[3] > 0f);
     }
 
     /** Draws the pass from {@code copy} (a copy of the game image) and {@code depth} into {@code out}. */
@@ -86,6 +88,9 @@ public final class WorldFx {
                     .putVec4(((line >> 16) & 0xFF) / 255f, ((line >> 8) & 0xFF) / 255f, (line & 0xFF) / 255f, cyber != null ? cyber.glow() : 0f)
                     .putVec4(glass != null ? glass.amount() : 0f, glass != null ? glass.clarity() : 0f,
                             glass != null ? glass.distance() : 0f, glass != null ? glass.ripples() : 0f);
+            dev.aqua.client.module.visual.CuteWorld cw = on(dev.aqua.client.module.visual.CuteWorld.class);
+            float[] pastel = cw != null ? cw.pastel() : new float[4];
+            b.putVec4(pastel[0], pastel[1], pastel[2], pastel[3]);
             for (int i = 0; i < 8; i++) {
                 b.putVec4(trail[i * 4], trail[i * 4 + 1], trail[i * 4 + 2], i < trailCount ? trail[i * 4 + 3] : 0f);
             }

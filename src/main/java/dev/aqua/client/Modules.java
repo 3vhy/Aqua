@@ -145,6 +145,7 @@ final class Modules {
         m.add(new GlassFloor());
         m.add(new Skeleton());
         m.add(new PlaceAnimation());
+        m.add(new CuteWorld());
         return m;
     }
 }

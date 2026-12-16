@@ -21,6 +21,7 @@ public final class Lens {
         "glass_floor",
         "skeleton",
         "place_animation",
+        "cute_world",
         "wings",
         "halo",
         "cape",

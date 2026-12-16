@@ -147,6 +147,7 @@ public final class Catalog {
         put("glass_floor", Icon.DROP, "Rain like glass: the ground reflects the world");
         put("skeleton", Icon.SKULL, "See the bones of every player");
         put("place_animation", Icon.BOX, "Blocks grow into place as you build");
+        put("cute_world", Icon.HEART, "Sparkling eyes, rosy cheeks and a world full of little smiles");
     }
 
     public static Icon icon(Module m) {

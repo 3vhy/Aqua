@@ -17,6 +17,7 @@ layout(std140) uniform AquaWorld {
     vec4 Cyber;         // x: amount, y: edge width, z: grid dome, w: darkness
     vec4 CyberColor;    // rgb: line colour, a: glow
     vec4 Glass;         // x: amount, y: clarity (1 = mirror), z: max distance, w: wetness ripples
+    vec4 Pastel;        // Cute World's pastel light: rgb tint, a: strength
     vec4 Trail[8];      // Chroma trail: xyz relative to the camera, w: radius
 };
 
@@ -208,6 +209,13 @@ void main() {
         // Slightly brighter colour where it blooms, so it reads as colour coming back.
         vec3 bloom = mix(vec3(l), c, 1.12);
         c = mix(grey, clamp(bloom, 0.0, 1.0), max(keep, 1.0 - Chroma.x));
+    }
+
+    // ---------------------------------------------------------------- Cute World pastel light
+    if (Pastel.a > 0.0) {
+        vec3 soft = c * 0.78 + Pastel.rgb * 0.30 + vec3(0.05);
+        soft = mix(vec3(luma(soft)), soft, 0.85);
+        c = mix(c, soft, Pastel.a);
     }
 
     fragColor = vec4(c, 1.0);

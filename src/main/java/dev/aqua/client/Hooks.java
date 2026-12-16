@@ -218,6 +218,7 @@ public final class Hooks {
             return false;
         });
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
+            helper.register(new dev.aqua.client.cosmetic.CuteFaceFeature(renderer));
             if (renderer instanceof PlayerEntityRenderer<?> p) {
                 helper.register(new CosmeticFeature(p));
                 helper.register(new dev.aqua.client.cosmetic.SkeletonFeature(p));
