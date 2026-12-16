@@ -41,7 +41,13 @@ public final class CustomSky extends Module implements WorldEffect {
         SILVER("Silver", SkyTextures.Kind.NEBULA_SILVER, 0xFF2A3038),
         DUSK("Dusk", SkyTextures.Kind.DUSK, 0xFFB46ADC),
         SATURN("Saturn", SkyTextures.Kind.SATURN, 0xFF9857CE),
-        ROSE("Rose", SkyTextures.Kind.ROSE, 0xFFF988A4);
+        ROSE("Rose", SkyTextures.Kind.ROSE, 0xFFF988A4),
+        AETHER("Aether", SkyTextures.Kind.AETHER, 0xFF2A1606),
+        NOCTURNE("Nocturne", SkyTextures.Kind.NOCTURNE, 0xFF0C1430),
+        OPALINE("Opaline", SkyTextures.Kind.OPALINE, 0xFFE4D6EE),
+        STORM("Storm", SkyTextures.Kind.STORM, 0xFF262D3B),
+        SNOW("Snow", SkyTextures.Kind.SNOWFALL, 0xFFE6EAF0),
+        FIRE("Fire", SkyTextures.Kind.EMBER, 0xFF4A0E05);
         final String l;
         final SkyTextures.Kind kind;
         final int fog;
@@ -55,10 +61,44 @@ public final class CustomSky extends Module implements WorldEffect {
         public String displayName() {
             return l;
         }
+
+        public SkyTextures.Kind kind() {
+            return kind;
+        }
+
+        public String description() {
+            return switch (this) {
+                case VIOLET -> "A violet nebula over a quiet field of stars.";
+                case EMERALD -> "Green star clouds with gold light in them.";
+                case AZURE -> "Cool blue nebula and bright white stars.";
+                case CRIMSON -> "Deep red clouds lit from within.";
+                case SILVER -> "Pale silver mist across the stars.";
+                case DUSK -> "Violet dusk with a low warm glow.";
+                case SATURN -> "The rings of Saturn over an amethyst night.";
+                case ROSE -> "Soft rose light, just after sunset.";
+                case AETHER -> "Veins of living light that flow through the sky.";
+                case NOCTURNE -> "A deep blue night and the milky way.";
+                case OPALINE -> "Pastel opal light, pink, mint and lavender.";
+                case STORM -> "Low, heavy storm clouds.";
+                case SNOW -> "A bright, soft white sky for snowy days.";
+                case FIRE -> "A sky on fire, flames climbing from the horizon.";
+            };
+        }
+    }
+
+    /** The Aether sky's light colour (for the menu's picture of it). */
+    public int aetherColour() {
+        return aether.color();
     }
 
     private final EnumSetting<Nebula> nebula = add(new EnumSetting<>("nebula", "Sky palette", Nebula.DUSK)
             .visibleWhen(() -> mode.is(Mode.NEBULA)));
+    private final ColorSetting aether = add(new ColorSetting("aether", "Light colour", 0xFFFFB347, false, false)
+            .describe("The colour of the Aether sky's veins of light")
+            .visibleWhen(() -> mode.is(Mode.NEBULA) && nebula.is(Nebula.AETHER)));
+    private final NumberSetting flow = add(new NumberSetting("flow", "Flow speed", 1.0, 0.0, 3.0, 0.1)
+            .describe("How fast the light drifts through the Aether sky (0 holds it still)")
+            .visibleWhen(() -> mode.is(Mode.NEBULA) && nebula.is(Nebula.AETHER)));
     private final ColorSetting cells = add(new ColorSetting("cells", "Cell glow colour", 0xFFFF4A12, false, false)
             .visibleWhen(() -> mode.is(Mode.CELLS)));
     private final BoolSetting shootingStars = add(new BoolSetting("shooting_stars", "Shooting stars", true)
@@ -130,8 +170,14 @@ public final class CustomSky extends Module implements WorldEffect {
             default -> null;
         };
         if (kind != null) {
-            int tint = kind == SkyTextures.Kind.CELLS ? cells.color() : 0xFFFFFFFF;
-            if (!SkyTextures.render(fx, vcp, kind, radius, Colors.withAlpha(tint, opacity.f()))) {
+            int tint = kind == SkyTextures.Kind.CELLS ? cells.color() : kind == SkyTextures.Kind.AETHER ? aether.color() : 0xFFFFFFFF;
+            if (kind == SkyTextures.Kind.AETHER && SkyTextures.get(kind) != null) {
+                SkyTextures.render(fx, vcp, kind, radius, Colors.withAlpha(tint, opacity.f()));
+                // A second copy drifting through the first: the veins seem to flow and pulse.
+                float t = (float) ((System.nanoTime() / 1.0e9) % 100000.0) * flow.f();
+                float pulse = 0.42f + 0.14f * (float) Math.sin(t * 0.9f);
+                SkyTextures.renderFlow(fx, vcp, kind, radius, Colors.withAlpha(tint, pulse * opacity.f()), t * 0.012f, 0.35f + 0.08f * (float) Math.sin(t * 0.05f));
+            } else if (!SkyTextures.render(fx, vcp, kind, radius, Colors.withAlpha(tint, opacity.f()))) {
                 // Still generating (first use takes a second or two): show a plain dark gradient meanwhile.
                 SkyDome.render(fx, vcp, radius, Colors.withAlpha(0xFF05070C, opacity.f()), Colors.withAlpha(fogColor(), opacity.f()), 0, false, 0f);
             }
@@ -187,6 +233,10 @@ public final class CustomSky extends Module implements WorldEffect {
     }
 
     private boolean kindIsNight() {
-        return mode.is(Mode.NEBULA) || mode.is(Mode.AURORA) || mode.is(Mode.CELLS);
+        if (mode.is(Mode.NEBULA)) {
+            Nebula n = nebula.get();
+            return n != Nebula.OPALINE && n != Nebula.SNOW && n != Nebula.ROSE && n != Nebula.STORM;
+        }
+        return mode.is(Mode.AURORA) || mode.is(Mode.CELLS);
     }
 }

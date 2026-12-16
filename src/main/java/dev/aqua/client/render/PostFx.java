@@ -93,6 +93,45 @@ public final class PostFx {
         }
     }
 
+    private static boolean worldBroken;
+
+    /**
+     * Glass Floor, Cyberspace and Chroma: run right after the world is drawn, while the depth buffer
+     * still holds the world (the game clears it before drawing your hand).
+     */
+    public static void applyWorld() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (worldBroken || mc.world == null || Aqua.modules() == null || !WorldFx.wanted()) {
+            return;
+        }
+        try {
+            Framebuffer fb = mc.getFramebuffer();
+            if (fb.getDepthAttachmentView() == null) {
+                return;
+            }
+            ensure(fb.textureWidth, fb.textureHeight);
+            CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
+            GpuSampler s = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
+            GpuTextureView main = fb.getColorAttachmentView();
+            pass(enc, AquaPipelines.POST_COPY, main, null, tempView, s, null, null);
+            WorldFx.draw(enc, tempView, fb.getDepthAttachmentView(), main);
+        } catch (Throwable e) {
+            worldBroken = true;
+            worldBroken(e);
+        }
+    }
+
+    private static void worldBroken(Throwable e) {
+        Problems.report("Glass Floor, Cyberspace and Chroma are unavailable on this system", e);
+        for (Class<? extends dev.aqua.client.module.Module> c : java.util.List.of(dev.aqua.client.module.visual.GlassFloor.class,
+                dev.aqua.client.module.visual.Cyberspace.class, dev.aqua.client.module.visual.Chroma.class)) {
+            var m = Aqua.modules().get(c);
+            if (m != null) {
+                m.setEnabled(false, false);
+            }
+        }
+    }
+
     private static void ensure(int fw, int fh) {
         if (temp != null && w == fw && h == fh) {
             return;

@@ -20,7 +20,15 @@ public final class SkyTextures {
     public enum Kind {
         NEBULA_VIOLET, NEBULA_EMERALD, NEBULA_AZURE, NEBULA_CRIMSON, NEBULA_SILVER, AURORA, CELLS,
         // Painted skies of the Dusk update (render/world/Dusk), from ordinal 7 on.
-        DUSK, SATURN, ROSE
+        DUSK, SATURN, ROSE,
+        // Sky styles of the Visuals update: flowing light veins (drawn tinted), a starry night, pastel
+        // opal, a storm, a snowy overcast and a sky on fire.
+        AETHER, NOCTURNE, OPALINE, STORM, SNOWFALL, EMBER;
+
+        /** Painted by {@link Dusk} rather than by the shaders here. */
+        boolean dusk() {
+            return this == DUSK || this == SATURN || this == ROSE;
+        }
     }
 
     private static final int N = 512;
@@ -66,6 +74,80 @@ public final class SkyTextures {
         return null;
     }
 
+    private static final int TW = 192, TH = 112;
+    private static final Map<Kind, int[]> THUMB_PENDING = new ConcurrentHashMap<>();
+    private static final Map<Kind, Identifier> THUMB_READY = new ConcurrentHashMap<>();
+    private static final Map<Kind, Boolean> THUMB_STARTED = new ConcurrentHashMap<>();
+
+    /**
+     * A small picture of the sky looking at the horizon, for the menu's picture grid; null while it is
+     * being painted (a few milliseconds on a background thread).
+     */
+    public static Identifier thumbnail(Kind kind) {
+        Identifier id = THUMB_READY.get(kind);
+        if (id != null) {
+            return id;
+        }
+        int[] px = THUMB_PENDING.remove(kind);
+        if (px != null) {
+            NativeImage img = new NativeImage(NativeImage.Format.RGBA, TW, TH, false);
+            for (int y = 0; y < TH; y++) {
+                for (int x = 0; x < TW; x++) {
+                    img.setColorArgb(x, y, px[y * TW + x]);
+                }
+            }
+            id = Identifier.of("aqua", "dynamic/sky_thumb_" + kind.name().toLowerCase(java.util.Locale.ROOT));
+            MinecraftClient.getInstance().getTextureManager().registerTexture(id, new NativeImageBackedTexture(() -> "aqua_sky_thumb_" + kind, img));
+            THUMB_READY.put(kind, id);
+            return id;
+        }
+        if (THUMB_STARTED.putIfAbsent(kind, true) == null) {
+            Thread t = new Thread(() -> THUMB_PENDING.put(kind, paintThumb(kind)), "Aqua Sky Thumbnail");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            t.start();
+        }
+        return null;
+    }
+
+    private static int[] paintThumb(Kind kind) {
+        int[] out = new int[TW * TH];
+        Shader sh;
+        if (kind.dusk()) {
+            int index = kind.ordinal() - Kind.DUSK.ordinal();
+            sh = (x, y, z) -> Dusk.sample(index, x, y, z) | 0xFF000000;
+        } else {
+            SkyDome.Noise noise = new SkyDome.Noise(kind.ordinal() * 7919 + 17);
+            SkyDome.Noise noise2 = new SkyDome.Noise(kind.ordinal() * 104729 + 3);
+            sh = switch (kind) {
+                case NEBULA_VIOLET -> nebula(noise, noise2, 0xFF07031A, 0xFF4B1A86, 0xFFFF6FD8, 0xFF8FD8FF);
+                case NEBULA_EMERALD -> nebula(noise, noise2, 0xFF02120D, 0xFF0E6447, 0xFFD6F27A, 0xFF5FE0C0);
+                case NEBULA_AZURE -> nebula(noise, noise2, 0xFF020716, 0xFF113A7C, 0xFF8BE8FF, 0xFFE6F6FF);
+                case NEBULA_CRIMSON -> nebula(noise, noise2, 0xFF120205, 0xFF731022, 0xFFFFA05C, 0xFFFFD9A0);
+                case NEBULA_SILVER -> nebula(noise, noise2, 0xFF0A0C10, 0xFF55606C, 0xFFF4F7FA, 0xFF9FC8E8);
+                case AURORA -> aurora(noise, noise2);
+                case CELLS -> cells();
+                case AETHER -> aether(noise, noise2);
+                case NOCTURNE -> nocturne(noise, noise2);
+                case OPALINE -> opaline(noise, noise2);
+                case STORM -> storm(noise, noise2);
+                case SNOWFALL -> snowfall(noise, noise2);
+                case EMBER -> ember(noise, noise2);
+                default -> throw new IllegalStateException("sky " + kind);
+            };
+        }
+        float aspect = TW / (float) TH;
+        for (int j = 0; j < TH; j++) {
+            for (int i = 0; i < TW; i++) {
+                float dx = ((i + 0.5f) / TW * 2f - 1f) * aspect * 0.62f;
+                float dy = 0.32f + (1f - (j + 0.5f) / TH * 2f) * 0.62f;
+                float len = (float) Math.sqrt(dx * dx + dy * dy + 1f);
+                out[j * TW + i] = sh.color(dx / len, dy / len, 1f / len);
+            }
+        }
+        return out;
+    }
+
     /** Draws a generated sky box (if ready) tinted by {@code color}; returns false while it is still generating. */
     public static boolean render(Fx fx, net.minecraft.client.render.VertexConsumerProvider vcp, Kind kind, float radius, int color) {
         Identifier id = get(kind);
@@ -83,6 +165,32 @@ public final class SkyTextures {
             vertex(vc, m, f, 1, -1, radius, tu, tv, color);
         }
         return true;
+    }
+
+    /**
+     * Draws a generated sky box again on top, additively and turned by the given angles: two copies of
+     * the same veins drifting past each other read as light flowing through the sky.
+     */
+    public static void renderFlow(Fx fx, net.minecraft.client.render.VertexConsumerProvider vcp, Kind kind, float radius, int color,
+                                  float yaw, float pitch) {
+        Identifier id = get(kind);
+        if (id == null) {
+            return;
+        }
+        fx.matrices.push();
+        fx.matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotation(yaw));
+        fx.matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(pitch));
+        Matrix4f m = fx.matrices.peek().getPositionMatrix();
+        VertexConsumer vc = vcp.getBuffer(FxLayers.texturedGlow(id));
+        for (int f = 0; f < 6; f++) {
+            float tu = (f % 3) / 3f;
+            float tv = (f / 3) / 2f;
+            vertex(vc, m, f, -1, -1, radius * 0.98f, tu, tv, color);
+            vertex(vc, m, f, -1, 1, radius * 0.98f, tu, tv, color);
+            vertex(vc, m, f, 1, 1, radius * 0.98f, tu, tv, color);
+            vertex(vc, m, f, 1, -1, radius * 0.98f, tu, tv, color);
+        }
+        fx.matrices.pop();
     }
 
     private static void vertex(VertexConsumer vc, Matrix4f m, int f, float u, float v, float r, float tu, float tv, int color) {
@@ -103,7 +211,7 @@ public final class SkyTextures {
     }
 
     private static int[] generate(Kind kind) {
-        if (kind.ordinal() >= Kind.DUSK.ordinal()) {
+        if (kind.dusk()) {
             return Dusk.generate(kind.ordinal() - Kind.DUSK.ordinal());
         }
         SkyDome.Noise noise = new SkyDome.Noise(kind.ordinal() * 7919 + 17);
@@ -116,6 +224,12 @@ public final class SkyTextures {
             case NEBULA_SILVER -> nebula(noise, noise2, 0xFF0A0C10, 0xFF55606C, 0xFFF4F7FA, 0xFF9FC8E8);
             case AURORA -> aurora(noise, noise2);
             case CELLS -> cells();
+            case AETHER -> aether(noise, noise2);
+            case NOCTURNE -> nocturne(noise, noise2);
+            case OPALINE -> opaline(noise, noise2);
+            case STORM -> storm(noise, noise2);
+            case SNOWFALL -> snowfall(noise, noise2);
+            case EMBER -> ember(noise, noise2);
             default -> throw new IllegalStateException("painted sky " + kind);
         };
         int[] out = new int[N * 3 * N * 2];
@@ -243,6 +357,136 @@ public final class SkyTextures {
             float v = Math.min(1f, core + halo * halo);
             int g = Math.round(v * 255);
             return 0xFF000000 | (g << 16) | (g << 8) | g;
+        };
+    }
+
+    // ------------------------------------------------------------------ Visuals update skies
+
+    private static int grey(float v) {
+        int g = Math.round(Math.max(0f, Math.min(1f, v)) * 255);
+        return 0xFF000000 | (g << 16) | (g << 8) | g;
+    }
+
+    /**
+     * Aether: thin, bright veins of light that wind across the whole sky, with a soft glow around
+     * them, on a near-black ground. Painted in grey so it can be tinted any colour (gold by default).
+     */
+    private static Shader aether(SkyDome.Noise n, SkyDome.Noise n2) {
+        return (x, y, z) -> {
+            float wx = fbm(n2, x * 1.1f, y * 1.1f, z * 1.1f, 3);
+            float wy = fbm(n2, x * 1.1f + 5.2f, y * 1.1f + 1.3f, z * 1.1f + 2.1f, 3);
+            float wz = fbm(n2, x * 1.1f + 1.7f, y * 1.1f + 9.2f, z * 1.1f + 3.3f, 3);
+            float qx = x * 1.9f + wx * 1.5f, qy = y * 1.9f + wy * 1.5f, qz = z * 1.9f + wz * 1.5f;
+            float v = fbm(n, qx, qy, qz, 4);
+            float line = Math.max(0f, 1f - Math.abs(v) * 11f);
+            line = line * line * line;
+            float halo = Math.max(0f, 1f - Math.abs(v) * 3.4f);
+            halo = halo * halo * 0.30f;
+            float v2 = fbm(n, qx * 2.3f + 3f, qy * 2.3f, qz * 2.3f, 3);
+            float fine = Math.max(0f, 1f - Math.abs(v2) * 14f);
+            float mask = smooth(-0.1f, 0.45f, fbm(n2, x * 0.8f + 11f, y * 0.8f, z * 0.8f, 2));
+            fine = fine * fine * 0.55f * mask;
+            float cloud = fbm(n2, x * 2.6f, y * 2.6f + 4f, z * 2.6f, 3) * 0.5f + 0.5f;
+            float lum = 0.025f + 0.045f * cloud + halo + line + fine;
+            if (y < 0f) {
+                lum *= 1f - Math.min(0.5f, -y * 0.9f);
+            }
+            return grey(lum);
+        };
+    }
+
+    /** Nocturne: a deep blue night, a faint milky band across it and many stars. */
+    private static Shader nocturne(SkyDome.Noise n, SkyDome.Noise n2) {
+        float bx = 0.32f, by = 0.55f, bz = 0.77f;
+        float bl = (float) Math.sqrt(bx * bx + by * by + bz * bz);
+        float nx = bx / bl, ny = by / bl, nz = bz / bl;
+        return (x, y, z) -> {
+            float up = Math.max(0f, y);
+            int c = Colors.lerp(0xFF101C40, 0xFF040818, smooth(0f, 0.8f, up));
+            c = Colors.lerp(c, 0xFF1F2C5C, Math.max(0f, 1f - Math.abs(y) * 5f) * 0.6f);
+            if (y < 0f) {
+                c = Colors.lerp(c, 0xFF02030A, Math.min(1f, -y * 2.5f));
+            }
+            float d = x * nx + y * ny + z * nz;
+            float band = (float) Math.exp(-d * d * 26f);
+            float dust = fbm(n, x * 3f, y * 3f, z * 3f, 5) * 0.5f + 0.5f;
+            float lanes = fbm(n2, x * 6f, y * 6f, z * 6f, 4);
+            float milk = band * smooth(0.35f, 0.85f, dust) * (0.75f - 0.5f * Math.max(0f, lanes));
+            c = Colors.lerp(c, 0xFF8A9AD8, Math.min(1f, milk * 0.85f));
+            float s = stars(x, y, z, 200f, 0.07f) * 1.3f + stars(x, y, z, 90f, 0.03f) * 1.6f + stars(x, y, z, 40f, 0.01f) * 2.0f;
+            s *= 0.6f + 0.8f * band;
+            c = Colors.lerp(c, 0xFFF2F5FF, Math.min(1f, s));
+            return c | 0xFF000000;
+        };
+    }
+
+    /** Opaline: pastel opal light, pink, mint and lavender drifting into each other. */
+    private static Shader opaline(SkyDome.Noise n, SkyDome.Noise n2) {
+        return (x, y, z) -> {
+            float t = fbm(n, x * 1.15f, y * 1.15f, z * 1.15f, 4) * 0.5f + 0.5f;
+            float t2 = fbm(n2, x * 2.4f + 2f, y * 2.4f, z * 2.4f, 3) * 0.5f + 0.5f;
+            float hue = 0.52f + t * 0.46f + y * 0.08f;
+            hue -= (float) Math.floor(hue);
+            int c = java.awt.Color.HSBtoRGB(hue, 0.34f, 0.97f) | 0xFF000000;
+            c = Colors.lerp(c, 0xFFFFFFFF, smooth(0.55f, 0.95f, t2) * 0.55f);
+            c = Colors.lerp(c, 0xFFFFF4FA, Math.max(0f, 1f - Math.abs(y) * 3.2f) * 0.55f);
+            if (y < 0f) {
+                c = Colors.lerp(c, 0xFFCDBFD9, Math.min(1f, -y * 2f));
+            }
+            return c | 0xFF000000;
+        };
+    }
+
+    /** Storm: low, heavy grey-blue clouds with lighter tears in them. */
+    private static Shader storm(SkyDome.Noise n, SkyDome.Noise n2) {
+        return (x, y, z) -> {
+            float k = 1.5f / (0.25f + Math.abs(y));
+            float c1 = fbm(n, x * k, y * 1.6f, z * k, 5) * 0.5f + 0.5f;
+            float ridge = 1f - Math.abs(fbm(n2, x * k * 1.7f, y * 2f, z * k * 1.7f, 4)) * 2f;
+            ridge = Math.max(0f, ridge);
+            int c = Colors.lerp(0xFF121722, 0xFF2D3546, smooth(0.3f, 0.8f, c1));
+            c = Colors.lerp(c, 0xFF56607A, ridge * ridge * ridge * 0.55f);
+            c = Colors.lerp(c, 0xFF3C4558, Math.max(0f, 1f - Math.abs(y) * 4f) * 0.5f);
+            if (y < 0f) {
+                c = Colors.lerp(c, 0xFF0B0E15, Math.min(1f, -y * 2.5f));
+            }
+            return c | 0xFF000000;
+        };
+    }
+
+    /** Snowfall: a bright, soft white overcast. */
+    private static Shader snowfall(SkyDome.Noise n, SkyDome.Noise n2) {
+        return (x, y, z) -> {
+            float k = 1.2f / (0.3f + Math.abs(y));
+            float cl = fbm(n, x * k, y * 1.4f, z * k, 5) * 0.5f + 0.5f;
+            int c = Colors.lerp(0xFFC9D1DB, 0xFFEFF2F6, smooth(0.25f, 0.8f, cl));
+            c = Colors.lerp(c, 0xFFFFFFFF, Math.max(0f, 1f - Math.abs(y) * 2.5f) * 0.7f);
+            if (y < 0f) {
+                c = Colors.lerp(c, 0xFFE4E8EE, Math.min(1f, -y * 2f));
+            }
+            return c | 0xFF000000;
+        };
+    }
+
+    /** Ember: a sky on fire, flames climbing from the horizon into smoky red. */
+    private static Shader ember(SkyDome.Noise n, SkyDome.Noise n2) {
+        return (x, y, z) -> {
+            double az = Math.atan2(z, x);
+            float ax = (float) Math.cos(az), azz = (float) Math.sin(az);
+            float wx = fbm(n2, ax * 2f, y * 2f, azz * 2f, 3);
+            float tongues = fbm(n, ax * 3.2f + wx, y * 1.4f - wx * 0.6f, azz * 3.2f, 5);
+            float flame = Math.max(0f, 1f - Math.abs(tongues) * 2.6f);
+            float height = 1.05f - Math.max(0f, y) * 0.85f;
+            float heat = Math.min(1f, flame * flame * height * 1.35f + Math.max(0f, 0.35f - Math.abs(y)) * 0.8f);
+            float smoke = fbm(n2, x * 3f, y * 3f, z * 3f, 4) * 0.5f + 0.5f;
+            int c = Colors.lerp(0xFF120302, 0xFF4A0B05, smooth(0.2f, 0.9f, smoke));
+            c = Colors.lerp(c, 0xFFB8260A, smooth(0.15f, 0.5f, heat));
+            c = Colors.lerp(c, 0xFFFF7A1A, smooth(0.45f, 0.8f, heat));
+            c = Colors.lerp(c, 0xFFFFD98A, smooth(0.78f, 1f, heat));
+            if (y < 0f) {
+                c = Colors.lerp(c, 0xFF2A0603, Math.min(1f, -y * 1.6f));
+            }
+            return c | 0xFF000000;
         };
     }
 }

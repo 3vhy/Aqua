@@ -131,6 +131,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "menu_layouts" -> menuLayouts(context, sp);
                         case "anubis" -> anubisModules(context, sp);
                         case "design_system" -> designSystem(context, sp);
+                        case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_menu" ->
+                                VisualsShots.run(context, sp, section.trim());
                         default -> throw new IllegalArgumentException("unknown section " + section);
                     }
                 }

@@ -20,6 +20,7 @@ import dev.aqua.client.module.cosmetic.KillEffects;
 import dev.aqua.client.module.cosmetic.Knives;
 import dev.aqua.client.module.cosmetic.Wings;
 import dev.aqua.client.module.visual.CustomSky;
+import dev.aqua.client.render.world.SkyTextures;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.Icon;
 import dev.aqua.client.setting.ActionSetting;
@@ -358,7 +359,7 @@ final class Sheet {
             float cx = x + (i % cols) * (cw + gap);
             float cy = y + (i / cols) * (ch + gap);
             boolean sel = Emotes.current() == e;
-            if (thumb(g, pre + "emote." + i, cx, cy, cw, ch, e.label, sel, null, Icon.SMILE, null, 0, a)) {
+            if (thumb(g, pre + "emote." + i, cx, cy, cw, ch, new Thumb(e.label, "", sel, null, Icon.SMILE, 0, () -> {}), a)) {
                 Emotes.play(e);
             }
         }
@@ -441,9 +442,18 @@ final class Sheet {
     // ------------------------------------------------------------------ style grids
 
     private record Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select,
-                         @Nullable CustomSky.Mode sky) {
+                         @Nullable CustomSky.Mode sky, @Nullable SkyTextures.Kind skyKind, int skyTint) {
         Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select) {
-            this(label, desc, selected, look, icon, yaw, select, null);
+            this(label, desc, selected, look, icon, yaw, select, null, null, 0xFFFFFFFF);
+        }
+
+        Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select,
+              @Nullable CustomSky.Mode sky) {
+            this(label, desc, selected, look, icon, yaw, select, sky, null, 0xFFFFFFFF);
+        }
+
+        boolean isSky() {
+            return sky != null || skyKind != null;
         }
     }
 
@@ -472,7 +482,7 @@ final class Sheet {
         float gap = 9;
         float cw = (w - gap * (cols - 1)) / cols;
         boolean looks = thumbs.get(0).look() != null;
-        float ch = looks ? 112 : thumbs.get(0).sky() != null ? 84 : 70;
+        float ch = looks ? 112 : thumbs.get(0).isSky() ? 84 : 70;
         int rows = (thumbs.size() + cols - 1) / cols;
         String desc = null;
         for (int i = 0; i < thumbs.size(); i++) {
@@ -483,7 +493,7 @@ final class Sheet {
             float rowX = x + (w - (inRow * cw + (inRow - 1) * gap)) / 2f;
             float cx = rowX + (i % cols) * (cw + gap);
             float cy = y + row * (ch + gap);
-            if (thumb(g, pre + "thumb." + i, cx, cy, cw, ch, t.label(), t.selected(), t.look(), t.icon(), t.sky(), t.yaw(), a)) {
+            if (thumb(g, pre + "thumb." + i, cx, cy, cw, ch, t, a)) {
                 t.select().run();
             }
             if (t.selected()) {
@@ -506,8 +516,13 @@ final class Sheet {
     }
 
     /** One thumbnail: an image (a 3D look or an icon) over a label; selected = accent border and a tick. */
-    private boolean thumb(Gui g, String id, float x, float y, float w, float h, String label, boolean selected, @Nullable Look look,
-                          @Nullable Icon icon, @Nullable CustomSky.Mode sky, float yaw, float a) {
+    private boolean thumb(Gui g, String id, float x, float y, float w, float h, Thumb t, float a) {
+        String label = t.label();
+        boolean selected = t.selected();
+        Look look = t.look();
+        Icon icon = t.icon();
+        CustomSky.Mode sky = t.sky();
+        float yaw = t.yaw();
         DrawContext ctx = g.ctx;
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over);
@@ -521,6 +536,16 @@ final class Sheet {
             if (MinecraftClient.getInstance().player != null) {
                 Stage.player(ctx, look, x + 3, y + 4, w - 6, imgH - 4, imgH * 0.38f, yaw + (over ? (System.currentTimeMillis() % 7200L) / 20f : 0f), 0f);
             }
+        } else if (t.skyKind() != null) {
+            // A real painting of the sky, made from the same generator as the sky itself.
+            net.minecraft.util.Identifier pic = SkyTextures.thumbnail(t.skyKind());
+            g.pushClip(x + 3, y + 3, w - 6, imgH - 3);
+            if (pic != null) {
+                dev.aqua.client.render.R2D.texture(ctx, pic, x + 3, y + 3, w - 6, imgH - 3, Colors.withAlpha(t.skyTint(), a));
+            } else {
+                Paint.gradientV(ctx, x + 3, y + 3, w - 6, imgH - 3, r - 3, Colors.withAlpha(0xFF0B0718, a), Colors.withAlpha(0xFF1A1030, a));
+            }
+            g.popClip();
         } else if (sky != null) {
             g.pushClip(x + 3, y + 3, w - 6, imgH - 3);
             skyArt(ctx, sky, x + 3, y + 3, w - 6, imgH - 3, r - 3, a);
@@ -653,7 +678,21 @@ final class Sheet {
             }
             case "custom_sky" -> {
                 EnumSetting<CustomSky.Mode> st = (EnumSetting<CustomSky.Mode>) find("mode");
+                EnumSetting<CustomSky.Nebula> pal = (EnumSetting<CustomSky.Nebula>) find("nebula");
+                CustomSky cs = (CustomSky) module;
+                // Every painted sky first, as its own picture, then the drawn styles.
+                for (CustomSky.Nebula n : CustomSky.Nebula.values()) {
+                    boolean on = st.get() == CustomSky.Mode.NEBULA && pal.get() == n;
+                    out.add(new Thumb(n.displayName(), n.description(), on, null, null, 0, () -> {
+                        st.set(CustomSky.Mode.NEBULA);
+                        pal.set(n);
+                        module.setEnabled(true, false);
+                    }, null, n.kind(), n == CustomSky.Nebula.AETHER ? cs.aetherColour() : 0xFFFFFFFF));
+                }
                 for (CustomSky.Mode m : CustomSky.Mode.values()) {
+                    if (m == CustomSky.Mode.NEBULA) {
+                        continue;
+                    }
                     String desc = switch (m) {
                         case TOPOGRAPHIC -> "Contour lines drawn across a pale sky.";
                         case GRADIENT -> "A calm fade from the sky to the horizon.";

@@ -139,6 +139,10 @@ final class Modules {
         // Render (Dusk update)
         m.add(new Shockwave());
         m.add(new Bokeh());
+        // Render (Visuals update)
+        m.add(new Chroma());
+        m.add(new Cyberspace());
+        m.add(new GlassFloor());
         return m;
     }
 }

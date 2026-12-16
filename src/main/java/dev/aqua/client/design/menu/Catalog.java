@@ -142,6 +142,9 @@ public final class Catalog {
         put("hotbar", Icon.HOTBAR, "Your hotbar, lighter, with a gliding highlight");
         put("shockwave", Icon.WAVE, "Land, and a wave runs through the ground");
         put("bokeh", Icon.DISC, "Sharp where you look, creamy light behind");
+        put("chroma", Icon.PALETTE, "The world waltzes in grey, and colour blooms wherever you walk");
+        put("cyberspace", Icon.GRID, "Step into a digital dimension of light, wires and data");
+        put("glass_floor", Icon.DROP, "Rain like glass: the ground reflects the world");
     }
 
     public static Icon icon(Module m) {

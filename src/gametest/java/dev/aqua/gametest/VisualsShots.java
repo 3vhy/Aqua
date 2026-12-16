@@ -1,0 +1,163 @@
+package dev.aqua.gametest;
+
+import dev.aqua.client.Aqua;
+import dev.aqua.client.module.Module;
+import dev.aqua.client.module.visual.CustomSky;
+import dev.aqua.client.render.world.SkyTextures;
+import dev.aqua.client.setting.EnumSetting;
+import dev.aqua.client.setting.Setting;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.option.Perspective;
+
+import java.util.Locale;
+
+/**
+ * Screenshots of the Visuals update for review (AQUA_TEST_ONLY=visuals, or a comma list of the
+ * parts: visuals_sky, visuals_world, visuals_player, visuals_hits, visuals_menu).
+ */
+@SuppressWarnings({"UnstableApiUsage", "unchecked", "rawtypes"})
+final class VisualsShots {
+    private VisualsShots() {}
+
+    static Setting<?> find(String module, String id) {
+        for (Setting<?> s : Aqua.modules().byId(module).settings()) {
+            if (s.id().equals(id)) {
+                return s;
+            }
+        }
+        throw new IllegalStateException(module + "." + id);
+    }
+
+    static void set(String module, String id, String value) {
+        Setting<?> s = find(module, id);
+        s.fromJson(new com.google.gson.JsonPrimitive(value));
+    }
+
+    static void set(String module, String id, double value) {
+        Setting<?> s = find(module, id);
+        s.fromJson(new com.google.gson.JsonPrimitive(value));
+    }
+
+    static void on(ClientGameTestContext context, String... ids) {
+        context.runOnClient(mc -> {
+            for (String id : ids) {
+                Aqua.modules().byId(id).setEnabled(true, false);
+            }
+        });
+    }
+
+    static void off(ClientGameTestContext context, String... ids) {
+        context.runOnClient(mc -> {
+            for (String id : ids) {
+                Aqua.modules().byId(id).setEnabled(false, false);
+            }
+        });
+    }
+
+    /** A small scene: a few blocks, flowers, mobs that stand still, the player facing them. */
+    static void scene(ClientGameTestContext context, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("gamerule doDaylightCycle false");
+        s.runCommand("gamerule doWeatherCycle false");
+        s.runCommand("gamerule doMobSpawning false");
+        s.runCommand("time set 6000");
+        s.runCommand("weather clear");
+        s.runCommand("gamemode creative @a");
+        s.runCommand("kill @e[type=!player]");
+        s.runCommand("tp @a 0.5 -60 0.5 0 5");
+        s.runCommand("fill -6 -61 3 6 -61 14 minecraft:grass_block");
+        s.runCommand("fill 3 -60 9 4 -57 10 minecraft:amethyst_block");
+        s.runCommand("fill -5 -60 10 -4 -58 11 minecraft:cherry_leaves");
+        s.runCommand("fill -5 -60 8 -5 -60 8 minecraft:cherry_log");
+        s.runCommand("setblock -1 -60 5 minecraft:pink_petals");
+        s.runCommand("setblock 1 -60 5 minecraft:poppy");
+        s.runCommand("setblock 2 -60 4 minecraft:allium");
+        s.runCommand("setblock -2 -60 6 minecraft:lantern");
+        s.runCommand("summon minecraft:zombie 0.5 -60 6.5 {NoAI:1b,Rotation:[180f,0f],Silent:1b,PersistenceRequired:1b}");
+        s.runCommand("summon minecraft:creeper -1.5 -60 7.5 {NoAI:1b,Rotation:[200f,0f],Silent:1b,PersistenceRequired:1b}");
+        s.runCommand("summon minecraft:cow 2.5 -60 8 {NoAI:1b,Rotation:[160f,0f],Silent:1b,PersistenceRequired:1b}");
+        context.runOnClient(mc -> {
+            for (Module m : Aqua.modules().all()) {
+                if (m.category() == dev.aqua.client.module.Category.HUD && !m.id().equals("hud")) {
+                    m.setEnabled(false, false);
+                }
+            }
+            mc.options.setPerspective(Perspective.FIRST_PERSON);
+            mc.options.hudHidden = true;
+        });
+        context.waitTicks(40);
+    }
+
+    static void run(ClientGameTestContext context, TestSingleplayerContext sp, String part) {
+        scene(context, sp);
+        switch (part) {
+            case "visuals_sky" -> skies(context, sp);
+            case "visuals_world" -> world(context, sp);
+            case "visuals" -> {
+                skies(context, sp);
+                world(context, sp);
+            }
+            default -> throw new IllegalArgumentException(part);
+        }
+        context.runOnClient(mc -> mc.options.hudHidden = false);
+    }
+
+    static void skies(ClientGameTestContext context, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("time set 13000");
+        context.runOnClient(mc -> {
+            mc.player.setPitch(-18f);
+            mc.player.setYaw(0f);
+        });
+        on(context, "custom_sky");
+        for (CustomSky.Nebula n : CustomSky.Nebula.values()) {
+            if (n.ordinal() < CustomSky.Nebula.AETHER.ordinal() && n != CustomSky.Nebula.SATURN) {
+                continue;
+            }
+            context.runOnClient(mc -> {
+                set("custom_sky", "mode", "NEBULA");
+                set("custom_sky", "nebula", n.name());
+            });
+            context.waitFor(mc -> SkyTextures.get(n.kind()) != null, 1200);
+            context.waitTicks(4);
+            context.takeScreenshot("vis_sky_" + n.name().toLowerCase(Locale.ROOT));
+        }
+        off(context, "custom_sky");
+        sp.getServer().runCommand("time set 6000");
+    }
+
+    static void world(ClientGameTestContext context, TestSingleplayerContext sp) {
+        context.runOnClient(mc -> {
+            mc.player.setPitch(12f);
+            mc.player.setYaw(0f);
+            mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+        });
+        context.waitTicks(10);
+        context.takeScreenshot("vis_world_vanilla");
+        on(context, "chroma");
+        context.waitTicks(10);
+        context.takeScreenshot("vis_world_chroma");
+        off(context, "chroma");
+        on(context, "cyberspace");
+        context.waitTicks(10);
+        context.takeScreenshot("vis_world_cyberspace");
+        context.runOnClient(mc -> mc.player.setPitch(-15f));
+        context.waitTicks(6);
+        context.takeScreenshot("vis_world_cyberspace_sky");
+        off(context, "cyberspace");
+        context.runOnClient(mc -> mc.player.setPitch(22f));
+        on(context, "glass_floor");
+        context.waitTicks(40);
+        context.takeScreenshot("vis_world_glass_floor");
+        on(context, "custom_sky");
+        context.runOnClient(mc -> {
+            set("custom_sky", "mode", "NEBULA");
+            set("custom_sky", "nebula", "AETHER");
+        });
+        context.waitFor(mc -> SkyTextures.get(SkyTextures.Kind.AETHER) != null, 1200);
+        context.waitTicks(6);
+        context.takeScreenshot("vis_world_glass_floor_aether");
+        off(context, "custom_sky", "glass_floor");
+        context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
+    }
+}

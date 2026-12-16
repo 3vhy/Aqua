@@ -129,6 +129,17 @@ public final class AquaPipelines {
     public static final RenderPipeline POST_COPY = postPass("post_copy", null, false);
     public static final RenderPipeline POST_GRADE = postPass("post_grade", "GRADE", false);
     public static final RenderPipeline POST_MIX = postPass("post_mix", "MIX", true);
+    /** Glass Floor, Cyberspace and Chroma: the game image and its depth (see WorldFx). */
+    public static final RenderPipeline POST_WORLD = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/post_world"))
+                    .withVertexShader(Identifier.ofVanilla("core/screenquad"))
+                    .withFragmentShader(Identifier.of("aqua", "core/world_fx"))
+                    .withSampler("InSampler")
+                    .withSampler("DepthSampler")
+                    .withUniform("AquaWorld", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER)
+                    .withoutBlend()
+                    .build());
 
     private static RenderPipeline postPass(String name, String define, boolean prev) {
         RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
