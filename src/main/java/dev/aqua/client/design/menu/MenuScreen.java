@@ -26,7 +26,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -246,12 +245,7 @@ public final class MenuScreen extends Screen {
     /** A tab's modules in the order the page shows them (HUD first, then by name). */
     public static List<Module> modules(Tab t) {
         List<Module> out = new ArrayList<>(t.category != null ? Aqua.modules().inCategory(t.category) : List.of());
-        out.sort((p, q) -> {
-            if (p.id().equals("hud") != q.id().equals("hud")) {
-                return p.id().equals("hud") ? -1 : 1;
-            }
-            return p.name().toLowerCase(Locale.ROOT).compareTo(q.name().toLowerCase(Locale.ROOT));
-        });
+        out.sort(Lens::compare);
         return out;
     }
 
@@ -397,19 +391,8 @@ public final class MenuScreen extends Screen {
     // ------------------------------------------------------------------ orbit view
 
     private void orbitView(DrawContext ctx, float w, float h, float a, float p) {
-        boolean narrow = Logical.narrow();
-        float cy = narrow ? 34 : 48;
-        Type.WORDMARK.drawCentered(ctx, "Aqua", w / 2f, cy, Colors.withAlpha(Tokens.textPrimary(), a));
-        if (!narrow) {
-            searchPill(w - 48 - 128, cy, a);
-        } else if (Controls.iconButton(gui, "orbit.search", w - 20 - 34, cy - 17, 34, Icon.SEARCH, "Search")) {
-            search("");
-        }
-        gui.translate(0, -p * 30f);
-        orbit.render(gui, w, h, a);
-        gui.untranslate();
-        String hint = "Scroll or drag to turn  ·  Enter to open  ·  Type to search";
-        Type.HINT.drawCentered(ctx, Type.HINT.fit(hint, w - 40), w / 2f, h - 26, Colors.withAlpha(Tokens.textMuted(), a));
+        // The orbit draws its own frame (wordmark, search, hint) since the Dusk update.
+        orbit.frame(gui, w, h, a, p);
     }
 
     private void searchPill(float x, float cy, float a) {
@@ -430,7 +413,7 @@ public final class MenuScreen extends Screen {
 
     private void pageView(DrawContext ctx, float w, float h, float a, float p) {
         boolean narrow = Logical.narrow();
-        float pad = narrow ? 20 : 48;
+        float pad = narrow ? 20 : 57;
         float rise = (1f - p) * 18f;
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(0, rise);
@@ -438,9 +421,9 @@ public final class MenuScreen extends Screen {
         float fade = Math.max(0f, Math.min(1f, tabFade.get()));
         float ca = a * (0.25f + 0.75f * fade);
         gui.alpha = ca;
-        float headerY = narrow ? 70 : 104;
+        float headerY = narrow ? 70 : 109;
         Type.PAGE_TITLE.draw(ctx, tab.label, pad, headerY, Colors.withAlpha(Tokens.textPrimary(), ca));
-        Type.BODY.draw(ctx, Type.BODY.fit(tab.tagline, w * 0.5f), pad, headerY + 38, Colors.withAlpha(Tokens.textSecondary(), ca));
+        Type.BODY.draw(ctx, Type.BODY.fit(tab.tagline, w * 0.5f), pad, headerY + 39, Colors.withAlpha(Tokens.textSecondary(), ca));
         Page pg = pageOf(tab);
         float right = w - pad;
         float hcy = headerY + 26;
@@ -511,13 +494,16 @@ public final class MenuScreen extends Screen {
         }
         gui.alpha = a;
         String hint = pg != null ? pg.hint() : narrow ? "Click to toggle  ·  Right-click for settings  ·  Esc for the orbit"
-                : "Click to toggle  ·  Right-click for settings  ·  Middle-click to set a key  ·  Esc for the orbit";
+                : "Click to toggle  ·  Right-click for settings  ·  Esc for the orbit";
         Type.HINT.drawCentered(ctx, Type.HINT.fit(hint, w - 40), w / 2f, h - 22, Colors.withAlpha(Tokens.textMuted(), a));
         ctx.getMatrices().popMatrix();
     }
 
+    /** Tab size in the top bar (Dusk: larger than {@link Tokens#TAB_SIZE}). */
+    private static final float TAB = 42;
+
     private void topBar(DrawContext ctx, float w, float pad, boolean narrow, float a) {
-        float cy = narrow ? 34 : 44;
+        float cy = narrow ? 34 : 50;
         Tab[] tabs = Tab.values();
         // Logo: back to the orbit.
         boolean logoOver = gui.hover(pad - 6, cy - 19, narrow ? 38 : 150, 38);
@@ -525,7 +511,7 @@ public final class MenuScreen extends Screen {
         Paint.glow(ctx, pad, cy - 13, 26, 26, 13, 12, Tokens.glow((0.25f + 0.25f * lh) * a));
         R2D.texture(ctx, OrbitView.EMBLEM, pad, cy - 13, 26, 26, Colors.withAlpha(0xFFFFFF, a));
         if (!narrow) {
-            Type.WORDMARK.drawMid(ctx, "Aqua", pad + 38, cy, Colors.withAlpha(Tokens.textPrimary(), a));
+            OrbitView.topWord(Type.WORDMARK, ctx, "Aqua", pad + 38, cy, Colors.withAlpha(Tokens.textPrimary(), a));
         }
         if (logoOver) {
             gui.tooltip("Back to the orbit");
@@ -534,20 +520,20 @@ public final class MenuScreen extends Screen {
             UiSounds.click(0.95f);
             showOrbit();
         }
-        float ts = Tokens.TAB_SIZE;
-        float gap = 8;
+        float ts = TAB;
+        float gap = 10;
         float stripX = pad + 26 + 12;
         if (narrow) {
             gap = 6;
-            float label = 8 + Type.BUTTON.width(tab.label) + 16;
+            float label = 10 + Type.BUTTON.width(tab.label) + 16;
             float avail = w - pad - stripX;
-            ts = Math.max(24f, Math.min(Tokens.TAB_SIZE, (avail - label - gap * (tabs.length - 1)) / tabs.length));
+            ts = Math.max(24f, Math.min(TAB, (avail - label - gap * (tabs.length - 1)) / tabs.length));
         }
         float total = 0;
         float[] widths = new float[tabs.length];
         for (int i = 0; i < tabs.length; i++) {
             tabMorph[i].target(tabs[i] == tab);
-            float full = ts + 8 + Type.BUTTON.width(tabs[i].label) + 16;
+            float full = ts + 10 + Type.BUTTON.width(tabs[i].label) + 16;
             widths[i] = ts + (full - ts) * Math.max(0f, tabMorph[i].get());
             total += widths[i] + (i > 0 ? gap : 0);
         }
@@ -565,8 +551,8 @@ public final class MenuScreen extends Screen {
             if (m > 0.001f) {
                 Paint.accentPill(ctx, x, ty, tw, ts, m, m * a);
             }
-            float is = 17f * ts / Tokens.TAB_SIZE;
-            float iconX = x + (ts - is) / 2f + (14 * ts / Tokens.TAB_SIZE - (ts - is) / 2f) * m;
+            float is = 19f * ts / TAB;
+            float iconX = x + (ts - is) / 2f + (14 * ts / TAB - (ts - is) / 2f) * m;
             if (tabs[i] == Tab.PROFILE) {
                 Avatar.draw(ctx, iconX + is / 2f, cy, is + 3, a);
             } else {
@@ -575,7 +561,7 @@ public final class MenuScreen extends Screen {
             }
             if (m > 0.02f) {
                 R2D.pushClip(ctx, x, ty, tw, ts);
-                Type.BUTTON.drawMid(ctx, tabs[i].label, iconX + is + 8, cy, Colors.withAlpha(0xFFFFFF, m * a));
+                Type.BUTTON.drawMid(ctx, tabs[i].label, iconX + is + 10, cy, Colors.withAlpha(0xFFFFFF, m * a));
                 R2D.popClip(ctx);
             }
             if (over && m < 0.5f) {

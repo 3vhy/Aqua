@@ -139,20 +139,20 @@ public final class Paint {
         if (alpha <= 0.003f) {
             return;
         }
-        float r = Tokens.RADIUS_CARD;
-        shadow(ctx, x, y, w, h, r, 22, 8, 0.38f * alpha);
+        float r = 22; // Dusk: rounder, lighter cards
+        shadow(ctx, x, y, w, h, r, 22, 8, 0.24f * alpha);
         if (on > 0.003f) {
             glow(ctx, x, y, w, h, r, 16, Tokens.glow(0.16f * on * alpha));
         }
         int top = Colors.lerp(Tokens.cardTop(), WHITE, 0.035f * hover);
         int bottom = Colors.lerp(Tokens.cardBottom(), WHITE, 0.02f * hover);
         if (on > 0.003f) {
-            top = Colors.lerp(top, Tokens.accent(), 0.07f * on);
+            top = Colors.lerp(top, Tokens.accent(), 0.105f * on);
         }
-        gradientV(ctx, x, y, w, h, r, Colors.withAlpha(top, Tokens.CARD_OPACITY * alpha), Colors.withAlpha(bottom, Tokens.CARD_OPACITY * alpha));
+        gradientV(ctx, x, y, w, h, r, Colors.withAlpha(top, 0.64f * alpha), Colors.withAlpha(bottom, 0.64f * alpha));
         // Lit top edge, inside the border.
         borderV(ctx, x + 1, y + 1, w - 2, h - 2, r - 1, 1f, Colors.fade(Tokens.CARD_HIGHLIGHT, alpha * (1f + hover)), 0);
-        int edge = Colors.withAlpha(WHITE, (0.07f + 0.05f * hover) * alpha);
+        int edge = Colors.withAlpha(WHITE, (0.105f + 0.05f * hover) * alpha);
         if (on > 0.003f) {
             int lit = Colors.withAlpha(Tokens.gradientEnd(), (0.42f + 0.1f * hover) * alpha);
             borderV(ctx, x, y, w, h, r, 1f, Colors.lerp(edge, lit, on), Colors.lerp(edge, Colors.withAlpha(Tokens.accent(), 0.22f * alpha), on));
@@ -293,7 +293,7 @@ public final class Paint {
      * a fixed hash, so the field is the same every time and costs nothing to keep.
      */
     public static void stars(DrawContext ctx, float x, float y, float w, float h, float seconds, float alpha) {
-        int count = Math.max(12, Math.min(140, Math.round(w * h / 28000f)));
+        int count = Math.max(12, Math.min(140, Math.round(w * h / 10000f)));
         for (int i = 0; i < count; i++) {
             float hx = hash(i * 3 + 1);
             float hy = hash(i * 3 + 2);
@@ -301,7 +301,7 @@ public final class Paint {
             float speed = 2f + hs * 5f;
             float px = x + wrap(hx * w - seconds * speed * 0.6f, w);
             float py = y + wrap(hy * h - seconds * speed, h);
-            float size = 0.6f + hs * hs * 1.3f;
+            float size = 0.6f + hs * hs * 0.89f;
             float tw = 0.55f + 0.45f * (float) Math.sin(seconds * (0.6f + hs * 1.7f) + i * 1.7f);
             float a = (0.25f + 0.55f * hs) * tw * alpha;
             int c = Colors.lerp(0xFFFFFFFF, Tokens.gradientEnd(), hash(i * 7 + 5) * 0.5f);

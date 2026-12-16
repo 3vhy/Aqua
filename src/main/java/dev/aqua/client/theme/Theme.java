@@ -6,7 +6,7 @@ import dev.aqua.client.render.Colors;
 public record Theme(String name, int background, int panel, int elevated, int accent, int accent2, int text, int muted) {
 
     /** The default: near-black with a blue-purple tint and a violet accent (see {@code design.Tokens}). */
-    public static final Theme NEBULA = new Theme("Nebula", 0xFF05040A, 0xFF0C0717, 0xFF130926, 0xFF880FF9, 0xFFB43CF0, 0xFFF4F0FA, 0xFFA9A2B8);
+    public static final Theme NEBULA = new Theme("Nebula", 0xFF05040A, 0xFF0C0717, 0xFF130926, 0xFFA208F8, 0xFFCE25F9, 0xFFF4F0FA, 0xFFA9A2B8);
     public static final Theme AQUA = new Theme("Aqua", 0xFF101820, 0xFF18232D, 0xFF22323F, 0xFF52E4F2, 0xFFA8F3FF, 0xFFF2FAFC, 0xFF98ADB9);
     public static final Theme MONO = new Theme("Mono", 0xFF111214, 0xFF1A1B1E, 0xFF26282C, 0xFFE6EAEE, 0xFFFFFFFF, 0xFFF4F5F6, 0xFF9A9EA6);
     public static final Theme MINT = new Theme("Mint", 0xFF0F1813, 0xFF16231B, 0xFF213328, 0xFF5BE38C, 0xFFB6F5CC, 0xFFF1FBF4, 0xFF94B3A0);

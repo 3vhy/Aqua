@@ -25,12 +25,12 @@ public final class Catalog {
 
     static {
         // Render
-        put("custom_sky", Icon.ORBIT, "Skies that breathe, from starlight to storm");
+        put("custom_sky", Icon.ORBIT, "Eight sky palettes, from cosmic light to dusk");
         put("time_changer", Icon.SUN, "Hold the sun wherever you like it");
         put("weather_changer", Icon.CLOUD, "Pick your own sky's mood");
         put("custom_rain", Icon.DROP, "Rain and snow in your colour");
-        put("custom_fog", Icon.MIST, "Fog as soft or as deep as you want");
-        put("world_tint", Icon.PALETTE, "A gentle wash of colour over everything");
+        put("custom_fog", Icon.MIST, "Soft autumn mist that hangs low in the world");
+        put("world_tint", Icon.PALETTE, "A soft haze of colour over the world");
         put("block_outline", Icon.BOX, "A glowing edge on the block you look at");
         put("color_grading", Icon.SLIDERS, "Warmth, contrast and a quiet vignette");
         put("custom_glint", Icon.SPARKLE, "Enchantments that shimmer your way");
@@ -41,14 +41,14 @@ public final class Catalog {
         put("rain_splashes", Icon.DROP, "Little ripples where the rain lands");
         put("water_colour", Icon.WAVE, "Water in any colour you dream of");
         put("no_block_rotation", Icon.GRID, "Grass and sand that line up neatly");
-        put("ambience", Icon.SPARKLES, "Petals, leaves and snow drifting by");
+        put("ambience", Icon.SPARKLES, "Glowing particles drifting through the world");
         put("fireflies", Icon.STAR, "Tiny lights that wander around you");
         put("floating_cubes", Icon.BOX, "Glass cubes turning slowly in the sky");
         put("wind", Icon.WAVE, "Soft streaks of wind through the air");
         put("sky_lyrics", Icon.NOTE, "Your song, written across the sky");
         put("crystal_pulse", Icon.BOLT, "End crystals that breathe with light");
         put("hit_particles", Icon.SPARKLE, "Sparks where your hits land");
-        put("kill_effects", Icon.GHOST, "The fallen fade into something brighter");
+        put("kill_effects", Icon.GHOST, "The fallen dissolve into drifting light");
         put("totem_spirit", Icon.GHOST, "A spirit rises when a totem saves a life");
         put("pop_effect", Icon.SUN, "A burst of light when a totem gives way");
         put("crosshair", Icon.CROSSHAIR, "Your aim, drawn exactly how you like");
@@ -57,7 +57,7 @@ public final class Catalog {
         put("hit_fx", Icon.CROSSHAIR, "Markers, slashes and rings on every hit");
         put("attack_indicator", Icon.GAUGE, "Your cooldown as a calm little ring");
         put("glass", Icon.SPARKLE, "You, made of clear glass and soft light");
-        put("item_glow", Icon.STAR, "A shimmer on whatever you hold");
+        put("item_glow", Icon.STAR, "Glowing highlights on held items");
         put("hand_glow", Icon.HAND, "A glowing outline around your hand");
         put("world_join_effect", Icon.GLOBE, "A typed-out welcome every time you arrive");
         // Player
@@ -78,7 +78,7 @@ public final class Catalog {
         put("cape", Icon.CAPE, "A cape that flows behind you");
         put("pharaoh_headdress", Icon.HAT, "A golden headdress fit for a ruler");
         put("particles", Icon.SPARKLES, "Light that rises and swirls around you");
-        put("orbit", Icon.ORBIT, "Glowing orbs circling close");
+        put("orbit", Icon.ORBIT, "A ribbon of light spins around you");
         put("floating_relics", Icon.STAR, "Relics that drift and leave a trail");
         put("pet", Icon.SMILE, "A little companion at your side");
         put("player_trail", Icon.SPARKLE, "Footprints of ice, light or echoes");
@@ -140,6 +140,8 @@ public final class Catalog {
         put("target_hud", Icon.CROSSHAIR, "A close look at whoever you're fighting");
         put("notifications", Icon.TOAST, "Little notes from Aqua, just above the hotbar");
         put("hotbar", Icon.HOTBAR, "Your hotbar, lighter, with a gliding highlight");
+        put("shockwave", Icon.WAVE, "Land, and a wave runs through the ground");
+        put("bokeh", Icon.DISC, "Sharp where you look, creamy light behind");
     }
 
     public static Icon icon(Module m) {

@@ -137,6 +137,8 @@ public final class ConfigManager {
         loadProfileInto(activeProfile);
         loading = false;
         dirty = false;
+        // Ready-made looks from the jar, written once into the profiles folder.
+        Gallery.install(profilesDir);
     }
 
     private void loadProfileInto(String name) {

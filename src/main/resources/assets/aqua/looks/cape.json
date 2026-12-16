@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "modules": {
+    "custom_sky": {
+      "enabled": true,
+      "settings": {
+        "mode": "NEBULA",
+        "nebula": "DUSK",
+        "day_night": false
+      }
+    },
+    "time_changer": {
+      "enabled": true,
+      "settings": {
+        "time": 6000
+      }
+    },
+    "character_skin": {
+      "enabled": true,
+      "settings": {
+        "character": "SHADE"
+      }
+    },
+    "three_d_hand": {
+      "enabled": true,
+      "settings": {}
+    },
+    "cape": {
+      "enabled": true,
+      "settings": {
+        "style": "CREST"
+      }
+    }
+  }
+}

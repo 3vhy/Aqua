@@ -2,6 +2,7 @@ package dev.aqua.client.module.cosmetic;
 
 import dev.aqua.client.Aqua;
 import dev.aqua.client.cosmetic.Mesh;
+import dev.aqua.client.cosmetic.Plume;
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Colors;
@@ -87,23 +88,8 @@ public final class Wings extends Module {
 
     private void angel(Mesh m, int side, float open, float sc, int[] c) {
         // Three rows of overlapping feathers: coverts, secondaries, long primaries.
-        float[][] rows = {{6f, 3.2f, 0f}, {10f, 3.0f, 0.3f}, {15f, 2.6f, 0.6f}};
-        for (int r = 0; r < rows.length; r++) {
-            int n = 6 + r;
-            for (int i = 0; i < n; i++) {
-                float f = i / (float) (n - 1);
-                float u0 = 1f + f * rows[r][0] * 0.9f;
-                float len = rows[r][0] * (0.55f + 0.45f * (float) Math.sin(f * Math.PI * 0.9f + 0.2f));
-                float v0 = 8f - f * 6f - r * 1.5f;
-                float u1 = u0 + len * 0.35f;
-                float v1 = v0 - len;
-                float w = rows[r][1];
-                int col = Colors.lerp(c[2], c[1], f * 0.6f + r * 0.2f);
-                q(m, p(side, u0, v0, rows[r][2], open, sc), p(side, u0 + w, v0, rows[r][2], open, sc),
-                        p(side, u1 + w * 0.6f, v1, rows[r][2] + 0.2f, open, sc), p(side, u1, v1 + 0.5f, rows[r][2] + 0.2f, open, sc),
-                        col, 0.95f - r * 0.06f);
-            }
-        }
+        // Feathers come from the shared plume builder (also used by the 3D preview).
+        Plume.angel(m, side, open, sc, c);
     }
 
     private void devil(Mesh m, int side, float open, float sc, int[] c) {

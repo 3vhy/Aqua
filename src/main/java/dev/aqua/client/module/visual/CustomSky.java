@@ -30,7 +30,7 @@ public final class CustomSky extends Module implements WorldEffect {
         }
     }
 
-    private final EnumSetting<Mode> mode = add(new EnumSetting<>("mode", "Style", Mode.TOPOGRAPHIC));
+    private final EnumSetting<Mode> mode = add(new EnumSetting<>("mode", "Style", Mode.NEBULA));
     private final ColorSetting sky = add(new ColorSetting("sky", "Sky colour", 0xFFBDEFF4, false, false));
     private final ColorSetting horizon = add(new ColorSetting("horizon", "Horizon colour", 0xFF6FD3E2, false, false));
     private final ColorSetting lines = add(new ColorSetting("lines", "Contour colour", 0xD9101A20, true, false)
@@ -38,7 +38,10 @@ public final class CustomSky extends Module implements WorldEffect {
     public enum Nebula implements EnumSetting.Displayable {
         VIOLET("Violet", SkyTextures.Kind.NEBULA_VIOLET, 0xFF2A1048), EMERALD("Emerald", SkyTextures.Kind.NEBULA_EMERALD, 0xFF07301F),
         AZURE("Azure", SkyTextures.Kind.NEBULA_AZURE, 0xFF081C3C), CRIMSON("Crimson", SkyTextures.Kind.NEBULA_CRIMSON, 0xFF380810),
-        SILVER("Silver", SkyTextures.Kind.NEBULA_SILVER, 0xFF2A3038);
+        SILVER("Silver", SkyTextures.Kind.NEBULA_SILVER, 0xFF2A3038),
+        DUSK("Dusk", SkyTextures.Kind.DUSK, 0xFFB46ADC),
+        SATURN("Saturn", SkyTextures.Kind.SATURN, 0xFF9857CE),
+        ROSE("Rose", SkyTextures.Kind.ROSE, 0xFFF988A4);
         final String l;
         final SkyTextures.Kind kind;
         final int fog;
@@ -54,7 +57,7 @@ public final class CustomSky extends Module implements WorldEffect {
         }
     }
 
-    private final EnumSetting<Nebula> nebula = add(new EnumSetting<>("nebula", "Nebula colours", Nebula.VIOLET)
+    private final EnumSetting<Nebula> nebula = add(new EnumSetting<>("nebula", "Sky palette", Nebula.DUSK)
             .visibleWhen(() -> mode.is(Mode.NEBULA)));
     private final ColorSetting cells = add(new ColorSetting("cells", "Cell glow colour", 0xFFFF4A12, false, false)
             .visibleWhen(() -> mode.is(Mode.CELLS)));
@@ -66,7 +69,7 @@ public final class CustomSky extends Module implements WorldEffect {
     private final BoolSetting matchFog = add(new BoolSetting("match_fog", "Match fog to horizon", true));
 
     public CustomSky() {
-        super("custom_sky", "Atmosphere", "Topographic, gradient, nebula, aurora or lava-cell sky, with shooting stars.", Category.RENDER, false,
+        super("custom_sky", "Sky", "Choose a sky, from a violet dusk to the rings of Saturn.", Category.RENDER, true,
                 "sky", "skybox", "topographic", "contour", "nebula", "galaxy", "aurora", "northern lights", "space", "celestial",
                 "shooting stars", "lava", "voronoi", "custom sky");
     }

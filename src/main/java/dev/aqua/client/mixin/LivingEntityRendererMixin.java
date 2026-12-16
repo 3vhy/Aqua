@@ -54,7 +54,8 @@ public abstract class LivingEntityRendererMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/feature/FeatureRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;ILnet/minecraft/client/render/entity/state/EntityRenderState;FF)V"))
     private void aqua$characterFeatures(FeatureRenderer<?, ?> feature, MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
                                         EntityRenderState state, float limbAngle, float limbDistance, Operation<Void> original) {
-        if (state instanceof PlayerEntityRenderState ps && !(feature instanceof HeldItemFeatureRenderer<?, ?>)) {
+        if (state instanceof PlayerEntityRenderState ps && !(feature instanceof HeldItemFeatureRenderer<?, ?>)
+                && !(feature instanceof dev.aqua.client.cosmetic.CosmeticFeature)) {
             Look look = Look.of(ps);
             if (look != null && look.character() != null) {
                 return;

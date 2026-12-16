@@ -372,12 +372,12 @@ final class Sheet {
         DrawContext ctx = g.ctx;
         // A 3D character hides worn cosmetics in game: show them on your own skin, and say so.
         Look look = Look.current();
-        boolean hidden = !module.id().equals("character_skin") && look.character() != null;
+        boolean hidden = module.id().equals("glass") && look.character() != null;
         if (hidden) {
             look = look.withCharacter(null);
         }
         Type.BODY_MEDIUM.drawMid(ctx, "Preview", x, y + 10, Colors.withAlpha(Tokens.textPrimary(), a));
-        Type.HINT.drawRight(ctx, hidden ? "Your 3D character hides this in game" : "Drag to turn", x + w, y + 10,
+        Type.HINT.drawRight(ctx, hidden ? "Turn off 3D Skins to show Glass" : "Drag to turn", x + w, y + 10,
                 Colors.withAlpha(hidden ? Tokens.gradientEnd() : Tokens.textMuted(), a));
         y += 24;
         float h = Math.min(190, w * 0.56f);
@@ -609,7 +609,7 @@ final class Sheet {
             case "wings" -> {
                 EnumSetting<Wings.Style> st = (EnumSetting<Wings.Style>) find("style");
                 for (Wings.Style s : Wings.Style.values()) {
-                    out.add(new Thumb(s.displayName(), "", st.get() == s, base.withCharacter(null).withWings(s), null, 150, () -> {
+                    out.add(new Thumb(s.displayName(), "", st.get() == s, base.withWings(s), null, 150, () -> {
                         st.set(s);
                         module.setEnabled(true, false);
                     }));
@@ -618,7 +618,7 @@ final class Sheet {
             case "hats" -> {
                 EnumSetting<Hats.Style> st = (EnumSetting<Hats.Style>) find("style");
                 for (Hats.Style s : Hats.Style.values()) {
-                    out.add(new Thumb(s.displayName(), "", st.get() == s, base.withCharacter(null).withHat(s), null, 20, () -> {
+                    out.add(new Thumb(s.displayName(), "", st.get() == s, base.withHat(s), null, 20, () -> {
                         st.set(s);
                         module.setEnabled(true, false);
                     }));
@@ -627,7 +627,7 @@ final class Sheet {
             case "cape" -> {
                 EnumSetting<Cape.Style> st = (EnumSetting<Cape.Style>) find("style");
                 for (Cape.Style s : Cape.Style.values()) {
-                    out.add(new Thumb(s.displayName(), "", st.get() == s, base.withCharacter(null).withCape(s), null, 160, () -> {
+                    out.add(new Thumb(s.displayName(), "", st.get() == s, base.withCape(s), null, 160, () -> {
                         st.set(s);
                         module.setEnabled(true, false);
                     }));

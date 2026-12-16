@@ -45,7 +45,8 @@ public final class Logical {
 
     /** Physical (framebuffer) pixels per logical pixel. */
     public static float pixelRatio() {
-        return ratioFor(window().getFramebufferWidth(), window().getFramebufferHeight(), userScale());
+        return dev.aqua.client.design.menu.Lens.ratio(window().getFramebufferWidth(), window().getFramebufferHeight(), userScale(),
+                MinecraftClient.getInstance().currentScreen instanceof dev.aqua.client.design.menu.MenuScreen);
     }
 
     /** Physical pixels per logical pixel for a framebuffer of this size (see the class comment). */

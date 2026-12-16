@@ -3,7 +3,6 @@ package dev.aqua.client.design.menu;
 import dev.aqua.client.design.Motion;
 import dev.aqua.client.design.Paint;
 import dev.aqua.client.design.Spring;
-import dev.aqua.client.design.Tokens;
 import dev.aqua.client.design.Type;
 import dev.aqua.client.gui.UiSounds;
 import dev.aqua.client.render.Colors;
@@ -12,305 +11,359 @@ import dev.aqua.client.render.R2D;
 import dev.aqua.client.render.font.AquaFont;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
+import org.joml.Matrix3x2fStack;
 
-import java.util.Arrays;
-
-/**
- * The landing view: the water-drop emblem inside a tilted orbit ring of the menu's places. The
- * front node is the selected one; scroll, drag or the arrow keys turn the ring, Enter or a click
- * on the front node opens it. Under it: the name, its tagline, a count pill, the Click GUI button
- * and the menu key.
- */
 final class OrbitView {
     static final Identifier EMBLEM = Identifier.of("aqua", "textures/gui/emblem.png");
-    private static final float TILT = (float) Math.toRadians(-6);
-    private static final int N = Tab.values().length;
-
+    static final Identifier WORD = Identifier.of("aqua", "textures/gui/word.png");
+    private static final Tab[] TABS = Tab.values();
+    private static final int N = TABS.length;
     private final MenuScreen menu;
-    private final Spring rot = new Spring(1f, Motion.BOUNCY);
-    private int target = 1;
+    private final Spring rot = new Spring(1.0F, Motion.BOUNCY);
+    private final Spring[] captions = new Spring[N];
+    private final Spring[] hovers = new Spring[N];
+    private final int[] order = new int[N];
+    private final float[] px = new float[N];
+    private final float[] py = new float[N];
+    private final float[] depth = new float[N];
+    private final float[] sizes = new float[N];
+    private int target;
+    private int pressed = -1;
     private boolean dragging;
-    private float dragStartX;
-    private float dragStartRot;
-    private boolean dragMoved;
-    private final Spring[] labels = new Spring[N];
+    private boolean moved;
+    private float startX;
+    private float startR;
+    static final float tilt = (float)Math.toRadians(-9.03);
+    static final float co = (float)Math.cos(tilt);
+    static final float si = (float)Math.sin(tilt);
 
-    OrbitView(MenuScreen menu, Tab start) {
-        this.menu = menu;
-        target = start.ordinal();
-        rot.snap(target);
-        for (int i = 0; i < N; i++) {
-            labels[i] = new Spring(0f, Motion.FADE);
+    OrbitView(MenuScreen var1, Tab var2) {
+        this.menu = var1;
+        this.target = var2.ordinal();
+        this.rot.snap(this.target);
+
+        for (int var3 = 0; var3 < N; var3++) {
+            this.captions[var3] = new Spring(Motion.FADE);
+            this.hovers[var3] = new Spring(Motion.SNAPPY);
         }
     }
 
     Tab selected() {
-        return Tab.values()[Math.floorMod(target, N)];
+        return TABS[Math.floorMod(this.target, N)];
     }
 
-    void turn(int by) {
-        target += by;
-        UiSounds.click(by > 0 ? 1.05f : 0.95f);
+    void turn(int var1) {
+        this.target += var1;
+        UiSounds.click(var1 > 0 ? 1.05F : 0.95F);
     }
 
-    /** Turns the ring the shortest way to a tab. */
-    void turnTo(Tab t) {
-        int cur = Math.floorMod(target, N);
-        int d = t.ordinal() - cur;
-        if (d > N / 2) {
-            d -= N;
-        } else if (d < -N / 2) {
-            d += N;
+    void turnTo(Tab var1) {
+        int var2 = var1.ordinal() - Math.floorMod(this.target, N);
+        if (var2 > N / 2) {
+            var2 -= N;
         }
-        target += d;
+
+        if (var2 < -N / 2) {
+            var2 += N;
+        }
+
+        this.target += var2;
     }
 
-    void snapTo(Tab t) {
-        turnTo(t);
-        rot.snap(target);
+    void snapTo(Tab var1) {
+        this.turnTo(var1);
+        this.rot.snap(this.target);
     }
 
-    void render(Gui g, float w, float h, float a) {
-        DrawContext ctx = g.ctx;
-        boolean narrow = w < 700;
-        // Sizes are set for the 432-wide portrait column and grow with the window.
-        float k = narrow ? 1f : Math.max(1f, Math.min(1.5f, Math.min(w / 1280f, h / 720f)));
-        float cx = w / 2f;
-        float cy = narrow ? h * 0.41f : h * 0.47f;
-        float rx = narrow ? Math.min(w * 0.40f, 190) : Math.min(w * 0.30f, 380 * k);
-        float ry = rx * (narrow ? 0.36f : 0.34f);
-
-        // Input: drag to turn, scroll to turn, click a node.
-        if (g.clicked && g.hover(0, cy - ry - 140 * k, w, ry * 2 + 200 * k)) {
-            dragging = true;
-            dragMoved = false;
-            dragStartX = g.mx;
-            dragStartRot = rot.get();
-        }
-        if (dragging) {
-            if (!g.down) {
-                dragging = false;
-                if (dragMoved) {
-                    target = Math.round(rot.target());
-                }
-            } else if (Math.abs(g.mx - dragStartX) > 4 || dragMoved) {
-                dragMoved = true;
-                float r = dragStartRot + (g.mx - dragStartX) / (rx * 0.55f);
-                rot.target(r);
-                rot.snap(r);
-            }
-        }
-        float s = g.scrollIn(0, 0, w, h);
-        if (s != 0) {
-            turn(s < 0 ? 1 : -1);
-        }
-        if (!dragging) {
-            rot.target(target);
-        }
-        float r = rot.get();
-
-        // Ring.
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(cx, cy);
-        ctx.getMatrices().rotate(TILT);
-        Paint.ringGlow(ctx, 0, 0, rx, ry, 1.5f, 12, 0.15f, Colors.withAlpha(Tokens.gradientStart(), 0.32f * a),
-                Colors.withAlpha(Tokens.gradientEnd(), 0.32f * a));
-        Paint.ring(ctx, 0, 0, rx, ry, 1.5f, 0.2f, Colors.withAlpha(Tokens.gradientStart(), 0.95f * a), Colors.withAlpha(Tokens.gradientEnd(), 0.95f * a));
-        Integer[] order = new Integer[N];
-        float[] depth = new float[N];
-        float[] px = new float[N];
-        float[] py = new float[N];
-        for (int i = 0; i < N; i++) {
-            order[i] = i;
-            double th = (i - r) * 2 * Math.PI / N + Math.PI / 2;
-            px[i] = (float) (Math.cos(th) * rx);
-            py[i] = (float) (Math.sin(th) * ry);
-            depth[i] = (float) ((Math.sin(th) + 1) / 2);
-        }
-        Arrays.sort(order, (p, q) -> Float.compare(depth[p], depth[q]));
-        int sel = Math.floorMod(Math.round(r), N);
-        float selAmount = Math.max(0f, 1f - Math.abs(r - Math.round(r)) * 2f);
-        boolean emblem = false;
-        float hoverNode = -1;
-        // Hit-test front to back so the nearest node wins.
-        int hit = -1;
-        for (int kk = N - 1; kk >= 0; kk--) {
-            int i = order[kk];
-            float size = nodeSize(depth[i], i == sel ? selAmount : 0f, k);
-            float[] p = toScreen(cx, cy, px[i], py[i]);
-            if (!dragMoved && g.hover(p[0] - size / 2f, p[1] - size / 2f, size, size)) {
-                hit = i;
-                break;
-            }
-        }
-        for (int kk = 0; kk < N; kk++) {
-            int i = order[kk];
-            if (!emblem && depth[i] > 0.5f) {
-                emblem(ctx, k, narrow, a);
-                emblem = true;
-            }
-            labels[i].target(depth[i] > 0.55f && i != sel);
-            node(ctx, Tab.values()[i], px[i], py[i], depth[i], i == sel ? selAmount : 0f, i == hit ? 1f : 0f, labels[i].get01(), k, a);
-        }
-        if (!emblem) {
-            emblem(ctx, k, narrow, a);
-        }
-        ctx.getMatrices().popMatrix();
-        if (hit >= 0 && g.released && !dragMoved) {
-            // Released on a node without dragging: open the front one, turn to any other.
-            if (hit == sel && Math.abs(r - target) < 0.3f) {
-                menu.openTab(Tab.values()[hit]);
-            } else {
-                turnTo(Tab.values()[hit]);
-                UiSounds.click(1.05f);
-            }
-        }
-        if (g.released) {
-            dragging = false;
-            dragMoved = false;
-        }
-
-        // Text under the ring.
-        Tab t = Tab.values()[sel];
-        float selSize = nodeSize(1f, 1f, k);
-        float ty = cy + ry + selSize / 2f + (narrow ? 30 : 38 * k);
-        float titleSize = narrow ? 34 : 34 * k;
-        float tw = AquaFont.width(t.label, titleSize, AquaFont.Weight.BOLD);
-        AquaFont.draw(ctx, t.label, cx - tw / 2f, ty - AquaFont.height(titleSize, AquaFont.Weight.BOLD) / 2f, titleSize, AquaFont.Weight.BOLD,
-                Colors.withAlpha(Tokens.textPrimary(), a), 0f);
-        float tagSize = narrow ? 14 : 14 * Math.min(k, 1.3f);
-        float tagY = ty + titleSize * 0.5f + 18;
-        R2D.textCentered(ctx, t.tagline, cx, tagY, tagSize, AquaFont.Weight.REGULAR, Colors.withAlpha(Tokens.textSecondary(), a));
-        float pillY = tagY + 36;
-        String count = menu.countText(t);
-        float pw = Type.BODY_MEDIUM.width(count) + 34;
-        countPill(ctx, cx - pw / 2f, pillY, count, a);
-        // Buttons: Click GUI, then the menu key.
-        String key = menu.menuKeyName();
-        float bh = 38;
-        float bw1 = Type.BUTTON.width("Click GUI") + 48;
-        float bw2 = Type.BUTTON.width(key) + 52;
-        float by;
-        float bx1, bx2, by2;
-        if (narrow) {
-            by = pillY + 56;
-            bx1 = cx - bw1 / 2f;
-            bx2 = cx - bw2 / 2f;
-            by2 = by + bh + 14;
-        } else {
-            by = pillY + 48;
-            float total = bw1 + 14 + bw2;
-            bx1 = cx - total / 2f;
-            bx2 = bx1 + bw1 + 14;
-            by2 = by;
-        }
-        if (primaryButton(g, "orbit_open", bx1, by, bw1, bh, "Click GUI", true, a)) {
-            menu.openTab(t);
-        }
-        if (primaryButton(g, "orbit_key", bx2, by2, bw2, bh, key, false, a)) {
-            menu.openTab(Tab.SETTINGS);
-        }
-        if (g.hover(bx2, by2, bw2, bh)) {
-            g.tooltip("Opens and closes this menu · change it in Settings");
-        }
-    }
-
-    /** Converts a ring-local point to screen space (undoing the tilt). */
-    private static float[] toScreen(float cx, float cy, float x, float y) {
-        float c = (float) Math.cos(TILT);
-        float s = (float) Math.sin(TILT);
-        return new float[]{cx + x * c - y * s, cy + x * s + y * c};
-    }
-
-    private static float nodeSize(float depth, float selected, float k) {
-        return (30 + 28 * depth + 8 * selected) * k;
-    }
-
-    private static void emblem(DrawContext ctx, float k, boolean narrow, float a) {
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().rotate(-TILT);
-        float size = (narrow ? 118 : 128) * k;
-        float lift = size * 0.58f;
-        float t = (System.currentTimeMillis() % 6000L) / 6000f;
-        float bob = (float) Math.sin(t * Math.PI * 2) * 3f * k;
-        Paint.radial(ctx, 0, -lift * 0.55f, size * 1.25f, Tokens.glow(0.34f * a));
-        R2D.texture(ctx, EMBLEM, -size / 2f, -lift - size * 0.32f + bob, size, size, Colors.withAlpha(0xFFFFFF, a));
-        ctx.getMatrices().popMatrix();
-    }
-
-    private static void node(DrawContext ctx, Tab t, float x, float y, float depth, float selected, float hover, float label, float k, float a) {
-        float size = nodeSize(depth, selected, k);
-        float alpha = (0.42f + 0.58f * depth) * a;
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(x, y);
-        ctx.getMatrices().rotate(-TILT);
-        float r = size / 2f;
-        if (selected > 0.01f) {
-            Paint.glow(ctx, -r, -r, size, size, r, 26 * k, Tokens.glow(0.6f * selected * a));
-            Paint.gradientV(ctx, -r, -r, size, size, r, Colors.withAlpha(Tokens.gradientEnd(), selected * a),
-                    Colors.withAlpha(Tokens.gradientStart(), selected * a));
-            Paint.borderV(ctx, -r, -r, size, size, r, 1f, Colors.withAlpha(0xFFFFFFFF, 0.32f * selected * a), 0);
-        }
-        if (selected < 0.99f) {
-            float ga = alpha * (1f - selected);
-            Paint.glassButton(ctx, -r, -r, size, size, hover, ga);
-            Paint.fill(ctx, -r, -r, size, size, r, Colors.withAlpha(Tokens.bgPanel(), 0.55f * ga));
-        }
-        if (t == Tab.PROFILE) {
-            Avatar.draw(ctx, 0, 0, size * (selected > 0.5f ? 0.66f : 0.78f), Math.max(alpha, selected * a));
-        } else {
-            float is = size * 0.42f;
-            int ic = Colors.lerp(Colors.lerp(Tokens.ICON_OFF, Tokens.textPrimary(), depth * 0.5f + hover * 0.4f), 0xFFFFFFFF, selected);
-            Paint.icon(ctx, t.icon, -is / 2f, -is / 2f, is, Colors.withAlpha(ic, Math.max(alpha, selected * a)));
-        }
-        if (label > 0.01f) {
-            float ls = 12 * Math.min(k, 1.25f);
-            R2D.textCentered(ctx, t.label, 0, r + 12 * k, ls, AquaFont.Weight.MEDIUM,
-                    Colors.withAlpha(Tokens.textSecondary(), label * Math.min(1f, (depth - 0.4f) / 0.4f) * alpha));
-        }
-        ctx.getMatrices().popMatrix();
-    }
-
-    static void countPill(DrawContext ctx, float x, float cy, String text, float a) {
-        float h = 28;
-        float w = Type.BODY_MEDIUM.width(text) + 34;
-        Paint.fill(ctx, x, cy - h / 2f, w, h, h / 2f, Colors.withAlpha(0xFFFFFFFF, 0.07f * a));
-        Paint.border(ctx, x, cy - h / 2f, w, h, h / 2f, 1f, Colors.withAlpha(0xFFFFFFFF, 0.10f * a));
-        Paint.dot(ctx, x + 14, cy, 2.6f, Tokens.accent(), a);
-        Type.BODY_MEDIUM.drawMid(ctx, text, x + 24, cy, Colors.withAlpha(Tokens.textSecondary(), a));
-    }
-
-    /** The dark raised button under the orbit: an accent dot (Click GUI) or the shift glyph (the key). */
-    static boolean primaryButton(Gui g, String id, float x, float y, float w, float h, String label, boolean dot, float a) {
-        DrawContext ctx = g.ctx;
-        boolean over = g.hover(x, y, w, h);
-        float hov = g.hoverFade(id, over);
-        float r = Math.min(h / 2f, 12);
-        Paint.shadow(ctx, x, y, w, h, r, 14, 5, 0.45f * a);
-        Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(0xFF241446, 0xFF33205E, hov), 0.96f * a),
-                Colors.withAlpha(Colors.lerp(0xFF160C2C, 0xFF201238, hov), 0.96f * a));
-        Paint.borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(0xFFFFFFFF, (0.16f + 0.1f * hov) * a), Colors.withAlpha(0xFFFFFFFF, 0.04f * a));
-        float lw = Type.BUTTON.width(label) + 16;
-        float lx = x + (w - lw) / 2f;
-        if (dot) {
-            Paint.dot(ctx, lx + 3, y + h / 2f, 3f, Tokens.accent(), a);
-        } else {
-            Paint.icon(ctx, Icon.SHIFT, lx - 2, y + h / 2f - 6.5f, 13, Colors.withAlpha(Tokens.textPrimary(), a));
-        }
-        Type.BUTTON.drawMid(ctx, label, lx + 16, y + h / 2f, Colors.withAlpha(Tokens.textPrimary(), a));
-        if (g.click(x, y, w, h)) {
-            UiSounds.click(1f);
-            return true;
-        }
-        return false;
-    }
-
-    /** For tests: whether the ring has come to rest. */
     boolean settled() {
-        return rot.settled() && !dragging;
+        return this.rot.settled() && !this.dragging;
     }
 
     int targetIndex() {
-        return target;
+        return this.target;
+    }
+
+    static void word(DrawContext var0, float var1, float var2, float var3, float var4) {
+        R2D.texture(var0, WORD, var1 - 32.0F * var3, var2 - 4.5F * var3, 64.0F * var3, 9.0F * var3, Colors.withAlpha(16184575, var4));
+    }
+
+    static float topWord(Type var0, DrawContext var1, String var2, float var3, float var4, int var5) {
+        word(var1, var3 + 47.0F, var4, 1.48F, (var5 >>> 24) / 255.0F);
+        return 94.72F;
+    }
+
+    private void search(Gui var1, float var2, float var3, float var4) {
+        DrawContext var5 = var1.ctx;
+        boolean var6 = var2 < 490.0F;
+        float var7 = (var6 ? 26 : 84) * var3;
+        float var8 = var2 - var7 - 31.0F * var3;
+        float var9 = 15.0F * var3;
+        float var10 = 25.0F * var3;
+        float var11 = var9 + var10 * 0.5F;
+        boolean var12 = var1.hover(var8, var9, var7, var10);
+        Paint.glassButton(var5, var8, var9, var7, var10, var1.hoverFade("orbit.search", var12), var4);
+        Paint.icon(var5, Icon.SEARCH, var8 + 8.3F * var3, var11 - 4.9F * var3, 9.8F * var3, Colors.withAlpha(13419739, 0.94F * var4));
+        if (!var6) {
+            R2D.textMid(var5, "Search", var8 + 25.5F * var3, var11, 9.05F * var3, AquaFont.Weight.MEDIUM, Colors.withAlpha(13552351, 0.93F * var4));
+            Paint.fill(var5, var8 + 62.0F * var3, var11 - 7.0F * var3, 14.0F * var3, 14.0F * var3, 4.0F * var3, Colors.withAlpha(16777215, 0.074F * var4));
+            R2D.textCentered(var5, "/", var8 + 69.0F * var3, var11, 8.0F * var3, AquaFont.Weight.MEDIUM, Colors.withAlpha(11052211, 0.83F * var4));
+        }
+
+        if (var1.click(var8, var9, var7, var10)) {
+            UiSounds.click(1.0F);
+            this.menu.search("");
+        }
+    }
+
+    static float scale(float var0, float var1) {
+        return Math.min(var0 / 590.0F, var1 / 394.0F);
+    }
+
+    static float centerY(float var0, float var1) {
+        return var1 * 0.43909F;
+    }
+
+    static float radius(float var0, float var1) {
+        return Math.min(var0 * 0.357F, 216.7F * scale(var0, var1));
+    }
+
+    static float pointX(float var0, float var1, float var2) {
+        return var0 + var1 * co - var2 * si;
+    }
+
+    static float pointY(float var0, float var1, float var2) {
+        return var0 + var1 * si + var2 * co;
+    }
+
+    static float diameter(float var0, float var1, float var2) {
+        return (19.0F + 24.0F * var0 + 3.4F * var1) * var2;
+    }
+
+    static float titleY(float var0, float var1) {
+        return var0 + 122.8F * var1;
+    }
+
+    void frame(Gui var1, float var2, float var3, float var4, float var5) {
+        DrawContext var6 = var1.ctx;
+        float var7 = scale(var2, var3);
+        float var8 = var2 * 0.5F;
+        float var9 = centerY(var2, var3);
+        float var10 = radius(var2, var3);
+        float var11 = 65.45F * var7;
+        float var12 = Math.max(var7, Math.min(1.45F, var2 / 430.0F));
+        word(var6, var8, 25.1F * var12, var12, var4);
+        this.search(var1, var2, var12, var4);
+        var1.translate(0.0F, -30.0F * var5);
+        float var13 = var1.scrollIn(0.0F, 0.0F, var2, var3);
+        if (var13 != 0.0F && !this.dragging) {
+            this.turn(var13 < 0.0F ? 1 : -1);
+        }
+
+        boolean var14 = var1.clicked && var1.hover(0.0F, var9 - 114.0F * var7, var2, 230.0F * var7);
+        if (var14) {
+            this.dragging = true;
+            this.startX = var1.mx;
+            this.startR = this.rot.get();
+            this.moved = false;
+            this.pressed = -1;
+        }
+
+        if (this.dragging && var1.down && !var1.blocked && Math.abs(var1.mx - this.startX) > 2.5F * var7) {
+            this.moved = true;
+        }
+
+        if (this.dragging && this.moved && !var1.blocked) {
+            this.rot.snap(this.startR + (var1.mx - this.startX) / (var10 * 0.7071F));
+        }
+
+        if (this.dragging && (var1.released || !var1.down || var1.blocked)) {
+            this.dragging = false;
+            if (this.moved) {
+                this.target = Math.round(this.rot.target());
+            }
+        }
+
+        if (!this.dragging) {
+            this.rot.target(this.target);
+        }
+
+        float var15 = this.rot.get();
+        int var16 = Math.floorMod(Math.round(var15), N);
+        float var17 = Math.max(0.0F, 1.0F - Math.abs(var15 - Math.round(var15)) * 2.0F);
+        int var18 = 0;
+
+        while (var18 < N) {
+            double var19 = (var18 - var15) * 2.0F * Math.PI / N + (Math.PI / 2);
+            float var21 = var10 * (float)Math.cos(var19);
+            float var22 = var11 * (float)Math.sin(var19);
+            this.px[var18] = pointX(var8, var21, var22);
+            this.py[var18] = pointY(var9, var21, var22);
+            this.depth[var18] = 0.5F + 0.5F * (float)Math.sin(var19);
+            this.sizes[var18] = diameter(this.depth[var18], var16 == var18 ? var17 : 0.0F, var7);
+
+            int var23;
+            for (var23 = var18; var23 > 0 && this.depth[this.order[var23 - 1]] > this.depth[var18]; var23--) {
+                this.order[var23] = this.order[var23 - 1];
+            }
+
+            this.order[var23] = var18++;
+        }
+
+        var18 = -1;
+
+        for (int var26 = N - 1; var26 >= 0; var26--) {
+            int var20 = this.order[var26];
+            float var29 = this.sizes[var20] * 0.53F;
+            float var32 = var1.mx - this.px[var20];
+            float var35 = var1.my - this.py[var20];
+            if (!this.moved
+                && var32 * var32 + var35 * var35 <= var29 * var29
+                && var1.hover(this.px[var20] - var29, this.py[var20] - var29, var29 * 2.0F, var29 * 2.0F)) {
+                var18 = var20;
+                break;
+            }
+        }
+
+        if (var14) {
+            this.pressed = var18;
+        }
+
+        if (var1.released || !var1.down && this.moved) {
+            if (!this.moved && var18 >= 0 && this.pressed == var18 && !var1.blocked) {
+                if (var18 == var16 && Math.abs(var15 - this.target) < 0.3F) {
+                    this.menu.openTab(TABS[var18]);
+                } else {
+                    this.turnTo(TABS[var18]);
+                    UiSounds.click(1.05F);
+                }
+            }
+
+            this.moved = false;
+            this.pressed = -1;
+        }
+
+        Matrix3x2fStack var27 = var6.getMatrices();
+        var27.pushMatrix();
+        var27.translate(var8, var9);
+        var27.rotate(tilt);
+        Paint.ringGlow(
+            var6,
+            0.0F,
+            0.0F,
+            var10,
+            var11,
+            1.35F * var7,
+            5.0F * var7,
+            0.018F,
+            Colors.withAlpha(8257791, 0.045F * var4),
+            Colors.withAlpha(14680319, 0.091F * var4)
+        );
+        Paint.ring(var6, 0.0F, 0.0F, var10, var11, 1.15F * var7, 0.018F, Colors.withAlpha(8063483, 0.32F * var4), Colors.withAlpha(14418155, 0.52F * var4));
+        var27.popMatrix();
+        boolean var28 = false;
+
+        for (int var30 = 0; var30 < N; var30++) {
+            int var33 = this.order[var30];
+            if (!var28 && this.depth[var33] > 0.52F) {
+                float var36 = Motion.reduced() ? 0.0F : 1.05F * var7 * (float)Math.sin(System.nanoTime() % 6000000000L * Math.PI / 3.0E9);
+                Paint.radial(var6, var8, var9 - 10.0F * var7, 67.0F * var7, Colors.withAlpha(11206911, 0.19F * var4));
+                R2D.texture(var6, EMBLEM, var8 - 57.3F * var7, var9 - 57.5F * var7 + var36, 114.6F * var7, 101.4F * var7, Colors.withAlpha(16313855, var4));
+                var28 = true;
+            }
+
+            float var37 = this.captions[var33].target(var33 != var16 && this.depth[var33] > 0.65F).get01();
+            float var24 = this.hovers[var33].target(var18 == var33).get01();
+            node(
+                var6,
+                TABS[var33],
+                this.px[var33],
+                this.py[var33],
+                this.sizes[var33],
+                this.depth[var33],
+                var33 == var16 ? var17 : 0.0F,
+                var24,
+                var37,
+                var7,
+                var4
+            );
+        }
+
+        Tab var31 = TABS[var16];
+        R2D.textCentered(var6, var31.label, var8, titleY(var9, var7), 21.3F * var7, AquaFont.Weight.BOLD, Colors.withAlpha(16777215, var4));
+        R2D.textCentered(var6, var31.tagline, var8, var9 + 144.7F * var7, 9.2F * var7, AquaFont.Weight.REGULAR, Colors.withAlpha(13289172, 0.93F * var4));
+        var1.untranslate();
+        String var34 = "Scroll or drag to turn  ·  Enter to open  ·  Type to search";
+        R2D.textCentered(var6, var34, var8, var3 - 17.6F * var12, 7.25F * var12, AquaFont.Weight.REGULAR, Colors.withAlpha(11249336, 0.79F * var4));
+    }
+
+    private static void node(
+        DrawContext var0, Tab var1, float var2, float var3, float var4, float var5, float var6, float var7, float var8, float var9, float var10
+    ) {
+        float var11 = (0.29F + 0.51F * var5) * var10;
+        float var12 = var4 * (0.5F + 0.027F * var7);
+        if (var6 < 0.999F) {
+            float var13 = var11 * (1.0F - var6);
+            Paint.shadow(var0, var2 - var12, var3 - var12, 2.0F * var12, 2.0F * var12, var12, 6.0F * var9, var9, 0.26F * var13);
+            Paint.gradientV(
+                var0,
+                var2 - var12,
+                var3 - var12,
+                2.0F * var12,
+                2.0F * var12,
+                var12,
+                Colors.withAlpha(3353930, (0.62F + 0.23F * var7) * var13),
+                Colors.withAlpha(1117726, 0.87F * var13)
+            );
+            Paint.border(
+                var0, var2 - var12, var3 - var12, 2.0F * var12, 2.0F * var12, var12, 0.62F * var9, Colors.withAlpha(13025759, (0.115F + 0.29F * var7) * var13)
+            );
+        }
+
+        if (var6 > 0.001F) {
+            float var14 = var6 * var10;
+            Paint.glow(
+                var0, var2 - var12, var3 - var12, var12 * 2.0F, var12 * 2.0F, var12, 17.0F * var9, Colors.withAlpha(12124406, (0.43F + 0.14F * var7) * var14)
+            );
+            Paint.gradientH(
+                var0, var2 - var12, var3 - var12, var12 * 2.0F, var12 * 2.0F, var12, Colors.withAlpha(11994097, var14), Colors.withAlpha(7668439, var14)
+            );
+            Paint.borderV(
+                var0,
+                var2 - var12,
+                var3 - var12,
+                var12 * 2.0F,
+                var12 * 2.0F,
+                var12,
+                0.75F * var9,
+                Colors.withAlpha(-1, 0.27F * var14),
+                Colors.withAlpha(15121407, 0.23F * var14)
+            );
+        }
+
+        if (var1 == Tab.PROFILE) {
+            Avatar.draw(var0, var2, var3, var4 * 0.735F, Math.max(var11, var10 * var6));
+        } else {
+            float var15 = var4 * (0.445F - 0.025F * var6);
+            Paint.icon(
+                var0,
+                var1.icon,
+                var2 - var15 / 2.0F,
+                var3 - var15 / 2.0F,
+                var15,
+                Colors.withAlpha(Colors.lerp(-4935734, -1, var6 + 0.5F * var7), Math.max(var10 * var6, var11 * (0.87F + 0.13F * var7)))
+            );
+        }
+
+        if (var8 > 0.004F) {
+            R2D.textCentered(
+                var0,
+                var1.label,
+                var2,
+                var3 + var12 + 10.3F * var9,
+                7.3F * var9,
+                AquaFont.Weight.MEDIUM,
+                Colors.withAlpha(12235467, var8 * var11 * (0.62F + 0.38F * var7))
+            );
+        }
     }
 }

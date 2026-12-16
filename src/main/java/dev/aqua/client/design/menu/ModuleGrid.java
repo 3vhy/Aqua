@@ -8,108 +8,126 @@ import dev.aqua.client.gui.UiSounds;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.Icon;
-import net.minecraft.client.gui.DrawContext;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.client.gui.DrawContext;
 
-/**
- * The category page's grid of module cards. A card toggles its module when clicked anywhere;
- * right-click or its sliders glyph opens the settings sheet; middle-click captures a key for it.
- */
 final class ModuleGrid {
-    private ModuleGrid() {}
-
-    /** Where each card was last drawn, in absolute logical pixels (x, y, w, h); for tests. */
     static final Map<String, float[]> DRAWN = new HashMap<>();
 
-    /** Columns for a content width: four at 16:9, two when narrow. */
-    static int columns(float w) {
-        return Math.max(2, Math.min(4, (int) ((w + Tokens.GAP) / (Tokens.CARD_W * 0.92f + Tokens.GAP))));
+    private ModuleGrid() {
     }
 
-    /** Draws the cards from (x, y); returns the height used. */
-    static float render(Gui g, List<Module> modules, float x, float y, float w, Consumer<Module> openSettings) {
-        int cols = columns(w);
-        float cw = (w - Tokens.GAP * (cols - 1)) / cols;
-        float ch = Tokens.CARD_H;
-        for (int i = 0; i < modules.size(); i++) {
-            float cx = x + (i % cols) * (cw + Tokens.GAP);
-            float cy = y + (i / cols) * (ch + Tokens.GAP);
-            card(g, modules.get(i), cx, cy, cw, ch, openSettings);
-        }
-        int rows = (modules.size() + cols - 1) / cols;
-        return rows == 0 ? 0 : rows * ch + (rows - 1) * Tokens.GAP;
+    static int columns(float var0) {
+        return Lens.columns(var0);
     }
 
-    static void card(Gui g, Module m, float x, float y, float w, float h, Consumer<Module> openSettings) {
-        DrawContext ctx = g.ctx;
-        String id = "card." + m.id();
-        float a = g.alpha;
-        boolean over = g.hover(x, y, w, h);
-        float hov = g.hoverFade(id, over || id.equals(MenuScreen.forcedHover));
-        float on = g.onSpring(id, m.isEnabled());
-        float on01 = Math.max(0f, Math.min(1f, on));
-        DRAWN.put(m.id(), new float[]{g.absX(x), g.absY(y), w, h});
-        Paint.card(ctx, x, y, w, h, hov, on01, a);
-        float p = Tokens.CARD_PAD;
-        float tile = Tokens.ICON_TILE;
-        Paint.iconTile(ctx, Catalog.icon(m), x + p, y + p, tile, on01, a);
-        float tx = x + w - p - Tokens.TOGGLE_W;
-        float rowY = y + p + 13;
-        Paint.toggle(ctx, tx, rowY - Tokens.TOGGLE_H / 2f, on, hov, a);
-        // Sliders glyph: opens the settings sheet.
-        float gx = tx - 30;
-        boolean glyphOver = g.hover(gx - 4, rowY - 11, 22, 22);
-        float gh = g.hoverFade(id + ".glyph", glyphOver);
-        if (gh > 0.01f) {
-            Paint.fill(ctx, gx - 4, rowY - 11, 22, 22, 7, Colors.withAlpha(0xFFFFFFFF, 0.08f * gh * a));
+    static float render(Gui var0, List<Module> var1, float var2, float var3, float var4, Consumer<Module> var5) {
+        int var6 = columns(var4);
+        float var7 = (var4 - 20.0F * (var6 - 1)) / var6;
+        float var8 = 139.0F;
+
+        for (int var9 = 0; var9 < var1.size(); var9++) {
+            float var10 = var2 + var9 % var6 * (var7 + 20.0F);
+            float var11 = var3 + var9 / var6 * (var8 + 20.0F);
+            card(var0, (Module)var1.get(var9), var10, var11, var7, var8, var5);
         }
-        Paint.icon(ctx, Icon.SLIDERS, gx, rowY - 7, 14,
-                Colors.withAlpha(Colors.lerp(Tokens.ICON_OFF, Tokens.textPrimary(), Math.max(hov * 0.5f, gh)), (0.75f + 0.25f * gh) * a));
-        Type.CARD_TITLE.draw(ctx, Type.CARD_TITLE.fit(m.name(), w - p * 2), x + p, y + 58, Colors.withAlpha(Tokens.textPrimary(), a));
-        boolean capturing = ("key." + m.id()).equals(g.capturing);
-        String key = capturing ? "Press a key…" : (m.bind().isBound() ? m.bind().display() : null);
-        float keyW = 0;
-        if (key != null) {
-            keyW = Math.max(18, Type.CHIP.width(key) + 12);
+
+        int var12 = (var1.size() + var6 - 1) / var6;
+        return var12 == 0 ? 0.0F : var12 * var8 + (var12 - 1) * 20.0F;
+    }
+
+    static void card(Gui var0, Module var1, float var2, float var3, float var4, float var5, Consumer<Module> var6) {
+        DrawContext var7 = var0.ctx;
+        String var8 = "card." + var1.id();
+        float var9 = var0.alpha;
+        boolean var10 = var0.hover(var2, var3, var4, var5);
+        float var11 = var0.hoverFade(var8, var10 || var8.equals(MenuScreen.forcedHover));
+        float var12 = var0.onSpring(var8, var1.isEnabled());
+        float var13 = Math.max(0.0F, Math.min(1.0F, var12));
+        DRAWN.put(var1.id(), new float[]{var0.absX(var2), var0.absY(var3), var4, var5});
+        Paint.card(var7, var2, var3, var4, var5, var11, var13, var9);
+        float var14 = 22.0F;
+        float var15 = 50.0F;
+        Paint.iconTile(var7, Catalog.icon(var1), var2 + var14, var3 + var14, var15, var13, var9);
+        float var16 = var2 + var4 - var14 - 48.0F;
+        float var17 = var3 + var14 + 19.0F;
+        float var18 = var17 - 14.0F;
+        Paint.fill(var7, var16, var18, 48.0F, 28.0F, 14.0F, Colors.withAlpha(-1, (0.07F + 0.035F * var11) * var9));
+        if (var13 > 0.003F) {
+            Paint.glow(var7, var16, var18, 48.0F, 28.0F, 14.0F, 13.0F, Tokens.glow(0.42F * var13 * var9));
+            Paint.gradientH(
+                var7,
+                var16,
+                var18,
+                48.0F,
+                28.0F,
+                14.0F,
+                Colors.withAlpha(Tokens.gradientStart(), var13 * var9),
+                Colors.withAlpha(Tokens.gradientEnd(), var13 * var9)
+            );
         }
-        float descMax = w - p * 2 - (key != null ? keyW + 8 : 0);
-        Type.CARD_DESC.draw(ctx, Type.CARD_DESC.fit(Catalog.line(m), descMax), x + p, y + 75, Colors.withAlpha(Tokens.textSecondary(), a));
-        if (key != null) {
-            if (capturing) {
-                Paint.glow(ctx, x + w - 12 - keyW, y + h - 29, keyW, 18, 6, 8, Tokens.glow(0.4f * a));
+
+        float var19 = var16 + 14.0F + 20.0F * Math.clamp(var12, -0.04F, 1.04F);
+        Paint.shadow(var7, var19 - 10.0F, var17 - 10.0F, 20.0F, 20.0F, 10.0F, 5.0F, 1.0F, 0.36F * var9);
+        Paint.circle(var7, var19, var17, 10.0F, Colors.withAlpha(-1, var9));
+        float var20 = var16 - 31.0F;
+        boolean var21 = var0.hover(var20 - 15.0F, var17 - 15.0F, 30.0F, 30.0F);
+        float var22 = var0.hoverFade(var8 + ".glyph", var21);
+        Paint.fill(var7, var20 - 15.0F, var17 - 15.0F, 30.0F, 30.0F, 10.0F, Colors.withAlpha(-1, (0.035F + 0.09F * var22) * var9));
+        Paint.icon(
+            var7,
+            Icon.SLIDERS,
+            var20 - 7.0F,
+            var17 - 7.0F,
+            14.0F,
+            Colors.withAlpha(Colors.lerp(-7370593, Tokens.textPrimary(), Math.max(var11 * 0.5F, var22)), (0.75F + 0.25F * var22) * var9)
+        );
+        Type.CARD_TITLE
+            .draw(var7, Type.CARD_TITLE.fit(var1.name(), var4 - var14 * 2.0F), var2 + var14, var3 + 82.0F, Colors.withAlpha(Tokens.textPrimary(), var9));
+        boolean var23 = ("key." + var1.id()).equals(var0.capturing);
+        String var24 = var23 ? "Press a key…" : (var1.bind().isBound() ? var1.bind().display() : null);
+        float var25 = 0.0F;
+        if (var24 != null) {
+            var25 = Math.max(18.0F, Type.CHIP.width(var24) + 12.0F);
+        }
+
+        float var26 = var4 - var14 * 2.0F - (var24 != null ? var25 + 8.0F : 0.0F);
+        Type.CARD_DESC.draw(var7, Type.CARD_DESC.fit(Catalog.line(var1), var26), var2 + var14, var3 + 107.0F, Colors.withAlpha(Tokens.textSecondary(), var9));
+        if (var24 != null) {
+            if (var23) {
+                Paint.glow(var7, var2 + var4 - 12.0F - var25, var3 + var5 - 29.0F, var25, 18.0F, 6.0F, 8.0F, Tokens.glow(0.4F * var9));
             }
-            Paint.keycap(ctx, key, null, x + w - 12 - keyW, y + h - 20, capturing ? 1 : 0, 0.9f * a);
+
+            Paint.keycap(var7, var24, null, var2 + var4 - 12.0F - var25, var3 + var5 - 20.0F, var23 ? 1.0F : 0.0F, 0.9F * var9);
         }
-        if (over && m.handledBy() != null) {
-            g.tooltip(m.handledBy() + " is installed and already does this");
+
+        if (var10 && var1.handledBy() != null) {
+            var0.tooltip(var1.handledBy() + " is installed and already does this");
         }
-        // Input: the glyph first, then the card.
-        if (g.click(gx - 4, rowY - 11, 22, 22) || g.rightClick(x, y, w, h)) {
-            UiSounds.click(1.05f);
-            openSettings.accept(m);
-            return;
-        }
-        if (g.middleClick(x, y, w, h)) {
-            UiSounds.click(1.1f);
-            g.startCapture("key." + m.id(), c -> Controls.applyCapture(m, c));
-            return;
-        }
-        if (g.click(x, y, w, h)) {
-            toggle(m);
+
+        if (var0.click(var20 - 15.0F, var17 - 15.0F, 30.0F, 30.0F) || var0.rightClick(var2, var3, var4, var5)) {
+            UiSounds.click(1.05F);
+            var6.accept(var1);
+        } else if (var0.middleClick(var2, var3, var4, var5)) {
+            UiSounds.click(1.1F);
+            var0.startCapture("key." + var1.id(), var1x -> Controls.applyCapture(var1, var1x));
+        } else {
+            if (var0.click(var2, var3, var4, var5)) {
+                toggle(var1);
+            }
         }
     }
 
-    /** Toggles a module from the menu (quietly), explaining when another mod already covers it. */
-    static void toggle(Module m) {
-        boolean want = !m.isEnabled();
-        m.setEnabled(want, false);
-        if (m.isEnabled() != want && m.handledBy() != null) {
-            Aqua.notifications().info(m.name(), m.handledBy() + " is installed and already does this");
+    static void toggle(Module var0) {
+        boolean var1 = !var0.isEnabled();
+        var0.setEnabled(var1, false);
+        if (var0.isEnabled() != var1 && var0.handledBy() != null) {
+            Aqua.notifications().info(var0.name(), var0.handledBy() + " is installed and already does this");
         }
-        UiSounds.toggle(m.isEnabled());
+
+        UiSounds.toggle(var0.isEnabled());
     }
 }

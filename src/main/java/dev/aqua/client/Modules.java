@@ -136,6 +136,9 @@ final class Modules {
         m.add(new EffectBudget());
         m.add(new UnfocusedFps());
         m.add(new ParticleLimiter());
+        // Render (Dusk update)
+        m.add(new Shockwave());
+        m.add(new Bokeh());
         return m;
     }
 }

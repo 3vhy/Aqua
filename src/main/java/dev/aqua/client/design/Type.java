@@ -12,22 +12,22 @@ import java.util.Locale;
  * and the wordmark get extra letter spacing.
  */
 public enum Type {
-    PAGE_TITLE(28, Weight.BOLD, 0f),
+    PAGE_TITLE(34, Weight.BOLD, 0f),
     SECTION_TITLE(20, Weight.BOLD, 0f),
     /** Large centred title under the orbit (category name). */
     DISPLAY(34, Weight.BOLD, 0f),
-    CARD_TITLE(13, Weight.SEMIBOLD, 0f),
-    CARD_DESC(11, Weight.REGULAR, 0f),
+    CARD_TITLE(18, Weight.SEMIBOLD, 0f),
+    CARD_DESC(14, Weight.REGULAR, 0f),
     BODY(12, Weight.REGULAR, 0f),
     BODY_MEDIUM(12, Weight.MEDIUM, 0f),
     BUTTON(13, Weight.SEMIBOLD, 0f),
-    HINT(11, Weight.REGULAR, 0f),
+    HINT(12, Weight.REGULAR, 0f),
     /** Small-caps section label ("• LOOK"): 10 px, +1.5 px letter spacing, upper case. */
     LABEL(10, Weight.SEMIBOLD, 1.5f),
     /** Keybind chips and small badges. */
     CHIP(10, Weight.SEMIBOLD, 0f),
     /** The client's wordmark: wide letter-spaced geometric capitals. */
-    WORDMARK(15, Weight.BOLD, 5.2f);
+    WORDMARK(18, Weight.BOLD, 5.2f);
 
     public final float size;
     public final Weight weight;

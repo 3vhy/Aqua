@@ -38,14 +38,14 @@ public final class Tokens {
     public static final int ICON_OFF = 0xFF8F889F;
     public static final int DANGER = 0xFFFF4D6D;
     public static final int SUCCESS = 0xFF3DDC97;
-    public static final int DEFAULT_ACCENT = 0xFF880FF9;
+    public static final int DEFAULT_ACCENT = 0xFFA208F8;
     /** The default accent gradient, left to right. */
-    public static final int DEFAULT_GRADIENT_START = 0xFF7B12F2;
-    public static final int DEFAULT_GRADIENT_END = 0xFFB43CF0;
+    public static final int DEFAULT_GRADIENT_START = 0xFF7500E8;
+    public static final int DEFAULT_GRADIENT_END = 0xFFCE25F9;
 
     /** Accent presets offered by the colour picker and the Settings page (default first). */
     public static final int[] ACCENT_PRESETS = {
-            0xFF880FF9, 0xFF5B2EFF, 0xFFB43CF0, 0xFFE040FB, 0xFFFF5FA2, 0xFFFF4D5E, 0xFF35C2FF, 0xFFFFFFFF
+            0xFFA208F8, 0xFF5B2EFF, 0xFFCE25F9, 0xFFE040FB, 0xFFFF5FA2, 0xFFFF4D5E, 0xFF35C2FF, 0xFFFFFFFF
     };
 
     // ------------------------------------------------------------------ shape and spacing (logical px)

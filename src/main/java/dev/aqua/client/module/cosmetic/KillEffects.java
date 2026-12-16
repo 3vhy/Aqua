@@ -47,7 +47,7 @@ public final class KillEffects extends Module implements WorldEffect {
         }
     }
 
-    private final EnumSetting<Effect> effect = add(new EnumSetting<>("effect", "Effect", Effect.LIGHTNING));
+    private final EnumSetting<Effect> effect = add(new EnumSetting<>("effect", "Effect", Effect.SOUL));
     private final ColorSetting color = add(new ColorSetting("color", "Colour", 0xFF52E4F2, false, true));
     private final BoolSetting sound = add(new BoolSetting("sound", "Play a sound (only you hear it)", true));
     private final BoolSetting playersOnly = add(new BoolSetting("players_only", "Players only", false));
@@ -61,7 +61,7 @@ public final class KillEffects extends Module implements WorldEffect {
     private int triggered;
 
     public KillEffects() {
-        super("kill_effects", "Kill Effects", "An effect where something you hit is defeated (you only).", Category.RENDER, false,
+        super("kill_effects", "Afterglow", "An effect where something you hit is defeated (you only).", Category.RENDER, false,
                 "kill effect", "death effect", "lightning", "soul", "firework");
     }
 

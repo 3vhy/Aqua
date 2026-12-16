@@ -18,7 +18,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class SkyTextures {
     public enum Kind {
-        NEBULA_VIOLET, NEBULA_EMERALD, NEBULA_AZURE, NEBULA_CRIMSON, NEBULA_SILVER, AURORA, CELLS
+        NEBULA_VIOLET, NEBULA_EMERALD, NEBULA_AZURE, NEBULA_CRIMSON, NEBULA_SILVER, AURORA, CELLS,
+        // Painted skies of the Dusk update (render/world/Dusk), from ordinal 7 on.
+        DUSK, SATURN, ROSE
     }
 
     private static final int N = 512;
@@ -101,6 +103,9 @@ public final class SkyTextures {
     }
 
     private static int[] generate(Kind kind) {
+        if (kind.ordinal() >= Kind.DUSK.ordinal()) {
+            return Dusk.generate(kind.ordinal() - Kind.DUSK.ordinal());
+        }
         SkyDome.Noise noise = new SkyDome.Noise(kind.ordinal() * 7919 + 17);
         SkyDome.Noise noise2 = new SkyDome.Noise(kind.ordinal() * 104729 + 3);
         Shader sh = switch (kind) {
@@ -111,6 +116,7 @@ public final class SkyTextures {
             case NEBULA_SILVER -> nebula(noise, noise2, 0xFF0A0C10, 0xFF55606C, 0xFFF4F7FA, 0xFF9FC8E8);
             case AURORA -> aurora(noise, noise2);
             case CELLS -> cells();
+            default -> throw new IllegalStateException("painted sky " + kind);
         };
         int[] out = new int[N * 3 * N * 2];
         for (int f = 0; f < 6; f++) {

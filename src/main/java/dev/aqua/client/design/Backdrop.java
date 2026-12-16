@@ -46,7 +46,7 @@ public final class Backdrop {
             GlassBlur.markBackdrop(true);
             R2D.glass(ctx, 0, 0, width, height, 0, R2D.ALL, 0.12f, Colors.withAlpha(0xFFFFFF, alpha),
                     Colors.withAlpha(Tokens.bgBase(), alpha));
-            R2D.rect(ctx, 0, 0, width, height, Colors.withAlpha(Tokens.bgBase(), 0.58f * alpha));
+            R2D.rect(ctx, 0, 0, width, height, Colors.withAlpha(Tokens.bgBase(), 0.46f * alpha));
         } else if (world) {
             ctx.applyBlur();
             R2D.rect(ctx, 0, 0, width, height, Colors.withAlpha(Tokens.bgBase(), 0.78f * alpha));
@@ -80,6 +80,6 @@ public final class Backdrop {
         if (Motion.reduced()) {
             seconds = 0f;
         }
-        Paint.stars(ctx, 0, 0, w, h, seconds % 100000f, 0.85f * alpha);
+        Paint.stars(ctx, 0, 0, w, h, seconds % 100000f, 0.66f * alpha);
     }
 }
