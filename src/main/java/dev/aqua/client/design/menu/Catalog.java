@@ -145,7 +145,8 @@ public final class Catalog {
         put("chroma", Icon.PALETTE, "The world waltzes in grey, and colour blooms wherever you walk");
         put("cyberspace", Icon.GRID, "Step into a digital dimension of light, wires and data");
         put("glass_floor", Icon.DROP, "Rain like glass: the ground reflects the world");
-        put("skeleton", Icon.GHOST, "See the bones of every player");
+        put("skeleton", Icon.SKULL, "See the bones of every player");
+        put("place_animation", Icon.BOX, "Blocks grow into place as you build");
     }
 
     public static Icon icon(Module m) {

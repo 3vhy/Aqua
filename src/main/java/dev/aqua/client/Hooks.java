@@ -223,6 +223,15 @@ public final class Hooks {
                 helper.register(new dev.aqua.client.cosmetic.SkeletonFeature(p));
             }
         });
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (world.isClient() && player == MinecraftClient.getInstance().player) {
+                dev.aqua.client.module.visual.PlaceAnimation pa = on(dev.aqua.client.module.visual.PlaceAnimation.class);
+                if (pa != null) {
+                    pa.onUse(hand, hit);
+                }
+            }
+            return ActionResult.PASS;
+        });
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient() && player == MinecraftClient.getInstance().player) {
                 HitParticles h = on(HitParticles.class);

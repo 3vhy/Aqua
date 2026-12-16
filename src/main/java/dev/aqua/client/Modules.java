@@ -144,6 +144,7 @@ final class Modules {
         m.add(new Cyberspace());
         m.add(new GlassFloor());
         m.add(new Skeleton());
+        m.add(new PlaceAnimation());
         return m;
     }
 }

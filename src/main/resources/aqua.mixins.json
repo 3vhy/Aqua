@@ -9,6 +9,7 @@
     "CameraMixin",
     "ChatHudBackendMixin",
     "ChatHudMixin",
+    "ChunkRendererRegionMixin",
     "ClickableWidgetAccessor",
     "ClientPlayNetworkHandlerMixin",
     "ClientWorldMixin",

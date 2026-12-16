@@ -41,7 +41,7 @@ import java.util.List;
  */
 public final class HitFx extends Module implements WorldEffect {
     public enum Style implements EnumSetting.Displayable {
-        SLASH("Slash"), BURST("Burst"), STAR("Star"), NONE("None");
+        SLASH("Slash"), BURST("Burst"), STAR("Star"), SPLASH("Hit Splash"), RIPPLE("Ripple"), NONE("None");
         final String l;
 
         Style(String l) {
@@ -77,9 +77,11 @@ public final class HitFx extends Module implements WorldEffect {
     private final NumberSetting volume = add(new NumberSetting("volume", "Sound volume", 0.6, 0.0, 1.0, 0.05)
             .visibleWhen(() -> !sound.is(Sound.NONE)));
     private final ColorSetting color = add(new ColorSetting("color", "Colour", 0xFF52E4F2, false, true));
+    private final BoolSetting critStars = add(new BoolSetting("crit_stars", "Crits throw stars", true)
+            .describe("Critical hits throw little stars that tumble to the ground"));
     private final ColorSetting critColor = add(new ColorSetting("crit_color", "Critical hit colour", 0xFFFFC23D, false, false));
 
-    private record Hit(Entity target, Vec3d at, boolean crit, long start, float seed) {}
+    private record Hit(Entity target, Vec3d at, boolean crit, long start, float seed, double ground) {}
 
     private final List<Hit> hits = new ArrayList<>();
     private final Random random = Random.create();
@@ -98,13 +100,23 @@ public final class HitFx extends Module implements WorldEffect {
         }
         boolean crit = isCritical(target);
         Vec3d at = new Vec3d(target.getX(), target.getY() + target.getHeight() * 0.6, target.getZ());
-        hits.add(new Hit(target, at, crit, System.currentTimeMillis(), random.nextFloat()));
+        hits.add(new Hit(target, at, crit, System.currentTimeMillis(), random.nextFloat(), groundBelow(target)));
         while (hits.size() > 10) {
             hits.remove(0);
         }
         markerAt = System.currentTimeMillis();
         markerCrit = crit;
         int c = crit ? critColor.color() : color.color();
+        if (style.is(Style.SPLASH)) {
+            // Ink thrown from the hit: droplets that fall back to the ground.
+            int n = Math.round((crit ? 22 : 14) * Aqua.ui().effectIntensity.f());
+            for (int i = 0; i < n; i++) {
+                double a = random.nextDouble() * Math.PI * 2;
+                float sp = 1.2f + random.nextFloat() * 2.6f;
+                Particles.spawn(at.x, at.y, at.z, (float) Math.cos(a) * sp, 1.2f + random.nextFloat() * 2.5f, (float) Math.sin(a) * sp,
+                        0.55f + random.nextFloat() * 0.35f, 0.07f, c, 9f, 1f);
+            }
+        }
         if (style.is(Style.BURST)) {
             int n = Math.round((crit ? 26 : 16) * Aqua.ui().effectIntensity.f());
             for (int i = 0; i < n; i++) {
@@ -115,6 +127,22 @@ public final class HitFx extends Module implements WorldEffect {
             }
         }
         playSound(crit);
+    }
+
+    /** The top of the first solid block under the target (up to 6 blocks down), for ground effects. */
+    private double groundBelow(Entity e) {
+        if (mc.world == null) {
+            return e.getY();
+        }
+        net.minecraft.util.math.BlockPos.Mutable p = net.minecraft.util.math.BlockPos.ofFloored(e.getX(), e.getY() + 0.1, e.getZ()).mutableCopy();
+        for (int i = 0; i < 6; i++) {
+            var shape = mc.world.getBlockState(p).getCollisionShape(mc.world, p);
+            if (!shape.isEmpty()) {
+                return p.getY() + shape.getMax(net.minecraft.util.math.Direction.Axis.Y);
+            }
+            p.move(0, -1, 0);
+        }
+        return e.getY();
     }
 
     /** The same conditions under which the game makes a hit critical (all of them known to your client). */
@@ -153,7 +181,7 @@ public final class HitFx extends Module implements WorldEffect {
         while (it.hasNext()) {
             Hit h = it.next();
             float age = (now - h.start) / 1000f;
-            if (age > 1.4f) {
+            if (age > (style.is(Style.SPLASH) ? 2.6f : 1.4f)) {
                 it.remove();
                 continue;
             }
@@ -189,6 +217,15 @@ public final class HitFx extends Module implements WorldEffect {
                     fx.ribbon(glow, p, p.add(off), 0.06f, 0.0f, Colors.fade(c, a), Colors.fade(c, 0f));
                 }
                 fx.spark(p.x, p.y, p.z, 0.25f * (1 - t) + 0.05f, Colors.fade(0xFFFFFFFF, a));
+            }
+            if (style.is(Style.SPLASH)) {
+                drawSplash(fx, vcp, h, c, age);
+            }
+            if (style.is(Style.RIPPLE) && age < 1.2f) {
+                drawRipple(fx, glow, h, c, age / 1.2f);
+            }
+            if (h.crit && critStars.on() && age < 1.1f) {
+                drawStars(fx, glow, h, critColor.color(), age);
             }
             if (floating.on() && age < 1.1f) {
                 float t = age / 1.1f;
@@ -229,6 +266,82 @@ public final class HitFx extends Module implements WorldEffect {
                 fx.ribbon(glow, prev, p, w * 0.35f, w * 0.35f, 0xFFFFFFFF, 0xFFFFFFFF);
             }
             prev = p;
+        }
+    }
+
+    /** Glowing ink on the ground where the hit landed: it spreads fast, then soaks away. */
+    private void drawSplash(Fx fx, VertexConsumerProvider vcp, Hit h, int c, float age) {
+        float grow = Anim.easeOutCubic(Math.min(1f, age / 0.18f));
+        float fade = age < 1.4f ? 1f : Math.max(0f, 1f - (age - 1.4f) / 1.2f);
+        float size = (h.crit ? 1.6f : 1.25f) * (0.45f + 0.55f * grow);
+        int variant = (int) (h.seed * 4) & 3;
+        float angle = h.seed * 6.283f;
+        dev.aqua.client.render.world.Splats.draw(fx, vcp, variant, h.at.x, h.ground + 0.015, h.at.z, size, angle, Colors.fade(c, 0.85f * fade));
+        // A second, smaller splat to one side.
+        double ox = Math.cos(angle * 3) * 0.7, oz = Math.sin(angle * 3) * 0.7;
+        dev.aqua.client.render.world.Splats.draw(fx, vcp, (variant + 1) & 3, h.at.x + ox, h.ground + 0.017, h.at.z + oz, size * 0.45f,
+                angle * 2, Colors.fade(c, 0.7f * fade * grow));
+        if (age < 0.25f) {
+            float t = age / 0.25f;
+            fx.spark(h.at.x, h.at.y, h.at.z, 0.5f * (1f - t) + 0.1f, Colors.fade(0xFFFFFFFF, 1f - t));
+        }
+    }
+
+    /** Rings that run out over the ground, with cracks of light between them. */
+    private void drawRipple(Fx fx, VertexConsumer glow, Hit h, int c, float t) {
+        double y = h.ground + 0.03;
+        for (int k = 0; k < 3; k++) {
+            float tk = (t - k * 0.12f) / (1f - k * 0.12f);
+            if (tk <= 0f || tk >= 1f) {
+                continue;
+            }
+            float r = 0.3f + Anim.easeOutCubic(tk) * (h.crit ? 2.6f : 2.0f);
+            float a = (1f - tk) * (1f - tk);
+            fx.ring(glow, h.at.x, y, h.at.z, r, 0.05f, Colors.fade(0xFFFFFFFF, a * 0.8f), 56);
+            fx.ring(glow, h.at.x, y, h.at.z, r, 0.22f, Colors.fade(c, a * 0.45f), 56);
+        }
+        int cracks = 9;
+        float reach = Anim.easeOutCubic(Math.min(1f, t * 1.8f)) * (h.crit ? 2.4f : 1.8f);
+        float a = 1f - t;
+        java.util.Random r = new java.util.Random((long) (h.seed * 1e6));
+        for (int i = 0; i < cracks; i++) {
+            double ang = i * Math.PI * 2 / cracks + r.nextDouble() * 0.5;
+            Vec3d prev = new Vec3d(h.at.x, y, h.at.z);
+            int steps = 5;
+            for (int s = 1; s <= steps; s++) {
+                double d = reach * s / steps;
+                double jag = (r.nextDouble() - 0.5) * 0.5;
+                Vec3d p = new Vec3d(h.at.x + Math.cos(ang + jag) * d, y, h.at.z + Math.sin(ang + jag) * d);
+                float w = 0.035f * (1f - s / (float) (steps + 1));
+                fx.ribbon(glow, prev, p, w, w * 0.8f, Colors.fade(0xFFFFFFFF, a * 0.9f), Colors.fade(c, a * 0.8f));
+                fx.ribbon(glow, prev, p, w * 4, w * 3, Colors.fade(c, a * 0.25f), Colors.fade(c, a * 0.15f));
+                prev = p;
+            }
+        }
+    }
+
+    /** Small four-point stars thrown out of a critical hit, falling and spinning. */
+    private void drawStars(Fx fx, VertexConsumer glow, Hit h, int c, float age) {
+        java.util.Random r = new java.util.Random((long) (h.seed * 7e5) + 3);
+        float a = age < 0.8f ? 1f : 1f - (age - 0.8f) / 0.3f;
+        for (int i = 0; i < 7; i++) {
+            double ang = r.nextDouble() * Math.PI * 2;
+            double sp = 1.6 + r.nextDouble() * 1.8;
+            double vy = 2.4 + r.nextDouble() * 2.0;
+            double x = h.at.x + Math.cos(ang) * sp * age;
+            double z = h.at.z + Math.sin(ang) * sp * age;
+            double y = Math.max(h.ground + 0.1, h.at.y + vy * age - 6.0 * age * age);
+            float size = 0.13f + 0.06f * (float) r.nextDouble();
+            double spin = age * (5 + r.nextDouble() * 6);
+            Vec3d p = new Vec3d(x, y, z);
+            for (int k = 0; k < 2; k++) {
+                double sa = spin + k * Math.PI / 2;
+                Vec3d off = new Vec3d(fx.right.x * Math.cos(sa) + fx.up.x * Math.sin(sa), fx.right.y * Math.cos(sa) + fx.up.y * Math.sin(sa),
+                        fx.right.z * Math.cos(sa) + fx.up.z * Math.sin(sa)).multiply(size);
+                fx.ribbon(glow, p.subtract(off), p, 0.0f, 0.045f, Colors.fade(c, 0f), Colors.fade(c, a));
+                fx.ribbon(glow, p, p.add(off), 0.045f, 0.0f, Colors.fade(c, a), Colors.fade(c, 0f));
+            }
+            fx.spark(x, y, z, size * 0.7f, Colors.fade(0xFFFFFFFF, a * 0.8f));
         }
     }
 

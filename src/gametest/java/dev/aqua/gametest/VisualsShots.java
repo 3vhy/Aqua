@@ -95,10 +95,12 @@ final class VisualsShots {
             case "visuals_sky" -> skies(context, sp);
             case "visuals_world" -> world(context, sp);
             case "visuals_player" -> player(context, sp);
+            case "visuals_hits" -> hits(context, sp);
             case "visuals" -> {
                 skies(context, sp);
                 world(context, sp);
                 player(context, sp);
+                hits(context, sp);
             }
             default -> throw new IllegalArgumentException(part);
         }
@@ -185,5 +187,50 @@ final class VisualsShots {
         off(context, "skeleton", "custom_sky");
         sp.getServer().runCommand("time set 6000");
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
+    }
+
+    static void hits(ClientGameTestContext context, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("time set 18000");
+        s.runCommand("tp @a 0.5 -60 3.6 0 20");
+        s.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
+        context.runOnClient(mc -> {
+            mc.options.setPerspective(Perspective.FIRST_PERSON);
+            mc.player.getInventory().setSelectedSlot(0);
+        });
+        context.waitTicks(20);
+        on(context, "hit_fx");
+        for (String style : new String[]{"SPLASH", "RIPPLE"}) {
+            context.runOnClient(mc -> {
+                set("hit_fx", "style", style);
+                mc.player.setYaw(0f);
+                mc.player.setPitch(20f);
+            });
+            context.waitTicks(25);
+            context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(9);
+            context.takeScreenshot("vis_hits_" + style.toLowerCase(Locale.ROOT));
+            s.runCommand("summon minecraft:zombie 0.5 -60 6.5 {NoAI:1b,Rotation:[180f,0f],Silent:1b,PersistenceRequired:1b}");
+        }
+        off(context, "hit_fx");
+        // Place Animation: a block placed on the ground, caught while it grows.
+        s.runCommand("item replace entity @a weapon.mainhand with minecraft:amethyst_block");
+        on(context, "place_animation");
+        context.runOnClient(mc -> {
+            set("place_animation", "duration", 600);
+            mc.player.setYaw(-35f);
+            mc.player.setPitch(55f);
+        });
+        context.waitTicks(10);
+        context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.waitTicks(3);
+        context.takeScreenshot("vis_place_growing");
+        String st = context.computeOnClient(mc -> "started=" + Aqua.module(dev.aqua.client.module.visual.PlaceAnimation.class).started()
+                + " skipped=" + dev.aqua.client.module.visual.PlaceAnimation.skipped());
+        System.out.println("AQUA PLACE " + st);
+        context.waitTicks(25);
+        context.takeScreenshot("vis_place_done");
+        off(context, "place_animation");
+        s.runCommand("time set 6000");
     }
 }

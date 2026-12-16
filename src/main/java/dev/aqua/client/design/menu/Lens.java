@@ -20,6 +20,7 @@ public final class Lens {
         "cyberspace",
         "glass_floor",
         "skeleton",
+        "place_animation",
         "wings",
         "halo",
         "cape",
