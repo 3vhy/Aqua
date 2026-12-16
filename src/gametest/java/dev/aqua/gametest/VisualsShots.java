@@ -97,12 +97,14 @@ final class VisualsShots {
             case "visuals_player" -> player(context, sp);
             case "visuals_hits" -> hits(context, sp);
             case "visuals_cute" -> cute(context, sp);
+            case "visuals_menu" -> menu(context, sp);
             case "visuals" -> {
                 skies(context, sp);
                 world(context, sp);
                 player(context, sp);
                 hits(context, sp);
                 cute(context, sp);
+                menu(context, sp);
             }
             default -> throw new IllegalArgumentException(part);
         }
@@ -265,5 +267,43 @@ final class VisualsShots {
         context.takeScreenshot("vis_cute_player");
         off(context, "cute_world");
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
+    }
+
+    static void menu(ClientGameTestContext context, TestSingleplayerContext sp) {
+        var s = sp.getServer();
+        s.runCommand("time set 1000");
+        s.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
+        context.runOnClient(mc -> {
+            mc.options.setPerspective(Perspective.FIRST_PERSON);
+            mc.options.hudHidden = false;
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.player.setPitch(10f);
+        });
+        on(context, "knives", "weather_card");
+        for (String k : new String[]{"KATANA", "GREATSWORD", "SCYTHE"}) {
+            context.runOnClient(mc -> {
+                Aqua.module(dev.aqua.client.module.cosmetic.Knives.class).select(dev.aqua.client.module.cosmetic.Knives.Type.valueOf(k));
+            });
+            context.waitTicks(8);
+            context.takeScreenshot("vis_knife_" + k.toLowerCase(Locale.ROOT));
+        }
+        off(context, "knives");
+        on(context, "custom_sky");
+        context.runOnClient(mc -> {
+            set("custom_sky", "mode", "NEBULA");
+            set("custom_sky", "nebula", "AETHER");
+        });
+        context.waitFor(mc -> SkyTextures.get(SkyTextures.Kind.AETHER) != null, 1200);
+        context.setScreen(() -> new dev.aqua.client.design.menu.MenuScreen(null));
+        context.waitTicks(30);
+        context.takeScreenshot("vis_menu_orbit");
+        context.runOnClient(mc -> ((dev.aqua.client.design.menu.MenuScreen) mc.currentScreen).openTab(dev.aqua.client.design.menu.Tab.RENDER));
+        context.waitTicks(30);
+        context.takeScreenshot("vis_menu_render");
+        context.runOnClient(mc -> ((dev.aqua.client.design.menu.MenuScreen) mc.currentScreen).openSettings(Aqua.modules().byId("custom_sky")));
+        context.waitTicks(60);
+        context.takeScreenshot("vis_menu_sky_sheet");
+        context.setScreen(() -> null);
+        off(context, "custom_sky", "weather_card");
     }
 }

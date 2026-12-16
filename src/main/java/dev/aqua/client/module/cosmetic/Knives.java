@@ -33,7 +33,8 @@ import org.joml.Quaternionf;
 public final class Knives extends Module {
     public enum Type implements EnumSetting.Displayable {
         KARAMBIT("Karambit", false), BUTTERFLY("Butterfly knife", false), BAYONET("M9 Bayonet", false), STILETTO("Stiletto", false),
-        FROST("Frostbite", true), SUN("Sunforge", true), VOID("Voidrend", true), THORN("Thornheart", true);
+        FROST("Frostbite", true), SUN("Sunforge", true), VOID("Voidrend", true), THORN("Thornheart", true),
+        KATANA("Katana", false), GREATSWORD("Greatsword", false), SCYTHE("Scythe", false);
         final String l;
         /** Fantasy swords keep their own colours; knives use the chosen finish. */
         public final boolean sword;
@@ -381,6 +382,9 @@ public final class Knives extends Module {
             case BAYONET -> s *= 0.86f;
             case STILETTO -> s *= 0.9f;
             case FROST, SUN, VOID, THORN -> s *= 0.74f;
+            case KATANA -> s *= 0.7f;
+            case GREATSWORD -> s *= 0.62f;
+            case SCYTHE -> s *= 0.58f;
             default -> {
             }
         }
@@ -421,6 +425,9 @@ public final class Knives extends Module {
             case SUN -> KnifeModels.sunSword(m, time);
             case VOID -> KnifeModels.voidSword(m, time);
             case THORN -> KnifeModels.thornSword(m, time);
+            case KATANA -> KnifeModels.katana(m, fin);
+            case GREATSWORD -> KnifeModels.greatsword(m, fin);
+            case SCYTHE -> KnifeModels.scythe(m, fin);
         }
     }
 }

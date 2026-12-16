@@ -666,6 +666,7 @@ final class Sheet {
                         case BUTTERFLY -> Icon.KNIFE_BUTTERFLY;
                         case BAYONET -> Icon.KNIFE_BAYONET;
                         case STILETTO -> Icon.KNIFE_DAGGER;
+                        case KATANA -> Icon.KNIFE_KATANA;
                         default -> Icon.SWORD;
                     };
                     String desc = k.sword ? "A fantasy sword in place of your sword; press Y to inspect"

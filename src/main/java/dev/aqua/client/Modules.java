@@ -44,6 +44,7 @@ final class Modules {
         m.add(new HeldItemWidget());
         m.add(new TargetHudWidget());
         m.add(new NotificationsWidget());
+        m.add(new WeatherCardWidget());
         m.add(new dev.aqua.client.hud.hotbar.CustomHotbar());
         m.add(new CustomCrosshair());
         // Visuals

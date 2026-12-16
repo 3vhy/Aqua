@@ -139,6 +139,7 @@ public final class Catalog {
         put("held_item", Icon.SWORD, "What's in your hand, and how long it'll last");
         put("target_hud", Icon.CROSSHAIR, "A close look at whoever you're fighting");
         put("notifications", Icon.TOAST, "Little notes from Aqua, just above the hotbar");
+        put("weather_card", Icon.SUN, "Today's weather where you stand, and how it feels");
         put("hotbar", Icon.HOTBAR, "Your hotbar, lighter, with a gliding highlight");
         put("shockwave", Icon.WAVE, "Land, and a wave runs through the ground");
         put("bokeh", Icon.DISC, "Sharp where you look, creamy light behind");
