@@ -267,7 +267,7 @@ final class OrbitView {
             if (!var28 && this.depth[var33] > 0.52F) {
                 float var36 = Motion.reduced() ? 0.0F : 1.05F * var7 * (float)Math.sin(System.nanoTime() % 6000000000L * Math.PI / 3.0E9);
                 Paint.radial(var6, var8, var9 - 10.0F * var7, 67.0F * var7, Colors.withAlpha(11206911, 0.19F * var4));
-                R2D.texture(var6, EMBLEM, var8 - 57.3F * var7, var9 - 57.5F * var7 + var36, 114.6F * var7, 101.4F * var7, Colors.withAlpha(16313855, var4));
+                R2D.texture(var6, EMBLEM, var8 - 52.0F * var7, var9 - 60.0F * var7 + var36, 104.0F * var7, 104.0F * var7, Colors.withAlpha(16313855, var4));
                 var28 = true;
             }
 
