@@ -42,6 +42,14 @@ public abstract class LivingEntityRendererMixin {
                 glass.edges(matrices, queue, pm, ps);
                 return;
             }
+            dev.aqua.client.module.visual.Skeleton sk = dev.aqua.client.Aqua.modules() != null
+                    ? dev.aqua.client.Aqua.module(dev.aqua.client.module.visual.Skeleton.class) : null;
+            if (sk != null && ps.skinTextures != null && sk.appliesTo(ps) && sk.style() != dev.aqua.client.module.visual.Skeleton.Style.GLOW) {
+                // X-Ray film / Neon: the body drawn dark and see-through so the bones read as inside it.
+                RenderLayer film = net.minecraft.client.render.RenderLayers.entityTranslucent(ps.skinTextures.body().texturePath());
+                original.call(queue, model, state, matrices, film, light, overlay, sk.bodyTint(), sprite, outline, crumbling);
+                return;
+            }
         }
         original.call(queue, model, state, matrices, layer, light, overlay, tint, sprite, outline, crumbling);
     }

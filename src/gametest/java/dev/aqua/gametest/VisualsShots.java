@@ -94,9 +94,11 @@ final class VisualsShots {
         switch (part) {
             case "visuals_sky" -> skies(context, sp);
             case "visuals_world" -> world(context, sp);
+            case "visuals_player" -> player(context, sp);
             case "visuals" -> {
                 skies(context, sp);
                 world(context, sp);
+                player(context, sp);
             }
             default -> throw new IllegalArgumentException(part);
         }
@@ -158,6 +160,30 @@ final class VisualsShots {
         context.waitTicks(6);
         context.takeScreenshot("vis_world_glass_floor_aether");
         off(context, "custom_sky", "glass_floor");
+        context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
+    }
+
+    static void player(ClientGameTestContext context, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("time set 18000");
+        context.runOnClient(mc -> {
+            mc.player.setPitch(8f);
+            mc.player.setYaw(180f);
+            mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+        });
+        on(context, "custom_sky");
+        context.runOnClient(mc -> {
+            set("custom_sky", "mode", "NEBULA");
+            set("custom_sky", "nebula", "SATURN");
+        });
+        context.waitFor(mc -> SkyTextures.get(SkyTextures.Kind.SATURN) != null, 1200);
+        on(context, "skeleton");
+        for (String look : new String[]{"XRAY", "GLOW", "NEON"}) {
+            context.runOnClient(mc -> set("skeleton", "style", look));
+            context.waitTicks(8);
+            context.takeScreenshot("vis_player_skeleton_" + look.toLowerCase(Locale.ROOT));
+        }
+        off(context, "skeleton", "custom_sky");
+        sp.getServer().runCommand("time set 6000");
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
     }
 }

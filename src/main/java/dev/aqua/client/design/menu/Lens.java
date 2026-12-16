@@ -19,6 +19,7 @@ public final class Lens {
         "chroma",
         "cyberspace",
         "glass_floor",
+        "skeleton",
         "wings",
         "halo",
         "cape",

@@ -116,10 +116,14 @@ void main() {
             vec3 far = project(ray * 4000.0);
             bool inside = far.x > 0.0 && far.x < 1.0 && far.y > 0.0 && far.y < 1.0;
             vec2 skyUv = inside ? far.xy : vec2(clamp(far.x, 0.05, 0.95), 0.97);
-            refl = (texture(InSampler, skyUv).rgb * 2.0 + texture(InSampler, skyUv + vec2(0.03, 0.0)).rgb
-                    + texture(InSampler, skyUv - vec2(0.03, 0.0)).rgb) * 0.25;
+            float spread = inside ? 0.01 : 0.12;
+            refl = vec3(0.0);
+            for (int k = -2; k <= 2; k++) {
+                refl += texture(InSampler, clamp(skyUv + vec2(float(k) * spread, 0.0), vec2(0.002), vec2(0.998))).rgb;
+            }
+            refl *= 0.2;
             float sd = texture(DepthSampler, skyUv).r;
-            conf = sd >= 0.999999 ? 0.85 : 0.3;
+            conf = (sd >= 0.999999 ? 0.85 : 0.3) * (inside ? 1.0 : 0.55);
         }
         float fres = 0.22 + 0.78 * pow(1.0 - max(0.0, dot(-normalize(rel), nn)), 3.0);
         float fade = 1.0 - smoothstep(Glass.z * 0.65, Glass.z, dist);

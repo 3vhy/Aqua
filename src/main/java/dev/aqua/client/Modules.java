@@ -143,6 +143,7 @@ final class Modules {
         m.add(new Chroma());
         m.add(new Cyberspace());
         m.add(new GlassFloor());
+        m.add(new Skeleton());
         return m;
     }
 }
