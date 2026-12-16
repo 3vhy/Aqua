@@ -139,23 +139,21 @@ public final class Paint {
         if (alpha <= 0.003f) {
             return;
         }
-        float r = 22; // Dusk: rounder, lighter cards
-        shadow(ctx, x, y, w, h, r, 22, 8, 0.24f * alpha);
+        // As in the reference: a dark, nearly solid card; being on shows in the icon and switch, so the
+        // card itself only takes a faint violet edge.
+        float r = 18;
+        shadow(ctx, x, y, w, h, r, 20, 7, 0.32f * alpha);
+        int top = Colors.lerp(0xFF1A1426, WHITE, 0.03f * hover);
+        int bottom = Colors.lerp(0xFF110C1A, WHITE, 0.015f * hover);
         if (on > 0.003f) {
-            glow(ctx, x, y, w, h, r, 16, Tokens.glow(0.16f * on * alpha));
+            top = Colors.lerp(top, Tokens.accent(), 0.035f * on);
         }
-        int top = Colors.lerp(Tokens.cardTop(), WHITE, 0.035f * hover);
-        int bottom = Colors.lerp(Tokens.cardBottom(), WHITE, 0.02f * hover);
-        if (on > 0.003f) {
-            top = Colors.lerp(top, Tokens.accent(), 0.105f * on);
-        }
-        gradientV(ctx, x, y, w, h, r, Colors.withAlpha(top, 0.64f * alpha), Colors.withAlpha(bottom, 0.64f * alpha));
+        gradientV(ctx, x, y, w, h, r, Colors.withAlpha(top, 0.9f * alpha), Colors.withAlpha(bottom, 0.9f * alpha));
         // Lit top edge, inside the border.
         borderV(ctx, x + 1, y + 1, w - 2, h - 2, r - 1, 1f, Colors.fade(Tokens.CARD_HIGHLIGHT, alpha * (1f + hover)), 0);
-        int edge = Colors.withAlpha(WHITE, (0.105f + 0.05f * hover) * alpha);
+        int edge = Colors.withAlpha(WHITE, (0.075f + 0.05f * hover) * alpha);
         if (on > 0.003f) {
-            int lit = Colors.withAlpha(Tokens.gradientEnd(), (0.42f + 0.1f * hover) * alpha);
-            borderV(ctx, x, y, w, h, r, 1f, Colors.lerp(edge, lit, on), Colors.lerp(edge, Colors.withAlpha(Tokens.accent(), 0.22f * alpha), on));
+            border(ctx, x, y, w, h, r, 1f, Colors.lerp(edge, Colors.withAlpha(Tokens.gradientEnd(), 0.22f * alpha), on));
         } else {
             border(ctx, x, y, w, h, r, 1f, edge);
         }

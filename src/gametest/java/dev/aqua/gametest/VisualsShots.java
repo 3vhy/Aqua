@@ -279,6 +279,13 @@ final class VisualsShots {
             mc.player.getInventory().setSelectedSlot(0);
             mc.player.setPitch(10f);
         });
+        s.runCommand("give @a minecraft:amethyst_block 32");
+        s.runCommand("give @a minecraft:golden_apple 6");
+        s.runCommand("give @a minecraft:ender_pearl 16");
+        s.runCommand("give @a minecraft:bow");
+        on(context, "hotbar");
+        context.waitTicks(10);
+        context.takeScreenshot("vis_hotbar");
         on(context, "knives", "weather_card");
         for (String k : new String[]{"KATANA", "GREATSWORD", "SCYTHE"}) {
             context.runOnClient(mc -> {

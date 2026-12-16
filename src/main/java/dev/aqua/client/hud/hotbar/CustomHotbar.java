@@ -35,7 +35,7 @@ import net.minecraft.util.Arm;
  */
 public final class CustomHotbar extends Module {
     public enum Highlight implements EnumSetting.Displayable {
-        BOX("Box"), UNDERLINE("Underline"), GLOW("Glow");
+        OUTLINE("Outline"), BOX("Box"), UNDERLINE("Underline"), GLOW("Glow");
         final String l;
 
         Highlight(String l) {
@@ -48,7 +48,7 @@ public final class CustomHotbar extends Module {
     }
 
     public enum Slots implements EnumSetting.Displayable {
-        ROUNDED("Rounded"), CIRCLE("Circle"), NONE("None");
+        SQUARE("Square"), ROUNDED("Rounded"), CIRCLE("Circle"), NONE("None");
         final String l;
 
         Slots(String l) {
@@ -66,9 +66,9 @@ public final class CustomHotbar extends Module {
     public final NumberSetting scale = add(new NumberSetting("scale", "Scale", 1.0, 0.75, 1.5, 0.05).unit("x"));
     public final NumberSetting spacing = add(new NumberSetting("spacing", "Spacing", 20, 16, 26, 1)
             .describe("Distance between slots; vanilla's is 20"));
-    public final EnumSetting<Slots> slots = add(new EnumSetting<>("slots", "Slot backgrounds", Slots.ROUNDED)
-            .describe("A soft frosted tile behind each slot"));
-    public final EnumSetting<Highlight> highlight = add(new EnumSetting<>("highlight", "Selected slot", Highlight.BOX));
+    public final EnumSetting<Slots> slots = add(new EnumSetting<>("slots", "Slot backgrounds", Slots.SQUARE)
+            .describe("Square: dark see-through slots with a thin outline, as in the reference; or a soft frosted tile"));
+    public final EnumSetting<Highlight> highlight = add(new EnumSetting<>("highlight", "Selected slot", Highlight.OUTLINE));
     public final NumberSetting slideMs = add(new NumberSetting("slide_ms", "Slide time", 70, 0, 200, 10).unit("ms")
             .describe("How long the highlight takes to reach a new slot; 0 jumps straight there"));
     public final BoolSetting durability = add(new BoolSetting("durability", "Durability bars", true));
@@ -86,7 +86,7 @@ public final class CustomHotbar extends Module {
     private long nameShownAt;
 
     public CustomHotbar() {
-        super("hotbar", "Custom Hotbar", "A clean hotbar with a sliding highlight.", Category.HUD, false,
+        super("hotbar", "Custom Hotbar", "A clean hotbar with a sliding highlight.", Category.HUD, true,
                 "hotbar", "custom hotbar", "slots", "experience", "xp");
         hideFromModuleList();
     }
@@ -120,6 +120,10 @@ public final class CustomHotbar extends Module {
     /** Side of one slot's tile. */
     public float tile() {
         float k = s();
+        if (slots.is(Slots.SQUARE)) {
+            // Square slots almost touch, like the vanilla row they replace.
+            return Math.min(19f * k, step() - 0.8f * k);
+        }
         return Math.min(18f * k, step() - 1.2f * k);
     }
 
@@ -142,6 +146,9 @@ public final class CustomHotbar extends Module {
     }
 
     private float radius(float t) {
+        if (slots.is(Slots.SQUARE)) {
+            return 1.2f * s();
+        }
         return slots.is(Slots.CIRCLE) ? t / 2f : Math.min(t / 2f, 4.5f * s());
     }
 
@@ -162,7 +169,15 @@ public final class CustomHotbar extends Module {
         ItemStack off = p.getOffHandStack();
 
         // A frosted tile behind every slot (and the off-hand while it holds something).
-        if (!slots.is(Slots.NONE)) {
+        if (slots.is(Slots.SQUARE)) {
+            // Flat dark slots with a thin light outline (no glass), side by side.
+            for (int i = 0; i < 9; i++) {
+                squareAt(ctx, cx + (i - 4) * step, cy, t, r, k);
+            }
+            if (!off.isEmpty()) {
+                squareAt(ctx, ox, cy, t, r, k);
+            }
+        } else if (!slots.is(Slots.NONE)) {
             int bg = Aqua.theme().hudBg(0.38f);
             for (int i = 0; i < 9; i++) {
                 tileAt(ctx, cx + (i - 4) * step, cy, t, r, bg);
@@ -187,6 +202,10 @@ public final class CustomHotbar extends Module {
         float hx0 = hx - t / 2f;
         float hy0 = cy - t / 2f;
         switch (highlight.get()) {
+            case OUTLINE -> {
+                Paint.fill(ctx, hx0, hy0, t, t, r, 0x14FFFFFF);
+                Paint.border(ctx, hx0 - 0.4f * k, hy0 - 0.4f * k, t + 0.8f * k, t + 0.8f * k, r + 0.4f * k, 1.1f * k, 0xF2FFFFFF);
+            }
             case BOX -> {
                 Paint.fill(ctx, hx0, hy0, t, t, r, Colors.withAlpha(acc, 0.38f));
                 Paint.border(ctx, hx0, hy0, t, t, r, 0.6f, Colors.withAlpha(Colors.lerp(acc, 0xFFFFFFFF, 0.25f), 0.5f));
@@ -209,6 +228,30 @@ public final class CustomHotbar extends Module {
             slot(ctx, p, off, ox, cy, k, tickDelta, 10);
         }
         trackName(p, sel);
+    }
+
+    private static void squareAt(DrawContext ctx, float x, float cy, float t, float r, float k) {
+        Paint.fill(ctx, x - t / 2f, cy - t / 2f, t, t, r, 0x6B000000);
+        Paint.border(ctx, x - t / 2f, cy - t / 2f, t, t, r, 0.55f * k, 0x47FFFFFF);
+    }
+
+    /**
+     * Once, on the first start of 1.3.1: switches the custom hotbar on in its new square style, since
+     * profiles saved by earlier versions keep it off (the vanilla stone hotbar).
+     */
+    public void upgradeOnce(java.nio.file.Path configDir) {
+        java.nio.file.Path marker = configDir.resolve(".aqua-hotbar-1.3.1");
+        if (java.nio.file.Files.exists(marker)) {
+            return;
+        }
+        slots.set(Slots.SQUARE);
+        highlight.set(Highlight.OUTLINE);
+        setEnabled(true, false);
+        try {
+            java.nio.file.Files.createFile(marker);
+        } catch (java.io.IOException ignored) {
+            // It is tried again next start; harmless.
+        }
     }
 
     private static void tileAt(DrawContext ctx, float x, float cy, float t, float r, int bg) {

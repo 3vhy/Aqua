@@ -57,7 +57,7 @@ final class ModuleGrid {
         float var18 = var17 - 14.0F;
         Paint.fill(var7, var16, var18, 48.0F, 28.0F, 14.0F, Colors.withAlpha(-1, (0.07F + 0.035F * var11) * var9));
         if (var13 > 0.003F) {
-            Paint.glow(var7, var16, var18, 48.0F, 28.0F, 14.0F, 13.0F, Tokens.glow(0.42F * var13 * var9));
+            Paint.glow(var7, var16, var18, 48.0F, 28.0F, 14.0F, 13.0F, Tokens.glow(0.22F * var13 * var9));
             Paint.gradientH(
                 var7,
                 var16,
