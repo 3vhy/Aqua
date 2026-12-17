@@ -11,7 +11,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JAR_NAME = "aqua-client-1.3.1+mc1.21.11.jar"
+JAR_NAME = "aqua-client-1.4.0+mc1.21.11.jar"
 # Screenshots in the page's gallery, in order (from the in-game test run).
 SHOTS = [
     "docs/screenshots/redesign/m2-wide-01-orbit.jpg",

@@ -1,0 +1,90 @@
+# Changelog
+
+All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
+
+## 1.4.0: Night menus, lyrics, nametags, place animation, module testing
+
+Reference: the 64-second menu and HUD video supplied with this update. Its client's name and logo
+are not copied; everything says AQUA.
+
+### Title screen (new)
+- A black-and-white Minecraft night: painted landscape layers (far hills, voxel trees, the grass
+  field), twinkling stars, a square moon with a soft halo, fog, drifting dust and a vignette. The scene
+  moves a little with the mouse (parallax) and drifts slowly on its own.
+- Big extruded white **AQUA** letters stand in the grass. They drop into place one by one, breathe,
+  and can be flicked away with a click; **Recall letters** (bottom right) brings them back.
+- A tiny player in your own skin runs along the ground, hops from letter to letter and sometimes
+  kicks the last one off. The loop has no visible reset: the runner leaves on the right and comes
+  back from the left.
+- Your face and a greeting top left; the clock, the date and a settings button (Aqua Settings) top
+  right; the menu as a plain list of icons and words on the left: Singleplayer, Multiplayer,
+  Accounts, Mods (with Mod Menu), Options, Quit; Language, Accessibility and the vanilla menu as links
+  in the bottom-left corner, with the game and Aqua versions. Clicks leave a ripple.
+- **Accounts** shows the signed-in account (face, name, kind, UUID) with a Copy UUID button. Switching
+  accounts is the launcher's job; the panel says so.
+- Arrow keys, Tab and Enter work on the list.
+- *Settings → Title background* still offers the Minecraft panorama and flat dark.
+
+### Pause menu (new)
+- The same style over the blurred, darkened game: floating specks of light, your face and greeting,
+  the clock and date, the AQUA letters, and a plain list: Resume Game, Advancements, Statistics,
+  Options, Aqua Settings, HUD Editor, any buttons other mods add, Open to LAN (only when it is
+  available), and Disconnect or Save & Quit.
+- Each entry presses the game's own button, so every action behaves exactly as in vanilla.
+- Escape resumes the game at once. Modules set to "In pause menu" appear as quick switches in the
+  bottom-right corner. It is still a vanilla `GameMenuScreen` for other mods.
+
+### Sky Lyrics (fixed)
+- Lines are tracked by song and line number: a repeated line (a chorus) now changes like any other.
+- Moving one line on slides the old line up and fades it while the new one rises into place; a seek
+  or a skip fades straight to the right line instead of sliding through others.
+- Pausing keeps the line on screen, dimmed. Stopping the music or changing songs clears it at once.
+- New settings: Glow (strength), Opacity and Height. Custom text, colours, size, distance, Follow
+  your view and Fixed in the world are unchanged and work as before; the text always faces the camera.
+- Lyrics are looked up on a download thread, never on the render thread.
+
+### Now Playing (new default style)
+- **Island and lyric line**, as in the reference: a small dark card with the note tile (or the cover),
+  the title, previous / play / next and a progress bar with times, and under it a lyric pill with a
+  moving equaliser and the current line sliding up into place, with the next line smaller and dimmer
+  below. Card and Compact remain as styles.
+
+### Text in other scripts
+- Letters that Inter lacks (Chinese, Japanese, Korean, Thai, ...) are drawn with your system's
+  sans-serif font instead of "?" everywhere Aqua draws text (HUD, menus, Sky Lyrics, nametags).
+
+### Nametags (redesigned)
+- A rounded dark pill with the head, the media badge, the rank, the name, health (coloured from full
+  to low, or white), ping (coloured by quality) and distance.
+- Armour and held items above the tag, with their enchantment glint and durability bars.
+- New settings: Ping, Distance, Armour and held items, Health colours (with Full and Low colours),
+  Background opacity, Text outline, Spacing, and Same size at any distance (corrected for your field
+  of view).
+- Still drawn through the game's own nametag code: the vanilla tag is replaced (never doubled), and
+  sneaking, invisibility, teams, F1 and walls behave as in vanilla. Item pictures are reused per player
+  and dropped five seconds after a player is gone.
+
+### Place Animation (rebuilt)
+- Modes: Smooth Scale, Bounce, Fade In, Slide Up, Pop, Elastic and Glow.
+- Settings: Duration (200 ms by default), Speed, Starting scale, Easing, Transparency (see-through
+  blocks), Glow colour, Glow intensity, Particles and Most at once.
+- Only the picture changes: the block is placed, collides and syncs with the server as normal. A
+  placement the server refuses gives the block back at once. Blocks drawn by code (chests, signs) keep
+  their own picture. Works with Fabric's renderer; with Sodium the real block shows at once.
+
+### Testing
+- New game-test section `module_matrix` that tests every registered module one by one and the whole
+  client together; the results are in `TESTING_REPORT.md`.
+- New `visuals_home` checks that every entry of the title and pause menus opens the right screen.
+
+## 1.3.1
+- Custom Hotbar: new Square slots and Outline highlight, as in the Purxiy reference, on by default.
+- Module cards: dark and nearly solid; only the icon and switch light up when a module is on.
+
+## 1.3.0: Visuals update (Purxiy videos)
+- The unpushed 1.2.0 changes rebuilt from the released jar (remapped, decompiled, checked class by
+  class).
+- Sky: Aether, Nocturne, Opaline, Storm, Snow and Fire; real sky pictures in the Sky sheet.
+- New modules: Glass Floor, Chroma, Cyberspace, Skeleton, Cute World, Place Animation, Weather (HUD).
+- Hit FX: Hit Splash, Ripple and crit stars. CS Knife: Katana, Greatsword and Scythe.
+- Branding stays Aqua: no third-party logo, wordmark or name.

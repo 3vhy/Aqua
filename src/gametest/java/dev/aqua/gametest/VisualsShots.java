@@ -347,41 +347,48 @@ final class VisualsShots {
 
     /** Presses every entry of both menus (except Quit and Save & Quit) and checks what opens. */
     static void homeButtons(ClientGameTestContext context) {
-        String[][] title = {{"Singleplayer", "SelectWorldScreen"}, {"Multiplayer", "Multiplayer"}, {"Options", "OptionsScreen"}};
-        for (String[] e : title) {
+        Object[][] title = {{"Singleplayer", net.minecraft.client.gui.screen.world.SelectWorldScreen.class},
+                {"Multiplayer", net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen.class},
+                {"Options", net.minecraft.client.gui.screen.option.OptionsScreen.class}};
+        for (Object[] e : title) {
             context.setScreen(() -> new dev.aqua.client.gui.AquaTitleScreen());
             context.waitTicks(3);
-            String opened = context.computeOnClient(mc -> {
+            boolean ok = context.computeOnClient(mc -> {
                 var scr = (dev.aqua.client.gui.AquaTitleScreen) mc.currentScreen;
                 for (var it : scr.items()) {
                     if (it.label().equals(e[0])) {
                         it.action().run();
                     }
                 }
-                return mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName();
+                return ((Class<?>) e[1]).isInstance(mc.currentScreen)
+                        || e[0].equals("Multiplayer") && mc.currentScreen instanceof net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
             });
-            System.out.println("AQUA HOME title '" + e[0] + "' opened " + opened + (opened.contains(e[1]) ? " PASS" : " FAIL"));
+            System.out.println("AQUA HOME title '" + e[0] + "' " + (ok ? "PASS" : "FAIL"));
             context.waitTicks(3);
         }
-        String[][] pause = {{"Advancements", "AdvancementsScreen"}, {"Statistics", "StatsScreen"}, {"Options", "OptionsScreen"},
-                {"Aqua Settings", "MenuScreen"}, {"HUD Editor", "HudEditorScreen"}, {"Open to LAN", "OpenToLanScreen"}, {"Resume Game", "none"}};
-        for (String[] e : pause) {
+        Object[][] pause = {{"Advancements", net.minecraft.client.gui.screen.advancement.AdvancementsScreen.class},
+                {"Statistics", net.minecraft.client.gui.screen.StatsScreen.class},
+                {"Options", net.minecraft.client.gui.screen.option.OptionsScreen.class},
+                {"Aqua Settings", dev.aqua.client.design.menu.MenuScreen.class},
+                {"HUD Editor", dev.aqua.client.hud.editor.HudEditorScreen.class},
+                {"Open to LAN", net.minecraft.client.gui.screen.OpenToLanScreen.class}, {"Resume Game", null}};
+        for (Object[] e : pause) {
             context.setScreen(() -> null);
             context.runOnClient(mc -> mc.openGameMenu(false));
             context.waitTicks(4);
-            String opened = context.computeOnClient(mc -> {
+            boolean ok = context.computeOnClient(mc -> {
                 if (!(mc.currentScreen instanceof dev.aqua.client.gui.AquaPauseScreen scr)) {
-                    return "no pause screen";
+                    return false;
                 }
                 for (var it : scr.items()) {
                     if (it.label().equals(e[0])) {
                         it.action().run();
-                        return mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName();
+                        return e[1] == null ? mc.currentScreen == null : ((Class<?>) e[1]).isInstance(mc.currentScreen);
                     }
                 }
-                return "missing";
+                return false;
             });
-            System.out.println("AQUA HOME pause '" + e[0] + "' opened " + opened + (opened.contains(e[1]) ? " PASS" : " FAIL"));
+            System.out.println("AQUA HOME pause '" + e[0] + "' " + (ok ? "PASS" : "FAIL"));
             context.waitTicks(3);
         }
         context.setScreen(() -> null);

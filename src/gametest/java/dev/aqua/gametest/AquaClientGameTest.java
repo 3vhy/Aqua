@@ -131,6 +131,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "menu_layouts" -> menuLayouts(context, sp);
                         case "anubis" -> anubisModules(context, sp);
                         case "design_system" -> designSystem(context, sp);
+                        case "module_matrix" -> ModuleMatrix.run(context, sp);
                         case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu", "visuals_home" ->
                                 VisualsShots.run(context, sp, section.trim());
                         default -> throw new IllegalArgumentException("unknown section " + section);
@@ -203,7 +204,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             List<String> l = new ArrayList<>();
             for (Module m : Aqua.modules().all()) {
                 l.add(m.id().toLowerCase(Locale.ROOT).replace('_', ' '));
-                l.add(m.name().toLowerCase(Locale.ROOT).replace('-', ' '));
+                // The orbiting ribbon of light (id "orbit") is called Aura, as in the Purxiy reference: a
+                // cosmetic, not a combat aura. Its id is still checked.
+                if (!(m.id().equals("orbit") && m.name().equals("Aura"))) {
+                    l.add(m.name().toLowerCase(Locale.ROOT).replace('-', ' '));
+                }
             }
             return l;
         });

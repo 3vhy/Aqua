@@ -32,7 +32,7 @@ each server before you play, because no client mod is approved everywhere.
    In the official launcher this creates a profile called `fabric-loader-1.21.11`.
 2. Start that profile once and then close the game. This creates the `mods` folder.
 3. Download **Fabric API** for 1.21.11 (from Modrinth or CurseForge) and put its `.jar` in your `mods` folder.
-4. Put `aqua-client-1.3.1+mc1.21.11.jar` in the same `mods` folder:
+4. Put `aqua-client-1.4.0+mc1.21.11.jar` in the same `mods` folder:
    * Windows: `%APPDATA%\.minecraft\mods`
    * macOS: `~/Library/Application Support/minecraft/mods`
    * Linux: `~/.minecraft/mods`
@@ -43,10 +43,10 @@ each server before you play, because no client mod is approved everywhere.
 wherever it is opened or hosted. It checks the jar's SHA-256 before the download starts. After
 rebuilding the jar, regenerate it with `python3 tools/make_download_page.py`.
 
-To check the download, compare its SHA-256 checksum with `aqua-client-1.3.1+mc1.21.11.jar.sha256`:
+To check the download, compare its SHA-256 checksum with `aqua-client-1.4.0+mc1.21.11.jar.sha256`:
 
 ```bash
-sha256sum aqua-client-1.3.1+mc1.21.11.jar
+sha256sum aqua-client-1.4.0+mc1.21.11.jar
 ```
 
 ---
@@ -199,6 +199,21 @@ widgets, with alignment guides. Each widget has its own scale, opacity, anchor (
 background, lock and reset. **Auto layout** arranges the Fern-style cluster. Widgets that have
 nothing to show display clearly marked **SAMPLE** data. Widgets stay on screen when you resize the
 window or change the GUI scale.
+
+### Night menus (1.4.0)
+* **Title screen**: a black-and-white Minecraft night with a square moon, big extruded AQUA letters in
+  the grass and a tiny you (in your own skin) running and hopping across them. Click a letter to flick
+  it away; *Recall letters* brings them back. Your face, a greeting, the clock and date, a settings
+  button, and a plain list: Singleplayer, Multiplayer, Accounts, Mods (with Mod Menu), Options, Quit.
+  Language, Accessibility and the vanilla menu are links in the bottom-left corner.
+  *Settings → Title background* still offers the panorama or flat dark.
+* **Pause menu**: the same style over the blurred game: Resume Game, Advancements, Statistics,
+  Options, Aqua Settings, HUD Editor, other mods' buttons, Open to LAN (when available), Disconnect or
+  Save & Quit. Each entry presses the game's own button. Escape resumes at once; starred modules show
+  as quick switches in the corner.
+* **Now Playing** has a new default *Island* style with a lyric line, and **Sky Lyrics**, **Nametags**
+  and **Place Animation** were rebuilt. See `CHANGELOG.md` for every change and `TESTING_REPORT.md`
+  for the per-module test results. Screenshots: `docs/screenshots/1.4/`.
 
 ### Visuals update (1.3.0, from the Purxiy videos)
 All of these are in the menu's **Render** page (Weather is in **HUD**) and change only your own view.
@@ -413,7 +428,7 @@ restored, and an in-game notification tells you. Profiles can be shared as a tex
 ./gradlew build
 ```
 
-The output is `build/libs/aqua-client-1.3.1+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
+The output is `build/libs/aqua-client-1.4.0+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
 file. Toolchain versions are pinned in `gradle.properties`: Minecraft 1.21.11, Yarn
 1.21.11+build.6, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, Loom 1.14.10, Gradle 9.2.1 and
 Java 21.
