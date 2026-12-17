@@ -131,7 +131,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "menu_layouts" -> menuLayouts(context, sp);
                         case "anubis" -> anubisModules(context, sp);
                         case "design_system" -> designSystem(context, sp);
-                        case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu" ->
+                        case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu", "visuals_home" ->
                                 VisualsShots.run(context, sp, section.trim());
                         default -> throw new IllegalArgumentException("unknown section " + section);
                     }
@@ -1945,8 +1945,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 "Pause menu keeps the vanilla buttons (" + labels + ")");
         context.takeScreenshot("restyle_pause_menu");
         int[] back = context.computeOnClient(mc -> {
-            var w = ((dev.aqua.client.gui.AquaPauseScreen) mc.currentScreen).menuButtons().get(0);
-            return new int[]{w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2};
+            float[] c = ((dev.aqua.client.gui.AquaPauseScreen) mc.currentScreen).itemCenter(0);
+            return new int[]{Math.round(c[0]), Math.round(c[1])};
         });
         context.getInput().setCursorPos(back[0] * scale, back[1] * scale);
         context.waitTicks(3);

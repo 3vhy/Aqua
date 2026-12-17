@@ -167,6 +167,16 @@ public final class R2D {
                 x, y, x + w, y + h, u0, v0, u1, v1, color, ctx.scissorStack.peekLast()));
     }
 
+    /** Like {@link #textureRegion} but with nearest-neighbour filtering (crisp pixel art, such as skins). */
+    public static void textureRegionNearest(DrawContext ctx, Identifier id, float x, float y, float w, float h,
+                                            float u0, float v0, float u1, float v1, int color) {
+        AbstractTexture tex = MinecraftClient.getInstance().getTextureManager().getTexture(id);
+        TextureSetup setup = TextureSetup.of(tex.getGlTextureView(), RenderSystem.getSamplerCache()
+                .get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false));
+        ctx.state.addSimpleElement(TexQuadState.of(RenderPipelines.GUI_TEXTURED, setup, pose(ctx),
+                x, y, x + w, y + h, u0, v0, u1, v1, color, ctx.scissorStack.peekLast()));
+    }
+
     // ----- text -----
 
     public static float text(DrawContext ctx, String s, float x, float y, float size, AquaFont.Weight w, int color) {

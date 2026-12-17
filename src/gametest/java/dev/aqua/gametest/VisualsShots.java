@@ -98,6 +98,7 @@ final class VisualsShots {
             case "visuals_hits" -> hits(context, sp);
             case "visuals_cute" -> cute(context, sp);
             case "visuals_menu" -> menu(context, sp);
+            case "visuals_home" -> home(context, sp);
             case "visuals" -> {
                 skies(context, sp);
                 world(context, sp);
@@ -312,5 +313,68 @@ final class VisualsShots {
         context.takeScreenshot("vis_menu_sky_sheet");
         context.setScreen(() -> null);
         off(context, "custom_sky", "weather_card");
+    }
+
+    static void home(ClientGameTestContext context, TestSingleplayerContext sp) {
+        context.runOnClient(mc -> mc.options.hudHidden = false);
+        context.setScreen(() -> new dev.aqua.client.gui.AquaTitleScreen());
+        context.waitTicks(50);
+        context.takeScreenshot("vis_home_title");
+        context.waitTicks(40);
+        context.takeScreenshot("vis_home_title_runner");
+        context.getInput().resizeWindow(2560, 1080);
+        context.waitTicks(30);
+        context.takeScreenshot("vis_home_title_ultrawide");
+        context.getInput().resizeWindow(1600, 900);
+        context.waitTicks(10);
+        context.setScreen(() -> null);
+        context.waitTicks(5);
+        context.setScreen(() -> new dev.aqua.client.gui.AquaPauseScreen(true));
+        context.waitTicks(30);
+        context.takeScreenshot("vis_home_pause");
+        context.setScreen(() -> null);
+        homeButtons(context);
+    }
+
+    /** Presses every entry of both menus (except Quit and Save & Quit) and checks what opens. */
+    static void homeButtons(ClientGameTestContext context) {
+        String[][] title = {{"Singleplayer", "SelectWorldScreen"}, {"Multiplayer", "Multiplayer"}, {"Options", "OptionsScreen"}};
+        for (String[] e : title) {
+            context.setScreen(() -> new dev.aqua.client.gui.AquaTitleScreen());
+            context.waitTicks(3);
+            String opened = context.computeOnClient(mc -> {
+                var scr = (dev.aqua.client.gui.AquaTitleScreen) mc.currentScreen;
+                for (var it : scr.items()) {
+                    if (it.label().equals(e[0])) {
+                        it.action().run();
+                    }
+                }
+                return mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName();
+            });
+            System.out.println("AQUA HOME title '" + e[0] + "' opened " + opened + (opened.contains(e[1]) ? " PASS" : " FAIL"));
+            context.waitTicks(3);
+        }
+        String[][] pause = {{"Advancements", "AdvancementsScreen"}, {"Statistics", "StatsScreen"}, {"Options", "OptionsScreen"},
+                {"Aqua Settings", "MenuScreen"}, {"HUD Editor", "HudEditorScreen"}, {"Open to LAN", "OpenToLanScreen"}, {"Resume Game", "none"}};
+        for (String[] e : pause) {
+            context.setScreen(() -> null);
+            context.runOnClient(mc -> mc.openGameMenu(false));
+            context.waitTicks(4);
+            String opened = context.computeOnClient(mc -> {
+                if (!(mc.currentScreen instanceof dev.aqua.client.gui.AquaPauseScreen scr)) {
+                    return "no pause screen";
+                }
+                for (var it : scr.items()) {
+                    if (it.label().equals(e[0])) {
+                        it.action().run();
+                        return mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName();
+                    }
+                }
+                return "missing";
+            });
+            System.out.println("AQUA HOME pause '" + e[0] + "' opened " + opened + (opened.contains(e[1]) ? " PASS" : " FAIL"));
+            context.waitTicks(3);
+        }
+        context.setScreen(() -> null);
     }
 }
