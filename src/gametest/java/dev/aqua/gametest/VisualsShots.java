@@ -218,22 +218,31 @@ final class VisualsShots {
             s.runCommand("summon minecraft:zombie 0.5 -60 6.5 {NoAI:1b,Rotation:[180f,0f],Silent:1b,PersistenceRequired:1b}");
         }
         off(context, "hit_fx");
-        // Place Animation: a block placed on the ground, caught while it grows.
+        // Place Animation: every mode, caught while the block grows.
         s.runCommand("item replace entity @a weapon.mainhand with minecraft:amethyst_block");
         on(context, "place_animation");
         context.runOnClient(mc -> {
-            set("place_animation", "duration", 600);
+            set("place_animation", "duration_ms", 1000);
             mc.player.setYaw(-35f);
             mc.player.setPitch(55f);
         });
         context.waitTicks(10);
-        context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-        context.waitTicks(3);
-        context.takeScreenshot("vis_place_growing");
-        String st = context.computeOnClient(mc -> "started=" + Aqua.module(dev.aqua.client.module.visual.PlaceAnimation.class).started()
-                + " skipped=" + dev.aqua.client.module.visual.PlaceAnimation.skipped());
-        System.out.println("AQUA PLACE " + st);
-        context.waitTicks(25);
+        for (String mode : new String[]{"SMOOTH_SCALE", "BOUNCE", "FADE_IN", "SLIDE_UP", "POP", "ELASTIC", "GLOW"}) {
+            context.runOnClient(mc -> set("place_animation", "mode", mode));
+            context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.waitTicks(4);
+            context.takeScreenshot("vis_place_" + mode.toLowerCase(Locale.ROOT));
+            String st = context.computeOnClient(mc -> "started=" + Aqua.module(dev.aqua.client.module.visual.PlaceAnimation.class).started()
+                    + " skipped=" + dev.aqua.client.module.visual.PlaceAnimation.skipped());
+            System.out.println("AQUA PLACE " + mode + " " + st);
+            context.waitTicks(25);
+            int[] at = context.computeOnClient(mc -> mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult b
+                    ? new int[]{b.getBlockPos().getX(), b.getBlockPos().getY(), b.getBlockPos().getZ()} : null);
+            if (at != null) {
+                s.runCommand("setblock " + at[0] + " " + at[1] + " " + at[2] + " air");
+            }
+            context.waitTicks(6);
+        }
         context.takeScreenshot("vis_place_done");
         off(context, "place_animation");
         s.runCommand("time set 6000");
