@@ -172,6 +172,15 @@ Frame times (software rendering, so only rough): baseline frame time with every 
 Per-module frame times on llvmpipe were within the run-to-run noise of the baseline: no module stood
 out. They say nothing about a real graphics card, so they are not listed as performance results.
 
+## Full suite and restart
+
+The full game-test suite (`tools/run_gametests.sh`, dev) launches the game twice. **Launch 1: 466
+checks PASS, 0 FAIL** (title screen, menus, every page, the HUD and its editor, keybinds, music and
+lyrics, knives, nametags, the glass interface, cosmetics, a world join and the settings sweep among
+them). **Launch 2, a fresh start: 5 checks PASS, 0 FAIL**: settings, theme, HUD layout and binds came
+back after the restart, knife slots came back, the compass position came back, and a deliberately
+broken profile file was set aside with defaults restored.
+
 ## Menus
 
 `visuals_home` pressed every entry of both menus and checked what opened (dev and release jar with
@@ -191,6 +200,16 @@ Sodium, Iris and Mod Menu, both all PASS):
   person; armour and held items with glint and durability (screenshot). All PASS.
 * `visuals_hits`: every Place Animation mode placed and caught mid-animation (screenshots), and the
   mesh hide counted for every placement.
+
+## Bugs found outside single modules (all fixed and retested)
+
+| Where | Bug | Fix | Retested |
+|---|---|---|---|
+| Pause menu | The new menu drew its blurred background twice per frame, and the game allows one blur per frame: the client crashed when the menu opened. | The background is drawn once, by the game, before the menu. | Yes: `visuals_home` (dev and release jar with Sodium/Iris) and the full suite |
+| Text everywhere | Letters Inter lacks (Chinese, Japanese, Korean, Thai, ...) were drawn as "?". | The system's sans-serif font draws them. | Yes: `sky_lyrics` and the matrix's text setting values |
+| Test suite | The menu checks compared class names, which are obfuscated in the release jar, so they reported failures for screens that had opened correctly. | They compare the classes themselves. | Yes: all entries PASS with the release jar |
+| Test suite | The banned-name scan flagged the cosmetic named Aura (from 1.2.0) as a combat aura. | That one cosmetic's name is exempt; its id is still scanned. | Yes: full suite |
+| Test suite | A check still expected the vanilla hotbar by default, which 1.3.1 changed on purpose. | The check expects the square hotbar. | Yes: full suite |
 
 ## Not tested in Minecraft (and why)
 

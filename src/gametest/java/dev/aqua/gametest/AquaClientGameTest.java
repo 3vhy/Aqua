@@ -798,8 +798,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("60_hud_default");
         String off = offscreen(context);
         check(off.isEmpty(), "Default HUD stays on screen at 1600x900" + (off.isEmpty() ? "" : " (" + off + ")"));
-        boolean vanillaHotbar = context.computeOnClient(mc -> !Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).isEnabled());
-        check(vanillaHotbar, "The custom hotbar is off by default (vanilla hotbar)");
+        boolean squareHotbar = context.computeOnClient(mc -> {
+            var hb = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+            return hb.isEnabled() && hb.slots.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Slots.SQUARE
+                    && hb.highlight.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Highlight.OUTLINE;
+        });
+        check(squareHotbar, "The custom hotbar is on by default, with square slots and the outline highlight (since 1.3.1)");
 
         // Portrait window, as in a phone recording: the HUD keeps its size relative to the height.
         context.getInput().resizeWindow(576, 1024);
@@ -967,8 +971,16 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             HudEditorScreen.autoArrange();
             Aqua.config().save();
         });
-        float liftOff = context.computeOnClient(mc -> dev.aqua.client.Hooks.hotbarLift());
-        check(liftOff == 0f, "With the custom hotbar off the vanilla bars stay where they are");
+        float[] lifts = context.computeOnClient(mc -> {
+            var hb = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+            float liftOn = dev.aqua.client.Hooks.hotbarLift();
+            hb.setEnabled(false, false);
+            float liftOff = dev.aqua.client.Hooks.hotbarLift();
+            hb.setEnabled(hb.enabledByDefault(), false);
+            return new float[]{liftOn, liftOff};
+        });
+        check(lifts[1] == 0f, "With the custom hotbar off the vanilla bars stay where they are");
+        check(lifts[0] >= 0f, "With the custom hotbar on (the default) the bars keep their distance from it (lift " + lifts[0] + ")");
         sp.getServer().runCommand("gamemode creative @a");
         sp.getServer().runCommand("clear @a");
         context.waitTicks(5);
@@ -3311,10 +3323,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         String[] kv = kern.split("\\|");
         check(Float.parseFloat(kv[0]) < Float.parseFloat(kv[1]) - 0.3f && Math.abs(Float.parseFloat(kv[2]) - 4.5f) < 0.01f,
                 "Inter is kerned (\"AV\" narrower than A + V) and letter spacing adds 1.5 px per gap (" + kern + ")");
-        String grad = context.computeOnClient(mc -> dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientStart(0xFF880FF9), false)
-                + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientEnd(0xFF880FF9), false)
+        // The 1.2.0 (Dusk) accent: brighter violet, with its own hand-picked gradient.
+        String grad = context.computeOnClient(mc -> dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientStart(0xFFA208F8), false)
+                + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientEnd(0xFFA208F8), false)
                 + "|" + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.accent(), false));
-        check(grad.equals("#7B12F2#B43CF0|#880FF9"), "Default accent #880FF9 with the #7B12F2 → #B43CF0 gradient (" + grad + ")");
+        check(grad.equals("#7500E8#CE25F9|#A208F8"), "Default accent #A208F8 with the #7500E8 → #CE25F9 gradient (" + grad + ")");
 
         // 1080p
         context.getInput().resizeWindow(1920, 1080);
