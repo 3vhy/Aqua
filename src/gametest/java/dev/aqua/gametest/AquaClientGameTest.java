@@ -3100,6 +3100,20 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         String known = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
         check(known.endsWith("AquaFriend 9.5 [\u2665]"), "Nametag shows real health with absorption once the server sends it (" + known + ")");
         context.takeScreenshot("59_nametag_health");
+        context.runOnClient(mc -> {
+            var o = (net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId);
+            o.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_HELMET));
+            o.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new net.minecraft.item.ItemStack(net.minecraft.item.Items.NETHERITE_CHESTPLATE));
+            var legs = new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_LEGGINGS);
+            legs.setDamage(150);
+            o.equipStack(net.minecraft.entity.EquipmentSlot.LEGS, legs);
+            o.equipStack(net.minecraft.entity.EquipmentSlot.FEET, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_BOOTS));
+            var sword = new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_SWORD);
+            sword.set(net.minecraft.component.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            o.equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, sword);
+        });
+        context.waitTicks(4);
+        context.takeScreenshot("59_nametag_equipment");
         context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.visual.PlayerNametags.HealthUnit>)
                 find("nametags", "health_unit")).set(dev.aqua.client.module.visual.PlayerNametags.HealthUnit.HP));
         String hp = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
