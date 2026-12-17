@@ -97,6 +97,9 @@ public final class GlyphAtlas {
 
     GlyphAtlas(Font baseFont, int pixelSize, String name) {
         this.font = baseFont.deriveFont((float) pixelSize);
+        // Letters Inter does not have (Chinese, Japanese, Korean, Thai, ...) come from the system's sans-serif font.
+        boolean heavy = name.toLowerCase(java.util.Locale.ROOT).contains("bold");
+        this.fallback = new Font(Font.SANS_SERIF, heavy ? Font.BOLD : Font.PLAIN, pixelSize);
         this.pixelSize = pixelSize;
         this.name = name;
         LineMetrics lm = font.getLineMetrics("Hgjy", FRC);
@@ -140,14 +143,18 @@ public final class GlyphAtlas {
         return g;
     }
 
+    private final Font fallback;
+
     private Glyph rasterize(char c) {
+        Font f = font;
         if (!font.canDisplay(c)) {
-            if (c != '?') {
-                Glyph q = glyph('?');
-                return q;
+            if (fallback.canDisplay(c) && !Character.isSurrogate(c)) {
+                f = fallback;
+            } else if (c != '?') {
+                return glyph('?');
             }
         }
-        GlyphVector gv = font.createGlyphVector(FRC, new char[]{c});
+        GlyphVector gv = f.createGlyphVector(FRC, new char[]{c});
         float advance = (float) gv.getGlyphMetrics(0).getAdvanceX();
         Rectangle bounds = gv.getPixelBounds(FRC, 0, 0);
         if (bounds.width <= 0 || bounds.height <= 0 || Character.isWhitespace(c)) {
