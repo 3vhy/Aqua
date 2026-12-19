@@ -100,7 +100,8 @@ What it cannot test: a real multiplayer server and its own plugin's wording. The
 are listed in the first checks; a plugin that words them very differently will still get the Delay,
 the limit and the 3-second floor, but its accept and decline messages may not be recognised.
 
-dev:
+dev (inside the full suite, which leaves the world later on, so the leaving-the-world check is in the
+release-jar run only):
 ```
 {chr(10).join(tp_lines(tp_dev)) or 'not run'}
 ```
@@ -112,12 +113,14 @@ release jar + Sodium + Iris + Mod Menu:
 
 ## Full suite and restart
 
-The full game-test suite (`tools/run_gametests.sh`, dev) launches the game twice. **Launch 1: 466
+The full game-test suite (`tools/run_gametests.sh`, dev) launches the game twice. **Launch 1: 468
 checks PASS, 0 FAIL** (title screen, menus, every page, the HUD and its editor, keybinds, music and
-lyrics, knives, nametags, the glass interface, cosmetics, a world join and the settings sweep among
-them). **Launch 2, a fresh start: 5 checks PASS, 0 FAIL**: settings, theme, HUD layout and binds came
-back after the restart, knife slots came back, the compass position came back, and a deliberately
-broken profile file was set aside with defaults restored.
+lyrics, knives, nametags, the glass interface, cosmetics, a world join, the settings sweep and the
+TP Macro section among them; TP Macro's own 53 checks are in `aqua-tp-macro.md`, all PASS).
+**Launch 2, a fresh start: 6 checks PASS, 0 FAIL**: settings, theme, HUD layout and binds came back
+after the restart, knife slots came back, the compass position came back, TP Macro's names (with
+their on/off state), command, delay and username came back, and a deliberately broken profile file
+was set aside with defaults restored.
 
 ## Menus
 
@@ -151,6 +154,10 @@ Sodium, Iris and Mod Menu, both all PASS):
 
 ## Not tested in Minecraft (and why)
 
+* **TP Macro on a real server.** It was tested against stand-in /tpa and /tpahere commands and the
+  game's own /tp. Each server's plugin words its replies its own way; the common wordings are
+  understood (see the TP Macro section), others fall back to the Delay, the limit and the 3-second
+  floor.
 * **Real multiplayer servers.** The test client has no network and no account. Multiplayer code
   paths were tested with the integrated server, and other players with a client-side player
   (nametags, health from the server, ranks, the below-name score). Ping on nametags only shows when
