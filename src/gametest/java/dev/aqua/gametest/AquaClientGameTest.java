@@ -83,6 +83,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             throw new RuntimeException(e);
         }
         Path marker = stateDir.resolve("aqua-test-phase2");
+        // Stand-in /tpa and /tpahere for the TP Macro checks (registered before any world starts).
+        TpMacroTest.registerFakeCommands();
         if (System.getenv("AQUA_SHOWCASE") != null) {
             resultFile = stateDir.resolve("aqua-showcase.txt");
             Showcase.run(context, this::pass);
@@ -132,11 +134,15 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "anubis" -> anubisModules(context, sp);
                         case "design_system" -> designSystem(context, sp);
                         case "module_matrix" -> ModuleMatrix.run(context, sp);
+                        case "tp_macro" -> TpMacroTest.run(context, sp, stateDir);
                         case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu", "visuals_home" ->
                                 VisualsShots.run(context, sp, section.trim());
                         default -> throw new IllegalArgumentException("unknown section " + section);
                     }
                 }
+            }
+            if (java.util.Arrays.stream(only.split(",")).anyMatch(x -> x.trim().equals("tp_macro"))) {
+                TpMacroTest.afterWorldClosed(context);
             }
             return;
         }
@@ -198,7 +204,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 // The 2026 redesign's list (§0 of docs/REDESIGN.md)
                 "silent aura", "w tap", "wtap", "hit flick", "hit select", "target strafe", "crystal assist", "mace bot",
                 "spear lance", "target esp", "player esp", "storage esp", "block esp", "block entity debug", "sus chunk finder",
-                "staff list", "auto tpa", "click pearl", "auto potion", "auto gapple", "auto elytra", "water speed", "step",
+                // "auto tpa" was on this list until the owner asked for TP Macro (1.4.1), which sends
+                // teleport requests only to listed players, with cooldown, permission and spam safeguards.
+                "staff list", "click pearl", "auto potion", "auto gapple", "auto elytra", "water speed", "step",
                 "target marker"};
         List<String> ids = context.computeOnClient(mc -> {
             List<String> l = new ArrayList<>();
@@ -237,6 +245,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
 
             music(context);
             eventFeatures(context, sp);
+            TpMacroTest.run(context, sp, resultFile.getParent());
             menuPages(context);
             airborneMenu(context);
             keybindCapture(context);
@@ -3698,6 +3707,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             knives.slot(4).set(true);
             ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.Knives.Mode>) find("knives", "mode"))
                     .set(dev.aqua.client.module.cosmetic.Knives.Mode.EITHER);
+            var tp = Aqua.modules().get(dev.aqua.client.module.qol.TpMacro.class);
+            tp.multi().set(true);
+            tp.targetList().set(List.of("RestartAlice", "-RestartBob"));
+            tp.command().set(dev.aqua.client.module.qol.TpMacro.CommandType.TPAHERE);
+            tp.delay().set(42.0);
+            tp.username().set("RestartSteve");
             Aqua.config().save();
         });
         try {
@@ -3769,6 +3784,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return w.offX() + "," + w.offY();
         });
         check(compassPos.equals("-77.0,33.0"), "Compass position restored after restart (" + compassPos + ")");
+        String tpState = context.computeOnClient(mc -> {
+            var tp = Aqua.modules().get(dev.aqua.client.module.qol.TpMacro.class);
+            return tp.multi().on() + "|" + tp.targetList().get() + "|" + tp.command().get() + "|" + tp.delay().format() + "|" + tp.username().get();
+        });
+        check(tpState.equals("true|[RestartAlice, -RestartBob]|TPAHERE|42s|RestartSteve"),
+                "TP Macro names (with on/off) and settings restored after restart (" + tpState + ")");
         context.takeScreenshot("29_title_after_restart_mint");
         try (TestSingleplayerContext sp = createWorld(context)) {
             // Fixed wait: this world only provides a backdrop for the screenshot.

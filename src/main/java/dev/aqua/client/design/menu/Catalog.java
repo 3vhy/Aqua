@@ -94,6 +94,7 @@ public final class Catalog {
         put("custom_fov", Icon.EYE, "See wider or narrower");
         put("music", Icon.NOTE, "Your music, playing while you play");
         put("chat_macro", Icon.COMMAND, "Words ready at the press of a key");
+        put("tp_macro", Icon.COMPASS, "Teleport requests on a timer, for players who agreed");
         put("chat_style", Icon.LIST, "Chat on frosted glass");
         put("coord_snapper", Icon.PIN, "Your coordinates, copied in one press");
         put("creamy_keys", Icon.KEYBOARD, "Every key press, soft and creamy");

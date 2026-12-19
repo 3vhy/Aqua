@@ -72,6 +72,13 @@ Cosmetics, Utility and HUD categories.
 Kept after review (not on the list, and none sees hidden information; the owner chose to keep them):
 * **Toggle Sprint / Toggle Sneak / Auto Jump:** vanilla has all three as options.
 * **Chat Macro:** one key press sends one chat message or command that the player wrote.
+* **TP Macro (added in 1.4.1 at the owner's request; "auto tpa" was on the §0 list until then):**
+  sends /tp, /tpa or /tpahere on a timer only to names the player lists, for servers that allow
+  automated requests. Safeguards: never faster than one command every 3 s; a command missing from the
+  server's command list is never sent; "no permission" or "unknown command" stops it; "wait N
+  seconds" replies are waited out; a spam warning doubles the delay; a player who accepts or declines
+  is not asked again; nothing is sent while disconnected. "auto tpa" was taken off the test's
+  banned-name scan with a comment saying why.
 * **Waypoints / Death Waypoints:** markers the player places, drawn with a light beam.
 * **Freelook:** listed as allowed (Utility), with the per-server disable list to come in Settings.
 

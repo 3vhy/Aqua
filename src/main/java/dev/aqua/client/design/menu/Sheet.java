@@ -338,6 +338,9 @@ final class Sheet {
         if (id.equals("music") || id.equals("music_card")) {
             y = MusicPanel.render(g, pre + "music.", x, y, w, a) + 12;
         }
+        if (id.equals("tp_macro")) {
+            y = TpPanel.render(g, pre + "tp.", x, y, w, a) + 12;
+        }
         if (id.equals("emotes")) {
             y = emotes(g, x, y, w, a) + 12;
         }

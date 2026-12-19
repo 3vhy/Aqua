@@ -2,6 +2,11 @@ import re, sys
 dev = open(sys.argv[1]).read()
 compat = open(sys.argv[2]).read()
 out = sys.argv[3]
+# Optional: TP Macro's own end-to-end results (dev, then release jar with Sodium/Iris).
+tp_dev = open(sys.argv[4]).read() if len(sys.argv) > 4 else ''
+tp_compat = open(sys.argv[5]).read() if len(sys.argv) > 5 else ''
+def tp_lines(txt):
+    return [l for l in txt.splitlines() if l.startswith(('PASS', 'FAIL', 'NOTE'))]
 def rows(txt):
     r = {}
     for line in txt.splitlines():
@@ -17,6 +22,8 @@ fixes = {
               "Rounded pill with head, badge, rank, name, coloured health, ping and distance; armour and held items with glint and durability; new settings; item pictures reused per player and dropped 5 s after a player is gone."),
  'place_animation': ("Only four styles; no duration, speed, starting scale, easing, glow, transparency, particle or limit settings. (Fixed in 1.3.0: the block was not hidden under Fabric's renderer; the growing copy was drawn black.)",
                      "Seven modes (Smooth Scale, Bounce, Fade In, Slide Up, Pop, Elastic, Glow) and every requested setting; blocks drawn by code keep their own picture; refused placements give the block back."),
+ 'tp_macro': ("New in 1.4.1. Found while testing it: a player not in the tab list showed as Queued until their turn came; the panel's countdown bar moved with no player set; the countdown pill covered the notification cards above the hotbar; long setting descriptions were cut off; the test's own /tp check read a command left over from an earlier step.",
+              "Online status refreshed twice a second; the bar only fills while a command is scheduled; the pill steps above the cards; shorter descriptions; Start over clears the last command."),
  'music_card': ("Did not match the reference layout.", "New default Island style: card with controls and progress, lyric pill with equaliser and line transitions, next line below."),
 }
 lines = []
@@ -36,13 +43,13 @@ scen_dev = [l for l in dev.splitlines() if l.startswith('* ')]
 scen_c = [l for l in compat.splitlines() if l.startswith('* ')]
 base_d = re.search(r'Baseline frame time.*', dev).group(0)
 base_c = re.search(r'Baseline frame time.*', compat).group(0)
-open(out, 'w').write(f"""# Aqua 1.4.0 — Module testing report
+open(out, 'w').write(f"""# Aqua 1.4.1 — Module testing report
 
 Every result below comes from a real Minecraft 1.21.11 client, driven by the game-test section
 `module_matrix` (`src/gametest/java/dev/aqua/gametest/ModuleMatrix.java`). It was run twice:
 
 * **dev**: Loom's development client (Yarn names), Aqua and Fabric API.
-* **release jar + Sodium + Iris + Mod Menu**: the remapped release jar `aqua-client-1.4.0+mc1.21.11.jar` in the
+* **release jar + Sodium + Iris + Mod Menu**: the remapped release jar `aqua-client-1.4.1+mc1.21.11.jar` in the
   production game with Sodium 0.8.14, Iris 1.10.8 (no shader pack) and Mod Menu 17.0.1 (`runCompatGameTest`).
 
 Graphics are Mesa llvmpipe (software OpenGL, no GPU) under Xvfb; sound is OpenAL's null device.
@@ -78,6 +85,30 @@ release jar + Sodium + Iris + Mod Menu:
 Frame times (software rendering, so only rough): {base_d.lower()} in dev; {base_c.lower()} with Sodium.
 Per-module frame times on llvmpipe were within the run-to-run noise of the baseline: no module stood
 out. They say nothing about a real graphics card, so they are not listed as performance results.
+
+## TP Macro, end to end (new in 1.4.1)
+
+Section `tp_macro` (`src/gametest/java/dev/aqua/gametest/TpMacroTest.java`). The test server gets
+stand-in `/tpa` and `/tpahere` commands that answer the way teleport plugins do ("Teleport request
+sent to …", "You must wait 7 seconds …", "Please do not spam …", "You do not have permission …").
+Acceptances and refusals are sent to the player as server messages, so the macro reads them through
+the real chat pipeline. The server's own count of commands it ran is compared with what the macro
+says it sent. Vanilla `/tp` was tried with cheats off (the server does not offer it to the player)
+and on (it runs and the game's "Teleported" reply ends the requests).
+
+What it cannot test: a real multiplayer server and its own plugin's wording. The replies understood
+are listed in the first checks; a plugin that words them very differently will still get the Delay,
+the limit and the 3-second floor, but its accept and decline messages may not be recognised.
+
+dev:
+```
+{chr(10).join(tp_lines(tp_dev)) or 'not run'}
+```
+
+release jar + Sodium + Iris + Mod Menu:
+```
+{chr(10).join(tp_lines(tp_compat)) or 'not run'}
+```
 
 ## Full suite and restart
 

@@ -101,6 +101,7 @@ final class Modules {
         m.add(new dev.aqua.client.module.visual.WaterColour());
         m.add(new ToggleSprint());
         m.add(new dev.aqua.client.module.qol.ChatMacro());
+        m.add(new dev.aqua.client.module.qol.TpMacro());
         // From the reference video (panel menu update)
         m.add(new dev.aqua.client.module.visual.LowHealthWarning());
         m.add(new dev.aqua.client.module.qol.Waypoints());

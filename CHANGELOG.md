@@ -2,6 +2,54 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
+## 1.4.1: TP Macro
+
+### TP Macro (new, Utility)
+Sends teleport commands on a timer to players who agreed to get them, on servers where automated
+requests are allowed.
+
+- **Command type**: `/tp`, `/tpa` or `/tpahere`.
+- **Username**, or **Multi-target** with a **Target list**. The list is its own panel in the module's
+  settings: each name has a switch, a status chip (Queued, Waiting, Accepted, Declined, Not online,
+  Not accepting, Limit reached, Off), how many requests it got, and Rename and Remove buttons. Names
+  are added in the field below it. Names are checked (letters, digits and `_`, up to 16; Bedrock
+  names such as `.Steve` are allowed), duplicates are refused in any letter case, and the list holds
+  up to 32. Rows fade in and glide into place when one above them goes.
+- **Delay**: 3 to 300 seconds (default 10). It never sends faster than one command every 3 seconds.
+- **Target order**: Sequential (one player until they are finished, then the next), Random (never the
+  same player twice in a row when there is a choice) or Round-robin (players take turns).
+- **Repeat**: asks again while there is no answer. **Maximum requests** (1 to 20, default 5) caps the
+  requests per player. With Repeat off, each player gets one request.
+- **Only players online**: skips names that are not in the tab list (on by default).
+- **Notifications** for each request, answer and error, and a **Countdown**: a small pill above the
+  hotbar with the next command, the seconds left and a filling bar. The panel shows the same
+  countdown, a summary (sent, accepted, declined, waiting) and a Start over button.
+- **Key**: the module's key turns it on and off, like every module.
+
+It reads what the server says back:
+- "accepted" or "declined" (and "has teleportation disabled") ends the requests to that player.
+- "Wait N seconds" (any mix of hours, minutes and seconds) pushes the next command back, and that
+  refused request does not count against the player's limit.
+- A spam warning doubles the delay for the session.
+- "No permission" or "Unknown command" stops the macro and says why.
+- "Player not found" marks the player as not online.
+- A player's own chat line (`<name> ...`) is never taken as a server reply.
+
+It also checks the server's command list before sending, and a command that is not offered to you
+(such as `/tp` without operator rights) is never sent. It pauses while you are disconnected,
+resumes after the Delay plus 3 seconds on rejoining, and clears its schedule the moment it is turned
+off. Names and settings are saved in your profile and come back after a restart.
+
+### Testing
+- New game-test section `tp_macro` (also part of the full suite): stand-in `/tpa` and `/tpahere`
+  commands on the test server answer like a teleport plugin (request sent, a cooldown, a spam warning,
+  no permission). Acceptances and refusals arrive as server messages. 53 checks cover every setting,
+  every order, the limit, Repeat on and off, the replies, real `/tp` with cheats off (refused, not
+  sent) and on (runs), the pause and resume, turning it off, the key, saving, and leaving the world.
+- The full-suite restart check now also checks that TP Macro's names and settings come back after a
+  restart.
+- The module matrix includes TP Macro (121 modules).
+
 ## 1.4.0: Night menus, lyrics, nametags, place animation, module testing
 
 Reference: the 64-second menu and HUD video supplied with this update. Its client's name and logo
