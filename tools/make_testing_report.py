@@ -117,11 +117,17 @@ release jar + Sodium + Iris + Mod Menu:
 The full game-test suite (`tools/run_gametests.sh`, dev) launches the game twice. **Launch 1: 468
 checks PASS, 0 FAIL** (title screen, menus, every page, the HUD and its editor, keybinds, music and
 lyrics, knives, nametags, the glass interface, cosmetics, a world join, the settings sweep and the
-TP Macro section among them; TP Macro's own 53 checks are in `aqua-tp-macro.md`, all PASS).
+TP Macro section among them; TP Macro's own 63 checks are in `aqua-tp-macro.md`, all PASS).
 **Launch 2, a fresh start: 6 checks PASS, 0 FAIL**: settings, theme, HUD layout and binds came back
 after the restart, knife slots came back, the compass position came back, TP Macro's names (with
 their on/off state), command, delay and username came back, and a deliberately broken profile file
 was set aside with defaults restored.
+
+The first full run of 1.4.2 stopped in launch 1 at the Waypoints step (after all TP Macro checks had
+passed): Fabric's test harness reported "Detected interfacing with packets at a lower level" while
+the integrated server was running 14 seconds behind under software rendering, and stopped the
+game. That step and the code it runs are unchanged since 1.4.1, where it passed. The suite was run
+again without changes and passed in full (the numbers above); the error did not come back.
 
 ## Menus
 
