@@ -26,7 +26,24 @@ public final class TpCountdown {
 
     /** Whether the pill is wanted right now. */
     public static boolean wanted(TpMacro m) {
-        return m != null && m.isEnabled() && m.countdown().on() && m.msUntilNext() >= 0 && !m.allDone() && !m.activeNames().isEmpty();
+        return label(m) != null;
+    }
+
+    /**
+     * What the pill says: the exact command and player and the seconds left ("/tpahere Steve · 4s"),
+     * or who the macro is waiting on when nothing is due. Null when there is nothing to show.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static String label(TpMacro m) {
+        if (m == null || !m.isEnabled() || !m.countdown().on() || m.msUntilNext() < 0 || m.allDone() || m.activeNames().isEmpty()) {
+            return null;
+        }
+        String who = m.nextName();
+        if (who != null) {
+            return m.command().get().displayName() + " " + who + "  ·  " + (m.msUntilNext() + 999) / 1000 + "s";
+        }
+        String w = m.waitingFor();
+        return w != null ? "Waiting for " + w + " to answer" : null;
     }
 
     public static void render(DrawContext ctx) {
@@ -36,12 +53,11 @@ public final class TpCountdown {
             SHOW.snap(0f);
             return;
         }
-        boolean want = wanted(m);
+        String now = label(m);
+        boolean want = now != null;
+        boolean counting = want && m.nextName() != null;
         if (want) {
-            long left = m.msUntilNext();
-            String who = m.nextName();
-            String cmd = m.command().get().displayName();
-            text = (who != null ? cmd + " " + who : "Next " + cmd) + "  ·  " + (left + 999) / 1000 + "s";
+            text = now;
         }
         float a = SHOW.target(want).get01();
         if (a < 0.01f) {
@@ -71,7 +87,7 @@ public final class TpCountdown {
         Paint.border(ctx, x, y, w, h, h / 2f, 1f, Colors.withAlpha(0xFFFFFFFF, 0.09f * a));
         Paint.icon(ctx, Icon.COMMAND, x + 12, y + h / 2f - 7, 14, Colors.withAlpha(Tokens.accent(), a));
         Type.BODY_MEDIUM.drawMid(ctx, Type.BODY_MEDIUM.fit(text, w - 40), x + 32, y + h / 2f, Colors.withAlpha(Tokens.textPrimary(), a));
-        float p = m.progress();
+        float p = counting ? m.progress() : 0f;
         float bw = (w - 28) * p;
         if (bw > 1) {
             Paint.gradientH(ctx, x + 14, y + h - 4, bw, 2, 1, Colors.withAlpha(Tokens.gradientStart(), a),

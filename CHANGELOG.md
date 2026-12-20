@@ -2,6 +2,33 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
+## 1.4.2: TP Macro fixes
+
+Reported with a screenshot: TP Macro sent a few requests, then seemed to stop, and its countdown
+read "Next /tpahere · 1s" with no player name. The server was answering "User disabled tpahere
+requests".
+
+- **"Requests turned off" replies are understood.** "User disabled tpahere requests", "Steve has
+  disabled teleport requests", "Steve has tpa requests toggled off", "… is not accepting teleport
+  requests", "You cannot send teleport requests to this player" and similar now stop the requests
+  to that player at once, with a note saying so. Before, these were not recognised, so the macro
+  kept asking until it reached Maximum requests.
+- **The countdown always names the player.** It reads "/tpahere Steve · 4s". When no one is due (a
+  player has had their last request and the macro waits for an answer), it says "Waiting for Steve
+  to answer" instead of counting down to a command that would not be sent. With Random order, the
+  player is picked ahead, so the countdown shows who is asked next.
+- **It says why it stopped.** Reaching Maximum requests gives the note "Steve: no answer after 5
+  requests. Not asking again (raise Maximum requests, or press Start over)". The status line reads,
+  for example, "Finished: Steve has requests turned off".
+- **Maximum requests goes up to 50, and the top of the slider is No limit**, which keeps asking until
+  the player answers.
+- **Command type is three buttons** (`/tp`, `/tpa`, `/tpahere`) at the top of the panel, with a line
+  saying what the chosen one does. The old stepper changed the command with one click anywhere on
+  it, which made switching to `/tpahere` by accident easy.
+
+Tests: 11 more TP Macro checks (64 in all), including the server's exact "User disabled tpahere
+requests" reply, the countdown text, the limit note, No limit and the Random order's named pick.
+
 ## 1.4.1: TP Macro
 
 ### TP Macro (new, Utility)

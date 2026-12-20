@@ -22,8 +22,8 @@ fixes = {
               "Rounded pill with head, badge, rank, name, coloured health, ping and distance; armour and held items with glint and durability; new settings; item pictures reused per player and dropped 5 s after a player is gone."),
  'place_animation': ("Only four styles; no duration, speed, starting scale, easing, glow, transparency, particle or limit settings. (Fixed in 1.3.0: the block was not hidden under Fabric's renderer; the growing copy was drawn black.)",
                      "Seven modes (Smooth Scale, Bounce, Fade In, Slide Up, Pop, Elastic, Glow) and every requested setting; blocks drawn by code keep their own picture; refused placements give the block back."),
- 'tp_macro': ("New in 1.4.1. Found while testing it: a player not in the tab list showed as Queued until their turn came; the panel's countdown bar moved with no player set; the countdown pill covered the notification cards above the hotbar; long setting descriptions were cut off; the test's own /tp check read a command left over from an earlier step.",
-              "Online status refreshed twice a second; the bar only fills while a command is scheduled; the pill steps above the cards; shorter descriptions; Start over clears the last command."),
+ 'tp_macro': ("1.4.2 (reported by the owner): the server's \"User disabled tpahere requests\" was not understood, so the player kept being asked up to the limit; the countdown then read \"Next /tpahere\" with no name although nothing was due; reaching the limit gave no reason; the command stepper changed with one click. 1.4.1, found while testing: a player not in the tab list showed as Queued until their turn came; the panel's countdown bar moved with no player set; the countdown pill covered the notification cards above the hotbar; long setting descriptions were cut off; the test's own /tp check read a command left over from an earlier step.",
+              "1.4.2: \"requests turned off\" replies stop the requests to that player; the countdown always names the player or says who it waits on; a note gives the reason at the limit; No limit option; three command buttons. 1.4.1: online status refreshed twice a second; the bar only fills while a command is scheduled; the pill steps above the cards; shorter descriptions; Start over clears the last command."),
  'music_card': ("Did not match the reference layout.", "New default Island style: card with controls and progress, lyric pill with equaliser and line transitions, next line below."),
 }
 lines = []
@@ -43,13 +43,13 @@ scen_dev = [l for l in dev.splitlines() if l.startswith('* ')]
 scen_c = [l for l in compat.splitlines() if l.startswith('* ')]
 base_d = re.search(r'Baseline frame time.*', dev).group(0)
 base_c = re.search(r'Baseline frame time.*', compat).group(0)
-open(out, 'w').write(f"""# Aqua 1.4.1 — Module testing report
+open(out, 'w').write(f"""# Aqua 1.4.2 — Module testing report
 
 Every result below comes from a real Minecraft 1.21.11 client, driven by the game-test section
 `module_matrix` (`src/gametest/java/dev/aqua/gametest/ModuleMatrix.java`). It was run twice:
 
 * **dev**: Loom's development client (Yarn names), Aqua and Fabric API.
-* **release jar + Sodium + Iris + Mod Menu**: the remapped release jar `aqua-client-1.4.1+mc1.21.11.jar` in the
+* **release jar + Sodium + Iris + Mod Menu**: the remapped release jar `aqua-client-1.4.2+mc1.21.11.jar` in the
   production game with Sodium 0.8.14, Iris 1.10.8 (no shader pack) and Mod Menu 17.0.1 (`runCompatGameTest`).
 
 Graphics are Mesa llvmpipe (software OpenGL, no GPU) under Xvfb; sound is OpenAL's null device.
@@ -86,11 +86,12 @@ Frame times (software rendering, so only rough): {base_d.lower()} in dev; {base_
 Per-module frame times on llvmpipe were within the run-to-run noise of the baseline: no module stood
 out. They say nothing about a real graphics card, so they are not listed as performance results.
 
-## TP Macro, end to end (new in 1.4.1)
+## TP Macro, end to end
 
 Section `tp_macro` (`src/gametest/java/dev/aqua/gametest/TpMacroTest.java`). The test server gets
 stand-in `/tpa` and `/tpahere` commands that answer the way teleport plugins do ("Teleport request
-sent to …", "You must wait 7 seconds …", "Please do not spam …", "You do not have permission …").
+sent to …", "You must wait 7 seconds …", "Please do not spam …", "You do not have permission …", and
+"User disabled tpahere requests", the exact reply from the owner's server).
 Acceptances and refusals are sent to the player as server messages, so the macro reads them through
 the real chat pipeline. The server's own count of commands it ran is compared with what the macro
 says it sent. Vanilla `/tp` was tried with cheats off (the server does not offer it to the player)

@@ -32,7 +32,7 @@ each server before you play, because no client mod is approved everywhere.
    In the official launcher this creates a profile called `fabric-loader-1.21.11`.
 2. Start that profile once and then close the game. This creates the `mods` folder.
 3. Download **Fabric API** for 1.21.11 (from Modrinth or CurseForge) and put its `.jar` in your `mods` folder.
-4. Put `aqua-client-1.4.1+mc1.21.11.jar` in the same `mods` folder:
+4. Put `aqua-client-1.4.2+mc1.21.11.jar` in the same `mods` folder:
    * Windows: `%APPDATA%\.minecraft\mods`
    * macOS: `~/Library/Application Support/minecraft/mods`
    * Linux: `~/.minecraft/mods`
@@ -43,10 +43,10 @@ each server before you play, because no client mod is approved everywhere.
 wherever it is opened or hosted. It checks the jar's SHA-256 before the download starts. After
 rebuilding the jar, regenerate it with `python3 tools/make_download_page.py`.
 
-To check the download, compare its SHA-256 checksum with `aqua-client-1.4.1+mc1.21.11.jar.sha256`:
+To check the download, compare its SHA-256 checksum with `aqua-client-1.4.2+mc1.21.11.jar.sha256`:
 
 ```bash
-sha256sum aqua-client-1.4.1+mc1.21.11.jar
+sha256sum aqua-client-1.4.2+mc1.21.11.jar
 ```
 
 ---
@@ -315,12 +315,13 @@ and turn on **Settings › Colour Sync** to make every module colour follow your
 
 * **TP Macro** (Utility): sends `/tp`, `/tpa` or `/tpahere` to one player, or to a list of players
   who agreed to it, every few seconds, for servers that allow automated teleport requests. Settings:
-  Command type, Username, Multi-target, the Target list (add, rename, remove and switch each name
-  on or off in the panel), Delay (3–300 s), Target order (Sequential, Random, Round-robin), Repeat,
-  Maximum requests per player, Only players online, Notifications, Countdown (a pill above the
-  hotbar) and its key. It reads the server's replies: a player who accepts or declines is not asked
-  again, "wait N seconds" is waited out, a spam warning doubles the delay, and "no permission" or
-  "unknown command" stops it. It never sends a command the server does not list for you, pauses while
+  Command (three buttons at the top of its panel), Username, Multi-target, the Target list (add,
+  rename, remove and switch each name on or off in the panel), Delay (3–300 s), Target order
+  (Sequential, Random, Round-robin), Repeat, Maximum requests per player (1–50 or No limit), Only
+  players online, Notifications, Countdown (a pill above the hotbar naming the next player) and its
+  key. It reads the server's replies: a player who accepts, declines or has requests turned off is
+  not asked again, "wait N seconds" is waited out, a spam warning doubles the delay, and "no
+  permission" or "unknown command" stops it. It never sends a command the server does not list for you, pauses while
   you are disconnected, and stops at once when turned off. Names and settings are saved. **Check the
   server's rules first**: many servers do not allow automated requests.
 * **Freelook**: hold **Left Alt** to look around your player in third person while you keep
@@ -438,7 +439,7 @@ restored, and an in-game notification tells you. Profiles can be shared as a tex
 ./gradlew build
 ```
 
-The output is `build/libs/aqua-client-1.4.1+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
+The output is `build/libs/aqua-client-1.4.2+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
 file. Toolchain versions are pinned in `gradle.properties`: Minecraft 1.21.11, Yarn
 1.21.11+build.6, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, Loom 1.14.10, Gradle 9.2.1 and
 Java 21.

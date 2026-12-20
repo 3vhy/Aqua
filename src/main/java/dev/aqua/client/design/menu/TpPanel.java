@@ -40,6 +40,7 @@ final class TpPanel {
             return y;
         }
         y = status(g, m, pre, x, y, w, a);
+        y = commandChoice(g, m, pre, x, y, w, a);
         if (m.multi().on()) {
             y = targets(g, m, pre, x, y + 6, w, a);
         }
@@ -105,6 +106,47 @@ final class TpPanel {
                 + (m.spamFactor() > 1f ? " (slowed ×" + (int) m.spamFactor() + ")" : "");
         Type.HINT.draw(ctx, Type.HINT.fit(cmd, x + w - 14 - tx), tx, y + 55, Colors.withAlpha(Tokens.textMuted(), a));
         return y + ch + 10;
+    }
+
+    // ------------------------------------------------------------------ command
+
+    /**
+     * The command as three buttons side by side (/tp, /tpa, /tpahere), the chosen one lit, so the
+     * choice is always in view and one stray click cannot step it to another command.
+     */
+    private static float commandChoice(Gui g, TpMacro m, String pre, float x, float y, float w, float a) {
+        DrawContext ctx = g.ctx;
+        float h = 34;
+        float cy = y + h / 2f;
+        Type.BODY_MEDIUM.drawMid(ctx, "Command", x, cy, Colors.withAlpha(Tokens.textPrimary(), a));
+        TpMacro.CommandType[] all = TpMacro.CommandType.values();
+        float segW = Math.min(92, (w * 0.62f) / all.length);
+        float tw = segW * all.length;
+        float sx = x + w - tw;
+        Paint.fill(ctx, sx, y, tw, h, h / 2f, Colors.withAlpha(0xFF000000, 0.25f * a));
+        Paint.border(ctx, sx, y, tw, h, h / 2f, 1f, Colors.withAlpha(0xFFFFFFFF, 0.08f * a));
+        int sel = m.command().get().ordinal();
+        // The lit pill glides to the chosen command.
+        float px = g.spring(pre + "cmd#x", sx + sel * segW, Motion.SNAPPY).target(sx + sel * segW).get();
+        Paint.accentPill(ctx, px + 3, y + 3, segW - 6, h - 6, 0.6f, a);
+        for (int i = 0; i < all.length; i++) {
+            float bx = sx + i * segW;
+            boolean over = g.hover(bx, y, segW, h);
+            float hov = g.hoverFade(pre + "cmd." + i, over);
+            int col = i == sel ? 0xFFFFFFFF : Colors.lerp(Tokens.textSecondary(), Tokens.textPrimary(), hov);
+            Type.BODY_MEDIUM.drawCentered(ctx, all[i].displayName(), bx + segW / 2f, cy, Colors.withAlpha(col, a));
+            if (g.click(bx, y, segW, h) && i != sel) {
+                m.command().set(all[i]);
+                UiSounds.click(1.05f);
+            }
+        }
+        String hint = switch (m.command().get()) {
+            case TP -> "Teleports you to them (needs operator rights)";
+            case TPA -> "Asks to teleport you to them";
+            case TPAHERE -> "Asks them to teleport to you";
+        };
+        Type.HINT.draw(ctx, Type.HINT.fit(hint, w), x, y + h + 6, Colors.withAlpha(Tokens.textMuted(), a));
+        return y + h + 28;
     }
 
     private static String summary(TpMacro m) {
@@ -210,7 +252,8 @@ final class TpPanel {
                         : st == TpMacro.Status.LIMIT && !m.repeat().on() ? "No answer" : st.label;
                 int col = chipColor(st);
                 float chw = Type.HINT.width(chip) + 18;
-                String count = (t == null ? 0 : t.sent) + "/" + (m.repeat().on() ? m.maxRequests().i() : 1);
+                int sent = t == null ? 0 : t.sent;
+                String count = m.unlimited() ? sent + " sent" : sent + "/" + m.limit();
                 float cw = Type.HINT.width(count);
                 float countX = editX - 10 - cw;
                 float chx = countX - 10 - chw;

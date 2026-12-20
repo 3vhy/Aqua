@@ -41,7 +41,7 @@ final class TpMacroTest {
     private TpMacroTest() {}
 
     /** How the stand-in commands answer. */
-    enum Mode { SENT, COOLDOWN, SPAM, PERM, SILENT }
+    enum Mode { SENT, COOLDOWN, SPAM, PERM, SILENT, DISABLED }
 
     static volatile Mode mode = Mode.SENT;
     /** "tpa Name" → how many times the server ran it. */
@@ -67,6 +67,8 @@ final class TpMacroTest {
                         case SPAM -> Text.literal("Please do not spam commands.");
                         case PERM -> Text.literal("You do not have permission to use this command.");
                         case SILENT -> null;
+                        // The exact wording from a player's server (reported with a screenshot).
+                        case DISABLED -> Text.literal("User disabled " + c + " requests");
                     };
                     if (reply != null) {
                         ctx.getSource().sendFeedback(() -> reply, false);
@@ -228,6 +230,13 @@ final class TpMacroTest {
                 {"<Steve> Alex accepted your teleport request", TpMacro.Reply.NONE},
                 {"Welcome to the server!", TpMacro.Reply.NONE},
                 {"This request will time out after 120 seconds.", TpMacro.Reply.NONE},
+                {"User disabled tpahere requests", TpMacro.Reply.BLOCKED},
+                {"User disabled tpa requests", TpMacro.Reply.BLOCKED},
+                {"Steve has disabled teleport requests.", TpMacro.Reply.BLOCKED},
+                {"Steve has tpa requests toggled off", TpMacro.Reply.BLOCKED},
+                {"Steve is not accepting teleport requests right now", TpMacro.Reply.BLOCKED},
+                {"You cannot send teleport requests to this player.", TpMacro.Reply.BLOCKED},
+                {"Teleport requests are disabled for Steve", TpMacro.Reply.BLOCKED},
         };
         int ok = 0;
         List<String> wrong = new ArrayList<>();
@@ -573,6 +582,98 @@ final class TpMacroTest {
         check(context.computeOnClient(mc -> tp().stopReason() == null && tp().msUntilNext() > 0),
                 "Joining a server again clears the last server's refusal and tries afresh");
         context.runOnClient(mc -> tp().setEnabled(false, false));
+
+        // ---------------------------------------------------------------- "User disabled tpahere requests"
+        fresh(context);
+        mode = Mode.DISABLED;
+        context.runOnClient(mc -> {
+            TpMacro m = tp();
+            m.username().set(me);
+            m.command().set(TpMacro.CommandType.TPAHERE);
+            m.setEnabled(true, false);
+        });
+        fire(context);
+        Notification nd = context.computeOnClient(mc -> Aqua.notifications().current());
+        check(context.computeOnClient(mc -> tp().peekTarget(me).status == TpMacro.Status.BLOCKED),
+                "\"User disabled tpahere requests\" marks the player as not accepting (" + context.computeOnClient(mc -> tp().peekTarget(me).status.label) + ")");
+        check(nd != null && nd.message.contains("turned off"), "A note says why (\"" + (nd == null ? "none" : nd.message) + "\")");
+        fire(context);
+        fire(context);
+        fire(context);
+        check(count("tpahere " + me) == 1, "No more requests to a player who turned them off (" + count("tpahere " + me) + " sent in all)");
+        check(context.computeOnClient(mc -> tp().statusLine().startsWith("Finished: " + me + " has requests turned off") && !TpCountdown.wanted(tp())),
+                "Status says why it stopped and the countdown hides (" + context.computeOnClient(mc -> tp().statusLine()) + ")");
+        context.runOnClient(mc -> tp().setEnabled(false, false));
+
+        // ---------------------------------------------------------------- the countdown names the player
+        fresh(context);
+        context.runOnClient(mc -> {
+            TpMacro m = tp();
+            m.username().set(me);
+            m.command().set(TpMacro.CommandType.TPAHERE);
+            m.maxRequests().set(1.0);
+            m.setEnabled(true, false);
+        });
+        String before = context.computeOnClient(mc -> TpCountdown.label(tp()));
+        check(before != null && before.startsWith("/tpahere " + me + "  ·  "), "The countdown names the command and the player (\"" + before + "\")");
+        fire(context);
+        String after = context.computeOnClient(mc -> TpCountdown.label(tp()));
+        String line = context.computeOnClient(mc -> tp().statusLine());
+        check(("Waiting for " + me + " to answer").equals(after) && line.equals("Waiting for " + me + " to answer"),
+                "With nothing due it says who it is waiting on, never a bare command (\"" + after + "\")");
+        serverSays(sp, "Your teleport request to " + me + " has timed out.");
+        context.waitTicks(6);
+        fire(context);
+        Notification nl = context.computeOnClient(mc -> Aqua.notifications().current());
+        check(count("tpahere " + me) == 1 && nl != null && nl.message.contains("no answer after 1 request"),
+                "At the limit it stops and says so (\"" + (nl == null ? "none" : nl.message) + "\")");
+        context.runOnClient(mc -> tp().setEnabled(false, false));
+
+        // ---------------------------------------------------------------- no limit
+        fresh(context);
+        mode = Mode.SILENT;
+        context.runOnClient(mc -> {
+            TpMacro m = tp();
+            m.username().set(me);
+            m.maxRequests().set(m.maxRequests().max());
+            m.setEnabled(true, false);
+        });
+        for (int i = 0; i < 8; i++) {
+            fire(context);
+        }
+        check(context.computeOnClient(mc -> tp().unlimited() && tp().maxRequests().format().equals("No limit")) && count("tpa " + me) == 8,
+                "Maximum requests at the top is No limit: keeps asking (" + count("tpa " + me) + " of 8 tries sent)");
+        context.runOnClient(mc -> tp().setEnabled(false, false));
+
+        // ---------------------------------------------------------------- random order names its pick
+        fresh(context);
+        context.runOnClient(mc -> {
+            TpMacro m = tp();
+            m.multi().set(true);
+            m.onlineOnly().set(false);
+            m.targetList().set(List.of(names));
+            m.order().set(TpMacro.Order.RANDOM);
+            m.maxRequests().set(10.0);
+            m.setEnabled(true, false);
+            m.sentLog().clear();
+        });
+        int same = 0;
+        List<String> pairs = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            String shown = context.computeOnClient(mc -> tp().nextName());
+            fire(context);
+            String sent = context.computeOnClient(mc -> tp().lastCommand());
+            pairs.add(shown + "→" + sent);
+            if (sent != null && sent.equals("/tpa " + shown)) {
+                same++;
+            }
+        }
+        check(same == 6, "Random order: the countdown shows the player who is then asked (" + pairs + ")");
+        context.runOnClient(mc -> tp().setEnabled(false, false));
+
+        // ---------------------------------------------------------------- command buttons
+        check(context.computeOnClient(mc -> !tp().command().isVisible()),
+                "Command type is chosen with three buttons in the panel (no stepper row that one click moves)");
 
         // ---------------------------------------------------------------- disconnect pause
         fresh(context);

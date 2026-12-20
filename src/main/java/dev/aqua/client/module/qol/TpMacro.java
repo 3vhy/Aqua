@@ -49,6 +49,11 @@ public final class TpMacro extends Module {
     /** Extra time after (re)joining a server before the first request. */
     private static final long JOIN_GRACE_MS = 3000;
     private static final Pattern NAME = Pattern.compile("[.*]?[A-Za-z0-9_]{1,16}");
+    /** "User disabled tpahere requests", "Steve has tpa requests toggled off", "Steve is not accepting teleport requests", ... */
+    private static final Pattern BLOCKED_REPLY = Pattern.compile(
+            "\\b(disabled|toggled off|turned off|switched off|blocked|blocking|ignoring|not accepting|isn't accepting|doesn't accept|does not accept)\\b"
+                    + ".{0,40}\\b(tpa\\w*|tp\\w*|teleport\\w*)\\b"
+                    + "|\\b(tpa\\w*|tp|teleport\\w*)\\b.{0,30}\\b(requests?)\\b.{0,20}\\b(are |is )?(disabled|off|toggled off|turned off|blocked)\\b");
     private static final Pattern TIME = Pattern.compile("(\\d+(?:[.,]\\d+)?)\\s*(h|hr|hrs|hours?|m|min|mins|minutes?|s|sec|secs|seconds?)\\b");
 
     public enum CommandType implements EnumSetting.Displayable {
@@ -117,7 +122,9 @@ public final class TpMacro extends Module {
     // ------------------------------------------------------------------ settings
 
     private final EnumSetting<CommandType> command = add(new EnumSetting<>("command", "Command type", CommandType.TPA)
-            .describe("Which command is sent"));
+            .describe("Which command is sent")
+            // Chosen with three buttons in the panel, so all three are always in view.
+            .visibleWhen(() -> false));
     private final BoolSetting multi = add(new BoolSetting("multi_target", "Multi-target", false)
             .describe("Use a list of players"));
     private final StringSetting username = add(new StringSetting("username", "Username", "", 17)
@@ -134,7 +141,8 @@ public final class TpMacro extends Module {
             .visibleWhen(() -> this.multi.on()));
     private final BoolSetting repeat = add(new BoolSetting("repeat", "Repeat", true)
             .describe("Ask again until they answer"));
-    private final NumberSetting maxRequests = add(new NumberSetting("max_requests", "Maximum requests", 5, 1, 20, 1)
+    private final NumberSetting maxRequests = add(new NumberSetting("max_requests", "Maximum requests", 5, 1, 50, 1)
+            .maxLabel("No limit")
             .describe("Most requests per player").visibleWhen(() -> this.repeat.on()));
     private final BoolSetting onlineOnly = add(new BoolSetting("online_only", "Only players online", true)
             .describe("Skip players not in the tab list"));
@@ -420,6 +428,7 @@ public final class TpMacro extends Module {
         lastTarget = null;
         lastSentAt = 0;
         lastCommand = null;
+        planned = null;
         // The first command goes out quickly; later ones wait the Delay.
         schedule(1000);
     }
@@ -486,7 +495,10 @@ public final class TpMacro extends Module {
         if (t == null) {
             if (!activeNames().isEmpty() && allDone() && !finishedNoted) {
                 finishedNoted = true;
-                note(true, "Finished: every player has answered or reached the limit");
+                // With one player, the note about their answer (or the limit) already said why.
+                if (activeNames().size() > 1) {
+                    note(true, "Finished: every player has answered or reached the limit");
+                }
             }
             schedule(currentDelayMs());
             return;
@@ -529,12 +541,7 @@ public final class TpMacro extends Module {
 
     /** The target state for a name, created on first use. */
     public Target target(String name) {
-        Target t = state.computeIfAbsent(key(name), k -> new Target(name));
-        int limit = limit();
-        if (!t.status.done && t.status != Status.SENT && t.sent >= limit) {
-            t.status = Status.LIMIT;
-        }
-        return t;
+        return state.computeIfAbsent(key(name), k -> new Target(name));
     }
 
     @Nullable
@@ -542,8 +549,16 @@ public final class TpMacro extends Module {
         return state.get(key(name));
     }
 
-    private int limit() {
-        return repeat.on() ? Math.max(1, maxRequests.i()) : 1;
+    /** Requests one player gets in a run (Integer.MAX_VALUE with No limit). */
+    public int limit() {
+        if (!repeat.on()) {
+            return 1;
+        }
+        return maxRequests.atMaxLabel() ? Integer.MAX_VALUE : Math.max(1, maxRequests.i());
+    }
+
+    public boolean unlimited() {
+        return limit() == Integer.MAX_VALUE;
     }
 
     private boolean eligible(Target t, long now) {
@@ -554,6 +569,8 @@ public final class TpMacro extends Module {
             // The last request was sent; once it is answered or ignored this target is finished.
             if (t.status != Status.SENT || now - t.lastSent > ANSWER_WINDOW_MS) {
                 t.status = Status.LIMIT;
+                note(false, t.name + ": no answer after " + t.sent + (t.sent == 1 ? " request" : " requests")
+                        + ". Not asking again (raise Maximum requests, or press Start over)");
             }
             return false;
         }
@@ -587,9 +604,16 @@ public final class TpMacro extends Module {
         return false;
     }
 
-    /** The next target by the chosen order, or null if none can be asked now. */
+    /** Random order: the player picked ahead, so the countdown can name them. */
     @Nullable
-    private Target pick() {
+    private String planned;
+
+    /**
+     * The player the next command goes to by the chosen order, or null if no one can be asked now.
+     * Does not move the order on (the countdown asks this every frame); {@link #pick()} does.
+     */
+    @Nullable
+    private Target choose() {
         List<String> names = activeNames();
         if (names.isEmpty()) {
             return null;
@@ -600,45 +624,59 @@ public final class TpMacro extends Module {
             all.add(target(n));
         }
         Order o = multi.on() ? order.get() : Order.SEQUENTIAL;
-        switch (o) {
-            case SEQUENTIAL -> {
-                // Stay with one player until they are finished, then move on.
-                for (int k = 0; k < all.size(); k++) {
-                    int i = (sequentialIndex + k) % all.size();
-                    if (eligible(all.get(i), now)) {
-                        sequentialIndex = i;
-                        return all.get(i);
-                    }
+        if (o == Order.RANDOM) {
+            Target p = planned != null ? state.get(planned) : null;
+            if (p != null && all.contains(p) && eligible(p, now)) {
+                return p;
+            }
+            List<Target> ok = new ArrayList<>();
+            for (Target t : all) {
+                if (eligible(t, now)) {
+                    ok.add(t);
                 }
+            }
+            if (ok.isEmpty()) {
+                planned = null;
                 return null;
             }
-            case ROUND_ROBIN -> {
-                for (int k = 0; k < all.size(); k++) {
-                    int i = (roundRobinIndex + k) % all.size();
-                    if (eligible(all.get(i), now)) {
-                        roundRobinIndex = (i + 1) % all.size();
-                        return all.get(i);
-                    }
-                }
-                return null;
+            // Not the same player twice in a row when there is a choice.
+            if (ok.size() > 1 && lastTarget != null) {
+                ok.removeIf(t -> key(t.name).equals(lastTarget));
             }
-            default -> {
-                List<Target> ok = new ArrayList<>();
-                for (Target t : all) {
-                    if (eligible(t, now)) {
-                        ok.add(t);
-                    }
-                }
-                if (ok.isEmpty()) {
-                    return null;
-                }
-                // Not the same player twice in a row when there is a choice.
-                if (ok.size() > 1 && lastTarget != null) {
-                    ok.removeIf(t -> key(t.name).equals(lastTarget));
-                }
-                return ok.get(random.nextInt(ok.size()));
+            Target t = ok.get(random.nextInt(ok.size()));
+            planned = key(t.name);
+            return t;
+        }
+        // Sequential stays with one player until they are finished; round-robin takes turns.
+        int start = o == Order.SEQUENTIAL ? sequentialIndex : roundRobinIndex;
+        for (int k = 0; k < all.size(); k++) {
+            Target t = all.get((start + k) % all.size());
+            if (eligible(t, now)) {
+                return t;
             }
         }
+        return null;
+    }
+
+    /** The next target, moving the order on. */
+    @Nullable
+    private Target pick() {
+        Target t = choose();
+        if (t == null) {
+            return null;
+        }
+        List<String> names = activeNames();
+        int i = 0;
+        for (int k = 0; k < names.size(); k++) {
+            if (key(names.get(k)).equals(key(t.name))) {
+                i = k;
+                break;
+            }
+        }
+        sequentialIndex = i;
+        roundRobinIndex = (i + 1) % names.size();
+        planned = null;
+        return t;
     }
 
     /** Whether the server offers a command to this player (it lists only the commands you may use). */
@@ -721,6 +759,11 @@ public final class TpMacro extends Module {
                 "cannot teleport for", "may not teleport for", "for another", "seconds left", "remaining")) {
             return new Parsed(Reply.WAIT, wait);
         }
+        if (BLOCKED_REPLY.matcher(m).find() || has(m, "teleportation disabled", "teleport disabled", "tpa disabled", "is not accepting",
+                "isn't accepting", "has teleport toggled off", "has teleportation toggled off", "is ignoring you", "has blocked you",
+                "blocked you", "cannot send teleport requests to", "can't send teleport requests to")) {
+            return new Parsed(Reply.BLOCKED, 0);
+        }
         if (has(m, "accepted your", "has accepted", "request accepted", "request was accepted", "accepted the teleport",
                 "accepted teleport", "teleported ", "teleporting to", "teleportation will commence", "teleporting...")) {
             return new Parsed(Reply.ACCEPTED, 0);
@@ -728,10 +771,6 @@ public final class TpMacro extends Module {
         if (has(m, "denied your", "declined your", "has denied", "has declined", "request denied", "request declined",
                 "rejected your", "has rejected", "request was denied", "request was declined", "request rejected")) {
             return new Parsed(Reply.DECLINED, 0);
-        }
-        if (has(m, "teleportation disabled", "teleport disabled", "tpa disabled", "is not accepting", "isn't accepting",
-                "has teleport toggled off", "has teleportation toggled off", "is ignoring you", "has blocked you", "blocked you")) {
-            return new Parsed(Reply.BLOCKED, 0);
         }
         if (has(m, "player not found", "no player was found", "is not online", "isn't online", "not online", "could not find player",
                 "couldn't find player", "player is offline", "is offline", "unknown player", "no entity was found")) {
@@ -810,7 +849,8 @@ public final class TpMacro extends Module {
                 }
             }
             case ACCEPTED, DECLINED, BLOCKED -> {
-                Target t = named != null ? named : recent;
+                // "User disabled tpahere requests" names no one: it is the answer to the command just sent.
+                Target t = named != null ? named : p.reply() == Reply.BLOCKED ? (lastSentAt > 0 && now - lastSentAt <= 20_000 ? recent : null) : recent;
                 if (t == null || (named == null && p.reply() == Reply.ACCEPTED && !justSent && command.get() == CommandType.TP)) {
                     return;
                 }
@@ -824,7 +864,7 @@ public final class TpMacro extends Module {
                 switch (t.status) {
                     case ACCEPTED -> note(true, t.name + " accepted. No more requests to them");
                     case DECLINED -> note(false, t.name + " declined. No more requests to them");
-                    default -> note(false, t.name + " is not accepting requests. Skipping them");
+                    default -> note(false, t.name + " has " + command.get().displayName() + " requests turned off. Not asking them again");
                 }
             }
             case NOT_FOUND -> {
@@ -894,24 +934,38 @@ public final class TpMacro extends Module {
         return 1f - Math.min(1f, left / (float) periodMs);
     }
 
-    /** The name the next command goes to, as far as it is known now, or null. */
+    /** The name the next command goes to, or null when no one can be asked now. */
     @Nullable
     public String nextName() {
-        List<String> names = activeNames();
-        if (names.isEmpty()) {
+        if (!isEnabled()) {
             return null;
         }
-        long now = System.currentTimeMillis();
-        Order o = multi.on() ? order.get() : Order.SEQUENTIAL;
-        int start = o == Order.ROUND_ROBIN ? roundRobinIndex : o == Order.SEQUENTIAL ? sequentialIndex : 0;
-        for (int k = 0; k < names.size(); k++) {
-            String n = names.get((start + k) % names.size());
+        Target t = choose();
+        return t == null ? null : t.name;
+    }
+
+    /** The player whose answer the macro is waiting for (the last one asked), or null. */
+    @Nullable
+    public String waitingFor() {
+        Target best = null;
+        for (String n : activeNames()) {
             Target t = state.get(key(n));
-            if (t == null || (!t.status.done && t.sent < limit() && (!onlineOnly.on() || online(n)))) {
-                return o == Order.RANDOM ? null : n;
+            if (t != null && t.status == Status.SENT && (best == null || t.lastSent > best.lastSent)) {
+                best = t;
             }
         }
-        return null;
+        return best == null ? null : best.name;
+    }
+
+    /** Why a finished player is finished, in a few words (for the status line). */
+    private static String why(Target t) {
+        return switch (t.status) {
+            case ACCEPTED -> t.name + " accepted";
+            case DECLINED -> t.name + " declined";
+            case BLOCKED -> t.name + " has requests turned off";
+            case LIMIT -> "no answer from " + t.name + " after " + t.sent + (t.sent == 1 ? " request" : " requests");
+            default -> t.name + " " + t.status.label.toLowerCase(Locale.ROOT);
+        };
     }
 
     /** One line describing what the macro is doing. */
@@ -929,6 +983,10 @@ public final class TpMacro extends Module {
             return multi.on() ? "Add a player to the target list" : "Type a player name in Username";
         }
         if (allDone()) {
+            List<String> names = activeNames();
+            if (names.size() == 1) {
+                return "Finished: " + why(target(names.get(0)));
+            }
             return "Finished. Every player answered or reached the limit";
         }
         long left = msUntilNext();
@@ -937,11 +995,17 @@ public final class TpMacro extends Module {
         if (left < 0) {
             return "Waiting";
         }
-        if (who == null && !multi.on()) {
-            return "Waiting: " + activeNames().get(0) + " is not online";
+        if (who == null) {
+            String w = waitingFor();
+            if (w != null) {
+                return "Waiting for " + w + " to answer";
+            }
+            if (!multi.on()) {
+                return "Waiting: " + activeNames().get(0) + " is not online";
+            }
+            return "Waiting: no one on the list can be asked right now";
         }
-        String secs = (left + 999) / 1000 + "s";
-        return who != null ? cmd + " " + who + " in " + secs : "Next " + cmd + " in " + secs;
+        return cmd + " " + who + " in " + (left + 999) / 1000 + "s";
     }
 
     public int totalSent() {
