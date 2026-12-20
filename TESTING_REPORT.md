@@ -1,10 +1,10 @@
-# Aqua 1.4.1 — Module testing report
+# Aqua 1.4.2 — Module testing report
 
 Every result below comes from a real Minecraft 1.21.11 client, driven by the game-test section
 `module_matrix` (`src/gametest/java/dev/aqua/gametest/ModuleMatrix.java`). It was run twice:
 
 * **dev**: Loom's development client (Yarn names), Aqua and Fabric API.
-* **release jar + Sodium + Iris + Mod Menu**: the remapped release jar `aqua-client-1.4.1+mc1.21.11.jar` in the
+* **release jar + Sodium + Iris + Mod Menu**: the remapped release jar `aqua-client-1.4.2+mc1.21.11.jar` in the
   production game with Sodium 0.8.14, Iris 1.10.8 (no shader pack) and Mod Menu 17.0.1 (`runCompatGameTest`).
 
 Graphics are Mesa llvmpipe (software OpenGL, no GPU) under Xvfb; sound is OpenAL's null device.
@@ -146,7 +146,7 @@ went through the matrix again afterwards (in both environments).
 | Sneak | `toggle_sneak` | PASS dev, PASS Sodium/Iris; 0 / 0 settings | None found | — | Not needed (no bug found) |
 | Sprint | `toggle_sprint` | PASS dev, PASS Sodium/Iris; 0 / 0 settings | None found | — | Not needed (no bug found) |
 | Streamer Mode | `streamer_mode` | PASS dev, PASS Sodium/Iris; 2 / 2 settings | None found | — | Not needed (no bug found) |
-| TP Macro | `tp_macro` | PASS dev, PASS Sodium/Iris; 11 / 11 settings | New in 1.4.1. Found while testing it: a player not in the tab list showed as Queued until their turn came; the panel's countdown bar moved with no player set; the countdown pill covered the notification cards above the hotbar; long setting descriptions were cut off; the test's own /tp check read a command left over from an earlier step. | Online status refreshed twice a second; the bar only fills while a command is scheduled; the pill steps above the cards; shorter descriptions; Start over clears the last command. | Yes, after the fix, in both environments |
+| TP Macro | `tp_macro` | PASS dev, PASS Sodium/Iris; 11 / 11 settings | 1.4.2 (reported by the owner): the server's "User disabled tpahere requests" was not understood, so the player kept being asked up to the limit; the countdown then read "Next /tpahere" with no name although nothing was due; reaching the limit gave no reason; the command stepper changed with one click. 1.4.1, found while testing: a player not in the tab list showed as Queued until their turn came; the panel's countdown bar moved with no player set; the countdown pill covered the notification cards above the hotbar; long setting descriptions were cut off; the test's own /tp check read a command left over from an earlier step. | 1.4.2: "requests turned off" replies stop the requests to that player; the countdown always names the player or says who it waits on; a note gives the reason at the limit; No limit option; three command buttons. 1.4.1: online status refreshed twice a second; the bar only fills while a command is scheduled; the pill steps above the cards; shorter descriptions; Start over clears the last command. | Yes, after the fix, in both environments |
 | Waypoints | `waypoints` | PASS dev, PASS Sodium/Iris; 7 / 10 (3 buttons not pressed) settings | None found | — | Not needed (no bug found) |
 | Weather Notifier | `weather_notifier` | PASS dev, PASS Sodium/Iris; 3 / 3 settings | None found | — | Not needed (no bug found) |
 | Zoom | `zoom` | PASS dev, PASS Sodium/Iris; 6 / 6 settings | None found | — | Not needed (no bug found) |
@@ -158,7 +158,7 @@ dev:
 * PASS  Nether, End and back to the Overworld with everything on
 * PASS  Death and respawn with everything on
 * PASS  GUI scales 1-4 and auto at 1280x720, 1920x1200, 2560x1080 and 1024x768, with the menu, title, pause screen and HUD
-* Memory: 438 MB in use before everything was switched on, 495 MB after it was all switched off again (after a garbage collection; no leak seen)
+* Memory: 436 MB in use before everything was switched on, 494 MB after it was all switched off again (after a garbage collection; no leak seen)
 * PASS  Profile switching keeps each profile's own settings
 
 release jar + Sodium + Iris + Mod Menu:
@@ -166,18 +166,19 @@ release jar + Sodium + Iris + Mod Menu:
 * PASS  Nether, End and back to the Overworld with everything on
 * PASS  Death and respawn with everything on
 * PASS  GUI scales 1-4 and auto at 1280x720, 1920x1200, 2560x1080 and 1024x768, with the menu, title, pause screen and HUD
-* Memory: 413 MB in use before everything was switched on, 467 MB after it was all switched off again (after a garbage collection; no leak seen)
+* Memory: 413 MB in use before everything was switched on, 470 MB after it was all switched off again (after a garbage collection; no leak seen)
 * PASS  Profile switching keeps each profile's own settings
 
-Frame times (software rendering, so only rough): baseline frame time with every module off: 38.4 ms in dev; baseline frame time with every module off: 38.2 ms with Sodium.
+Frame times (software rendering, so only rough): baseline frame time with every module off: 39.7 ms in dev; baseline frame time with every module off: 42.2 ms with Sodium.
 Per-module frame times on llvmpipe were within the run-to-run noise of the baseline: no module stood
 out. They say nothing about a real graphics card, so they are not listed as performance results.
 
-## TP Macro, end to end (new in 1.4.1)
+## TP Macro, end to end
 
 Section `tp_macro` (`src/gametest/java/dev/aqua/gametest/TpMacroTest.java`). The test server gets
 stand-in `/tpa` and `/tpahere` commands that answer the way teleport plugins do ("Teleport request
-sent to …", "You must wait 7 seconds …", "Please do not spam …", "You do not have permission …").
+sent to …", "You must wait 7 seconds …", "Please do not spam …", "You do not have permission …", and
+"User disabled tpahere requests", the exact reply from the owner's server).
 Acceptances and refusals are sent to the player as server messages, so the macro reads them through
 the real chat pipeline. The server's own count of commands it ran is compared with what the macro
 says it sent. Vanilla `/tp` was tried with cheats off (the server does not offer it to the player)
@@ -198,7 +199,7 @@ PASS  Defaults: /tpa, single target, 10 s, sequential, repeat, max 5, notes and 
 PASS  Delay cannot go under 3 s or over 300 s; Maximum requests is at least 1
 PASS  Command type offers /tp, /tpa and /tpahere
 PASS  Rows show only when they apply (Username vs Target order, Maximum requests with Repeat)
-PASS  Server replies understood: 20/20
+PASS  Server replies understood: 27/27
 PASS  Cooldown lengths read from replies (1 min 30 s = 90000 ms, 5 s = 5000 ms)
 PASS  Add: names checked, duplicates refused in any letter case, Bedrock names (.Name) allowed
 PASS  Add explains why a name was refused (already in the list, not a Minecraft name)
@@ -212,17 +213,17 @@ PASS  Settings copy and paste back exactly (names, on/off, delay, command, limit
 PASS  Turning it on sends /tpa Player0 (server ran it 1 time)
 PASS  Notification for the request ("Sent /tpa to Player0 (1/5)")
 PASS  The player is marked waiting for an answer, 1 request
-PASS  Countdown shows the time to the next command (4805 ms)
-PASS  Repeat asks again after the 5 s Delay while there is no answer (2 sent, 5006 ms apart)
+PASS  Countdown shows the time to the next command (4942 ms)
+PASS  Repeat asks again after the 5 s Delay while there is no answer (2 sent, 5098 ms apart)
 PASS  "Player0 accepted your teleport request." marks them accepted
 PASS  No more requests after they accepted (2 in all)
-PASS  Status says finished and the countdown hides (Finished. Every player answered or reached the limit)
+PASS  Status says finished and the countdown hides (Finished: Player0 accepted)
 PASS  Only players online: Player0 asked, Ghost (not in the tab list) skipped
 PASS  Ghost is shown as not online
 PASS  "Player0 denied your teleport request." marks them declined
 PASS  No more requests after a refusal (1 in all)
 PASS  Order Sequential: [Ana, Ana, Ben, Ben, Cat, Cat] (server ran 6, limit 2 each, 7th try sent nothing)
-PASS  Order Random: [Cat, Ana, Cat, Ben, Ana, Ben] (server ran 6, limit 2 each, 7th try sent nothing)
+PASS  Order Random: [Cat, Ana, Cat, Ana, Ben, Ben] (server ran 6, limit 2 each, 7th try sent nothing)
 PASS  Order Round-robin: [Ana, Ben, Cat, Ana, Ben, Cat] (server ran 6, limit 2 each, 7th try sent nothing)
 PASS  Repeat off: one request to each player (Ana 1, Ben 1)
 PASS  Maximum requests 3: stops at 3 (3 sent)
@@ -230,13 +231,23 @@ PASS  Command type /tpahere sends /tpahere Player0
 PASS  Cheats off: /tp is not offered, so nothing is sent and the macro stops (This server does not let you use /tp)
 PASS  Cheats on: /tp Player0 runs and the game's "Teleported" reply marks it done (Accepted)
 PASS  No second /tp once it went through
-PASS  "You must wait 7 seconds" pushes the next command back (7697 ms left)
+PASS  "You must wait 7 seconds" pushes the next command back (7714 ms left)
 PASS  A request refused for cooldown does not count against the limit
-PASS  Nothing is sent before the server's cooldown is over (3522 ms later, Delay 3 s)
-PASS  A spam warning doubles the wait (×2.0, 5704 ms to the next command)
+PASS  Nothing is sent before the server's cooldown is over (3504 ms later, Delay 3 s)
+PASS  A spam warning doubles the wait (×2.0, 5721 ms to the next command)
 PASS  "No permission" stops the macro after the first try (Stopped: The server refused /tpa (no permission or unknown command))
 PASS  Reads the server's command list: /tpa is offered, a missing command is not
 PASS  Joining a server again clears the last server's refusal and tries afresh
+PASS  "User disabled tpahere requests" marks the player as not accepting (Not accepting)
+PASS  A note says why ("Player0 has /tpahere requests turned off. Not asking them again")
+PASS  No more requests to a player who turned them off (1 sent in all)
+PASS  Status says why it stopped and the countdown hides (Finished: Player0 has requests turned off)
+PASS  The countdown names the command and the player ("/tpahere Player0  ·  1s")
+PASS  With nothing due it says who it is waiting on, never a bare command ("Waiting for Player0 to answer")
+PASS  At the limit it stops and says so ("Player0: no answer after 1 request. Not asking again (raise Maximum requests, or press Start over)")
+PASS  Maximum requests at the top is No limit: keeps asking (8 of 8 tries sent)
+PASS  Random order: the countdown shows the player who is then asked ([Cat→/tpa Cat, Ben→/tpa Ben, Ana→/tpa Ana, Cat→/tpa Cat, Ben→/tpa Ben, Cat→/tpa Cat])
+PASS  Command type is chosen with three buttons in the panel (no stepper row that one click moves)
 PASS  While disconnected nothing is sent and the status says paused
 PASS  On rejoining it resumes after the Delay plus a short grace (33000 ms)
 PASS  Turning it off clears the schedule at once: nothing sent afterwards
@@ -249,7 +260,7 @@ NOTE  All TP Macro checks passed
 
 release jar + Sodium + Iris + Mod Menu:
 ```
-NOTE  Player name in the test world: Player117
+NOTE  Player name in the test world: Player864
 PASS  TP Macro is registered under Utility with id tp_macro
 PASS  Joining the world reached TP Macro (join hook wired)
 PASS  Other Utility modules are still there (Chat Macro and others)
@@ -257,7 +268,7 @@ PASS  Defaults: /tpa, single target, 10 s, sequential, repeat, max 5, notes and 
 PASS  Delay cannot go under 3 s or over 300 s; Maximum requests is at least 1
 PASS  Command type offers /tp, /tpa and /tpahere
 PASS  Rows show only when they apply (Username vs Target order, Maximum requests with Repeat)
-PASS  Server replies understood: 20/20
+PASS  Server replies understood: 27/27
 PASS  Cooldown lengths read from replies (1 min 30 s = 90000 ms, 5 s = 5000 ms)
 PASS  Add: names checked, duplicates refused in any letter case, Bedrock names (.Name) allowed
 PASS  Add explains why a name was refused (already in the list, not a Minecraft name)
@@ -268,36 +279,46 @@ PASS  A saved list with duplicates or bad names loads cleaned (Zed, Kim off)
 PASS  The list stops at 32 names and says it is full
 PASS  Names and settings are written to the profile file on save
 PASS  Settings copy and paste back exactly (names, on/off, delay, command, limit)
-PASS  Turning it on sends /tpa Player117 (server ran it 1 time)
-PASS  Notification for the request ("Sent /tpa to Player117 (1/5)")
+PASS  Turning it on sends /tpa Player864 (server ran it 1 time)
+PASS  Notification for the request ("Sent /tpa to Player864 (1/5)")
 PASS  The player is marked waiting for an answer, 1 request
-PASS  Countdown shows the time to the next command (4783 ms)
-PASS  Repeat asks again after the 5 s Delay while there is no answer (2 sent, 4881 ms apart)
-PASS  "Player117 accepted your teleport request." marks them accepted
+PASS  Countdown shows the time to the next command (4698 ms)
+PASS  Repeat asks again after the 5 s Delay while there is no answer (2 sent, 4998 ms apart)
+PASS  "Player864 accepted your teleport request." marks them accepted
 PASS  No more requests after they accepted (2 in all)
-PASS  Status says finished and the countdown hides (Finished. Every player answered or reached the limit)
-PASS  Only players online: Player117 asked, Ghost (not in the tab list) skipped
+PASS  Status says finished and the countdown hides (Finished: Player864 accepted)
+PASS  Only players online: Player864 asked, Ghost (not in the tab list) skipped
 PASS  Ghost is shown as not online
-PASS  "Player117 denied your teleport request." marks them declined
+PASS  "Player864 denied your teleport request." marks them declined
 PASS  No more requests after a refusal (1 in all)
 PASS  Order Sequential: [Ana, Ana, Ben, Ben, Cat, Cat] (server ran 6, limit 2 each, 7th try sent nothing)
-PASS  Order Random: [Cat, Ben, Ana, Cat, Ben, Ana] (server ran 6, limit 2 each, 7th try sent nothing)
+PASS  Order Random: [Ana, Ben, Cat, Ana, Cat, Ben] (server ran 6, limit 2 each, 7th try sent nothing)
 PASS  Order Round-robin: [Ana, Ben, Cat, Ana, Ben, Cat] (server ran 6, limit 2 each, 7th try sent nothing)
 PASS  Repeat off: one request to each player (Ana 1, Ben 1)
 PASS  Maximum requests 3: stops at 3 (3 sent)
-PASS  Command type /tpahere sends /tpahere Player117
+PASS  Command type /tpahere sends /tpahere Player864
 PASS  Cheats off: /tp is not offered, so nothing is sent and the macro stops (This server does not let you use /tp)
-PASS  Cheats on: /tp Player117 runs and the game's "Teleported" reply marks it done (Accepted)
+PASS  Cheats on: /tp Player864 runs and the game's "Teleported" reply marks it done (Accepted)
 PASS  No second /tp once it went through
-PASS  "You must wait 7 seconds" pushes the next command back (7664 ms left)
+PASS  "You must wait 7 seconds" pushes the next command back (7719 ms left)
 PASS  A request refused for cooldown does not count against the limit
-PASS  Nothing is sent before the server's cooldown is over (3405 ms later, Delay 3 s)
-PASS  A spam warning doubles the wait (×2.0, 5675 ms to the next command)
+PASS  Nothing is sent before the server's cooldown is over (3422 ms later, Delay 3 s)
+PASS  A spam warning doubles the wait (×2.0, 5654 ms to the next command)
 PASS  "No permission" stops the macro after the first try (Stopped: The server refused /tpa (no permission or unknown command))
 PASS  Reads the server's command list: /tpa is offered, a missing command is not
 PASS  Joining a server again clears the last server's refusal and tries afresh
+PASS  "User disabled tpahere requests" marks the player as not accepting (Not accepting)
+PASS  A note says why ("Player864 has /tpahere requests turned off. Not asking them again")
+PASS  No more requests to a player who turned them off (1 sent in all)
+PASS  Status says why it stopped and the countdown hides (Finished: Player864 has requests turned off)
+PASS  The countdown names the command and the player ("/tpahere Player864  ·  1s")
+PASS  With nothing due it says who it is waiting on, never a bare command ("Waiting for Player864 to answer")
+PASS  At the limit it stops and says so ("Player864: no answer after 1 request. Not asking again (raise Maximum requests, or press Start over)")
+PASS  Maximum requests at the top is No limit: keeps asking (8 of 8 tries sent)
+PASS  Random order: the countdown shows the player who is then asked ([Ana→/tpa Ana, Ben→/tpa Ben, Ana→/tpa Ana, Ben→/tpa Ben, Cat→/tpa Cat, Ben→/tpa Ben])
+PASS  Command type is chosen with three buttons in the panel (no stepper row that one click moves)
 PASS  While disconnected nothing is sent and the status says paused
-PASS  On rejoining it resumes after the Delay plus a short grace (32999 ms)
+PASS  On rejoining it resumes after the Delay plus a short grace (33000 ms)
 PASS  Turning it off clears the schedule at once: nothing sent afterwards
 PASS  Notifications off: the request is sent without a note
 PASS  Countdown off: no countdown on screen
@@ -312,11 +333,17 @@ PASS  Leaving the world reached TP Macro: it pauses while disconnected (disconne
 The full game-test suite (`tools/run_gametests.sh`, dev) launches the game twice. **Launch 1: 468
 checks PASS, 0 FAIL** (title screen, menus, every page, the HUD and its editor, keybinds, music and
 lyrics, knives, nametags, the glass interface, cosmetics, a world join, the settings sweep and the
-TP Macro section among them; TP Macro's own 53 checks are in `aqua-tp-macro.md`, all PASS).
+TP Macro section among them; TP Macro's own 63 checks are in `aqua-tp-macro.md`, all PASS).
 **Launch 2, a fresh start: 6 checks PASS, 0 FAIL**: settings, theme, HUD layout and binds came back
 after the restart, knife slots came back, the compass position came back, TP Macro's names (with
 their on/off state), command, delay and username came back, and a deliberately broken profile file
 was set aside with defaults restored.
+
+The first full run of 1.4.2 stopped in launch 1 at the Waypoints step (after all TP Macro checks had
+passed): Fabric's test harness reported "Detected interfacing with packets at a lower level" while
+the integrated server was running 14 seconds behind under software rendering, and stopped the
+game. That step and the code it runs are unchanged since 1.4.1, where it passed. The suite was run
+again without changes and passed in full (the numbers above); the error did not come back.
 
 ## Menus
 
