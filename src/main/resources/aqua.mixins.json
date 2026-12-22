@@ -6,6 +6,10 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "AbstractClientPlayerEntityMixin",
+    "AirClientMixin",
+    "AirKeyboardMixin",
+    "AirMouseMixin",
+    "AirWindowSizeMixin",
     "CameraMixin",
     "ChatHudBackendMixin",
     "ChatHudMixin",

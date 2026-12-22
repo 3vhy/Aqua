@@ -33,7 +33,7 @@ import java.util.Map;
  * of module cards for the five module categories, or the Profile, Settings and Configs pages.
  * A module's settings open as a sheet over the page, and search floats above both.
  */
-public final class MenuScreen extends Screen {
+public final class MenuScreen extends Screen implements dev.aqua.client.spatial.AirScreen {
     /** For the in-game tests: forces the hover look on one card (by its id). */
     @Nullable static String forcedHover;
     private static Tab lastTab = Tab.RENDER;
@@ -223,6 +223,17 @@ public final class MenuScreen extends Screen {
     /** For tests: waits for the next key or mouse button, as a key field does. */
     public void startCapture(String id, java.util.function.Consumer<Gui.Capture> done) {
         gui.startCapture(id, done);
+    }
+
+    @Override
+    public boolean wantsKeyboard() {
+        return gui.focus != null || gui.capturing != null;
+    }
+
+    @Override
+    public void releaseKeyboard() {
+        gui.focus = null;
+        gui.capturing = null;
     }
 
     public boolean capturing() {
