@@ -83,6 +83,10 @@ public final class AquaFont {
     }
 
     static int guiScale() {
+        dev.aqua.client.render.surface.GuiSurface surface = dev.aqua.client.render.surface.GuiSurface.current();
+        if (surface != null) {
+            return surface.scale();
+        }
         return Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
     }
 

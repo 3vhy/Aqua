@@ -9,5 +9,6 @@ public final class PhoneModules {
     private PhoneModules() {}
 
     public static void add(List<Module> m) {
+        m.add(new dev.aqua.client.phone.PhoneModule());
     }
 }

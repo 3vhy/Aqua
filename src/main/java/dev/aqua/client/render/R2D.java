@@ -156,7 +156,8 @@ public final class R2D {
         }
         Matrix3x2f pose = pose(ctx);
         float ps = (float) Math.sqrt(pose.m00 * pose.m00 + pose.m01 * pose.m01);
-        int scale = Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
+        dev.aqua.client.render.surface.GuiSurface surface = dev.aqua.client.render.surface.GuiSurface.current();
+        int scale = Math.max(1, surface != null ? surface.scale() : MinecraftClient.getInstance().getWindow().getScaleFactor());
         int px = Math.max(6, Math.round(size * scale * ps));
         IconAtlas atlas = IconAtlas.get(px);
         float u0 = atlas.u0(icon);

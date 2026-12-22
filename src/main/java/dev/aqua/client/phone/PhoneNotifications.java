@@ -20,6 +20,12 @@ public final class PhoneNotifications {
         while (RECENT.size() > KEEP) {
             RECENT.removeLast();
         }
+        dev.aqua.client.phone.os.PhoneOs.get().onNotification(RECENT.peekFirst());
+    }
+
+    /** Removes one notification from the list. */
+    public static void dismiss(Entry e) {
+        RECENT.remove(e);
     }
 
     /** Newest first. */
