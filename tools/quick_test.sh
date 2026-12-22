@@ -6,6 +6,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export AQUA_TEST_ONLY="${1:?section names}" ALSOFT_DRIVERS=null LP_NUM_THREADS="${LP_NUM_THREADS:-2}"
+# The development container's Chromium, for pages in game (Chromium refuses to run as root with its sandbox on).
+[ -x /opt/pw-browsers/chromium ] && [ "$(id -u)" = 0 ] && export AQUA_BROWSER="${AQUA_BROWSER:-/opt/pw-browsers/chromium}" AQUA_BROWSER_TEST_ARGS="${AQUA_BROWSER_TEST_ARGS:---no-sandbox --use-fake-device-for-media-stream --use-fake-ui-for-media-stream}"
 LOCKS="${AQUA_LOCKS:-/tmp/aqua-locks}"; mkdir -p "$LOCKS"
 DIR=build/run/clientGameTest
 mkdir -p "$DIR/config/aqua/music" build/test-fixtures

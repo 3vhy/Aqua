@@ -375,6 +375,11 @@ public final class WebEngine {
         return f != null && f.isDone() && !f.isCompletedExceptionally() && !f.join().cdp.closed();
     }
 
+    /** Pictures received and decoded so far, of all pages (for the in-game tests). */
+    public static long picturesDecoded() {
+        return WebTexture.DECODED.get();
+    }
+
     /** Process ids of the browser and its watchdog, or an empty array (for the in-game tests). */
     public static long[] processes() {
         CompletableFuture<Link> f = link;

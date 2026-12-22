@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class WebTexture implements AutoCloseable {
     private static final AtomicInteger IDS = new AtomicInteger();
+    static final java.util.concurrent.atomic.AtomicLong DECODED = new java.util.concurrent.atomic.AtomicLong();
     private static final int MAX_SIDE = 8192;
     private static final ExecutorService DECODERS = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "Aqua web decode");
@@ -136,6 +137,7 @@ public final class WebTexture implements AutoCloseable {
                 }
             }
             decodeNanos = System.nanoTime() - t0;
+            DECODED.incrementAndGet();
             if (out != null) {
                 synchronized (lock) {
                     if (closed) {
