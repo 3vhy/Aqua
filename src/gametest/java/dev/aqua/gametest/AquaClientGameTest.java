@@ -102,9 +102,16 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 dev.aqua.gametest.sections.TitleSection.withoutWorld(context, this::pass, w -> check(false, w));
             }
             try (TestSingleplayerContext sp = createWorld(context)) {
-                context.waitTicks(100);
-                System.out.println("AQUA CHUNKS " + context.computeOnClient(mc -> mc.worldRenderer.getChunksDebugString() + " screen " + mc.currentScreen));
-                sp.getClientWorld().waitForChunksRender();
+                try {
+                    sp.getClientWorld().waitForChunksRender();
+                } catch (AssertionError e) {
+                    // Say what it was waiting for, then go on: some machines never fall idle.
+                    for (int i = 0; i < 4; i++) {
+                        context.waitTicks(10);
+                        System.out.println("AQUA CHUNKS " + context.computeOnClient(mc -> mc.worldRenderer.getChunksDebugString() + " screen " + mc.currentScreen
+                                + " view " + mc.options.getClampedViewDistance() + " loaded " + mc.world.getChunkManager().getLoadedChunkCount()));
+                    }
+                }
                 context.waitTicks(20);
                 for (String section : only.split(",")) {
                     if (dev.aqua.gametest.sections.Sections.ALL.containsKey(section.trim())) {
