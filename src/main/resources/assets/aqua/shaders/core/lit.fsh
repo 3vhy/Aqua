@@ -18,6 +18,10 @@ flat in vec3 lightA;
 flat in vec3 lightB;
 flat in vec3 upDir;
 flat in float ortho;
+#ifdef TEXTURED
+uniform sampler2D Sampler0;
+in vec2 texCoord;
+#endif
 
 out vec4 fragColor;
 
@@ -35,6 +39,22 @@ vec3 environment(vec3 r, float gloss) {
 
 void main() {
     vec4 base = vertexColor * ColorModulator;
+    float glowMap = 0.0;
+#ifdef TEXTURED
+    vec4 texel = texture(Sampler0, texCoord);
+#ifdef GLOW_MAP
+    // The texture's alpha says how much each point glows (opaque = not at all).
+    glowMap = clamp((1.0 - texel.a) * 1.25, 0.0, 1.0);
+    texel.a = 1.0;
+#endif
+#ifdef CUTOUT
+    if (texel.a < 0.35) {
+        discard;
+    }
+    texel.a = 1.0;
+#endif
+    base *= texel;
+#endif
     if (base.a < 0.004) {
         discard;
     }
@@ -50,7 +70,7 @@ void main() {
     }
     float metal = clamp(material.x, 0.0, 1.0);
     float gloss = clamp(material.y, 0.0, 1.0);
-    float emissive = clamp(material.z, 0.0, 1.0);
+    float emissive = max(clamp(material.z, 0.0, 1.0), glowMap);
     float rim = clamp(material.w, 0.0, 1.0);
     vec3 albedo = pow(base.rgb, vec3(2.2));
 
