@@ -2,6 +2,7 @@ package dev.aqua.gametest.sections;
 
 import dev.aqua.client.Aqua;
 import dev.aqua.client.config.UiSettings;
+import dev.aqua.client.gui.AquaPauseScreen;
 import dev.aqua.client.gui.AquaTitleScreen;
 import dev.aqua.client.gui.home.HomeKit;
 import dev.aqua.client.gui.home.LastPlayed;
@@ -259,5 +260,93 @@ public final class TitleSection extends Section {
         shot("title_rejoin");
         context.setScreen(() -> null);
         ticks(3);
+        pause();
+    }
+
+    private void openPause() {
+        context.runOnClient(mc -> {
+            mc.setScreen(null);
+            mc.openGameMenu(false);
+        });
+        ticks(8);
+    }
+
+    private float[] pauseControl(String id) {
+        return context.computeOnClient(mc -> mc.currentScreen instanceof AquaPauseScreen p ? p.controlCenter(id) : null);
+    }
+
+    private int pauseItem(String label) {
+        return context.computeOnClient(mc -> {
+            var l = ((AquaPauseScreen) mc.currentScreen).items();
+            for (int i = 0; i < l.size(); i++) {
+                if (l.get(i).label().equals(label)) {
+                    return i;
+                }
+            }
+            return -1;
+        });
+    }
+
+    /** The pause menu: every row by real clicks, its cards, the keyboard, and room for many switches at every size. */
+    private void pause() {
+        int before = problems();
+        openPause();
+        shot("title_pause");
+        double[] cost = cost(context);
+        pass(String.format("Pause menu: build %.2f ms, %.0f elements, %.0f draws", cost[0], cost[1], cost[2]));
+        Object[][] rows = {{"Advancements", net.minecraft.client.gui.screen.advancement.AdvancementsScreen.class},
+                {"Statistics", net.minecraft.client.gui.screen.StatsScreen.class}, {"Options", net.minecraft.client.gui.screen.option.OptionsScreen.class},
+                {"Aqua Settings", dev.aqua.client.design.menu.MenuScreen.class}, {"HUD Editor", dev.aqua.client.hud.editor.HudEditorScreen.class},
+                {"Open to LAN", net.minecraft.client.gui.screen.OpenToLanScreen.class}, {"Resume Game", null}};
+        for (Object[] r : rows) {
+            openPause();
+            int i = pauseItem((String) r[0]);
+            press(context, pauseControl("item" + i));
+            String now = context.computeOnClient(mc -> mc.currentScreen == null ? "the game" : mc.currentScreen.getClass().getSimpleName());
+            check(context.computeOnClient(mc -> r[1] == null ? mc.currentScreen == null : ((Class<?>) r[1]).isInstance(mc.currentScreen)), "Clicking " + r[0] + " in the pause menu opens " + now);
+        }
+        openPause();
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ticks(2);
+        check(context.computeOnClient(mc -> mc.currentScreen == null), "Escape resumes the game");
+        openPause();
+        for (int i = 0; i <= pauseItem("Options"); i++) {
+            context.getInput().pressKey(GLFW.GLFW_KEY_DOWN);
+            ticks(1);
+        }
+        context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+        ticks(3);
+        check(context.computeOnClient(mc -> mc.currentScreen instanceof net.minecraft.client.gui.screen.option.OptionsScreen), "Arrow keys and Enter work in the pause menu");
+
+        java.util.List<String> starred = context.computeOnClient(mc -> {
+            java.util.List<String> l = new java.util.ArrayList<>();
+            for (var m : Aqua.modules().all()) {
+                if (l.size() < 9 && !Aqua.ui().isStarred(m.id())) {
+                    Aqua.ui().toggleStar(m.id());
+                    l.add(m.id());
+                }
+            }
+            return l;
+        });
+        for (int[] c : new int[][]{{1920, 1080, 2}, {854, 480, 2}, {800, 600, 4}, {1600, 900, 3}, {1280, 720, 0}}) {
+            window(context, c[0], c[1], c[2]);
+            openPause();
+            boolean inside = true;
+            for (int i = 0; i < context.computeOnClient(mc -> ((AquaPauseScreen) mc.currentScreen).items().size()); i++) {
+                inside &= inside(pauseControl("item" + i));
+            }
+            for (String id : starred) {
+                inside &= inside(pauseControl("quick_" + id));
+            }
+            shot("title_pause_" + c[0] + "x" + c[1]);
+            check(inside, "Pause menu at " + c[0] + "x" + c[1] + " GUI " + c[2] + " keeps everything on screen");
+        }
+        context.runOnClient(mc -> starred.forEach(id -> Aqua.ui().toggleStar(id)));
+        context.setScreen(() -> null);
+        noProblemsSince(before, "Pause menu");
+    }
+
+    private boolean inside(float[] p) {
+        return p != null && context.computeOnClient(mc -> p[0] > 6 && p[1] > 6 && p[0] < mc.getWindow().getScaledWidth() - 6 && p[1] < mc.getWindow().getScaledHeight() - 6);
     }
 }
