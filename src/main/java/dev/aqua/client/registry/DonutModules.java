@@ -9,5 +9,8 @@ public final class DonutModules {
     private DonutModules() {}
 
     public static void add(List<Module> m) {
+        m.add(new dev.aqua.client.donut.money.PaymentsModule());
+        m.add(new dev.aqua.client.donut.money.PayModule());
+        m.add(new dev.aqua.client.donut.money.PayEffects());
     }
 }
