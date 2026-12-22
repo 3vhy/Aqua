@@ -125,7 +125,7 @@ public final class CustomHotbar extends Module {
     public final NumberSetting scale = add(new NumberSetting("scale", "Scale", 1.0, 0.75, 1.5, 0.05).unit("x"));
     public final NumberSetting spacing = add(new NumberSetting("spacing", "Spacing", 20, 16, 26, 1)
             .describe("Distance between slots; 20 is the style's own"));
-    public final NumberSetting glass = add(new NumberSetting("glass", "Glass strength", 0.4, 0.0, 1.0, 0.05)
+    public final NumberSetting glass = add(new NumberSetting("glass", "Glass strength", 0.5, 0.0, 1.0, 0.05)
             .describe("From clear glass to dark glass"));
     public final EnumSetting<Highlight> highlight = add(new EnumSetting<>("highlight", "Selected slot", Highlight.GLASS));
     public final NumberSetting magnify = add(new NumberSetting("magnify", "Magnify", 0.2, 0.0, 0.5, 0.05)
@@ -624,13 +624,13 @@ public final class CustomHotbar extends Module {
         if (client().options.getAttackIndicator().getValue() == AttackIndicator.HOTBAR && client().player != null) {
             float f = client().player.getAttackCooldownProgress(0f);
             if (f < 1f) {
-                float bw = 3.2f * k;
-                float bx = dir > 0 ? at - GAP * 0.5f * k : at + GAP * 0.5f * k - bw;
+                // In the gap between the dock and what follows, so nothing moves when it appears.
+                float bw = 2.4f * k;
+                float bx = at - dir * GAP * k - bw / 2f;
                 Paint.fill(ctx, bx, cy - h / 2f + 3 * k, bw, h - 6 * k, bw / 2f, 0x73000000);
                 float fh = Math.max(bw, (h - 6 * k) * f);
                 Paint.fill(ctx, bx, cy + h / 2f - 3 * k - fh, bw, fh, bw / 2f, 0xF2FFFFFF);
             }
-            at += dir * 4.5f * k;
         }
         supplies(ctx, p, at, dir, cy, h, k, strength);
     }
