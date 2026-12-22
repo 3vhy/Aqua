@@ -30,6 +30,11 @@ public enum WearTex {
         this.height = height;
     }
 
+    /** Whether the picture repeats (cloth and the like) instead of being one shape. */
+    public boolean tiles() {
+        return ordinal() >= KNIT.ordinal();
+    }
+
     /** The texture on the graphics card, or null while it is still being painted. Render thread only. */
     @Nullable
     public Identifier id() {

@@ -101,6 +101,18 @@ public final class WearLayers {
                 RenderSetup.builder(GLOW_THROUGH_PIPELINE).texture("Sampler0", t, WearLayers::linear).expectedBufferSize(65536).build()));
     }
 
+    private static final Map<Identifier, RenderLayer> TILED = new HashMap<>();
+
+    /** {@link #cutout} with a repeating texture (knitwear, straw, fur). */
+    public static RenderLayer tiled(Identifier texture) {
+        return TILED.computeIfAbsent(texture, t -> RenderLayer.of("aqua_wear_tiled",
+                RenderSetup.builder(CUTOUT_PIPELINE).texture("Sampler0", t, WearLayers::repeating).expectedBufferSize(262144).build()));
+    }
+
+    private static net.minecraft.client.gl.GpuSampler repeating() {
+        return RenderSystem.getSamplerCache().get(AddressMode.REPEAT, AddressMode.REPEAT, FilterMode.LINEAR, FilterMode.LINEAR, false);
+    }
+
     private static net.minecraft.client.gl.GpuSampler linear() {
         return RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
     }

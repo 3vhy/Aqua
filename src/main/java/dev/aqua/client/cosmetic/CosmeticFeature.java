@@ -4,10 +4,11 @@ import dev.aqua.client.Aqua;
 import dev.aqua.client.module.cosmetic.Cape;
 import dev.aqua.client.module.cosmetic.Halo;
 import dev.aqua.client.module.cosmetic.Hats;
+import dev.aqua.client.module.cosmetic.PharaohHeaddress;
 import dev.aqua.client.module.cosmetic.Wings;
+import dev.aqua.client.cosmetic.wear.HeadFit;
 import dev.aqua.client.cosmetic.wear.WearCanvas;
 import dev.aqua.client.cosmetic.wear.WearMotion;
-import dev.aqua.client.render.world.FxLayers;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -32,8 +33,6 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
         MinecraftClient mc = MinecraftClient.getInstance();
         float dark = mc.world != null ? mc.world.getAmbientDarkness() / 11f : 0f;
         float lf = Mesh.lightFactor(light, dark);
-        float age = state.age;
-        float t = age / 20f;
         PlayerEntityModel model = getContextModel();
 
         WearMotion motion = WearMotion.me();
@@ -51,26 +50,23 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
                 cape.draw(WearCanvas.queue(queue, matrices, lf), look.cape(), motion, Math.min(1, legs));
             });
         }
-        if (look.hat() != null) {
-            Hats hats = Aqua.modules().get(Hats.class);
-            Hats.Style style = look.hat();
+        boolean helmet = !state.equippedHeadStack.isEmpty();
+        HeadFit fit = HeadFit.of(look.character());
+        PharaohHeaddress ph = Aqua.modules().get(PharaohHeaddress.class);
+        if (look.hat() != null || look.halo() || ph != null && ph.isEnabled()) {
             withPart(matrices, model.head, () -> {
-                queue.submitCustom(matrices, FxLayers.SOLID, (entry, vc) -> hats.drawSolid(new Mesh(entry, vc, lf), style, t));
-                if (hats.usesTranslucent(style)) {
-                    queue.submitCustom(matrices, FxLayers.COLOR, (entry, vc) -> hats.drawTranslucent(Mesh.flat(entry, vc, 1f), style, t));
+                fit.hat(matrices, helmet);
+                WearCanvas canvas = WearCanvas.queue(queue, matrices, lf);
+                if (look.hat() != null) {
+                    Aqua.modules().get(Hats.class).draw(canvas, look.hat(), motion);
+                }
+                if (ph != null && ph.isEnabled()) {
+                    ph.draw(canvas, motion.time());
+                }
+                if (look.halo()) {
+                    Aqua.modules().get(Halo.class).draw(canvas, motion.time());
                 }
             });
-        }
-        dev.aqua.client.module.cosmetic.PharaohHeaddress ph = Aqua.modules().get(dev.aqua.client.module.cosmetic.PharaohHeaddress.class);
-        if (ph != null && ph.isEnabled()) {
-            withPart(matrices, model.head, () -> queue.submitCustom(matrices, FxLayers.SOLID, (entry, vc) -> ph.draw(new Mesh(entry, vc, lf), t)));
-        }
-        if (look.halo()) {
-            Halo halo = Aqua.modules().get(Halo.class);
-            matrices.push();
-            model.head.applyTransform(matrices);
-            queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> halo.draw(entry, vc, age));
-            matrices.pop();
         }
     }
 

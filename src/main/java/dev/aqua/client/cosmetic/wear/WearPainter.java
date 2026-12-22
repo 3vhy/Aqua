@@ -408,8 +408,9 @@ final class WearPainter {
     }
 
     private static int fur(float u, float v) {
-        float g = 0.72f + 0.28f * noise(u * 40, v * 9 + noise(u * 9, v * 3) * 3);
-        g -= 0.12f * noise(u * 9, v * 5);
+        // Short tufts lying over each other.
+        float g = 0.84f + 0.16f * noise(u * 60, v * 22 + noise(u * 9, v * 3) * 3) - 0.10f * noise(u * 90 + 5, v * 40);
+        g -= 0.05f * noise(u * 9, v * 5);
         return grey(g, 1);
     }
 

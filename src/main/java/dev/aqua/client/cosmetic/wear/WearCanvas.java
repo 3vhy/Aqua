@@ -41,7 +41,7 @@ public abstract class WearCanvas {
     }
 
     public void cutout(WearTex tex, Consumer<TexMesh> d) {
-        textured(tex.id(), WearLayers::cutout, Order.SOLID, d);
+        textured(tex.id(), tex.tiles() ? WearLayers::tiled : WearLayers::cutout, Order.SOLID, d);
     }
 
     public void translucent(WearTex tex, Consumer<TexMesh> d) {
