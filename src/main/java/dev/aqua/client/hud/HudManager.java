@@ -60,11 +60,13 @@ public final class HudManager {
     /**
      * Physical pixels per HUD pixel. The HUD is laid out in pixels of a 1080-row screen and scales
      * with the window's height only, so it is the same size whatever Minecraft's GUI scale is, and a
-     * portrait window keeps the proportions of a landscape one.
+     * portrait window keeps the proportions of a landscape one. Smaller windows shrink it more
+     * slowly than their height (by its square root), so text stays readable at 720 and 480 rows.
      */
     public static float ratio() {
         Window w = MinecraftClient.getInstance().getWindow();
-        return Math.max(0.5f, Math.min(4f, Math.max(1, w.getFramebufferHeight()) / 1080f));
+        float r = Math.max(1, w.getFramebufferHeight()) / 1080f;
+        return Math.max(0.5f, Math.min(4f, r < 1f ? (float) Math.sqrt(r) : r));
     }
 
     /** GUI units per HUD pixel. */
@@ -125,8 +127,10 @@ public final class HudManager {
         } else {
             gui = 69;
         }
-        // The custom hotbar raises everything above it.
-        gui += dev.aqua.client.Hooks.hotbarLift();
+        dev.aqua.client.hud.hotbar.CustomHotbar custom = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+        if (custom != null && custom.active(mc.player)) {
+            gui = custom.clearance(mc.player);
+        }
         return gui / unit();
     }
 
@@ -188,22 +192,24 @@ public final class HudManager {
     }
 
     public void drawWidget(DrawContext ctx, HudWidget w, float sw, float sh, boolean preview, float alpha) {
+        float measured = HudKit.measureIn(unit() * w.drawScale());
+        ctx.getMatrices().pushMatrix();
         try {
             w.layout(sw, sh, preview);
-            ctx.getMatrices().pushMatrix();
             ctx.getMatrices().translate(w.sx, w.sy);
             float s = w.drawScale();
             ctx.getMatrices().scale(s, s);
             w.draw(ctx, preview, alpha * w.opacity());
-            ctx.getMatrices().popMatrix();
         } catch (Throwable t) {
-            ctx.getMatrices().popMatrix();
             // Skip the widget for this session only; its saved on/off state is left alone, so one
             // error never makes the HUD disappear permanently.
             if (suspended.add(w)) {
                 dev.aqua.client.util.Problems.report("HUD widget " + w.id() + " failed to render; skipping it until restart", t);
                 dev.aqua.client.Aqua.notifications().warn("HUD", w.name() + " hit an error and is hidden until restart");
             }
+        } finally {
+            ctx.getMatrices().popMatrix();
+            HudKit.measureIn(measured);
         }
     }
 

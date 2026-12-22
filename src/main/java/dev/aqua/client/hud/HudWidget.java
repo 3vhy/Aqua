@@ -56,7 +56,7 @@ public abstract class HudWidget extends Module {
 
     protected final NumberSetting scale;
     protected final BoolSetting background;
-    protected final NumberSetting bgOpacity;
+    final NumberSetting bgOpacity;
     protected final BoolSetting accent;
     protected final BoolSetting shadow;
     protected final EnumSetting<Align> align;
