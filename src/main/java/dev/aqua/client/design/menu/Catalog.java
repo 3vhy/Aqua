@@ -162,6 +162,16 @@ public final class Catalog {
         put("money_tracker", Icon.PULSE, "Your money this session, on screen");
         put("price_watch", Icon.BELL, "Told when a watched item is cheap");
         put("server_menus", Icon.LAYOUT, "The server's shop menus, bigger and on glass");
+        put("trap_planner", Icon.EDIT, "Zone, countdown, checklist and deaths");
+        put("trap_status", Icon.LIST, "Your trap at a glance");
+        put("trap_zone", Icon.CROSSHAIR, "A cue when someone you see is in the zone");
+        put("target_card", Icon.PERSON, "Health, armour and distance of who you look at");
+        put("minecart_counter", Icon.BOX, "TNT minecarts stacked in one place");
+        put("tnt_timers", Icon.BOLT, "Seconds left above lit TNT");
+        put("rail_timer", Icon.TIMER, "A countdown you start yourself");
+        put("arrow_panel", Icon.EXPORT, "Arrows by kind, and the power of your shot");
+        put("trap_kit", Icon.LAYERS, "Totems, pearls, charges and cooldowns");
+        put("death_alerts", Icon.SKULL, "Told when a player has died");
     }
 
     public static Icon icon(Module m) {
