@@ -63,8 +63,8 @@ final class RigidWing {
             int n = row == 0 ? SHARDS : 6;
             for (int i = 0; i < n; i++) {
                 float t = i / (float) (n - 1);
-                float ang = mix(mix(72, 52, f), mix(-72, -88, f), (float) Math.pow(t, 0.9));
-                float len = (row == 0 ? 10.5f + 6.5f * (float) Math.sin(0.5f + t * 1.9f) - 3.5f * t : 6.8f - 2.0f * t);
+                float ang = mix(mix(46, 30, f), mix(-78, -92, f), (float) Math.pow(t, 0.85));
+                float len = (row == 0 ? 12.5f + 6f * (float) Math.sin(0.7f + t * 1.7f) - 6.5f * t : 7.6f - 3.0f * t);
                 float hover = 0.35f * (float) Math.sin(pose.time() * 1.6f + i * 1.1f + row * 2);
                 float gap = (row == 0 ? 3.2f + 0.8f * pose.power() : 1.9f) + hover;
                 float a = ang * RAD;
@@ -78,7 +78,7 @@ final class RigidWing {
                 } else {
                     float pulse = 0.55f + 0.45f * (float) Math.sin(pose.time() * 2.4f - i * 0.6f);
                     m.tube(new float[][]{{x, y, z, 0.2f}, {x + (float) Math.cos(a) * len * 0.3f, y + (float) Math.sin(a) * len * 0.3f, z, w * 1.7f},
-                            {x + (float) Math.cos(a) * len * 1.05f, y + (float) Math.sin(a) * len * 1.05f, z, 0.1f}}, 8, 8, Colors.fade(c[0], (0.12f + 0.12f * pulse) * (1 + pose.power())));
+                            {x + (float) Math.cos(a) * len * 1.05f, y + (float) Math.sin(a) * len * 1.05f, z, 0.1f}}, 8, 8, Colors.fade(c[0], (0.05f + 0.06f * pulse) * (1 + pose.power())));
                 }
             }
         }
@@ -95,7 +95,7 @@ final class RigidWing {
 
     void crystalLight(Mesh m) {
         eachShard(m, 1f, 1);
-        m.mat(new Material(0, 0.3f, 0, 0)).sphere(1.2f, 1.6f, 0.2f, 3.4f, 14, Colors.fade(c[0], 0.5f));
+        m.mat(new Material(0, 0.3f, 0, 0)).sphere(1.2f, 1.6f, 0.2f, 3.4f, 14, Colors.fade(c[0], 0.3f));
     }
 
     // ------------------------------------------------------------------ machine
@@ -193,7 +193,7 @@ final class RigidWing {
     /** Wings of light: streams that leave the shoulder, arch over and trail away, brightness running along them. */
     void spirit(Mesh m) {
         float f = pose.fold(), t = pose.time();
-        int n = 13;
+        int n = 11;
         for (int i = 0; i < n; i++) {
             float s = i / (float) (n - 1);
             float ang = mix(mix(58, 66, f), mix(-62, -30, f), (float) Math.pow(s, 0.85));
@@ -209,12 +209,12 @@ final class RigidWing {
             m.mat(new Material(0, 0.35f, 0, 0));
             m.tube(new float[][]{{0.2f, 0.8f, 0, 0.35f}, {x1, y1, bend(x1), w}, {x2, y2, bend(x2) + 0.2f, w * 0.92f}, {x3, y3, bend(x3) + 0.6f + sway * 0.3f, 0.04f}}, 14, 7, (u, v) -> {
                 float run = 0.5f + 0.5f * (float) Math.sin(v * 7 - t * 4.2f + id * 0.9f);
-                return Colors.fade(Colors.lerp(c[1], c[0], Math.min(1, v * 1.3f)), (0.26f + 0.30f * run) * (1 - v * 0.75f));
+                return Colors.fade(Colors.lerp(c[1], c[0], Math.min(1, v * 1.3f)), (0.10f + 0.16f * run) * (1 - v * 0.7f) * Math.min(1, v * 4));
             });
             m.mat(new Material(0, 0.05f, 0, 0));
             m.tube(new float[][]{{0.2f, 0.8f, 0, 0.12f}, {x1, y1, bend(x1), w * 0.24f}, {x2, y2, bend(x2) + 0.2f, w * 0.20f}, {x3, y3, bend(x3) + 0.6f + sway * 0.3f, 0.02f}}, 12, 5,
-                    (u, v) -> Colors.fade(Colors.lerp(0xFFFFFFFF, c[1], v), 0.85f * (1 - v * 0.8f)));
+                    (u, v) -> Colors.fade(Colors.lerp(0xFFFFFFFF, c[1], v), 0.55f * (1 - v * 0.75f) * Math.min(1, 0.15f + v * 2.6f)));
         }
-        m.mat(new Material(0, 0.35f, 0, 0)).sphere(0.4f, 0.8f, 0.2f, 2.6f, 12, Colors.fade(c[0], 0.6f));
+        m.mat(new Material(0, 0.35f, 0, 0)).sphere(0.4f, 0.8f, 0.2f, 2.6f, 12, Colors.fade(c[0], 0.35f));
     }
 }

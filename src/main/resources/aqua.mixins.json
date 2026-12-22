@@ -14,6 +14,7 @@
     "ClientPlayNetworkHandlerMixin",
     "ClientWorldMixin",
     "ClientWorldPropertiesMixin",
+    "ElytraFeatureRendererMixin",
     "EntityLookMixin",
     "EntityRendererInvoker",
     "FogRendererMixin",

@@ -15,7 +15,7 @@ final class FeatherWing {
     /** What makes one kind of bird different from another. */
     record Kind(WearTex flight, WearTex covert, float length, float width, float gloss, float emissive, float rim, boolean fire) {}
 
-    static final Kind ANGEL = new Kind(WearTex.FEATHER, WearTex.PLUME, 1f, 1f, 0.32f, 0.06f, 0.35f, false);
+    static final Kind ANGEL = new Kind(WearTex.FEATHER, WearTex.PLUME, 1.08f, 1.04f, 0.3f, 0.26f, 0.35f, false);
     static final Kind AQUA = new Kind(WearTex.FEATHER, WearTex.FEATHER, 0.96f, 0.96f, 0.75f, 0.20f, 0.6f, false);
     static final Kind RAVEN = new Kind(WearTex.FEATHER, WearTex.FEATHER, 1.08f, 0.92f, 0.85f, 0f, 0.8f, false);
     static final Kind PHOENIX = new Kind(WearTex.FLAME, WearTex.FEATHER, 1.12f, 1.05f, 0.3f, 0.75f, 0.3f, true);

@@ -5,6 +5,8 @@ import dev.aqua.client.module.cosmetic.Cape;
 import dev.aqua.client.module.cosmetic.Halo;
 import dev.aqua.client.module.cosmetic.Hats;
 import dev.aqua.client.module.cosmetic.Wings;
+import dev.aqua.client.cosmetic.wear.WearCanvas;
+import dev.aqua.client.cosmetic.wear.WearMotion;
 import dev.aqua.client.render.world.FxLayers;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
@@ -34,12 +36,11 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
         float t = age / 20f;
         PlayerEntityModel model = getContextModel();
 
-        if (look.wings() != null && !state.isGliding) {
-            Wings wings = Aqua.modules().get(Wings.class);
-            Wings.Style style = look.wings();
-            boolean moving = state.limbSwingAmplitude > 0.1f;
-            withPart(matrices, model.body, () -> queue.submitCustom(matrices, FxLayers.SOLID,
-                    (entry, vc) -> wings.draw(new Mesh(entry, vc, lf), style, age, moving)));
+        WearMotion motion = WearMotion.me();
+        Wings wings = Aqua.modules().get(Wings.class);
+        boolean elytra = state.equippedChestStack.contains(net.minecraft.component.DataComponentTypes.GLIDER);
+        if (look.wings() != null && (!elytra || wings.replacesElytra())) {
+            withPart(matrices, model.body, () -> wings.draw(WearCanvas.queue(queue, matrices, lf), look.wings(), motion));
         }
         if (look.cape() != null && !state.isGliding) {
             Cape cape = Aqua.modules().get(Cape.class);

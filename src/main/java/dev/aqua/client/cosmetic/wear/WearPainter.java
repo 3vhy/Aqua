@@ -275,7 +275,7 @@ final class WearPainter {
         boolean fore = u < 0.5f;
         float x = fore ? u * 2 : u * 2 - 1, y = (v - 0.5f) * 2;
         float w = fore ? 0.86f * (float) Math.pow(Math.sin(Math.PI * Math.pow(clamp(x), 0.62) * 0.97 + 0.05), 0.55) : 0.95f * (float) Math.pow(Math.sin(Math.PI * Math.pow(clamp(x), 0.75) * 0.96 + 0.06), 0.6);
-        w *= 0.36f + 0.64f * smooth(0, 0.65f, x);
+        w *= (0.36f + 0.64f * smooth(0, 0.65f, x)) * (float) Math.sqrt(Math.max(0, 1 - Math.pow(x / 0.985f, 9)));
         float mid = 0.12f * (float) Math.sin(x * 2.6f);
         float s = (y - mid) / Math.max(0.01f, w);
         if (Math.abs(s) > 1 || x > 0.985f) {
@@ -343,9 +343,9 @@ final class WearPainter {
         }
         float t = hash(id, fore ? 1 : 2);
         float bright = 0.62f + 0.38f * hash(id, 9) + 0.10f * fbm(x * 14, y * 14, 3) - 0.05f;
-        // Red marks which of the two chosen colours a pane leans to: warm panes stay full, cool panes lose red.
-        float k = t < 0.42f ? 0.55f : 1f;
-        return rgb(bright * k, bright * (0.7f + 0.3f * k), bright, 0.74f + 0.12f * hash(id, 4));
+        float[][] tones = {{1, 0.30f, 0.34f}, {0.35f, 0.75f, 1}, {1, 0.80f, 0.30f}, {0.40f, 0.95f, 0.62f}, {0.80f, 0.48f, 1}, {1, 1, 1}};
+        float[] k = tones[Math.min(5, (int) (t * 6))];
+        return rgb(bright * k[0], bright * k[1], bright * k[2], 0.74f + 0.12f * hash(id, 4));
     }
 
     // ------------------------------------------------------------------ cloth and skin

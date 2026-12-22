@@ -18,12 +18,12 @@ public final class WingModels {
     /** @param c colours: near the body, tips, dark parts */
     public static void draw(WearCanvas canvas, Design d, int[] c, WingPose p, float size) {
         switch (d) {
-            case ANGEL -> feathered(canvas, FeatherWing.ANGEL, c, p, size * 0.80f);
-            case AQUA -> feathered(canvas, FeatherWing.AQUA, c, p, size * 0.80f);
-            case RAVEN -> feathered(canvas, FeatherWing.RAVEN, c, p, size * 0.82f);
-            case PHOENIX -> feathered(canvas, FeatherWing.PHOENIX, c, p, size * 0.80f);
+            case ANGEL -> feathered(canvas, FeatherWing.ANGEL, c, p, size * 0.94f);
+            case AQUA -> feathered(canvas, FeatherWing.AQUA, c, p, size * 0.94f);
+            case RAVEN -> feathered(canvas, FeatherWing.RAVEN, c, p, size * 0.94f);
+            case PHOENIX -> feathered(canvas, FeatherWing.PHOENIX, c, p, size * 0.94f);
             case DEVIL, DRAGON -> {
-                float k = d == Design.DRAGON ? size * 0.92f : size * 0.88f;
+                float k = d == Design.DRAGON ? size * 0.96f : size * 0.98f;
                 MembraneWing w = new MembraneWing(d == Design.DRAGON, c, p);
                 canvas.solid(m -> both(side -> w.bones(m.transformed(x -> place(x, side, p, k, 1.4f)))));
                 canvas.cutout(WearTex.MEMBRANE, m -> both(side -> w.skin(m.transformed(x -> place(x, side, p, k, 1.4f)))));

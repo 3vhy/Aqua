@@ -42,6 +42,13 @@ public final class WearLayers {
     private static final RenderPipeline TRANSLUCENT_PIPELINE = RenderPipelines.register(base("wear_translucent", "lit")
             .withShaderDefine("TEXTURED").withSampler("Sampler0").withBlend(BlendFunction.TRANSLUCENT).withDepthWrite(false).build());
 
+    private static final RenderPipeline SKY_TEXT_PIPELINE = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET).withLocation(Identifier.of("aqua", "pipeline/wear_sky_text"))
+                    .withBlend(BlendFunction.TRANSLUCENT).withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(true).withCull(false).build());
+    private static final RenderPipeline GLOW_THROUGH_PIPELINE = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET).withLocation(Identifier.of("aqua", "pipeline/wear_textured_glow_through"))
+                    .withBlend(BlendFunction.LIGHTNING).withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false).withCull(false).build());
+
     private static RenderPipeline.Builder base(String name, String fragment) {
         return RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
                 .withUniform("Lighting", UniformType.UNIFORM_BUFFER)
@@ -77,6 +84,21 @@ public final class WearLayers {
     public static RenderLayer translucent(Identifier texture) {
         return TRANSLUCENT.computeIfAbsent(texture, t -> RenderLayer.of("aqua_wear_translucent",
                 RenderSetup.builder(TRANSLUCENT_PIPELINE).texture("Sampler0", t, WearLayers::linear).translucent().expectedBufferSize(65536).build()));
+    }
+
+    private static final Map<Identifier, RenderLayer> SKY_TEXT = new HashMap<>();
+    private static final Map<Identifier, RenderLayer> GLOW_THROUGH = new HashMap<>();
+
+    /** Far text: drawn in order, and it writes depth so clouds behind it stay behind it. */
+    public static RenderLayer skyText(Identifier texture) {
+        return SKY_TEXT.computeIfAbsent(texture, t -> RenderLayer.of("aqua_sky_text",
+                RenderSetup.builder(SKY_TEXT_PIPELINE).texture("Sampler0", t, WearLayers::linear).expectedBufferSize(65536).build()));
+    }
+
+    /** Additive textured quads that show through everything. */
+    public static RenderLayer glowThrough(Identifier texture) {
+        return GLOW_THROUGH.computeIfAbsent(texture, t -> RenderLayer.of("aqua_glow_through",
+                RenderSetup.builder(GLOW_THROUGH_PIPELINE).texture("Sampler0", t, WearLayers::linear).expectedBufferSize(65536).build()));
     }
 
     private static net.minecraft.client.gl.GpuSampler linear() {

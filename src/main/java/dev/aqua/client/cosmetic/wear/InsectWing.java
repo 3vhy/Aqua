@@ -34,7 +34,7 @@ final class InsectWing {
             boolean h = hind == 1;
             float size = h ? 14.5f : 17f, y0 = h ? -0.95f : -0.42f;
             // At rest the fore wing slides down over the hind wing.
-            float turn = (float) Math.toRadians(h ? 4 - 6 * f : 12 - 20 * f);
+            float turn = (float) Math.toRadians(h ? 10 - 8 * f : 4 - 14 * f);
             float ct = (float) Math.cos(turn), st = (float) Math.sin(turn);
             float z = (h ? 0.35f : 0f) + lift;
             m.sheet(10, 10, h ? 0.5f : 0f, 0, h ? 1f : 0.5f, 1, (u, v) -> {
@@ -48,7 +48,7 @@ final class InsectWing {
                 float r = (float) Math.sqrt(u * u + y * y);
                 return Colors.lerp(c[0], c[1], WearPainter.smooth(0.15f, 0.85f, r + 0.12f * (float) Math.sin(y * 5)));
             }, (u, v, o) -> {
-                float x = u * size, y = ((1 - v) * 1.25f + y0) * size;
+                float x = u * size * 1.1f, y = ((1 - v) * 1.25f + y0) * size;
                 float px = x * ct - y * st, py = x * st + y * ct;
                 float cup = -0.035f * (y - 2) * (y - 2) * 0.35f * (u + 0.2f);
                 o.set(px, py - (h ? 1.2f : 0f), z + cup + bend(px, py) + 0.25f * (float) Math.sin(u * 7 + v * 3 + pose.time() * 3) * u);
@@ -92,14 +92,14 @@ final class InsectWing {
 
     /** Sparkles running along the wings. */
     void dust(Mesh m, int count) {
-        m.mat(new Material(0, 0.35f, 0, 0));
+        m.mat(new Material(0, 0.5f, 0, 0));
         for (int i = 0; i < count; i++) {
             float t = WearPainter.hash(i, 1), a = -0.7f + 1.6f * WearPainter.hash(i, 2);
             float life = (pose.time() * (0.35f + 0.3f * t) + WearPainter.hash(i, 3)) % 1f;
             float r = 6 + 11 * t;
             float u = (float) Math.cos(a) * r, v = (float) Math.sin(a) * r - life * 5;
             float s = (float) Math.sin(life * Math.PI);
-            m.sphere(u, v, bend(u, v) + 0.6f + life, 0.55f * s + 0.05f, 6, Colors.fade(Colors.lerp(c[0], 0xFFFFFFFF, 0.5f), 0.8f * s));
+            m.sphere(u, v, bend(u, v) + 0.6f + life, 0.5f * s + 0.05f, 6, Colors.fade(Colors.lerp(c[0], c[1], t), 0.7f * s));
         }
     }
 
