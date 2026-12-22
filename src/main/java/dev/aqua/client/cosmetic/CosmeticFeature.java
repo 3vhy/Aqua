@@ -49,7 +49,9 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
             withPart(matrices, model.body, () -> queue.submitCustom(matrices, FxLayers.SOLID,
                     (entry, vc) -> cape.draw(new Mesh(entry, vc, lf), style, t, swing, side)));
         }
-        if (look.hat() != null) {
+        boolean own = mc.player == null || state.id == mc.player.getId();
+        boolean season = own && dev.aqua.client.season.Seasons.hat(matrices, queue, model.head, lf, t);
+        if (look.hat() != null && !season) {
             Hats hats = Aqua.modules().get(Hats.class);
             Hats.Style style = look.hat();
             withPart(matrices, model.head, () -> {

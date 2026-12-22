@@ -38,6 +38,7 @@
     "PlayerEntityAccessor",
     "PlayerEntityModelMixin",
     "PlayerEntityRendererMixin",
+    "LoadingBarMixin",
     "PlayerListEntryMixin",
     "PlayerListHudMixin",
     "PressableWidgetMixin",
@@ -50,6 +51,7 @@
     "TitleFpsMixin",
     "TooltipBackgroundRendererMixin",
     "WalkPoseMixin",
+    "WallpaperBackgroundMixin",
     "WeatherRenderingMixin",
     "WeightedBlockStateModelMixin",
     "WorldMixin"

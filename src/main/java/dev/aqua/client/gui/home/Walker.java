@@ -184,7 +184,7 @@ public final class Walker {
         float watch = act == Act.WALK ? 0.25f : 1f;
         float yaw = Math.max(-62f, Math.min(62f, (float) Math.toDegrees(look) * watch + body * (1f - watch) - body));
         headYaw = ease(headYaw, yaw, dt, 0.10f);
-        headPitch = ease(headPitch, Math.max(-38f, Math.min(34f, (float) Math.toDegrees(Math.atan(dy / 3f)) * watch)), dt, 0.10f);
+        headPitch = ease(headPitch, Math.max(-30f, Math.min(34f, (float) Math.toDegrees(Math.atan(dy / 3f)) * watch)), dt, 0.10f);
         if (vy != 0f || y > 0f) {
             y += vy * dt;
             vy -= GRAVITY * dt;
@@ -240,7 +240,7 @@ public final class Walker {
         s.age = time * 20f;
         s.bodyYaw = 180f - turn * 66f;
         s.relativeHeadYaw = -headYaw;
-        s.pitch = headPitch;
+        s.pitch = -headPitch;
         s.limbSwingAnimationProgress = phase / 0.6662f;
         s.limbSwingAmplitude = swing * SWING / 1.4f;
         s.field_53537 = 6f + swing * 34f + Math.max(0f, -vy) * 6f;

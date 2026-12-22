@@ -50,9 +50,9 @@ void main() {
     vec3 clear = vec3(texture(Sampler1, clamp(uv - off * 0.85, 0.001, 0.999)).r,
             texture(Sampler1, clamp(uv - off, 0.001, 0.999)).g,
             texture(Sampler1, clamp(uv - off * 1.15, 0.001, 0.999)).b);
-    vec3 c = mix(frosted, clear, 0.35 + 0.4 * slope);
+    vec3 c = mix(frosted, clear, 0.10 + 0.35 * slope);
     // Milky glass: always lighter than what is behind it, so the word reads on any wallpaper.
-    c = mix(c, vec3(1.0), 0.40 + 0.16 * hill);
+    c = mix(c, vec3(1.0), 0.50 + 0.14 * hill);
 
     vec2 light = normalize(vec2(-0.5, 0.86));
     float facing = dot(dir, light);

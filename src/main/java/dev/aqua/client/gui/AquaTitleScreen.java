@@ -25,6 +25,7 @@ import dev.aqua.client.render.Icon;
 import dev.aqua.client.render.R2D;
 import dev.aqua.client.render.font.AquaFont;
 import dev.aqua.client.render.font.AquaFont.Weight;
+import dev.aqua.client.season.SeasonModule;
 import dev.aqua.client.season.Seasons;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.Click;
@@ -198,6 +199,8 @@ public final class AquaTitleScreen extends TitleScreen {
         float a = in(0.05f, 0.5f);
         headline(ctx, w, h, a);
         menuBar(ctx, w, in(0f, 0.4f));
+        Seasons.drawTop(ctx, w, BAR - 1, a);
+        suggestion(ctx, w, a);
         dock.draw(ctx, apps(), w, h, covered ? -1000 : mx, covered ? -1000 : my, pixel(s), in(0.1f, 0.5f));
         version(ctx, h, a);
         if (show > 0.01f) {
@@ -266,12 +269,12 @@ public final class AquaTitleScreen extends TitleScreen {
 
     private void headline(DrawContext ctx, float w, float h, float a) {
         UiSettings.Headline what = Aqua.ui().titleHeadline.get();
-        LocalDateTime now = LocalDateTime.now();
-        float cx = w / 2f, y = h * 0.245f;
+        LocalDateTime now = Seasons.now();
+        float cx = w / 2f, y = h * 0.235f;
         float size = Math.min(h * 0.215f, w * 0.15f);
         if (what != UiSettings.Headline.OFF) {
             headline.draw(ctx, what == UiSettings.Headline.CLOCK ? now.format(CLOCK) : "Aqua", cx, y + (1f - a) * 14f, size, a);
-            y += size * 0.5f + 22;
+            y += size * 0.5f + 32;
         }
         String season = Seasons.greeting();
         String line = season != null ? season : greeting(now.getHour()) + ", " + client.getSession().getUsername();
@@ -289,11 +292,30 @@ public final class AquaTitleScreen extends TitleScreen {
             float pw = 18 + 16 + 10 + lw + 8 + nw + 20, x = cx - pw / 2f, py = y + 26;
             float hv = zones.add("rejoin", x, py, pw, 38, () -> l.join(this));
             HomeGlass.panel(ctx, x, py, pw, 38, 19, 0.45f - 0.2f * hv, a);
+            Seasons.drawEdge(ctx, x, py, pw, 19, a);
             R2D.round(ctx, x, py, pw, 38, 19, Colors.withAlpha(0xFFFFFF, 0.12f * hv * a));
             R2D.icon(ctx, l.world() ? Icon.PLAY : Icon.GLOBE, x + 18, py + 11, 16, Colors.withAlpha(HomeGlass.TEXT, a));
             R2D.textMid(ctx, lead, x + 44, py + 19, 14, Weight.REGULAR, Colors.withAlpha(HomeGlass.SOFT, a));
             R2D.textMid(ctx, name, x + 52 + lw, py + 19, 14, Weight.SEMIBOLD, Colors.withAlpha(HomeGlass.TEXT, a));
         }
+    }
+
+    /** Offers the season whose time it is; asked once a year. */
+    private void suggestion(DrawContext ctx, float w, float a) {
+        SeasonModule s = Seasons.suggestion();
+        if (s == null || card != Card.NONE) {
+            return;
+        }
+        float cw = 292, ch = 112, x = w - cw - 14, y = BAR + 14 + (1f - a) * 10f;
+        HomeGlass.panel(ctx, x, y, cw, ch, 18, 0.5f, a);
+        HomeGlass.tile(ctx, s.icon(), x + 14, y + 14, 38, Math.round(22 * pixel(HomeScale.of(width, height))), 0xFF5AB1FF, 0xFF1F6FEB, 0xFFFFFFFF, 0f, a);
+        R2D.textMid(ctx, s.name(), x + 64, y + 24, 15, Weight.BOLD, Colors.withAlpha(HomeGlass.TEXT, a));
+        R2D.textMid(ctx, AquaFont.ellipsize(s.invitation(), cw - 78, 12.5f, Weight.REGULAR), x + 64, y + 43, 12.5f, Weight.REGULAR, Colors.withAlpha(HomeGlass.SOFT, a));
+        float bw = (cw - 28 - 8) / 2f, by = y + ch - 44;
+        HomeGlass.chip(ctx, x + 14, by, bw, 30, 15, zones.add("season_no", x + 14, by, bw, 30, () -> Seasons.turnDown(s)), 0f, a);
+        R2D.textCentered(ctx, "Not now", x + 14 + bw / 2f, by + 15, 13, Weight.SEMIBOLD, Colors.withAlpha(HomeGlass.TEXT, a));
+        HomeGlass.chip(ctx, x + 22 + bw, by, bw, 30, 15, zones.add("season_yes", x + 22 + bw, by, bw, 30, () -> s.setEnabled(true, false)), 1f, a);
+        R2D.textCentered(ctx, "Turn on", x + 22 + bw * 1.5f, by + 15, 13, Weight.SEMIBOLD, Colors.withAlpha(HomeGlass.TEXT, a));
     }
 
     private static String greeting(int hour) {
@@ -318,7 +340,7 @@ public final class AquaTitleScreen extends TitleScreen {
             client.setScreen(new TitleScreen(false, null));
         });
         // Right side, from the edge inwards: clock, you, wallpaper, music.
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = Seasons.now();
         String time = now.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())) + "   " + now.format(CLOCK);
         float r = w - 14;
         R2D.textRight(ctx, time, r, y + BAR / 2f, 14, Weight.MEDIUM, Colors.withAlpha(HomeGlass.TEXT, a));
