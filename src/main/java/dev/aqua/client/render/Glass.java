@@ -38,6 +38,9 @@ public final class Glass {
      * the whole-background blur is turned on). With the Solid style this is vanilla's menu blur.
      */
     public static void backdrop(DrawContext ctx, boolean fullBlur) {
+        if (dev.aqua.client.render.surface.GuiSurface.current() != null) {
+            return;
+        }
         if (!on()) {
             if (fullBlur) {
                 ctx.applyBlur();

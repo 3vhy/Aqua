@@ -11,7 +11,7 @@ layout(std140) uniform DynamicTransforms {
 in vec4 vertexColor;
 in vec2 localPos;
 flat in vec4 rectParams;
-flat in vec2 extraParams;
+flat in vec3 extraParams;
 
 out vec4 fragColor;
 

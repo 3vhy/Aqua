@@ -39,6 +39,9 @@ public final class GlassBlur {
         @Nullable GpuTexture b;
         @Nullable GpuTextureView va;
         @Nullable GpuTextureView vb;
+        /** Half-size copy without blur, for clear glass. */
+        @Nullable GpuTexture c;
+        @Nullable GpuTextureView vc;
         @Nullable TextureSetup setup;
         int w;
         int h;
@@ -52,6 +55,14 @@ public final class GlassBlur {
             if (vb != null) {
                 vb.close();
             }
+            if (vc != null) {
+                vc.close();
+            }
+            if (c != null) {
+                c.close();
+            }
+            vc = null;
+            c = null;
             if (a != null) {
                 a.close();
             }
@@ -194,15 +205,18 @@ public final class GlassBlur {
         int usage = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST;
         t.a = device.createTexture(() -> "Aqua glass A", usage, TextureFormat.RGBA8, w, h, 1, 1);
         t.b = device.createTexture(() -> "Aqua glass B", usage, TextureFormat.RGBA8, w, h, 1, 1);
+        t.c = device.createTexture(() -> "Aqua glass clear", usage, TextureFormat.RGBA8, Math.max(1, fb.textureWidth / 2), Math.max(1, fb.textureHeight / 2), 1, 1);
+        t.vc = device.createTextureView(t.c);
         t.va = device.createTextureView(t.a);
         t.vb = device.createTextureView(t.b);
         t.w = w;
         t.h = h;
-        t.setup = TextureSetup.of(t.va, sampler());
+        t.setup = TextureSetup.of(t.va, sampler(), t.vc, sampler());
         // Start dark rather than with undefined memory.
         CommandEncoder enc = device.createCommandEncoder();
         enc.clearColorTexture(t.a, 0xFF101418);
         enc.clearColorTexture(t.b, 0xFF101418);
+        enc.clearColorTexture(t.c, 0xFF101418);
     }
 
     private static GpuSampler sampler() {
@@ -215,7 +229,8 @@ public final class GlassBlur {
         }
         CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
         GpuSampler s = sampler();
-        pass(enc, AquaPipelines.GLASS_DOWNSAMPLE, fb.getColorAttachmentView(), t.va, s);
+        pass(enc, AquaPipelines.GLASS_DOWNSAMPLE, fb.getColorAttachmentView(), t.vc, s);
+        pass(enc, AquaPipelines.GLASS_DOWNSAMPLE, t.vc, t.va, s);
         int n = lightMode() ? Math.min(2, passes) : passes;
         for (int i = 0; i < n; i++) {
             pass(enc, AquaPipelines.GLASS_BLUR_H, t.va, t.vb, s);

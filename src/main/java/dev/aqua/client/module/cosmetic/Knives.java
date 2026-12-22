@@ -403,7 +403,7 @@ public final class Knives extends Module {
                 matrices.push();
                 matrices.scale(k, k, k);
                 int c = k > 1.1f ? Colors.fade(aura, 0.22f) : glowColor;
-                queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> drawModel(new Mesh(entry, vc, 1f).overrideColor(c), ty, fin, time, open, ctx));
+                queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> drawModel(Mesh.flat(entry, vc, 1f).overrideColor(c), ty, fin, time, open, ctx));
                 matrices.pop();
             }
         }

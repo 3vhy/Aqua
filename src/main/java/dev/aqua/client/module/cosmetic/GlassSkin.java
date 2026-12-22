@@ -61,7 +61,7 @@ public final class GlassSkin extends Module {
         float ax = x0 - g, ay = y0 - g, az = z0 - g, bx = x1 + g, by = y1 + g, bz = z1 + g;
         float h = w / 2f;
         queue.submitCustom(ms, FxLayers.GLOW, (entry, vc) -> {
-            Mesh m = new Mesh(entry, vc, 1f);
+            Mesh m = Mesh.flat(entry, vc, 1f);
             int soft = Colors.fade(c, 0.85f);
             for (float y : new float[]{ay, by}) {
                 for (float z : new float[]{az, bz}) {

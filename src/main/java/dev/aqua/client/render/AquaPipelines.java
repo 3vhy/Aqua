@@ -34,16 +34,32 @@ public final class AquaPipelines {
                     .withCull(false)
                     .build());
 
-    /** Opaque shaded geometry for 3D cosmetics (characters, knives, hats): depth tested and written. */
-    public static final RenderPipeline WORLD_SOLID = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
-                    .withLocation(Identifier.of("aqua", "pipeline/world_solid"))
-                    .withoutBlend()
-                    .withVertexFormat(VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.QUADS)
-                    .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
-                    .withDepthWrite(true)
-                    .withCull(false)
-                    .build());
+    /**
+     * Lit geometry for 3D cosmetics (characters, knives, hats): depth tested and written. Vertices
+     * carry a normal and a {@code Material}; the shader adds diffuse light, highlights, metal
+     * reflections and rim light.
+     */
+    public static final RenderPipeline WORLD_SOLID = RenderPipelines.register(lit("world_solid")
+            .withoutBlend()
+            .withDepthWrite(true)
+            .build());
+
+    /** Lit translucent geometry (glass, slime, wings' membranes): depth tested, not written. */
+    public static final RenderPipeline WORLD_LIT_TRANSLUCENT = RenderPipelines.register(lit("world_lit_translucent")
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withDepthWrite(false)
+            .build());
+
+    private static RenderPipeline.Builder lit(String name) {
+        return RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+                .withUniform("Lighting", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER)
+                .withLocation(Identifier.of("aqua", "pipeline/" + name))
+                .withVertexShader(Identifier.of("aqua", "core/lit"))
+                .withFragmentShader(Identifier.of("aqua", "core/lit"))
+                .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+                .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+                .withCull(false);
+    }
 
     /** World-space additive glow geometry (particles, halos, trails). */
     public static final RenderPipeline WORLD_GLOW = RenderPipelines.register(
@@ -76,6 +92,25 @@ public final class AquaPipelines {
                     .withCull(false)
                     .build());
 
+    /** GUI surfaces shown in the world ({@code GuiSurface}): premultiplied alpha, depth tested and written. */
+    public static final RenderPipeline SURFACE = RenderPipelines.register(surface("surface")
+            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+            .withDepthWrite(true)
+            .build());
+
+    /** {@link #SURFACE} drawn over everything. */
+    public static final RenderPipeline SURFACE_ON_TOP = RenderPipelines.register(surface("surface_on_top")
+            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+            .withDepthWrite(false)
+            .build());
+
+    private static RenderPipeline.Builder surface(String name) {
+        return RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
+                .withLocation(Identifier.of("aqua", "pipeline/" + name))
+                .withBlend(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA)
+                .withCull(false);
+    }
+
     /** World-space textured additive quads (text glow). */
     public static final RenderPipeline WORLD_TEXTURED_GLOW = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
@@ -86,13 +121,14 @@ public final class AquaPipelines {
                     .withCull(false)
                     .build());
 
-    /** Frosted glass surface: the blurred frame (Sampler0) shown through a rounded rectangle. */
+    /** Liquid glass: the frosted (Sampler0) and nearly clear (Sampler1) frame, bent at the edges of a rounded rectangle. */
     public static final RenderPipeline GLASS = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
                     .withLocation(Identifier.of("aqua", "pipeline/glass"))
                     .withVertexShader(Identifier.of("aqua", "core/rounded"))
                     .withFragmentShader(Identifier.of("aqua", "core/glass"))
                     .withSampler("Sampler0")
+                    .withSampler("Sampler1")
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
                     .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)

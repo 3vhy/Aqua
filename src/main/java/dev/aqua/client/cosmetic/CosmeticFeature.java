@@ -55,7 +55,7 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
             withPart(matrices, model.head, () -> {
                 queue.submitCustom(matrices, FxLayers.SOLID, (entry, vc) -> hats.drawSolid(new Mesh(entry, vc, lf), style, t));
                 if (hats.usesTranslucent(style)) {
-                    queue.submitCustom(matrices, FxLayers.COLOR, (entry, vc) -> hats.drawTranslucent(new Mesh(entry, vc, 1f), style, t));
+                    queue.submitCustom(matrices, FxLayers.COLOR, (entry, vc) -> hats.drawTranslucent(Mesh.flat(entry, vc, 1f), style, t));
                 }
             });
         }

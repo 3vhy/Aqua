@@ -1,7 +1,9 @@
 #version 330
 
-// Aqua Client - frosted glass surface: the blurred frame behind the panel, shown through a
-// signed-distance rounded rectangle, with a little extra colour so it reads as glass, not fog.
+// Aqua Client - liquid glass. The frame behind the panel is shown through a signed-distance rounded
+// rectangle with a curved bezel: the picture bends (and splits its colours a little) near the edge,
+// the rim catches light from the top left and the bottom right, and the middle is as clear or as
+// frosted as the player wants.
 layout(std140) uniform DynamicTransforms {
     mat4 ModelViewMat;
     vec4 ColorModulator;
@@ -19,12 +21,13 @@ layout(std140) uniform Globals {
     int UseRgss;
 };
 
-uniform sampler2D Sampler0;
+uniform sampler2D Sampler0; // frosted
+uniform sampler2D Sampler1; // nearly clear
 
 in vec4 vertexColor;
 in vec2 localPos;
 flat in vec4 rectParams;
-flat in vec2 extraParams;
+flat in vec3 extraParams;
 
 out vec4 fragColor;
 
@@ -52,13 +55,48 @@ void main() {
     if (alpha <= 0.002) {
         discard;
     }
-    vec2 uv = gl_FragCoord.xy / max(ScreenSize, vec2(1.0));
-    vec3 c = texture(Sampler0, uv).rgb;
+    vec2 screen = max(ScreenSize, vec2(1.0));
+    float refraction = extraParams.x / 64.0;
+    float clarity = clamp(extraParams.z, 0.0, 1.0);
+    float pxPerUnit = 1.0 / aa;
+    vec2 outward = vec2(dFdx(d), dFdy(d)) / aa; // screen space, y up
+
+    // The bezel: steep at the rim, flat towards the middle.
+    float bezel = clamp(min(halfSize.x, halfSize.y) * 0.55, 1.5, 13.0);
+    float t = clamp(-d / bezel, 0.0, 1.0);
+    float slope = (1.0 - t) * (1.0 - t);
+    slope *= slope * 0.45 + 0.55;
+    float bend = slope * refraction * bezel * 1.15 * pxPerUnit;
+    vec2 uv = gl_FragCoord.xy / screen;
+    vec2 off = outward * bend / screen;
+    float split = 0.13 * refraction;
+    vec2 uvR = clamp(uv - off * (1.0 - split), vec2(0.001), vec2(0.999));
+    vec2 uvG = clamp(uv - off, vec2(0.001), vec2(0.999));
+    vec2 uvB = clamp(uv - off * (1.0 + split), vec2(0.001), vec2(0.999));
+    vec3 frosted = vec3(texture(Sampler0, uvR).r, texture(Sampler0, uvG).g, texture(Sampler0, uvB).b);
+    vec3 clear = vec3(texture(Sampler1, uvR).r, texture(Sampler1, uvG).g, texture(Sampler1, uvB).b);
+    // The bent rim stays clearer than the middle, so the bending is visible.
+    vec3 c = mix(frosted, clear, clamp(clarity + slope * 0.35 * refraction, 0.0, 1.0));
+
     // Vibrancy: a touch more saturation, as frosted glass does.
     float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(vec3(l), c, 1.0 + rectParams.w);
     // Tame bright backdrops (daylight sky, snow) so light text on the glass stays readable.
-    c *= 1.0 - 0.5 * smoothstep(0.22, 0.95, l);
+    float lf = dot(frosted, vec3(0.2126, 0.7152, 0.0722));
+    c *= 1.0 - mix(0.5, 0.26, clarity) * smoothstep(0.22, 0.95, lf);
+
+    // Light on the bezel: a crisp line at the rim and a soft glow inside it.
+    vec2 lightDir = normalize(vec2(-0.55, 0.83));
+    float facing = dot(outward, lightDir);
+    float key = pow(max(facing, 0.0), 1.6);
+    float back = pow(max(-facing, 0.0), 2.4) * 0.65;
+    float px = -d * pxPerUnit;
+    float line = smoothstep(0.0, 0.8, px) * (1.0 - smoothstep(1.1, 2.6, px));
+    float glow = slope * slope;
+    c += (line * (0.10 + 0.75 * (key + back)) + glow * 0.16 * (key + back)) * refraction * vec3(1.0, 1.0, 1.02);
+    // A little shade where the bezel turns away from the light gives it thickness.
+    c *= 1.0 - 0.16 * refraction * slope * (1.0 - key - back);
+
     // Dither so the soft blur never shows bands.
     c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
     fragColor = vec4(c * vertexColor.rgb, vertexColor.a * alpha) * ColorModulator;

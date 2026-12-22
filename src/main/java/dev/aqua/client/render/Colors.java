@@ -97,6 +97,12 @@ public final class Colors {
         return null;
     }
 
+    /** Component-wise product of two colours (white leaves the other unchanged). */
+    public static int multiply(int a, int b) {
+        return argb(alpha(a) * alpha(b) / 255, ((a >> 16) & 255) * ((b >> 16) & 255) / 255, ((a >> 8) & 255) * ((b >> 8) & 255) / 255,
+                (a & 255) * (b & 255) / 255);
+    }
+
     private static int clamp(int v) {
         return Math.max(0, Math.min(255, v));
     }

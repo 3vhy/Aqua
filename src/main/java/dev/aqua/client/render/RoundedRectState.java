@@ -23,6 +23,10 @@ public class RoundedRectState implements SimpleGuiElementRenderState {
     private final float border;
     private final float softness;
     private final int cornerMask;
+    /** Glass only: clarity 0..1 (0 = frosted). */
+    protected float clarity;
+    /** Glass only: how strongly the edge bends the picture, 0..1. */
+    protected float refraction;
     private final int cTopLeft;
     private final int cTopRight;
     private final int cBottomRight;
@@ -67,7 +71,7 @@ public class RoundedRectState implements SimpleGuiElementRenderState {
         int ehh = clampShort(hh * 8f);
         int er = clampShort(radius * 8f);
         int eb = clampShort(border * 8f);
-        float nSoft = Math.min(1f, softness / 64f);
+        float nSoft = softness > 0 ? Math.min(1f, softness / 64f) : refraction;
         float nMask = cornerMask / 127f;
         float x0 = x - pad;
         float y0 = y - pad;
@@ -86,7 +90,7 @@ public class RoundedRectState implements SimpleGuiElementRenderState {
                 .texture(px - cx, py - cy)
                 .overlay(ehw, ehh)
                 .light(er, eb)
-                .normal(nSoft, nMask, 0f);
+                .normal(nSoft, nMask, clarity);
     }
 
     private static int clampShort(float v) {

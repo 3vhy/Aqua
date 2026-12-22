@@ -22,6 +22,7 @@ public abstract class GameRendererMixin {
     @Inject(method = "render", at = @At("HEAD"))
     private void aqua$frame(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci) {
         AquaClient.onFrame();
+        dev.aqua.client.render.surface.SurfaceQueue.run();
     }
 
     /** Custom Fov: the base field of view instead of the options value. */

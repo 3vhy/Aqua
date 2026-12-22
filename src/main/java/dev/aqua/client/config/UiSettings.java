@@ -75,7 +75,11 @@ public final class UiSettings {
             .describe("Glass: frosted panels that blur what is behind them. Solid: plain dark panels"));
     public final NumberSetting glassBlur = add(new NumberSetting("glass_blur", "Glass frost", 3, 1, 5, 1)
             .describe("How strongly glass blurs what is behind it").visibleWhen(this::glassStyle));
-    public final NumberSetting glassTint = add(new NumberSetting("glass_tint", "Glass tint", 0.55, 0.15, 0.85, 0.05)
+    public final NumberSetting glassClarity = add(new NumberSetting("glass_clarity", "Glass clarity", 0.35, 0.0, 1.0, 0.05)
+            .describe("From frosted (0) to clear glass you can see straight through (1)").visibleWhen(this::glassStyle));
+    public final NumberSetting glassRefraction = add(new NumberSetting("glass_refraction", "Glass edges", 0.8, 0.0, 1.0, 0.05)
+            .describe("How strongly the rim of the glass bends what is behind it and catches light").visibleWhen(this::glassStyle));
+    public final NumberSetting glassTint = add(new NumberSetting("glass_tint", "Glass tint", 0.4, 0.0, 0.85, 0.05)
             .describe("How dark and solid the glass is (higher is easier to read on bright scenes)").visibleWhen(this::glassStyle));
     public final BoolSetting hudGlass = add(new BoolSetting("hud_glass", "Glass HUD", true)
             .describe("HUD element backgrounds are frosted glass too").visibleWhen(this::glassStyle));

@@ -1,0 +1,33 @@
+package dev.aqua.client.phone;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
+/** Banners on the phone (new message, incoming call, ...). The phone shows them; apps post them. */
+public final class PhoneNotifications {
+    public record Entry(String appId, String title, String text, long time, @Nullable Runnable onTap) {}
+
+    private static final int KEEP = 40;
+    private static final Deque<Entry> RECENT = new ArrayDeque<>();
+
+    private PhoneNotifications() {}
+
+    public static void post(String appId, String title, String text, @Nullable Runnable onTap) {
+        RECENT.addFirst(new Entry(appId, title, text, System.currentTimeMillis(), onTap));
+        while (RECENT.size() > KEEP) {
+            RECENT.removeLast();
+        }
+    }
+
+    /** Newest first. */
+    public static List<Entry> recent() {
+        return List.copyOf(RECENT);
+    }
+
+    public static void clear() {
+        RECENT.clear();
+    }
+}

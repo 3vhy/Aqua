@@ -16,7 +16,10 @@ public final class FxLayers {
     public static final RenderLayer GLOW = RenderLayer.of("aqua_glow",
             RenderSetup.builder(AquaPipelines.WORLD_GLOW).translucent().expectedBufferSize(262144).build());
     public static final RenderLayer SOLID = RenderLayer.of("aqua_solid",
-            RenderSetup.builder(AquaPipelines.WORLD_SOLID).expectedBufferSize(131072).build());
+            RenderSetup.builder(AquaPipelines.WORLD_SOLID).expectedBufferSize(1048576).build());
+    /** Lit translucent geometry (glass, slime, membranes). */
+    public static final RenderLayer LIT_TRANSLUCENT = RenderLayer.of("aqua_lit_translucent",
+            RenderSetup.builder(AquaPipelines.WORLD_LIT_TRANSLUCENT).translucent().expectedBufferSize(131072).build());
     public static final RenderLayer COLOR = RenderLayer.of("aqua_color",
             RenderSetup.builder(AquaPipelines.WORLD_COLOR).translucent().expectedBufferSize(131072).build());
     private static final Map<Identifier, RenderLayer> TEXTURED = new HashMap<>();

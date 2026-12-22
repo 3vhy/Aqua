@@ -1,0 +1,31 @@
+package dev.aqua.gametest.sections;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/** Every {@link Section}, in the order the full suite runs them. */
+public final class Sections {
+    public static final Map<String, Supplier<Section>> ALL = new LinkedHashMap<>();
+
+    static {
+        ALL.put("menu", MenuSection::new);
+        ALL.put("title", TitleSection::new);
+        ALL.put("phone", PhoneSection::new);
+        ALL.put("browser", BrowserSection::new);
+        ALL.put("social", SocialSection::new);
+        ALL.put("spatial", SpatialSection::new);
+        ALL.put("donut", DonutSection::new);
+        ALL.put("trapping", TrappingSection::new);
+        ALL.put("models", ModelsSection::new);
+        ALL.put("wearables", WearablesSection::new);
+        ALL.put("hotbar", HotbarSection::new);
+        ALL.put("effects", EffectsSection::new);
+        ALL.put("giveaway", GiveawaySection::new);
+        ALL.put("season", SeasonSection::new);
+        ALL.put("sky_lyrics_world", SkyLyricsWorldSection::new);
+        ALL.put("materials", MaterialsSection::new);
+    }
+
+    private Sections() {}
+}

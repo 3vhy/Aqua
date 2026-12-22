@@ -127,7 +127,7 @@ public final class HandAuraRenderer {
         float z = 8f / 16f;
         int inner = Colors.fade(c, 0.75f), outer = Colors.fade(c, 0.28f);
         queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> {
-            Mesh mesh = new Mesh(entry, vc, 1f);
+            Mesh mesh = Mesh.flat(entry, vc, 1f);
             float px = 1f / w, py = 1f / h;
             // Pixels at the very border of the texture also get a ring outside it.
             for (int y = -2; y < h + 2; y++) {
@@ -178,7 +178,7 @@ public final class HandAuraRenderer {
             matrices.translate(-0.5f, -0.5f, -0.5f);
             int col = Colors.fade(c, pass[1]);
             queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> {
-                Mesh mesh = new Mesh(entry, vc, 1f).overrideColor(col);
+                Mesh mesh = Mesh.flat(entry, vc, 1f).overrideColor(col);
                 for (BakedQuad q : quads) {
                     Vector3fc a = q.position0(), b = q.position1(), d = q.position2(), e = q.position3();
                     mesh.quad(a.x(), a.y(), a.z(), b.x(), b.y(), b.z(), d.x(), d.y(), d.z(), e.x(), e.y(), e.z(), col, 1f);

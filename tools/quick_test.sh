@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Runs chosen test sections in the development game, in a fresh flat world:
+#   tools/quick_test.sh menu,phone
+# Results: build/run/clientGameTest/aqua-test-only.txt, screenshots in build/run/clientGameTest/screenshots/.
+# Several checkouts can call this at once: builds take turns and at most AQUA_GAMES games run together.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+export AQUA_TEST_ONLY="${1:?section names}" ALSOFT_DRIVERS=null LP_NUM_THREADS=2
+LOCKS="${AQUA_LOCKS:-/tmp/aqua-locks}"; mkdir -p "$LOCKS"
+DIR=build/run/clientGameTest
+mkdir -p "$DIR/config/aqua/music" build/test-fixtures
+[ -d build/test-fixtures/music ] || ./tools/make_test_music.sh build/test-fixtures/music >/dev/null
+cp -n build/test-fixtures/music/* "$DIR/config/aqua/music/" 2>/dev/null
+( flock 9; ./gradlew gametestClasses generateDLIConfig configureClientLaunch --console=plain -q 2>&1 | grep -v "^Picked up\|^Note" ; exit "${PIPESTATUS[0]}" ) 9>"$LOCKS/build" || { echo "BUILD FAILED"; exit 1; }
+rm -rf "$DIR/options.txt" "$DIR/screenshots" "$DIR/saves" "$DIR/aqua-test-only.txt" "$DIR/aqua-test-phase2" "$DIR/config/aqua/profiles" "$DIR/config/aqua/aqua.json"
+printf "renderDistance:5\nsimulationDistance:5\nmaxFps:30\nonboardAccessibility:false\n" > "$DIR/options.txt"
+run() { timeout "${AQUA_TIMEOUT:-600}" xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon --console=plain -Dorg.gradle.jvmargs=-Xmx768m > build/quick-test.log 2>&1; }
+got=""
+while [ -z "$got" ]; do
+  for i in $(seq 1 "${AQUA_GAMES:-2}"); do
+    exec 8>"$LOCKS/game$i"
+    if flock -n 8; then got=$i; break; fi
+  done
+  [ -n "$got" ] || sleep 2
+done
+run; code=$?
+cat "$DIR/aqua-test-only.txt" 2>/dev/null
+[ $code -eq 0 ] || { echo "GAME EXIT $code"; grep -nE "FAIL|Exception|Error|Caused by|\[Aqua\]" build/quick-test.log | head -40; }
+exit $code

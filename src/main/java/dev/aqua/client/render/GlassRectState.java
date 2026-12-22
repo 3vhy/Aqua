@@ -17,9 +17,11 @@ public final class GlassRectState extends RoundedRectState {
     private final RoundedRectState fallback;
 
     public GlassRectState(Matrix3x2f pose, float x, float y, float w, float h, float radius, int cornerMask, float vibrancy,
-                          int color, int fallbackColor, GlassBlur.Slot slot, @Nullable ScreenRect scissor) {
+                          int color, int fallbackColor, float refraction, float clarity, GlassBlur.Slot slot, @Nullable ScreenRect scissor) {
         super(pose, x, y, w, h, radius, vibrancy, 0, cornerMask, color, color, color, color, scissor);
         this.slot = slot;
+        this.refraction = refraction;
+        this.clarity = clarity;
         this.fallback = new RoundedRectState(pose, x, y, w, h, radius, 0, 0, cornerMask,
                 fallbackColor, fallbackColor, fallbackColor, fallbackColor, scissor);
     }

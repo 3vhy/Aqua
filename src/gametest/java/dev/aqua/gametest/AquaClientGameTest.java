@@ -89,10 +89,16 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         if (only != null) {
             // Developer shortcut: run selected sections in a fresh world (not part of the full suite).
             resultFile = stateDir.resolve("aqua-test-only.txt");
+            context.runOnClient(mc -> mc.options.getMaxFps().setValue(30));
+            context.getInput().resizeWindow(Integer.getInteger("aqua.test.width", 1280), Integer.getInteger("aqua.test.height", 720));
             try (TestSingleplayerContext sp = createWorld(context)) {
                 sp.getClientWorld().waitForChunksRender();
                 context.waitTicks(20);
                 for (String section : only.split(",")) {
+                    if (dev.aqua.gametest.sections.Sections.ALL.containsKey(section.trim())) {
+                        newSection(section.trim(), context, sp);
+                        continue;
+                    }
                     switch (section.trim()) {
                         case "hud_fallback" -> hudFallback(context);
                         case "debug_overlay" -> debugOverlay(context);
@@ -138,6 +144,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         } else {
             runPhase1(context, marker);
         }
+    }
+
+    private void newSection(String name, ClientGameTestContext context, TestSingleplayerContext sp) {
+        dev.aqua.gametest.sections.Sections.ALL.get(name).get().start(context, sp, this::pass, what -> check(false, what));
     }
 
     /** Copies the generated test-only music fixture into the game's music folder (if provided). */
@@ -241,6 +251,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             restyle(context, sp);
             panelMenu(context, sp);
             anubisModules(context, sp);
+            for (String name : dev.aqua.gametest.sections.Sections.ALL.keySet()) {
+                newSection(name, context, sp);
+            }
             profilesAndLayouts(context);
             resizeAndScale(context);
             reloadResources(context);

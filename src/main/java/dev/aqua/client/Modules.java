@@ -127,6 +127,15 @@ final class Modules {
         m.add(new SkinProtect());
         m.add(new AquaBadge());
         m.add(new StreamerMode());
+        dev.aqua.client.registry.PhoneModules.add(m);
+        dev.aqua.client.registry.SocialModules.add(m);
+        dev.aqua.client.registry.SpatialModules.add(m);
+        dev.aqua.client.registry.DonutModules.add(m);
+        dev.aqua.client.registry.TrappingModules.add(m);
+        dev.aqua.client.registry.GiveawayModules.add(m);
+        dev.aqua.client.registry.SeasonModules.add(m);
+        dev.aqua.client.registry.HudModules.add(m);
+        dev.aqua.client.registry.EffectModules.add(m);
         // Performance
         m.add(new EffectBudget());
         m.add(new UnfocusedFps());

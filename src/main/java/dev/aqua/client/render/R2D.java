@@ -72,12 +72,29 @@ public final class R2D {
 
     /** Frosted glass backdrop: the blurred frame behind this rectangle (see {@link Glass}). */
     public static void glass(DrawContext ctx, float x, float y, float w, float h, float r, int mask, float vibrancy, int multiply, int fallback) {
+        glass(ctx, x, y, w, h, r, mask, vibrancy, multiply, fallback, dev.aqua.client.Aqua.ui().glassRefraction.f(),
+                dev.aqua.client.Aqua.ui().glassClarity.f());
+    }
+
+    /**
+     * Liquid glass with its own look.
+     *
+     * @param refraction how strongly the rim bends the picture behind it and catches light (0..1)
+     * @param clarity    0 = frosted, 1 = clear
+     */
+    public static void glass(DrawContext ctx, float x, float y, float w, float h, float r, int mask, float vibrancy, int multiply, int fallback,
+                             float refraction, float clarity) {
         if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (dev.aqua.client.render.surface.GuiSurface.current() != null) {
+            // On a surface in the world there is no finished frame behind to bend: a clear tinted panel instead.
+            roundCorners(ctx, x, y, w, h, r, mask, Colors.fade(fallback, 0.78f));
             return;
         }
         GlassBlur.Slot slot = GlassBlur.currentSlot();
         GlassBlur.request(slot);
-        ctx.state.addSimpleElement(new GlassRectState(pose(ctx), x, y, w, h, r, mask, vibrancy, multiply, fallback, slot,
+        ctx.state.addSimpleElement(new GlassRectState(pose(ctx), x, y, w, h, r, mask, vibrancy, multiply, fallback, refraction, clarity, slot,
                 ctx.scissorStack.peekLast()));
     }
 
