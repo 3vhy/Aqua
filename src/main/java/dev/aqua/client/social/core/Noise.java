@@ -74,7 +74,8 @@ public final class Noise {
         return sealX(prologue, me, Crypto.newAgreementKey(), to, payload);
     }
 
-    static byte[] sealX(byte[] prologue, Crypto.Pair me, Crypto.Pair e, byte[] to, byte[] payload) throws GeneralSecurityException {
+    /** With a chosen throw-away key: only for checking against published test vectors. */
+    public static byte[] sealX(byte[] prologue, Crypto.Pair me, Crypto.Pair e, byte[] to, byte[] payload) throws GeneralSecurityException {
         State s = new State("Noise_X_25519_AESGCM_SHA256", prologue);
         s.mixHash(to);
         s.mixHash(e.pub());
@@ -113,7 +114,8 @@ public final class Noise {
             this(initiator, prologue, me, them, Crypto.newAgreementKey());
         }
 
-        KK(boolean initiator, byte[] prologue, Crypto.Pair me, byte[] them, Crypto.Pair e) {
+        /** With a chosen throw-away key: only for test vectors. */
+        public KK(boolean initiator, byte[] prologue, Crypto.Pair me, byte[] them, Crypto.Pair e) {
             this.initiator = initiator;
             this.me = me;
             this.them = them;
