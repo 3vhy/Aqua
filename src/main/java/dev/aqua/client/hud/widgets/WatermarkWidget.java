@@ -2,46 +2,55 @@ package dev.aqua.client.hud.widgets;
 
 import dev.aqua.client.Aqua;
 import dev.aqua.client.hud.Anchor;
+import dev.aqua.client.hud.HudKit;
 import dev.aqua.client.hud.HudWidget;
-import dev.aqua.client.hud.Pill;
 import dev.aqua.client.render.Icon;
 import dev.aqua.client.setting.BoolSetting;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.Identifier;
 
-/** "Aqua • 1.0.0" brand capsule (Fern R1/R2 0:00), optional FPS (R3 0:00). */
+/** The drop and the letter-spaced AQUA wordmark on a glass capsule (top left). */
 public final class WatermarkWidget extends HudWidget {
     public static final Identifier EMBLEM = Identifier.of("aqua", "textures/gui/emblem_small.png");
-    private final BoolSetting showVersion = add(new BoolSetting("version", "Show version", true));
+    public static final float HEIGHT = 32f;
+    private final BoolSetting showVersion = add(new BoolSetting("version", "Show version", false));
     private final BoolSetting showFps = add(new BoolSetting("fps", "Show FPS", false));
 
     public WatermarkWidget() {
-        super("watermark", "Watermark", "Aqua brand capsule with version.", Icon.DROP, true, Anchor.TOP_LEFT, 5, 5, "brand", "logo");
+        super("watermark", "Watermark", "Aqua's drop and wordmark.", Icon.DROP, true, Anchor.TOP_LEFT, 10, 10, "brand", "logo");
+        hide(align);
     }
 
-    private Pill pill() {
-        Pill p = Pill.create().logo(EMBLEM).value(Aqua.NAME);
+    private HudKit.Row row() {
+        HudKit.Row r = HudKit.row(this).height(HEIGHT).pad(9);
+        // The drop follows the accent; with Accent off it keeps its own blue.
+        if (accent.on()) {
+            r.icon(Icon.DROP);
+        } else {
+            r.logo(EMBLEM);
+        }
+        r.wordmark(Aqua.NAME.toUpperCase(java.util.Locale.ROOT));
         if (showVersion.on()) {
-            p.dot().muted(Aqua.VERSION);
+            r.dot().muted(Aqua.VERSION);
         }
         if (showFps.on()) {
-            p.dot().value(String.valueOf(mc.getCurrentFps())).unit("FPS");
+            r.dot().value(String.valueOf(mc.getCurrentFps())).unit("FPS");
         }
-        return p;
+        return r;
     }
 
     @Override
     public float width(boolean preview) {
-        return pill().width();
+        return row().width();
     }
 
     @Override
     public float height(boolean preview) {
-        return Pill.HEIGHT;
+        return HEIGHT;
     }
 
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
-        pill().draw(ctx, 0, 0, showBackground(), bg(alpha), alpha);
+        row().draw(ctx, 0, 0, true, alpha);
     }
 }

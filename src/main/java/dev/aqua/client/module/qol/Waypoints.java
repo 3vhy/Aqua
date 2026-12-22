@@ -49,7 +49,7 @@ public final class Waypoints extends Module implements WorldEffect {
     private final NumberSetting maxDistance = add(new NumberSetting("max_distance", "Show within", 5000, 50, 100000, 50).unit(" m"));
 
     public Waypoints() {
-        super("waypoints", "Waypoints", "Mark places and see them with a beam, their name and distance.", Category.QOL, false,
+        super("waypoints", "Waypoints", "Mark places and see them with a beam, their name and distance.", Category.UTILITY, false,
                 "waypoint", "marker", "home", "beacon", "base");
     }
 

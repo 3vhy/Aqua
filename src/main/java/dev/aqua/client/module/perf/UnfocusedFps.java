@@ -10,7 +10,7 @@ public final class UnfocusedFps extends Module {
 
     public UnfocusedFps() {
         super("unfocused_fps", "Background FPS Limit", "Caps the frame rate when the window is in the background.",
-                Category.PERFORMANCE, false, "fps", "background", "battery", "focus");
+                Category.UTILITY, false, "fps", "background", "battery", "focus");
     }
 
     public int limit(int current) {

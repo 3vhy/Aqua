@@ -38,6 +38,11 @@ public final class Anim {
         return frameDelta;
     }
 
+    /** Number of the current frame (changes once per rendered frame). */
+    public static long frameId() {
+        return frameId;
+    }
+
     public Anim target(float t) {
         this.target = t;
         return this;

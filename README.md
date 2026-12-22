@@ -32,7 +32,7 @@ each server before you play, because no client mod is approved everywhere.
    In the official launcher this creates a profile called `fabric-loader-1.21.11`.
 2. Start that profile once and then close the game. This creates the `mods` folder.
 3. Download **Fabric API** for 1.21.11 (from Modrinth or CurseForge) and put its `.jar` in your `mods` folder.
-4. Put `aqua-client-1.0.0+mc1.21.11.jar` in the same `mods` folder:
+4. Put `aqua-client-1.4.2+mc1.21.11.jar` in the same `mods` folder:
    * Windows: `%APPDATA%\.minecraft\mods`
    * macOS: `~/Library/Application Support/minecraft/mods`
    * Linux: `~/.minecraft/mods`
@@ -43,10 +43,10 @@ each server before you play, because no client mod is approved everywhere.
 wherever it is opened or hosted. It checks the jar's SHA-256 before the download starts. After
 rebuilding the jar, regenerate it with `python3 tools/make_download_page.py`.
 
-To check the download, compare its SHA-256 checksum with `aqua-client-1.0.0+mc1.21.11.jar.sha256`:
+To check the download, compare its SHA-256 checksum with `aqua-client-1.4.2+mc1.21.11.jar.sha256`:
 
 ```bash
-sha256sum aqua-client-1.0.0+mc1.21.11.jar
+sha256sum aqua-client-1.4.2+mc1.21.11.jar
 ```
 
 ---
@@ -158,8 +158,6 @@ The rest of the game follows the same style:
   * **Motion Blur:** only while you turn.
   * **Particles:** rising streaks, motes or embers around you.
   * **Pharaoh Headdress:** a hat on your own model.
-  * **Target Marker:** a ring, orbs or a diamond on the mob or player you are fighting. It is hidden
-    behind blocks like everything else.
   * **Totem Spirit:** a glowing spirit rises when a totem saves someone.
 
 Several modules now use the video's names: 3D Character (was 3D Skin), Atmosphere (Custom Sky),
@@ -188,11 +186,6 @@ The widgets are:
 * Inventory preview
 * Item counter
 * Compass: shows only your own heading
-* **Staff List**: players whose tab-list rank is a staff rank (Owner, Admin, Mod, Helper, …),
-  sorted by rank and then name. The rank words are an editable list, most senior first; colour
-  codes, small capitals (ᴍᴏᴅ) and upper/lower case don't matter, and only the rank in front of a
-  name counts. It only reads what the tab list already shows, so hidden or vanished staff are never
-  listed
 * **Island**: brand, now playing and notifications
 * Music card with synced lyrics
 * Restyled scoreboard
@@ -206,6 +199,46 @@ widgets, with alignment guides. Each widget has its own scale, opacity, anchor (
 background, lock and reset. **Auto layout** arranges the Fern-style cluster. Widgets that have
 nothing to show display clearly marked **SAMPLE** data. Widgets stay on screen when you resize the
 window or change the GUI scale.
+
+### Night menus (1.4.0)
+* **Title screen**: a black-and-white Minecraft night with a square moon, big extruded AQUA letters in
+  the grass and a tiny you (in your own skin) running and hopping across them. Click a letter to flick
+  it away; *Recall letters* brings them back. Your face, a greeting, the clock and date, a settings
+  button, and a plain list: Singleplayer, Multiplayer, Accounts, Mods (with Mod Menu), Options, Quit.
+  Language, Accessibility and the vanilla menu are links in the bottom-left corner.
+  *Settings → Title background* still offers the panorama or flat dark.
+* **Pause menu**: the same style over the blurred game: Resume Game, Advancements, Statistics,
+  Options, Aqua Settings, HUD Editor, other mods' buttons, Open to LAN (when available), Disconnect or
+  Save & Quit. Each entry presses the game's own button. Escape resumes at once; starred modules show
+  as quick switches in the corner.
+* **Now Playing** has a new default *Island* style with a lyric line, and **Sky Lyrics**, **Nametags**
+  and **Place Animation** were rebuilt. See `CHANGELOG.md` for every change and `TESTING_REPORT.md`
+  for the per-module test results. Screenshots: `docs/screenshots/1.4/`.
+
+### Visuals update (1.3.0, from the Purxiy videos)
+All of these are in the menu's **Render** page (Weather is in **HUD**) and change only your own view.
+* **Sky**: six new painted skies: **Aether** (veins of light that flow through the sky; gold by
+  default, any colour under *Light colour*, *Flow speed* 0 holds it still), **Nocturne**, **Opaline**,
+  **Storm**, **Snow** and **Fire**. The Sky sheet now shows a real picture of every sky.
+* **Glass Floor**: flat ground reflects the world like wet glass, always or only while it rains, with
+  rain ripples. Reflections come from what is on screen.
+* **Chroma**: the world turns grey; colour stays in a circle around you and lingers where you walked.
+* **Cyberspace**: the world becomes dark glass with glowing block edges and outlines, under a dome of
+  grid lines.
+* **Skeleton** (Purxiy's "X-Ray"): glowing bones on every player you can see, as X-Ray film, over the
+  skin, or neon on black. Players behind walls stay hidden, as in vanilla.
+* **Cute World**: anime eyes (Sparkle, Happy, Sleepy, Wink), rosy cheeks and little smiles on mobs and
+  players, pixel hearts floating up from them, and a soft Sakura, Lavender or Peach light.
+* **Place Animation**: blocks you place grow into place (Grow, Pop, Drop in, Rise).
+* **Hit FX**: new *Hit Splash* (glowing ink on the ground) and *Ripple* (rings and cracks of light)
+  styles, and *Crits throw stars*.
+* **CS Knife**: Katana, Greatsword and Scythe.
+* **Weather** (HUD): a weather card with the temperature where you stand, the condition, a
+  "feels like" line and the world's day on a week strip.
+
+Glass Floor, Chroma, Cyberspace and Cute World's pastel light share one full-screen pass that reads
+the depth buffer. If the graphics driver cannot run it, those modules switch off and the reason is
+logged. With Sodium, Place Animation still plays but the real block shows at full size meanwhile.
 
 ### Visuals
 **Atmosphere** (custom sky: topographic contours, gradient, **Nebula** in violet, emerald, azure, crimson or
@@ -280,6 +313,17 @@ optionally inventory screens, with an Aqua banner for videos).
 In the menu, **star** a module to list it under **Starred**, **middle-click** a module to bind a key,
 and turn on **Settings › Colour Sync** to make every module colour follow your theme.
 
+* **TP Macro** (Utility): sends `/tp`, `/tpa` or `/tpahere` to one player, or to a list of players
+  who agreed to it, every few seconds, for servers that allow automated teleport requests. Settings:
+  Command (three buttons at the top of its panel), Username, Multi-target, the Target list (add,
+  rename, remove and switch each name on or off in the panel), Delay (3–300 s), Target order
+  (Sequential, Random, Round-robin), Repeat, Maximum requests per player (1–50 or No limit), Only
+  players online, Notifications, Countdown (a pill above the hotbar naming the next player) and its
+  key. It reads the server's replies: a player who accepts, declines or has requests turned off is
+  not asked again, "wait N seconds" is waited out, a spam warning doubles the delay, and "no
+  permission" or "unknown command" stops it. It never sends a command the server does not list for you, pauses while
+  you are disconnected, and stops at once when turned off. Names and settings are saved. **Check the
+  server's rules first**: many servers do not allow automated requests.
 * **Freelook**: hold **Left Alt** to look around your player in third person while you keep
   moving and facing the same way. Only the camera turns; your player's real direction, which the
   server and other players see, does not change. The camera still stops at walls. It can be set to
@@ -395,7 +439,7 @@ restored, and an in-game notification tells you. Profiles can be shared as a tex
 ./gradlew build
 ```
 
-The output is `build/libs/aqua-client-1.0.0+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
+The output is `build/libs/aqua-client-1.4.2+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
 file. Toolchain versions are pinned in `gradle.properties`: Minecraft 1.21.11, Yarn
 1.21.11+build.6, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, Loom 1.14.10, Gradle 9.2.1 and
 Java 21.
@@ -475,6 +519,7 @@ Aqua makes no network requests unless you use one of these features:
 | Skin Change (player name) | the player name you typed | Mojang (`api.mojang.com`, `sessionserver.mojang.com`, `textures.minecraft.net`) |
 | Discord Presence (only if you turn it on and enter an application ID) | "Aqua Client", play time, and the server address unless Streamer Mode hides it | Only the Discord app on your own computer, over its local IPC socket; Aqua sends nothing over the internet for this |
 | Aqua Badge hello | the Aqua version | only the server you are connected to |
+| TP Macro (only while it is on) | the `/tp`, `/tpa` or `/tpahere` commands you set up | only the server you are connected to |
 
 Your own account details are never sent by Aqua.
 

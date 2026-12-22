@@ -51,7 +51,7 @@ public final class UiSettings {
     }
 
     public enum TitleBackground implements EnumSetting.Displayable {
-        PANORAMA("Minecraft panorama"), FLAT("Flat dark");
+        NIGHT("Night landscape"), PANORAMA("Minecraft panorama"), FLAT("Flat dark");
         final String label;
 
         TitleBackground(String l) {
@@ -65,9 +65,6 @@ public final class UiSettings {
 
     private final List<Setting<?>> all = new ArrayList<>();
 
-    /** Panel positions and open state of the panel menu (managed by the menu). */
-    public final dev.aqua.client.setting.StringSetting panelLayout = add(new dev.aqua.client.setting.StringSetting("panel_layout", "Panel layout", "", 4000)
-            .visibleWhen(() -> false));
     /** Friends (comma-separated names), managed on the Friends tab. */
     public final dev.aqua.client.setting.StringSetting friends = add(new dev.aqua.client.setting.StringSetting("friends", "Friends", "", 4000)
             .visibleWhen(() -> false));
@@ -130,8 +127,8 @@ public final class UiSettings {
             .describe("The pause menu on a glass card, with Aqua Settings, starred-module toggles and what is playing"));
     public final BoolSetting vanillaStyle = add(new BoolSetting("vanilla_style", "Aqua-style Minecraft menus", true)
             .describe("Buttons, sliders, text boxes and item tooltips in every Minecraft menu use Aqua's style"));
-    public final EnumSetting<TitleBackground> titleBackground = add(new EnumSetting<>("title_background", "Title background",
-            TitleBackground.PANORAMA).describe("Behind the Aqua title screen: Minecraft's panorama (darkened) or flat dark").visibleWhen(customTitle::on));
+    public final EnumSetting<TitleBackground> titleBackground = add(new EnumSetting<>("title_scene", "Title background",
+            TitleBackground.NIGHT).describe("Behind the Aqua title screen: the night landscape with the AQUA letters, Minecraft's panorama (darkened) or flat dark").visibleWhen(customTitle::on));
     public final NumberSetting menuScale = add(new NumberSetting("menu_scale", "Menu scale", 1.0, 0.75, 1.25, 0.05).unit("x"));
     public final BoolSetting menuDim = add(new BoolSetting("menu_dim", "Dim world behind menu", true));
 

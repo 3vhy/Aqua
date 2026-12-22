@@ -19,6 +19,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
+    /** The world projection of this frame, for the depth-aware world effects (WorldFx). */
+    @org.spongepowered.asm.mixin.injection.ModifyArg(method = "renderWorld", require = 0,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/RawProjectionMatrix;set(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
+    private org.joml.Matrix4f aqua$projection(org.joml.Matrix4f m) {
+        dev.aqua.client.render.WorldFx.captureProjection(m);
+        return m;
+    }
+
+    /** Depth-aware world effects, after the world and before the hand (the depth is cleared for it). */
+    @Inject(method = "renderWorld", require = 0, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+            target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/memory/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"))
+    private void aqua$worldFx(RenderTickCounter tickCounter, CallbackInfo ci) {
+        dev.aqua.client.render.PostFx.applyWorld();
+    }
+
     @Inject(method = "render", at = @At("HEAD"))
     private void aqua$frame(RenderTickCounter tickCounter, boolean tick, CallbackInfo ci) {
         AquaClient.onFrame();

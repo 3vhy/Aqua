@@ -29,6 +29,7 @@ public final class AquaFont {
     }
 
     private static final Map<Weight, Font> FONTS = new EnumMap<>(Weight.class);
+    private static final Map<Weight, Kerning> KERNING = new EnumMap<>(Weight.class);
     private static final Map<Weight, Int2ObjectOpenHashMap<GlyphAtlas>> ATLASES = new EnumMap<>(Weight.class);
     private static final Vector2f TMP = new Vector2f();
     private static float[] quadBuffer = new float[8 * 64];
@@ -48,7 +49,13 @@ public final class AquaFont {
                 FONTS.put(w, new Font(Font.SANS_SERIF, w.ordinal() >= 2 ? Font.BOLD : Font.PLAIN, 12));
             }
             ATLASES.put(w, new Int2ObjectOpenHashMap<>());
+            KERNING.put(w, Kerning.of(FONTS.get(w)));
         }
+    }
+
+    private static float kern(Weight w, char a, char b, int px) {
+        Kerning k = KERNING.get(w);
+        return k == null ? 0f : k.get(a, b, px);
     }
 
     /** Frees the GUI atlases (GUI scale change); the 64 px world-text atlases are kept. */
@@ -95,13 +102,32 @@ public final class AquaFont {
 
     /** Width in GUI units. */
     public static float width(String text, float size, Weight w) {
+        return width(text, size, w, 0f);
+    }
+
+    /**
+     * Width in GUI units with extra letter spacing ({@code tracking}, GUI units added after every
+     * character but the last). Pair kerning from the font is included.
+     */
+    public static float width(String text, float size, Weight w, float tracking) {
         if (text == null || text.isEmpty()) {
             return 0;
         }
         int scale = guiScale();
         int px = Math.max(4, Math.round(size * scale));
         GlyphAtlas a = atlas(w, px);
-        return a.width(text) / scale;
+        float pen = 0;
+        char prev = 0;
+        int len = text.length();
+        for (int i = 0; i < len; i++) {
+            char c = text.charAt(i);
+            if (i > 0) {
+                pen += kern(w, prev, c, px);
+            }
+            pen += a.glyph(c).advance();
+            prev = c;
+        }
+        return pen / scale + tracking * Math.max(0, len - 1);
     }
 
     /** Line height (ascent + descent) in GUI units. */
@@ -121,6 +147,14 @@ public final class AquaFont {
      * Draws text whose line box top-left is at (x, y). Returns the advance in GUI units.
      */
     public static float draw(DrawContext ctx, String text, float x, float y, float size, Weight w, int color) {
+        return draw(ctx, text, x, y, size, w, color, 0f);
+    }
+
+    /**
+     * Draws text with extra letter spacing ({@code tracking}, GUI units between characters).
+     * Returns the advance in GUI units (without trailing tracking).
+     */
+    public static float draw(DrawContext ctx, String text, float x, float y, float size, Weight w, int color, float tracking) {
         if (text == null || text.isEmpty() || (color >>> 24) == 0) {
             return 0;
         }
@@ -150,11 +184,18 @@ public final class AquaFont {
             quadBuffer = new float[len * 8 * 2];
         }
         float pen = 0;
+        float trackPx = tracking * effective;
+        char prev = 0;
         int currentPage = -1;
         int n = 0;
         float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
         for (int i = 0; i < len; i++) {
-            GlyphAtlas.Glyph g = a.glyph(text.charAt(i));
+            char ch = text.charAt(i);
+            if (i > 0) {
+                pen += kern(w, prev, ch, px) + trackPx;
+            }
+            prev = ch;
+            GlyphAtlas.Glyph g = a.glyph(ch);
             if (g.page() >= 0) {
                 if (currentPage != -1 && g.page() != currentPage && n > 0) {
                     flush(ctx, pose, a, currentPage, n, color, minX, minY, maxX, maxY);
@@ -200,20 +241,26 @@ public final class AquaFont {
 
     /** Trims text with an ellipsis so it fits within maxWidth GUI units. */
     public static String ellipsize(String text, float maxWidth, float size, Weight w) {
-        if (width(text, size, w) <= maxWidth) {
+        return ellipsize(text, maxWidth, size, w, 0f);
+    }
+
+    public static String ellipsize(String text, float maxWidth, float size, Weight w, float tracking) {
+        if (width(text, size, w, tracking) <= maxWidth) {
             return text;
         }
         String ell = "…";
-        float ew = width(ell, size, w);
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < text.length(); i++) {
-            sb.append(text.charAt(i));
-            if (width(sb.toString(), size, w) + ew > maxWidth) {
-                sb.setLength(Math.max(0, sb.length() - 1));
-                break;
+        // Binary search for the longest prefix that fits with the ellipsis (trailing spaces trimmed).
+        int lo = 0;
+        int hi = text.length();
+        while (lo < hi) {
+            int mid = (lo + hi + 1) >>> 1;
+            if (width(text.substring(0, mid).stripTrailing() + ell, size, w, tracking) <= maxWidth) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
             }
         }
-        return sb + ell;
+        return text.substring(0, lo).stripTrailing() + ell;
     }
 
     /** Resolves a weight's atlas for world-space rendering (pixel size explicitly chosen). */

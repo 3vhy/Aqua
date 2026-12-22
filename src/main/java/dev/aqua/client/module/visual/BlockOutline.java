@@ -23,7 +23,7 @@ public final class BlockOutline extends Module {
     private final BoolSetting glow = add(new BoolSetting("glow", "Glow", false));
 
     public BlockOutline() {
-        super("block_outline", "Block Overlay", "Restyles the outline of the block you are looking at.", Category.VISUALS, false,
+        super("block_outline", "Block Overlay", "Restyles the outline of the block you are looking at.", Category.RENDER, false,
                 "outline", "selection", "highlight block", "block outline");
     }
 

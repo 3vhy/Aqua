@@ -12,7 +12,8 @@ import dev.aqua.client.setting.EnumSetting;
 public final class CharacterSkin extends Module {
     public enum Choice implements EnumSetting.Displayable {
         DROPLET(Characters.DROPLET), ROBO(Characters.ROBO), PENGUIN(Characters.PENGUIN), SEA_DRAGON(Characters.SEA_DRAGON),
-        GHOST(Characters.GHOST), KNIGHT(Characters.KNIGHT), SHARK(Characters.SHARK), SNOWMAN(Characters.SNOWMAN), BLOB(Characters.BLOB);
+        GHOST(Characters.GHOST), KNIGHT(Characters.KNIGHT), SHARK(Characters.SHARK), SNOWMAN(Characters.SNOWMAN), BLOB(Characters.BLOB),
+        ASTRAL(Characters.ASTRAL), SAKURA(Characters.SAKURA), SHADE(Characters.SHADE);
 
         public final Characters character;
 
@@ -25,10 +26,10 @@ public final class CharacterSkin extends Module {
         }
     }
 
-    private final EnumSetting<Choice> choice = add(new EnumSetting<>("character", "Character", Choice.DROPLET));
+    private final EnumSetting<Choice> choice = add(new EnumSetting<>("character", "Character", Choice.ASTRAL));
 
     public CharacterSkin() {
-        super("character_skin", "3D Character", "Turns your player into a 3D character (you only).", Category.COSMETICS, false,
+        super("character_skin", "3D Skins", "Turns your player into a 3D character (you only).", Category.PLAYER, false,
                 "3d skin", "character", "model", "wardrobe", "avatar", "morph");
     }
 

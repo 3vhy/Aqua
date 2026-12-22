@@ -27,7 +27,6 @@ final class Modules {
         m.add(new NetworkWidget());
         m.add(new ClockWidget());
         m.add(new KeybindsWidget());
-        m.add(new dev.aqua.client.hud.widgets.StaffListWidget());
         m.add(new EffectsWidget());
         m.add(new ModuleListWidget());
         m.add(new KeystrokesWidget());
@@ -39,6 +38,14 @@ final class Modules {
         m.add(new IslandWidget());
         m.add(new MusicWidget());
         m.add(new ScoreboardWidget());
+        m.add(new StatusBarWidget());
+        m.add(new ServerAddressWidget());
+        m.add(new SessionTimerWidget());
+        m.add(new HeldItemWidget());
+        m.add(new TargetHudWidget());
+        m.add(new NotificationsWidget());
+        m.add(new WeatherCardWidget());
+        m.add(new dev.aqua.client.hud.hotbar.CustomHotbar());
         m.add(new CustomCrosshair());
         // Visuals
         m.add(new CustomSky());
@@ -94,6 +101,7 @@ final class Modules {
         m.add(new dev.aqua.client.module.visual.WaterColour());
         m.add(new ToggleSprint());
         m.add(new dev.aqua.client.module.qol.ChatMacro());
+        m.add(new dev.aqua.client.module.qol.TpMacro());
         // From the reference video (panel menu update)
         m.add(new dev.aqua.client.module.visual.LowHealthWarning());
         m.add(new dev.aqua.client.module.qol.Waypoints());
@@ -114,7 +122,6 @@ final class Modules {
         m.add(new dev.aqua.client.module.visual.CustomGlint());
         m.add(new dev.aqua.client.module.visual.HandPose());
         m.add(new dev.aqua.client.module.visual.ThreeDHand());
-        m.add(new dev.aqua.client.module.visual.TargetMarker());
         m.add(new dev.aqua.client.module.cosmetic.FloatingRelics());
         m.add(new dev.aqua.client.module.cosmetic.AuraParticles());
         m.add(new dev.aqua.client.module.cosmetic.PharaohHeaddress());
@@ -140,6 +147,16 @@ final class Modules {
         m.add(new EffectBudget());
         m.add(new UnfocusedFps());
         m.add(new ParticleLimiter());
+        // Render (Dusk update)
+        m.add(new Shockwave());
+        m.add(new Bokeh());
+        // Render (Visuals update)
+        m.add(new Chroma());
+        m.add(new Cyberspace());
+        m.add(new GlassFloor());
+        m.add(new Skeleton());
+        m.add(new PlaceAnimation());
+        m.add(new CuteWorld());
         return m;
     }
 }

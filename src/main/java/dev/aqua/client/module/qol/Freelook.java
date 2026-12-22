@@ -41,7 +41,7 @@ public final class Freelook extends Module {
     private Perspective previous;
 
     public Freelook() {
-        super("freelook", "Freelook", "Hold Left Alt to look around your player while you keep moving the same way.", Category.QOL, true,
+        super("freelook", "Freelook", "Hold Left Alt to look around your player while you keep moving the same way.", Category.UTILITY, true,
                 "freelook", "free look", "perspective", "look around", "third person", "camera");
         hideFromModuleList();
     }

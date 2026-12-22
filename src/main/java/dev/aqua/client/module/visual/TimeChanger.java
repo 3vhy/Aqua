@@ -14,7 +14,7 @@ public final class TimeChanger extends Module {
     private double offset;
 
     public TimeChanger() {
-        super("time_changer", "Time Changer", "Sets a visual time of day just for you.", Category.VISUALS, false,
+        super("time_changer", "Time Changer", "Sets a visual time of day just for you.", Category.RENDER, false,
                 "time", "day", "night", "sunset");
     }
 

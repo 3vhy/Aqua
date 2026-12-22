@@ -14,7 +14,7 @@ public final class HandAura extends Module {
     private final BoolSetting offhand = add(new BoolSetting("offhand", "Off-hand too", false));
 
     public HandAura() {
-        super("hand_glow", "Hand Glow", "A glowing outline around the item in your hand.", Category.VISUALS, false,
+        super("hand_glow", "Hand Glow", "A glowing outline around the item in your hand.", Category.RENDER, false,
                 "hand aura", "item outline", "glow outline", "hand glow");
     }
 

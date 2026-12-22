@@ -13,7 +13,7 @@ public final class SlowSwing extends Module {
             .describe("Lower is slower"));
 
     public SlowSwing() {
-        super("slow_swing", "Slow Swing", "Control hand swing animation speed.", Category.QOL, false,
+        super("slow_swing", "Slow Swing", "Control hand swing animation speed.", Category.PLAYER, false,
                 "swing", "slow", "animation", "slow swing");
     }
 

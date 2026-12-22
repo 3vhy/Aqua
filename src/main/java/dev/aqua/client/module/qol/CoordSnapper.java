@@ -31,7 +31,7 @@ public final class CoordSnapper extends Module {
     private final ActionSetting now = add(new ActionSetting("copy_now", "Copy now", "Copy", this::copy));
 
     public CoordSnapper() {
-        super("coord_snapper", "Coord Snapper", "Copies your coordinates to the clipboard with a key.", Category.QOL, false,
+        super("coord_snapper", "Coord Snapper", "Copies your coordinates to the clipboard with a key.", Category.UTILITY, false,
                 "coordinates", "coords", "copy", "clipboard", "position");
     }
 

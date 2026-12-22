@@ -1,65 +1,65 @@
 package dev.aqua.client.gui;
 
 import dev.aqua.client.Aqua;
-import dev.aqua.client.hud.widgets.WatermarkWidget;
-import dev.aqua.client.module.Module;
+import dev.aqua.client.gui.home.HomeKit;
+import dev.aqua.client.gui.home.Letters;
+import dev.aqua.client.gui.home.Night;
+import dev.aqua.client.hud.editor.HudEditorScreen;
 import dev.aqua.client.music.MusicPlayer;
-import dev.aqua.client.render.Anim;
 import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.Glass;
 import dev.aqua.client.render.Icon;
 import dev.aqua.client.render.R2D;
 import dev.aqua.client.render.font.AquaFont;
-import dev.aqua.client.theme.Theme;
+import dev.aqua.client.render.font.AquaFont.Weight;
 import dev.aqua.client.util.Session;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.gui.widget.PressableWidget;
 import net.minecraft.client.gui.widget.TextWidget;
-import net.minecraft.client.toast.NowPlayingToast;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.text.TranslatableTextContent;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * Aqua's pause menu. It is the vanilla pause menu underneath: vanilla builds its buttons (and other
- * mods add theirs, such as Mod Menu's "Mods"), and those same buttons keep their actions, keyboard
- * navigation and narration. Aqua only moves them onto a glass card and draws them in its own
- * style, then adds an Aqua Settings button, your starred modules as quick toggles, the session time
- * and what is playing.
+ * Aqua's pause menu, in the same monochrome style as the title screen: the game blurred and darkened
+ * behind, floating specks of light, your face and a greeting top left, the clock top right, the AQUA
+ * letters, and a plain list on the left.
  *
- * <p>It extends {@link GameMenuScreen}, so code that checks for the pause menu keeps working.
+ * <p>Underneath it is the vanilla pause menu. Vanilla builds its buttons (and other mods add theirs,
+ * such as Mod Menu's), and each entry in the list presses the real button, so Open to LAN only shows
+ * when it is available, Disconnect / Save and Quit behave exactly as in vanilla, and mod buttons keep
+ * working. Escape resumes at once. It extends {@link GameMenuScreen}, so code that checks for the
+ * pause menu keeps working.
  */
 public final class AquaPauseScreen extends GameMenuScreen {
-    private static final float PAD = 10;
-    private static final float HEADER = 30;
-
-    private final Ui ui = new Ui();
-    private final Anim open = new Anim(0f, 200f);
+    private final HomeKit kit = new HomeKit();
+    private final Letters letters = new Letters(false, 0.62f);
     private final List<ClickableWidget> buttons = new ArrayList<>();
-    private ClickableWidget primary;
-    private ClickableWidget exit;
+    private final List<HomeKit.Item> items = new ArrayList<>();
     private boolean laidOut;
-    private float cardX, cardY, cardW, cardH;
-    private float aquaY, quickY;
-    private List<Module> quick = List.of();
+    /** Modules set to "In pause menu" (starred), as quiet switches in the bottom-right corner. */
+    private final List<dev.aqua.client.module.Module> quick = new ArrayList<>();
 
     public AquaPauseScreen(boolean showMenu) {
         super(showMenu);
-        open.target(1f);
     }
 
     @Override
     protected void init() {
         super.init();
-        // Other mods add their buttons after init, so the layout is made on the first frame.
+        // Other mods add their buttons after init, so the list is made on the first frame.
         laidOut = false;
     }
 
-    /** The vanilla buttons on this screen (used by the in-game tests). */
+    /** The vanilla (and mod) buttons behind the list (used by the in-game tests). */
     public List<ClickableWidget> menuButtons() {
         if (!laidOut) {
             layout();
@@ -67,83 +67,123 @@ public final class AquaPauseScreen extends GameMenuScreen {
         return buttons;
     }
 
+    /** The entries of the list, in order (used by the in-game tests). */
+    public List<HomeKit.Item> items() {
+        if (!laidOut) {
+            layout();
+        }
+        return items;
+    }
+
+    /** The middle of entry {@code i} of the list, in GUI units (used by the in-game tests). */
+    public float[] itemCenter(int i) {
+        float k = HomeKit.k(height);
+        return new float[]{45 * k, HomeKit.navTop(height, items().size()) + i * HomeKit.rowH(height) + HomeKit.rowH(height) / 2f};
+    }
+
+    /** Ids of the modules shown as quick switches (used by the in-game tests). */
+    public List<String> quickToggleIds() {
+        if (!laidOut) {
+            layout();
+        }
+        return quick.stream().map(dev.aqua.client.module.Module::id).toList();
+    }
+
+    @Nullable
+    private static String key(ClickableWidget w) {
+        return w.getMessage().getContent() instanceof TranslatableTextContent t ? t.getKey() : null;
+    }
+
     private void layout() {
         laidOut = true;
         buttons.clear();
-        for (Element e : children()) {
-            if (e instanceof ClickableWidget w && !(e instanceof TextWidget)) {
-                buttons.add(w);
-            } else if (e instanceof TextWidget tw) {
-                tw.visible = false;
-            }
-        }
-        quick = new ArrayList<>();
-        for (Module m : Aqua.modules().all()) {
+        items.clear();
+        quick.clear();
+        for (dev.aqua.client.module.Module m : Aqua.modules().all()) {
             if (Aqua.ui().isStarred(m.id())) {
                 quick.add(m);
             }
         }
-        if (buttons.isEmpty()) {
-            return;
+        for (Element e : children()) {
+            if (e instanceof ClickableWidget w && !(e instanceof TextWidget)) {
+                buttons.add(w);
+                // Hidden: the list below presses them instead.
+                w.visible = false;
+            } else if (e instanceof TextWidget tw) {
+                tw.visible = false;
+            }
         }
         buttons.sort(Comparator.comparingInt(ClickableWidget::getY).thenComparingInt(ClickableWidget::getX));
-        primary = buttons.get(0);
-        exit = buttons.get(buttons.size() - 1);
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+        ClickableWidget resume = null, advancements = null, stats = null, options = null, lan = null, exit = null;
+        List<ClickableWidget> others = new ArrayList<>();
         for (ClickableWidget w : buttons) {
-            minX = Math.min(minX, w.getX());
-            minY = Math.min(minY, w.getY());
-            maxX = Math.max(maxX, w.getX() + w.getWidth());
-            maxY = Math.max(maxY, w.getY() + w.getHeight());
-        }
-        float gridW = maxX - minX;
-        float gridH = maxY - minY;
-        float rowGap = 24;
-        float quickH = quickRowsHeight(gridW);
-        cardW = gridW + PAD * 2;
-        cardH = PAD + HEADER + gridH + rowGap + quickH + PAD;
-        cardX = Math.round((width - cardW) / 2f);
-        cardY = Math.round(Math.max(6, (height - cardH) / 2f - 6));
-        int dx = Math.round(cardX + PAD - minX);
-        int dy = Math.round(cardY + PAD + HEADER - minY);
-        for (ClickableWidget w : buttons) {
-            w.setX(w.getX() + dx);
-            // Everything under the first row moves down one row to make room for Aqua Settings.
-            w.setY(w.getY() + dy + (w.getY() > minY ? (int) rowGap : 0));
-        }
-        aquaY = primary.getY() + primary.getHeight() + 4;
-        quickY = cardY + PAD + HEADER + gridH + rowGap + 6;
-    }
-
-    private float quickRowsHeight(float w) {
-        if (quick.isEmpty()) {
-            return 14;
-        }
-        int rows = 1;
-        float x = 0;
-        for (Module m : quick) {
-            float cw = chipWidth(m);
-            if (x > 0 && x + cw > w) {
-                rows++;
-                x = 0;
+            String k = key(w);
+            if (k == null) {
+                others.add(w);
+                continue;
             }
-            x += cw + 4;
+            switch (k) {
+                case "menu.returnToGame" -> resume = w;
+                case "gui.advancements" -> advancements = w;
+                case "gui.stats" -> stats = w;
+                case "menu.options" -> options = w;
+                case "menu.shareToLan" -> lan = w;
+                case "menu.disconnect", "menu.returnToMenu" -> exit = w;
+                case "menu.sendFeedback", "menu.reportBugs", "menu.feedback" -> {
+                    // Links to minecraft.net: left out of the list.
+                }
+                default -> others.add(w);
+            }
         }
-        return 12 + Math.min(3, rows) * 15;
+        if (resume != null) {
+            items.add(press("Resume Game", Icon.PLAY, resume));
+        } else {
+            items.add(new HomeKit.Item("Resume Game", Icon.PLAY, () -> client.setScreen(null)));
+        }
+        if (advancements != null) {
+            items.add(press("Advancements", Icon.STAR, advancements));
+        }
+        if (stats != null) {
+            items.add(press("Statistics", Icon.LIST, stats));
+        }
+        if (options != null) {
+            items.add(press("Options", Icon.GEAR, options));
+        }
+        items.add(new HomeKit.Item("Aqua Settings", Icon.SPARKLES, () -> client.setScreen(Menus.create(this))));
+        items.add(new HomeKit.Item("HUD Editor", Icon.MOVE, () -> client.setScreen(new HudEditorScreen(this))));
+        for (ClickableWidget w : others) {
+            String label = w.getMessage().getString();
+            if (!label.isBlank()) {
+                items.add(press(label, Icon.BOX, w));
+            }
+        }
+        if (lan != null && lan.active) {
+            items.add(press("Open to LAN", Icon.WIFI, lan));
+        }
+        if (exit != null) {
+            boolean quit = "menu.returnToMenu".equals(key(exit));
+            items.add(press(quit ? "Save & Quit" : "Disconnect", Icon.POWER, exit));
+        }
     }
 
-    private static float chipWidth(Module m) {
-        return R2D.width(m.name(), 5.2f, AquaFont.Weight.SEMIBOLD) + 18;
+    private static HomeKit.Item press(String label, Icon icon, ClickableWidget w) {
+        return new HomeKit.Item(label, icon, () -> {
+            if (w instanceof PressableWidget p && w.active) {
+                p.onPress(new KeyInput(GLFW.GLFW_KEY_ENTER, 0, 0));
+            }
+        });
     }
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        super.renderBackground(ctx, mouseX, mouseY, delta);
         if (!shouldShowMenu()) {
             return;
         }
-        boolean glass = Glass.on();
-        ctx.fill(0, 0, width, height, Colors.withAlpha(0x05080B, Math.round((glass ? 60 : 110) * open.get())));
-        Glass.backdrop(ctx, glass ? Aqua.ui().blur.on() : client.options.getMenuBackgroundBlurrinessValue() > 0);
+        float o = kit.in(0f, 0.22f);
+        // Darker towards the list on the left, a little darker overall.
+        ctx.fill(0, 0, width, height, Colors.withAlpha(0xFF000000, 0.38f * o));
+        R2D.roundGradientH(ctx, 0, 0, width * 0.45f, height, 0, Colors.withAlpha(0xFF000000, 0.45f * o), 0);
     }
 
     @Override
@@ -151,193 +191,130 @@ public final class AquaPauseScreen extends GameMenuScreen {
         if (!laidOut) {
             layout();
         }
-        Theme t = Aqua.theme();
+        // The game draws renderBackground() just before render().
         if (!shouldShowMenu()) {
-            String s = getTitle().getString();
-            float w = R2D.width(s, 6f, AquaFont.Weight.SEMIBOLD) + 16;
-            Glass.toast(ctx, width / 2f - w / 2f, 6, w, 15, 7.5f, 1f);
-            R2D.textCentered(ctx, s, width / 2f, 13.5f, 6f, AquaFont.Weight.SEMIBOLD, t.text());
+            String paused = "Game paused";
+            float s = 12f;
+            AquaFont.draw(ctx, paused, (width - AquaFont.width(paused, s, Weight.BOLD)) / 2f, 12, s, Weight.BOLD, 0xFFFFFFFF);
             return;
         }
-        ui.begin(ctx, mouseX, mouseY);
-        float a = Anim.easeOutCubic(open.get());
-        Glass.window(ctx, cardX, cardY, cardW, cardH, 12, a);
-
-        // Header: emblem, title and what you are playing
-        float hx = cardX + PAD;
-        float hy = cardY + PAD;
-        R2D.shadow(ctx, hx, hy + 1, 15, 15, 7.5f, 9, Colors.withAlpha(t.accent(), 0.3f * a));
-        R2D.texture(ctx, WatermarkWidget.EMBLEM, hx, hy + 1, 15, 15, Colors.withAlpha(0xFFFFFF, Math.round(255 * a)));
-        R2D.text(ctx, getTitle().getString(), hx + 20, hy + 1, 8.5f, AquaFont.Weight.SEMIBOLD, Colors.fade(t.text(), a));
-        R2D.text(ctx, subtitle(), hx + 20, hy + 12, 5f, AquaFont.Weight.MEDIUM, Colors.fade(t.muted(), a));
-        String time = Session.durationMs() >= 0 ? Session.format(Session.durationMs()) : "";
-        if (!time.isEmpty()) {
-            float tw = R2D.width(time, 5.2f, AquaFont.Weight.SEMIBOLD);
-            R2D.icon(ctx, Icon.CLOCK, cardX + cardW - PAD - tw - 9, hy + 3, 6.5f, Colors.fade(t.muted(), a));
-            R2D.text(ctx, time, cardX + cardW - PAD - tw, hy + 3.5f, 5.2f, AquaFont.Weight.SEMIBOLD, Colors.fade(t.text(), a));
-        }
-        Glass.divider(ctx, cardX + PAD, cardY + PAD + HEADER - 7, cardW - PAD * 2, a);
-
-        // The vanilla (and modded) buttons, in Aqua's style
-        for (ClickableWidget w : buttons) {
-            if (!w.visible) {
-                continue;
-            }
-            drawButton(ctx, t, w, a);
-        }
-        // Aqua Settings, under Back to Game
-        if (primary != null) {
-            float bx = primary.getX(), bw = primary.getWidth(), bh = 20;
-            boolean hov = ui.hover(bx, aquaY, bw, bh);
-            float ha = ui.anim("aqua_settings", 120, 0).target(hov).get();
-            Glass.chip(ctx, bx, aquaY, bw, bh, 6, a, ha);
-            float lw = R2D.width("Aqua Settings", 6f, AquaFont.Weight.SEMIBOLD) + 10;
-            R2D.icon(ctx, Icon.DROP, bx + bw / 2f - lw / 2f, aquaY + bh / 2f - 3.5f, 7, Colors.fade(t.accent(), a));
-            R2D.textMid(ctx, "Aqua Settings", bx + bw / 2f - lw / 2f + 10, aquaY + bh / 2f, 6f, AquaFont.Weight.SEMIBOLD, Colors.fade(t.text(), a));
-            if (ui.clickedIn(bx, aquaY, bw, bh)) {
-                UiSounds.click(1f);
-                client.setScreen(Menus.create(this));
-                ui.end();
-                return;
-            }
-        }
-        quickToggles(ctx, t, a);
-        nowPlaying(ctx, t, a);
-        ui.drawTooltip(width, height);
-        ui.end();
-        if (shouldShowNowPlayingToast()) {
-            NowPlayingToast.draw(ctx, textRenderer);
-        }
+        float w = width, h = height;
+        float t = kit.since();
+        float px = (mouseX / Math.max(1f, w) - 0.5f) * 2f, py = (mouseY / Math.max(1f, h) - 0.5f) * 2f;
+        float o = kit.in(0f, 0.25f);
+        Night.dust(ctx, w, h, px * 0.4f, py * 0.4f, t + 40f, 0.8f * o);
+        letters.draw(ctx, w, h, w * 0.66f, px * 0.4f, py * 0.4f, 0.92f * o);
+        kit.header(ctx, w, h, mouseX, mouseY, o);
+        kit.nav(ctx, items, h, mouseX, mouseY, o);
+        // Where you are, how long you have played, and what is playing.
+        String where = client.isIntegratedServerRunning() ? "Singleplayer" : client.getCurrentServerEntry() != null
+                ? client.getCurrentServerEntry().address : "Multiplayer";
+        String time = Session.durationMs() >= 0 ? "  ·  " + Session.format(Session.durationMs()) + " played" : "";
+        kit.version(ctx, h, where + time + "  ·  Aqua " + Aqua.VERSION, o);
+        nowPlaying(ctx, h, o);
+        quickToggles(ctx, w, h, mouseX, mouseY, o);
+        kit.ripples(ctx, h);
     }
 
-    private String subtitle() {
-        if (client.isInSingleplayer() && client.getServer() != null) {
-            return "Singleplayer • " + client.getServer().getSaveProperties().getLevelName();
-        }
-        if (client.getCurrentServerEntry() != null && client.getCurrentServerEntry().isRealm()) {
-            return "Realms";
-        }
-        return "Multiplayer";
+    private float quickRow(float h) {
+        return 13 * HomeKit.k(h);
     }
 
-    private void drawButton(DrawContext ctx, Theme t, ClickableWidget w, float a) {
-        float x = w.getX(), y = w.getY(), bw = w.getWidth(), bh = w.getHeight();
-        boolean active = w.active;
-        boolean hov = active && ui.hover(x, y, bw, bh);
-        float ha = ui.anim("pb" + System.identityHashCode(w), 120, 0).target(hov).get();
-        float fade = a * (active ? 1f : 0.45f);
-        if (w == primary) {
-            Glass.accent(ctx, x, y, bw, bh, 6, fade, ha);
-        } else {
-            Glass.chip(ctx, x, y, bw, bh, 6, fade, ha);
-            if (w == exit && ha > 0.01f) {
-                R2D.round(ctx, x, y, bw, bh, 6, Colors.withAlpha(0xFFFF5A5F, 0.18f * ha * a));
-                R2D.outline(ctx, x, y, bw, bh, 6, 0.6f, Colors.withAlpha(0xFFFF5A5F, 0.55f * ha * a));
-            }
-        }
-        if (w.isFocused()) {
-            R2D.outline(ctx, x - 1, y - 1, bw + 2, bh + 2, 7, 0.8f, Colors.fade(t.accent(), a));
-        }
-        int fg = w == primary ? t.onAccent() : (w == exit && ha > 0.01f ? Colors.lerp(t.text(), 0xFFFFB3B5, ha) : t.text());
-        String label = AquaFont.ellipsize(w.getMessage().getString(), bw - 8, 6f, AquaFont.Weight.SEMIBOLD);
-        R2D.textCentered(ctx, label, x + bw / 2f, y + bh / 2f, 6f, AquaFont.Weight.SEMIBOLD, Colors.fade(fg, fade));
-    }
-
-    /** Ids of the modules shown as quick switches (used by the in-game tests). */
-    public List<String> quickToggleIds() {
-        List<String> l = new ArrayList<>();
-        if (quick != null) {
-            for (Module m : quick) {
-                l.add(m.id());
-            }
-        }
-        return l;
-    }
-
-    private void quickToggles(DrawContext ctx, Theme t, float a) {
-        float x0 = cardX + PAD;
-        float w = cardW - PAD * 2;
-        R2D.textMid(ctx, "QUICK TOGGLES", x0, quickY + 2, 4.4f, AquaFont.Weight.BOLD, Colors.fade(Colors.withAlpha(t.muted(), 0.8f), a));
+    /** Starred modules as a small list in the bottom-right corner: a dot (filled when on) and the name. */
+    private void quickToggles(DrawContext ctx, float w, float h, int mx, int my, float a) {
         if (quick.isEmpty()) {
-            R2D.textRight(ctx, "Star modules in Aqua Settings to see them here", x0 + w, quickY + 2, 4.6f, AquaFont.Weight.MEDIUM,
-                    Colors.fade(t.muted(), a));
             return;
         }
-        float x = x0;
-        float y = quickY + 8;
-        int row = 0;
-        for (Module m : quick) {
-            float cw = chipWidth(m);
-            if (x > x0 && x + cw > x0 + w) {
-                if (++row >= 3) {
-                    break;
-                }
-                x = x0;
-                y += 15;
+        float k = HomeKit.k(h);
+        float right = w - 27 * k;
+        float y = h - 17 * k - quick.size() * quickRow(h);
+        AquaFont.draw(ctx, "QUICK SWITCHES", right - AquaFont.width("QUICK SWITCHES", 6f * k, Weight.SEMIBOLD, 0.8f * k), y - 12 * k,
+                6f * k, Weight.SEMIBOLD, Colors.withAlpha(0xFF6E6E76, a), 0.8f * k);
+        for (dev.aqua.client.module.Module m : quick) {
+            float tw = AquaFont.width(m.name(), 7.5f * k, Weight.MEDIUM);
+            boolean over = mx >= right - tw - 14 * k && mx <= right && my >= y && my < y + quickRow(h);
+            int c = Colors.withAlpha(m.isEnabled() || over ? 0xFFFFFFFF : 0xFF9A9AA2, a);
+            AquaFont.draw(ctx, m.name(), right - tw, y + 1 * k, 7.5f * k, Weight.MEDIUM, c);
+            float dx = right - tw - 8 * k, dy = y + 5.5f * k;
+            if (m.isEnabled()) {
+                dev.aqua.client.design.Paint.circle(ctx, dx, dy, 2.6f * k, c);
+            } else {
+                dev.aqua.client.design.Paint.border(ctx, dx - 2.6f * k, dy - 2.6f * k, 5.2f * k, 5.2f * k, 2.6f * k, 0.9f, c);
             }
-            boolean on = m.isEnabled();
-            boolean hov = ui.hover(x, y, cw, 12);
-            float ha = ui.anim("qt" + m.id(), 120, 0).target(hov).get();
-            float en = ui.anim("qte" + m.id(), 160, on ? 1 : 0).target(on).get();
-            Glass.chip(ctx, x, y, cw, 12, 6, a, ha);
-            if (en > 0.01f) {
-                R2D.round(ctx, x, y, cw, 12, 6, Colors.withAlpha(t.accent(), 0.2f * en * a));
-                R2D.outline(ctx, x, y, cw, 12, 6, 0.6f, Colors.withAlpha(t.accent(), 0.6f * en * a));
-            }
-            R2D.circle(ctx, x + 7, y + 6, 2, Colors.fade(Colors.lerp(Colors.withAlpha(t.muted(), 0.6f), t.accent(), en), a));
-            R2D.textMid(ctx, m.name(), x + 12, y + 6, 5.2f, AquaFont.Weight.SEMIBOLD, Colors.fade(Colors.lerp(t.muted(), t.text(), 0.4f + en * 0.6f), a));
-            if (ui.clickedIn(x, y, cw, 12)) {
-                m.toggle();
-                UiSounds.toggle(!on);
-            }
-            x += cw + 4;
+            y += quickRow(h);
         }
     }
 
-    /** A small glass card under the menu with the song that is playing (Aqua music or Spotify). */
-    private void nowPlaying(DrawContext ctx, Theme t, float a) {
+    private boolean quickClick(double mx, double my) {
+        if (quick.isEmpty()) {
+            return false;
+        }
+        float k = HomeKit.k(height);
+        float right = width - 27 * k;
+        float y = height - 17 * k - quick.size() * quickRow(height);
+        for (dev.aqua.client.module.Module m : quick) {
+            float tw = AquaFont.width(m.name(), 7.5f * k, Weight.MEDIUM);
+            if (mx >= right - tw - 14 * k && mx <= right && my >= y && my < y + quickRow(height)) {
+                UiSounds.click(m.isEnabled() ? 0.9f : 1.1f);
+                m.toggle();
+                return true;
+            }
+            y += quickRow(height);
+        }
+        return false;
+    }
+
+    /** One quiet line with the song that is playing, above the bottom corner. */
+    private void nowPlaying(DrawContext ctx, float h, float a) {
         MusicPlayer mp = MusicPlayer.get();
         if (mp == null || mp.current() == null) {
             return;
         }
+        float k = HomeKit.k(h);
         var tr = mp.current();
-        float w = cardW;
-        float h = 24;
-        float x = cardX;
-        float y = cardY + cardH + 6;
-        if (y + h > height - 2) {
-            return;
-        }
-        Glass.toast(ctx, x, y, w, h, 9, a);
-        var cover = mp.cover();
-        if (cover != null) {
-            R2D.texture(ctx, cover, x + 5, y + 4, 16, 16, Colors.withAlpha(0xFFFFFF, Math.round(255 * a)));
-        } else {
-            R2D.roundGradientV(ctx, x + 5, y + 4, 16, 16, 4, Colors.fade(t.accent(), a), Colors.fade(t.elevated(), a));
-            R2D.icon(ctx, Icon.NOTE, x + 9, y + 8, 8, Colors.fade(t.text(), a));
-        }
-        float tx = x + 26;
-        float room = w - 26 - 30;
-        R2D.text(ctx, AquaFont.ellipsize(tr.title(), room, 5.6f, AquaFont.Weight.SEMIBOLD), tx, y + 5, 5.6f, AquaFont.Weight.SEMIBOLD, Colors.fade(t.text(), a));
-        String artist = tr.artist().isEmpty() ? (mp.isExternal() ? mp.sourceApp() : "Unknown artist") : tr.artist();
-        R2D.text(ctx, AquaFont.ellipsize(artist, room, 4.8f, AquaFont.Weight.MEDIUM), tx, y + 13.5f, 4.8f, AquaFont.Weight.MEDIUM, Colors.fade(t.muted(), a));
-        if (ui.iconButton("pm_play", x + w - 24, y + 5, 14, mp.isPlaying() ? Icon.PAUSE : Icon.PLAY, t.text(), mp.isPlaying() ? "Pause" : "Play")) {
-            mp.togglePause();
-        }
+        String line = tr.title() + (tr.artist().isEmpty() ? "" : "  —  " + tr.artist());
+        float y = h - 31 * k;
+        R2D.icon(ctx, mp.isPlaying() ? Icon.NOTE : Icon.PAUSE, 27 * k, y, 8 * k, Colors.withAlpha(0xFFFFFFFF, 0.85f * a));
+        AquaFont.draw(ctx, AquaFont.ellipsize(line, 220 * k, 7.5f * k, Weight.MEDIUM), 39 * k, y, 7.5f * k, Weight.MEDIUM,
+                Colors.withAlpha(0xFFC9C9CF, a));
     }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        if (super.mouseClicked(click, doubled)) {
+        if (!shouldShowMenu()) {
+            return super.mouseClicked(click, doubled);
+        }
+        kit.ripple(click.x(), click.y());
+        if (click.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return true;
         }
-        ui.onClick(click.button());
+        int i = kit.hit(items, click.x(), click.y(), height);
+        if (i >= 0) {
+            kit.run(items.get(i));
+            return true;
+        }
+        if (kit.gearHit(click.x(), click.y(), width, height)) {
+            UiSounds.click(1f);
+            client.setScreen(Menus.create(this));
+            return true;
+        }
+        if (quickClick(click.x(), click.y())) {
+            return true;
+        }
+        letters.click(click.x(), click.y(), width, height);
         return true;
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
-        ui.onRelease(click.button());
-        return super.mouseReleased(click);
+    public boolean keyPressed(KeyInput input) {
+        if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+            // Resume straight away.
+            client.setScreen(null);
+            return true;
+        }
+        if (shouldShowMenu() && kit.key(items, input.key())) {
+            return true;
+        }
+        return super.keyPressed(input);
     }
 }

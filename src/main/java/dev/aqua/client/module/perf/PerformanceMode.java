@@ -17,7 +17,7 @@ public final class PerformanceMode extends Module {
 
     public PerformanceMode() {
         super("performance_mode", "Performance", "Reduces background work and image memory while keeping effects and features. Disable to compare FPS.",
-                Category.PERFORMANCE, false, "performance", "fps", "optimise", "optimize", "boost");
+                Category.UTILITY, false, "performance", "fps", "optimise", "optimize", "boost");
     }
 
     public boolean lightBlur() {

@@ -24,7 +24,7 @@ public final class Nametags extends Module {
     private final BoolSetting friends = add(new BoolSetting("friends", "Friends in green", true));
 
     public Nametags() {
-        super("nametag_style", "Nametag Style", "Bigger player nametags with ping, distance and friends in green.", Category.QOL, false,
+        super("nametag_style", "Nametag Style", "Bigger player nametags with ping, distance and friends in green.", Category.RENDER, false,
                 "nametag", "name tag", "ping", "distance", "friends");
     }
 

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "modules": {
+    "custom_sky": {
+      "enabled": true,
+      "settings": {
+        "mode": "NEBULA",
+        "nebula": "DUSK",
+        "day_night": false
+      }
+    },
+    "time_changer": {
+      "enabled": true,
+      "settings": {
+        "time": 6000
+      }
+    },
+    "character_skin": {
+      "enabled": true,
+      "settings": {
+        "character": "ASTRAL"
+      }
+    },
+    "three_d_hand": {
+      "enabled": true,
+      "settings": {}
+    },
+    "hand_pose": {
+      "enabled": true,
+      "settings": {
+        "sway": 0.85,
+        "bounce": 0.8
+      }
+    },
+    "animations": {
+      "enabled": true,
+      "settings": {
+        "swing": "SMOOTH",
+        "swing_speed": 1.3,
+        "x": -0.04,
+        "y": -0.03,
+        "scale": 1.05
+      }
+    },
+    "swing_trails": {
+      "enabled": true,
+      "settings": {
+        "color": {
+          "argb": "#ffd69afa",
+          "theme": false
+        },
+        "length": 1.15
+      }
+    }
+  }
+}

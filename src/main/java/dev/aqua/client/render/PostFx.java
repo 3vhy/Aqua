@@ -56,7 +56,7 @@ public final class PostFx {
         }
         ColorGrading grade = Aqua.modules().get(ColorGrading.class);
         MotionBlur blur = Aqua.modules().get(MotionBlur.class);
-        boolean g = grade != null && grade.isEnabled();
+        boolean g = grade != null && dev.aqua.client.module.visual.Bokeh.active(grade);
         boolean b = blur != null && blur.isEnabled();
         if (!g && !b) {
             historyFresh = true;
@@ -83,13 +83,52 @@ public final class PostFx {
             }
             if (g) {
                 pass(enc, AquaPipelines.POST_COPY, main, null, tempView, s, null, null);
-                writeGrade(enc, grade.params());
+                writeGrade(enc, dev.aqua.client.module.visual.Bokeh.parameters(grade));
                 pass(enc, AquaPipelines.POST_GRADE, tempView, null, main, s, "AquaGrade", gradeBuf);
             }
             frames++;
         } catch (Throwable e) {
             broken = true;
             Problems.report("Color Grading / Motion Blur are unavailable on this system", e);
+        }
+    }
+
+    private static boolean worldBroken;
+
+    /**
+     * Glass Floor, Cyberspace and Chroma: run right after the world is drawn, while the depth buffer
+     * still holds the world (the game clears it before drawing your hand).
+     */
+    public static void applyWorld() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (worldBroken || mc.world == null || Aqua.modules() == null || !WorldFx.wanted()) {
+            return;
+        }
+        try {
+            Framebuffer fb = mc.getFramebuffer();
+            if (fb.getDepthAttachmentView() == null) {
+                return;
+            }
+            ensure(fb.textureWidth, fb.textureHeight);
+            CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
+            GpuSampler s = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
+            GpuTextureView main = fb.getColorAttachmentView();
+            pass(enc, AquaPipelines.POST_COPY, main, null, tempView, s, null, null);
+            WorldFx.draw(enc, tempView, fb.getDepthAttachmentView(), main);
+        } catch (Throwable e) {
+            worldBroken = true;
+            worldBroken(e);
+        }
+    }
+
+    private static void worldBroken(Throwable e) {
+        Problems.report("Glass Floor, Cyberspace and Chroma are unavailable on this system", e);
+        for (Class<? extends dev.aqua.client.module.Module> c : java.util.List.of(dev.aqua.client.module.visual.GlassFloor.class,
+                dev.aqua.client.module.visual.Cyberspace.class, dev.aqua.client.module.visual.Chroma.class)) {
+            var m = Aqua.modules().get(c);
+            if (m != null) {
+                m.setEnabled(false, false);
+            }
         }
     }
 
@@ -105,7 +144,7 @@ public final class PostFx {
         tempView = d.createTextureView(temp);
         historyView = d.createTextureView(history);
         if (gradeBuf == null) {
-            gradeBuf = d.createBuffer(() -> "Aqua grade UBO", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 32);
+            gradeBuf = d.createBuffer(() -> "Aqua grade UBO", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 48);
             mixBuf = d.createBuffer(() -> "Aqua mix UBO", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 16);
         }
         w = fw;
@@ -126,7 +165,11 @@ public final class PostFx {
 
     private static void writeGrade(CommandEncoder enc, float[] p) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            ByteBuffer bb = Std140Builder.onStack(stack, 32).putVec4(p[0], p[1], p[2], p[3]).putVec4(p[4], p[5], p[6], p[7]).get();
+            ByteBuffer bb = Std140Builder.onStack(stack, 48)
+                    .putVec4(p[0], p[1], p[2], p[3])
+                    .putVec4(p[4], p[5], p[6], p[7])
+                    .putVec4(p[8], p[9], p[10], p[11])
+                    .get();
             enc.writeToBuffer(gradeBuf.slice(), bb);
         }
     }

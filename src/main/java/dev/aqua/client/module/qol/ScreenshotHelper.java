@@ -22,7 +22,7 @@ public final class ScreenshotHelper extends Module {
 
     public ScreenshotHelper() {
         super("screenshot_toast", "Screenshot Notifications", "Shows a notification with a preview when you take a screenshot.",
-                Category.QOL, true, "screenshot", "f2", "capture");
+                Category.UTILITY, true, "screenshot", "f2", "capture");
         hideFromModuleList();
     }
 

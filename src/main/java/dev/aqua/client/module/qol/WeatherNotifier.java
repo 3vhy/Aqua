@@ -15,7 +15,7 @@ public final class WeatherNotifier extends Module {
     private int shown;
 
     public WeatherNotifier() {
-        super("weather_notifier", "Weather Notifier", "Shows a toast when it starts raining.", Category.QOL, false,
+        super("weather_notifier", "Weather Notifier", "Shows a toast when it starts raining.", Category.UTILITY, false,
                 "weather", "rain", "notify", "thunder");
     }
 

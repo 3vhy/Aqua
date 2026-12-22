@@ -17,7 +17,7 @@ public final class EmotesModule extends Module {
     private Perspective restore;
 
     public EmotesModule() {
-        super("emotes", "Emotes", "Play emotes on your own player from a wheel (you only).", Category.COSMETICS, true,
+        super("emotes", "Emotes", "Play emotes on your own player from a wheel (you only).", Category.PLAYER, true,
                 "emote", "dance", "wave", "wheel");
         hideFromModuleList();
     }

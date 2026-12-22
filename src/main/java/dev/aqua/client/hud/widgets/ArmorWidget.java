@@ -1,16 +1,14 @@
 package dev.aqua.client.hud.widgets;
 
-import dev.aqua.client.Aqua;
+import dev.aqua.client.design.Tokens;
 import dev.aqua.client.hud.Anchor;
+import dev.aqua.client.hud.HudKit;
 import dev.aqua.client.hud.HudWidget;
 import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.Glass;
 import dev.aqua.client.render.Icon;
-import dev.aqua.client.render.R2D;
-import dev.aqua.client.render.font.AquaFont;
+import dev.aqua.client.render.font.AquaFont.Weight;
 import dev.aqua.client.setting.BoolSetting;
 import dev.aqua.client.setting.EnumSetting;
-import dev.aqua.client.theme.Theme;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
@@ -19,10 +17,10 @@ import net.minecraft.item.Items;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Your own armour, held item and off-hand with durability (R3 0:02 hotbar-row layout). */
+/** Your own armour pieces (and optionally what you hold) with their durability. */
 public final class ArmorWidget extends HudWidget {
     public enum Layout implements EnumSetting.Displayable {
-        ROW("Row (boxes)"), COLUMN("Column with durability");
+        COLUMN("Column"), ROW("Row");
         final String l;
 
         Layout(String l) {
@@ -35,7 +33,7 @@ public final class ArmorWidget extends HudWidget {
     }
 
     public enum Durability implements EnumSetting.Displayable {
-        BAR("Bar"), PERCENT("Percent"), VALUE("Remaining"), NONE("Hidden");
+        PERCENT("Percent"), VALUE("Remaining"), BAR("Bar only"), NONE("Hidden");
         final String l;
 
         Durability(String l) {
@@ -47,18 +45,20 @@ public final class ArmorWidget extends HudWidget {
         }
     }
 
-    private final EnumSetting<Layout> layout = add(new EnumSetting<>("layout", "Layout", Layout.ROW));
-    private final EnumSetting<Durability> durability = add(new EnumSetting<>("durability", "Durability", Durability.BAR));
-    private final BoolSetting held = add(new BoolSetting("held", "Held item", true));
-    private final BoolSetting offhand = add(new BoolSetting("offhand", "Off-hand", true));
+    private final EnumSetting<Layout> layout = add(new EnumSetting<>("layout", "Layout", Layout.COLUMN));
+    private final EnumSetting<Durability> durability = add(new EnumSetting<>("durability", "Durability", Durability.PERCENT));
+    private final BoolSetting held = add(new BoolSetting("held", "Held item", false));
+    private final BoolSetting offhand = add(new BoolSetting("offhand", "Off-hand", false));
     private final BoolSetting hideEmpty = add(new BoolSetting("hide_empty", "Hide empty slots", true));
 
-    private static final float BOX = 18f;
-    private static final float GAP = 2f;
+    static final float ITEM = 22f;
+    private static final float SLOT = 30f;
+    private static final float PAD = 8f;
 
     public ArmorWidget() {
-        super("armor", "Armor Status", "Armour, held item and durability.", Icon.SHIELD, true, Anchor.BOTTOM_CENTER, 150, -2,
-                "armour", "durability", "equipment");
+        super("armor", "Armour Status", "Your armour and how worn it is.", Icon.SHIELD, false, Anchor.MIDDLE_LEFT, 10, 0,
+                "armour", "armor", "durability", "equipment");
+        hide(align);
     }
 
     private List<ItemStack> items(boolean preview) {
@@ -69,7 +69,6 @@ public final class ArmorWidget extends HudWidget {
                 out.add(new ItemStack(Items.DIAMOND_CHESTPLATE));
                 out.add(new ItemStack(Items.DIAMOND_LEGGINGS));
                 out.add(new ItemStack(Items.DIAMOND_BOOTS));
-                out.add(new ItemStack(Items.DIAMOND_SWORD));
             }
             return out;
         }
@@ -92,6 +91,10 @@ public final class ArmorWidget extends HudWidget {
                 out.add(st);
             }
         }
+        if (out.isEmpty() && preview) {
+            out.add(new ItemStack(Items.DIAMOND_HELMET));
+            out.add(new ItemStack(Items.DIAMOND_CHESTPLATE));
+        }
         return out;
     }
 
@@ -100,68 +103,83 @@ public final class ArmorWidget extends HudWidget {
         return mc.player != null && !items(false).isEmpty();
     }
 
+    private boolean textShown() {
+        return durability.is(Durability.PERCENT) || durability.is(Durability.VALUE);
+    }
+
+    private float textW() {
+        return textShown() ? 40 : 0;
+    }
+
     @Override
     public float width(boolean preview) {
         int n = Math.max(1, items(preview).size());
         if (layout.is(Layout.ROW)) {
-            return n * BOX + (n - 1) * GAP;
+            return PAD * 2 + n * (ITEM + textW() * 0f) + (n - 1) * 8;
         }
-        return BOX + 36;
+        return PAD * 2 + ITEM + (textShown() ? 8 + textW() : 0);
     }
 
     @Override
     public float height(boolean preview) {
         int n = Math.max(1, items(preview).size());
         if (layout.is(Layout.ROW)) {
-            return BOX;
+            return PAD * 2 + ITEM + 6 + (textShown() ? 14 : 0);
         }
-        return n * BOX + (n - 1) * GAP;
+        return PAD * 2 + n * SLOT - (SLOT - ITEM - 6);
     }
 
-    private static String durText(ItemStack st, Durability mode) {
+    static String durText(ItemStack st, boolean percent) {
         if (!st.isDamageable()) {
-            return st.getCount() > 1 ? "x" + st.getCount() : "";
+            return st.getCount() > 1 ? String.valueOf(st.getCount()) : "";
         }
         int max = st.getMaxDamage();
         int left = max - st.getDamage();
-        return mode == Durability.PERCENT ? Math.round(left * 100f / max) + "%" : String.valueOf(left);
+        return percent ? Math.round(left * 100f / max) + "%" : String.valueOf(left);
+    }
+
+    /** Draws an item {@link #ITEM} pixels square with its top-left at (x, y). */
+    static void item(DrawContext ctx, ItemStack st, float x, float y, float size) {
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(x, y);
+        ctx.getMatrices().scale(size / 16f, size / 16f);
+        ctx.drawItem(st, 0, 0);
+        ctx.getMatrices().popMatrix();
     }
 
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
-        Theme t = Aqua.theme();
         List<ItemStack> list = items(preview);
+        float w = width(preview);
+        float h = height(preview);
+        HudKit.surface(ctx, this, 0, 0, w, h, HudKit.CARD_R, alpha);
         boolean row = layout.is(Layout.ROW);
         for (int i = 0; i < list.size(); i++) {
             ItemStack st = list.get(i);
-            float x = row ? i * (BOX + GAP) : 0;
-            float y = row ? 0 : i * (BOX + GAP);
-            if (showBackground()) {
-                Glass.hud(ctx, x, y, BOX, BOX, 3.5f, bg(alpha));
+            float x = row ? PAD + i * (ITEM + 8) : PAD;
+            float y = row ? PAD : PAD + i * SLOT;
+            if (st.isEmpty()) {
+                continue;
             }
-            if (!st.isEmpty()) {
-                ctx.getMatrices().pushMatrix();
-                ctx.getMatrices().translate(x + 1, y + 1);
-                ctx.drawItem(st, 0, 0);
-                if (!st.isDamageable() && st.getCount() > 1) {
-                    ctx.drawStackOverlay(mc.textRenderer, st, 0, 0);
-                }
-                ctx.getMatrices().popMatrix();
-                if (st.isDamageable() && durability.get() != Durability.NONE) {
-                    float frac = 1f - st.getDamage() / (float) st.getMaxDamage();
-                    int col = Colors.lerp(0xFFFF5C5C, 0xFF3DDC84, frac);
-                    if (durability.is(Durability.BAR) || row) {
-                        R2D.round(ctx, x + 3, y + BOX - 3, BOX - 6, 1.3f, 0.65f, Colors.fade(0x66000000, alpha));
-                        R2D.round(ctx, x + 3, y + BOX - 3, (BOX - 6) * frac, 1.3f, 0.65f, Colors.fade(col, alpha));
-                    }
-                    if (!row && !durability.is(Durability.BAR)) {
-                        R2D.textMid(ctx, durText(st, durability.get()), x + BOX + 4, y + BOX / 2f, 5.6f,
-                                AquaFont.Weight.SEMIBOLD, Colors.fade(col, alpha));
+            item(ctx, st, x, y, ITEM);
+            if (st.isDamageable() && !durability.is(Durability.NONE)) {
+                float frac = 1f - st.getDamage() / (float) st.getMaxDamage();
+                int col = HudKit.durabilityColor(frac);
+                HudKit.bar(ctx, x + 2, y + ITEM + 2, ITEM - 4, 2.5f, frac, col, alpha);
+                if (textShown()) {
+                    String t = durText(st, durability.is(Durability.PERCENT));
+                    if (row) {
+                        HudKit.textCentered(ctx, this, t, x + ITEM / 2f, y + ITEM + 14, 11f, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
+                    } else {
+                        HudKit.text(ctx, this, t, x + ITEM + 8, y + ITEM / 2f + 1, 13f, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
                     }
                 }
-                if (!row && !st.isDamageable() && st.getCount() > 1) {
-                    R2D.textMid(ctx, "x" + st.getCount(), x + BOX + 4, y + BOX / 2f, 5.6f, AquaFont.Weight.SEMIBOLD,
-                            Colors.fade(t.text(), alpha));
+            } else if (st.getCount() > 1 && textShown()) {
+                String t = String.valueOf(st.getCount());
+                if (row) {
+                    HudKit.textCentered(ctx, this, t, x + ITEM / 2f, y + ITEM + 14, 11f, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
+                } else {
+                    HudKit.text(ctx, this, t, x + ITEM + 8, y + ITEM / 2f + 1, 13f, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
                 }
             }
         }

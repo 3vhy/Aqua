@@ -13,7 +13,7 @@ public final class NoBlockRotation extends Module {
     private static volatile boolean active;
 
     public NoBlockRotation() {
-        super("no_block_rotation", "No Block Rotation", "Blocks like grass and sand use one texture direction everywhere.", Category.VISUALS,
+        super("no_block_rotation", "No Block Rotation", "Blocks like grass and sand use one texture direction everywhere.", Category.RENDER,
                 false, "no block rotation", "texture rotation", "random rotation", "tiled");
     }
 

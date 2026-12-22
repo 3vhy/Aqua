@@ -40,7 +40,7 @@ public final class WaterColour extends Module {
     private static boolean registered;
 
     public WaterColour() {
-        super("water_colour", "Water Colour", "Recolours water (looks only; underwater visibility is unchanged).", Category.VISUALS, false,
+        super("water_colour", "Water Colour", "Recolours water (looks only; underwater visibility is unchanged).", Category.RENDER, false,
                 "water", "realistic water", "water colour", "water color", "ocean");
         preset.onChange(v -> refresh());
         custom.onChange(v -> refresh());

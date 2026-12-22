@@ -137,6 +137,16 @@ public final class ConfigManager {
         loadProfileInto(activeProfile);
         loading = false;
         dirty = false;
+        // Ready-made looks from the jar, written once into the profiles folder.
+        Gallery.install(profilesDir);
+        dev.aqua.client.hud.hotbar.CustomHotbar hotbar = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+        if (hotbar != null) {
+            boolean was = hotbar.isEnabled();
+            hotbar.upgradeOnce(dir);
+            if (!was && hotbar.isEnabled()) {
+                markDirty();
+            }
+        }
     }
 
     private void loadProfileInto(String name) {

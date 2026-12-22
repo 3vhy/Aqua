@@ -3,8 +3,11 @@ package dev.aqua.gametest;
 import dev.aqua.client.Aqua;
 import dev.aqua.client.cosmetic.Emotes;
 import dev.aqua.client.gui.AquaTitleScreen;
-import dev.aqua.client.gui.Ui;
+import dev.aqua.client.design.menu.Gui;
+import dev.aqua.client.design.menu.MenuScreen;
+import dev.aqua.client.design.menu.Tab;
 import dev.aqua.client.hud.HudWidget;
+import dev.aqua.client.hud.HudManager;
 import dev.aqua.client.hud.editor.HudEditorScreen;
 import dev.aqua.client.module.Keybind;
 import dev.aqua.client.module.Module;
@@ -80,6 +83,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             throw new RuntimeException(e);
         }
         Path marker = stateDir.resolve("aqua-test-phase2");
+        // Stand-in /tpa and /tpahere for the TP Macro checks (registered before any world starts).
+        TpMacroTest.registerFakeCommands();
         if (System.getenv("AQUA_SHOWCASE") != null) {
             resultFile = stateDir.resolve("aqua-showcase.txt");
             Showcase.run(context, this::pass);
@@ -91,6 +96,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             resultFile = stateDir.resolve("aqua-test-only.txt");
             context.runOnClient(mc -> mc.options.getMaxFps().setValue(30));
             context.getInput().resizeWindow(Integer.getInteger("aqua.test.width", 1280), Integer.getInteger("aqua.test.height", 720));
+            context.waitTicks(10);
             try (TestSingleplayerContext sp = createWorld(context)) {
                 sp.getClientWorld().waitForChunksRender();
                 context.waitTicks(20);
@@ -115,25 +121,31 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         case "knives" -> knifeRules(context, sp);
                         case "title_sizes" -> titleSizes(context);
                         case "hud_editor" -> hudEditor(context);
+                        case "hud_elements" -> hudElements(context, sp);
                         case "event_features" -> eventFeatures(context, sp);
                         case "menu_pages" -> menuPages(context);
                         case "airborne_menu" -> airborneMenu(context);
                         case "keybinds" -> keybindCapture(context);
                         case "toggle_modules" -> toggleEveryModule(context);
                         case "nametags" -> nametagsModule(context, sp);
-                        case "staff" -> {
-                            context.runOnClient(mc -> Aqua.modules().byId("staff_list").setEnabled(true, false));
-                            staffListRules(context);
-                        }
                         case "inspect_frames" -> inspectFrames(context, sp);
                         case "identity" -> identity(context, sp);
                         case "glass" -> glassTour(context, sp);
                         case "restyle" -> restyle(context, sp);
                         case "panels" -> panelMenu(context, sp);
+                        case "menu_layouts" -> menuLayouts(context, sp);
                         case "anubis" -> anubisModules(context, sp);
+                        case "design_system" -> designSystem(context, sp);
+                        case "module_matrix" -> ModuleMatrix.run(context, sp);
+                        case "tp_macro" -> TpMacroTest.run(context, sp, stateDir);
+                        case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu", "visuals_home" ->
+                                VisualsShots.run(context, sp, section.trim());
                         default -> throw new IllegalArgumentException("unknown section " + section);
                     }
                 }
+            }
+            if (java.util.Arrays.stream(only.split(",")).anyMatch(x -> x.trim().equals("tp_macro"))) {
+                TpMacroTest.afterWorldClosed(context);
             }
             return;
         }
@@ -195,12 +207,23 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 "speed", "blink", "fake lag", "radar", "hitbox", "criticals", "chams", "auto tool",
                 "auto riptide", "pearl catch", "pearl throw", "anchor", "crystal aura", "auto crystal", "shield breaker", "sprint reset",
                 "piercing", "camera clip", "no water fog", "elytra glide", "autopilot", "base finder", "chunk finder", "anti vanish",
-                "fake player", "bot"};
+                "fake player", "bot",
+                // The 2026 redesign's list (§0 of docs/REDESIGN.md)
+                "silent aura", "w tap", "wtap", "hit flick", "hit select", "target strafe", "crystal assist", "mace bot",
+                "spear lance", "target esp", "player esp", "storage esp", "block esp", "block entity debug", "sus chunk finder",
+                // "auto tpa" was on this list until the owner asked for TP Macro (1.4.1), which sends
+                // teleport requests only to listed players, with cooldown, permission and spam safeguards.
+                "staff list", "click pearl", "auto potion", "auto gapple", "auto elytra", "water speed", "step",
+                "target marker"};
         List<String> ids = context.computeOnClient(mc -> {
             List<String> l = new ArrayList<>();
             for (Module m : Aqua.modules().all()) {
                 l.add(m.id().toLowerCase(Locale.ROOT).replace('_', ' '));
-                l.add(m.name().toLowerCase(Locale.ROOT).replace('-', ' '));
+                // The orbiting ribbon of light (id "orbit") is called Aura, as in the Purxiy reference: a
+                // cosmetic, not a combat aura. Its id is still checked.
+                if (!(m.id().equals("orbit") && m.name().equals("Aura"))) {
+                    l.add(m.name().toLowerCase(Locale.ROOT).replace('-', ' '));
+                }
             }
             return l;
         });
@@ -215,9 +238,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         pass("No excluded/cheat module names or ids among " + (ids.size() / 2) + " modules (whole-word scan)");
 
         // Menu from the title screen.
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(new AquaTitleScreen()));
+        context.setScreen(() -> new MenuScreen(new AquaTitleScreen()));
         context.waitTicks(15);
-        context.takeScreenshot("02_menu_title_hud_page");
+        context.takeScreenshot("02_menu_title_orbit");
 
         try (TestSingleplayerContext sp = createWorld(context)) {
             sp.getClientWorld().waitForChunksRender();
@@ -229,12 +252,14 @@ public final class AquaClientGameTest implements FabricClientGameTest {
 
             music(context);
             eventFeatures(context, sp);
+            TpMacroTest.run(context, sp, resultFile.getParent());
             menuPages(context);
             airborneMenu(context);
             keybindCapture(context);
             toggleEveryModule(context);
             settingsSweep(context, sp);
             hudEditor(context);
+            hudElements(context, sp);
             cosmetics(context);
             skinsAndKnives(context, sp);
             knifeRules(context, sp);
@@ -248,8 +273,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             skyLyricsText(context);
             videoModules(context, sp);
             glassTour(context, sp);
+            designSystem(context, sp);
             restyle(context, sp);
             panelMenu(context, sp);
+            menuLayouts(context, sp);
             anubisModules(context, sp);
             for (String name : dev.aqua.gametest.sections.Sections.ALL.keySet()) {
                 newSection(name, context, sp);
@@ -356,7 +383,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> dev.aqua.client.music.MusicPlayer.get().seek(15000));
         context.waitTicks(60);
         context.takeScreenshot("03c_music_online_lyrics");
-        openTab(context, "MUSIC");
+        openSheet(context, "music");
         context.waitTicks(20);
         context.takeScreenshot("03d_music_page");
         context.setScreen(() -> null);
@@ -477,36 +504,74 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     }
 
     private void menuPages(ClientGameTestContext context) {
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(15);
-        context.takeScreenshot("04_menu_modules");
-        String[] tabs = {"WARDROBE", "MUSIC", "FRIENDS", "THEME", "CONFIG"};
+        boolean orbit = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.onOrbit());
+        check(orbit, "The menu opens on the orbit");
+        context.takeScreenshot("04_menu_orbit");
+        // The arrow keys turn the orbit; Enter opens the place in front.
+        String before = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).orbitSelected().name());
+        context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
+        context.waitTicks(12);
+        String turned = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).orbitSelected().name());
+        check(!turned.equals(before), "The right arrow turns the orbit (" + before + " to " + turned + ")");
+        context.takeScreenshot("04b_menu_orbit_turned");
+        context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+        context.waitTicks(15);
+        boolean opened = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && !m.onOrbit() && m.currentTab().name().equals(turned));
+        check(opened, "Enter opens the place in front of the orbit");
         int n = 5;
-        for (String tab : tabs) {
-            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.valueOf(tab)));
-            context.waitTicks(12);
-            boolean on = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.ClickGuiScreen g && g.tab().name().equals(tab));
-            check(on, "Menu tab " + tab.toLowerCase(Locale.ROOT) + " opens");
-            context.takeScreenshot(String.format("%02d_menu_%s", n++, tab.toLowerCase(Locale.ROOT)));
+        for (Tab tab : Tab.values()) {
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(tab));
+            context.waitTicks(15);
+            boolean on = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.currentTab() == tab && !m.onOrbit());
+            check(on, "Menu page " + tab.label + " opens");
+            context.takeScreenshot(String.format("%02d_menu_%s", n++, tab.name().toLowerCase(Locale.ROOT)));
         }
-        // Search by keyword
-        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.MODULES));
-        context.waitTicks(5);
-        context.getInput().typeChars("lyrics");
-        context.waitTicks(10);
-        context.takeScreenshot("14_menu_search_lyrics");
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openFriends());
+        context.waitTicks(12);
+        context.takeScreenshot(String.format("%02d_menu_friends", n));
+        // Tab and Shift+Tab step through the pages.
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(Tab.RENDER));
+        context.getInput().pressKey(GLFW.GLFW_KEY_TAB);
+        context.waitTicks(4);
+        boolean tabbed = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).currentTab() == Tab.PLAYER);
+        check(tabbed, "Tab moves to the next page");
+        // Escape on a page goes back to the orbit; typing anywhere searches.
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-        context.waitTicks(3);
+        context.waitTicks(15);
+        boolean back = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.onOrbit());
+        check(back, "Escape on a page goes back to the orbit");
+        context.getInput().typeChars("lyrics");
+        context.waitTicks(12);
+        List<String> results = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).searchResults());
+        context.takeScreenshot("14_menu_search_lyrics");
+        check(results.contains("sky_lyrics") && results.contains("music"),
+                "Typing searches modules (lyrics: " + String.join(", ", results.subList(0, Math.min(6, results.size()))) + ")");
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.waitTicks(6);
+        boolean searchClosed = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && !m.searching());
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         context.waitTicks(15);
         boolean closed = context.computeOnClient(mc -> mc.currentScreen == null);
-        check(closed, "Escape clears search, then closes the menu");
+        check(searchClosed && closed, "Escape closes search, then closes the menu");
     }
 
-    /** Opens Aqua's menu on one of its tabs (MODULES, WARDROBE, MUSIC, FRIENDS, THEME, CONFIG). */
-    private static void openTab(ClientGameTestContext context, String tab) {
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
-        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.valueOf(tab)));
+    /** Opens Aqua's menu on a page. */
+    private static void openTab(ClientGameTestContext context, Tab tab) {
+        context.setScreen(() -> new MenuScreen(null));
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(tab));
+    }
+
+    /** Opens Aqua's menu with a module's settings sheet. */
+    private static void openSheet(ClientGameTestContext context, String moduleId) {
+        context.setScreen(() -> new MenuScreen(null));
+        context.runOnClient(mc -> {
+            MenuScreen m = (MenuScreen) mc.currentScreen;
+            Module mod = Aqua.modules().byId(moduleId);
+            m.openTab(Tab.of(mod.category()));
+            m.openSettings(mod);
+        });
     }
 
     private void airborneMenu(ClientGameTestContext context) {
@@ -518,8 +583,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(airborne, "Player is airborne while moving and jumping");
         context.getInput().pressKey(mc -> Aqua.keybinds().menu);
         context.waitTicks(2);
-        boolean opened = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.ClickGuiScreen);
-        check(opened, "Right Shift opens the Aqua menu (panel style) while airborne");
+        boolean opened = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen);
+        check(opened, "Right Shift opens the Aqua menu while airborne");
         boolean released = context.computeOnClient(mc -> !mc.options.forwardKey.isPressed() && !mc.options.jumpKey.isPressed()
                 && !mc.options.sprintKey.isPressed());
         check(released, "Gameplay inputs are released when the menu opens");
@@ -539,19 +604,20 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     }
 
     private void keybindCapture(ClientGameTestContext context) {
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(5);
-        AtomicReference<Ui.KeyCapture> got = new AtomicReference<>();
-        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).ui().startCapture("test", got::set));
+        AtomicReference<Gui.Capture> got = new AtomicReference<>();
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).startCapture("test", got::set));
         context.getInput().pressKey(GLFW.GLFW_KEY_K);
         context.waitTicks(2);
-        check(got.get() != null && got.get().code() == GLFW.GLFW_KEY_K && got.get().type() == InputUtil.Type.KEYSYM,
-                "Keybind capture records the pressed key");
+        boolean noSearch = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && !m.searching());
+        check(got.get() != null && got.get().code() == GLFW.GLFW_KEY_K && got.get().type() == InputUtil.Type.KEYSYM && noSearch,
+                "Keybind capture records the pressed key (and the letter does not start a search)");
         got.set(null);
-        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).ui().startCapture("test2", got::set));
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).startCapture("test2", got::set));
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         context.waitTicks(2);
-        boolean stillOpen = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.ClickGuiScreen);
+        boolean stillOpen = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen);
         check(got.get() != null && got.get().cancelled() && stillOpen, "Escape cancels capture without closing the menu");
         List<String> conflicts = context.computeOnClient(mc -> {
             Module zoom = Aqua.modules().byId("fireflies");
@@ -639,17 +705,18 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.setScreen(() -> new HudEditorScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("17_hud_editor");
-        // Drag the watermark with the mouse and verify it moved and stayed on screen.
+        // Drag the watermark with the mouse and verify it moved and stayed on screen. Widgets are laid
+        // out in HUD pixels; the cursor is in window pixels.
         float[] before = context.computeOnClient(mc -> {
             HudWidget w = (HudWidget) Aqua.modules().byId("watermark");
             return new float[]{w.sx, w.sy, w.sw, w.sh};
         });
-        double scale = context.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
-        context.getInput().setCursorPos((before[0] + before[2] / 2) * scale, (before[1] + before[3] / 2) * scale);
+        double ratio = context.computeOnClient(mc -> (double) HudManager.ratio());
+        context.getInput().setCursorPos((before[0] + before[2] / 2) * ratio, (before[1] + before[3] / 2) * ratio);
         context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
         for (int i = 0; i < 10; i++) {
-            context.getInput().moveCursor(25 * scale / 3, 12 * scale / 3);
+            context.getInput().moveCursor(30 * ratio, 14 * ratio);
             context.waitTicks(1);
         }
         context.waitTicks(2);
@@ -661,6 +728,27 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return new float[]{w.sx, w.sy, w.sw, w.sh};
         });
         check(Math.abs(after[0] - before[0]) > 10 || Math.abs(after[1] - before[1]) > 5, "HUD editor drag moves a widget");
+        boolean selected = context.computeOnClient(mc -> mc.currentScreen instanceof HudEditorScreen ed
+                && ed.selected() == Aqua.modules().byId("watermark"));
+        check(selected, "Clicking an element in the HUD editor selects it");
+        // Scroll over the selected element scales it.
+        float scaleBefore = context.computeOnClient(mc -> ((HudWidget) Aqua.modules().byId("watermark")).scale());
+        context.getInput().setCursorPos((after[0] + after[2] / 2) * ratio, (after[1] + after[3] / 2) * ratio);
+        context.waitTicks(1);
+        context.getInput().scroll(2);
+        context.waitTicks(3);
+        float scaleAfter = context.computeOnClient(mc -> ((HudWidget) Aqua.modules().byId("watermark")).scale());
+        check(scaleAfter > scaleBefore + 0.05f, "Scrolling over an element scales it (" + scaleBefore + " -> " + scaleAfter + ")");
+        // Right-click opens that element's settings beside it.
+        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.waitTicks(10);
+        boolean panel = context.computeOnClient(mc -> mc.currentScreen instanceof HudEditorScreen ed
+                && ed.settingsFor() == Aqua.modules().byId("watermark"));
+        check(panel, "Right-clicking an element opens its settings");
+        context.takeScreenshot("17b_hud_editor_settings");
+        context.runOnClient(mc -> ((HudEditorScreen) mc.currentScreen).showList(true));
+        context.waitTicks(10);
+        context.takeScreenshot("17c_hud_editor_list");
         context.runOnClient(mc -> {
             for (HudWidget w : Aqua.hud().widgets()) {
                 w.resetLayout();
@@ -669,12 +757,251 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         boolean restored = context.computeOnClient(mc -> {
             HudWidget w = (HudWidget) Aqua.modules().byId("watermark");
-            return w.offX() == 5f && w.offY() == 5f;
+            return w.offX() == 10f && w.offY() == 10f && Math.abs(w.scale() - 1f) < 0.001f;
         });
-        check(restored, "HUD editor 'Reset all' restores the default layout");
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        check(restored, "HUD editor 'Reset layout' restores the default layout");
+        // Esc steps back: settings, list, then the editor itself.
+        for (int i = 0; i < 4 && context.computeOnClient(mc -> mc.currentScreen != null); i++) {
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitTicks(4);
+        }
+        boolean closed = context.computeOnClient(mc -> mc.currentScreen == null);
+        check(closed, "Esc closes the HUD editor's panels, then the editor");
+    }
+
+    /** Sets an enum setting by its constant's name. */
+    private static void setEnum(String module, String setting, String value) {
+        find(module, setting).fromJson(new com.google.gson.JsonPrimitive(value));
+    }
+
+    /** Fills the hotbar and off-hand with a varied kit: tools with wear, stacks and a totem. */
+    private static void hotbarKit(TestSingleplayerContext sp) {
+        String[] kit = {"netherite_sword[damage=17]", "diamond_pickaxe[damage=900]", "bow[damage=300]", "golden_apple 16",
+                "pink_wool 64", "cooked_beef 64", "ender_pearl 16", "trident[damage=120]", "air"};
+        for (int i = 0; i < kit.length; i++) {
+            sp.getServer().runCommand("item replace entity @a hotbar." + i + " with minecraft:" + kit[i]);
+        }
+        sp.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:totem_of_undying");
+        sp.getServer().runCommand("item replace entity @a armor.head with minecraft:iron_helmet");
+        sp.getServer().runCommand("item replace entity @a armor.chest with minecraft:iron_chestplate");
+        sp.getServer().runCommand("xp set @a 0 points");
+        sp.getServer().runCommand("xp set @a 34 levels");
+        sp.getServer().runCommand("xp add @a 60 points");
+    }
+
+    /** Look-only modules switched on for the personalised HUD, so its module list has lines to show. */
+    private static final String[] SCENE_MODULES = {"block_outline", "jump_circles", "hit_particles", "cape", "halo", "emotes",
+            "item_glow", "weather_notifier", "particles"};
+
+    private void hudElements(ClientGameTestContext context, TestSingleplayerContext sp) {
+        // A fresh install's HUD: default elements, layout and accent, vanilla hotbar.
+        sp.getServer().runCommand("gamemode survival @a");
+        sp.getServer().runCommand("time set 6000");
+        sp.getServer().runCommand("weather clear");
+        sp.getServer().runCommand("effect clear @a");
+        hotbarKit(sp);
+        context.runOnClient(mc -> {
+            Aqua.themes().reset();
+            for (HudWidget w : Aqua.hud().widgets()) {
+                w.resetToDefaults();
+            }
+            Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).resetToDefaults();
+            HudEditorScreen.autoArrange();
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.player.setYaw(30f);
+            mc.player.setPitch(-12f);
+        });
+        context.waitTicks(60);
+        context.runOnClient(mc -> mc.getToastManager().clear());
+        context.waitTicks(2);
+        context.takeScreenshot("60_hud_default");
+        String off = offscreen(context);
+        check(off.isEmpty(), "Default HUD stays on screen at 1600x900" + (off.isEmpty() ? "" : " (" + off + ")"));
+        boolean squareHotbar = context.computeOnClient(mc -> {
+            var hb = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+            return hb.isEnabled() && hb.slots.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Slots.SQUARE
+                    && hb.highlight.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Highlight.OUTLINE;
+        });
+        check(squareHotbar, "The custom hotbar is on by default, with square slots and the outline highlight (since 1.3.1)");
+
+        // Portrait window, as in a phone recording: the HUD keeps its size relative to the height.
+        context.getInput().resizeWindow(576, 1024);
+        context.waitTicks(20);
+        context.takeScreenshot("60b_hud_default_portrait");
+        off = offscreen(context);
+        check(off.isEmpty(), "Default HUD stays on screen in a 576x1024 portrait window" + (off.isEmpty() ? "" : " (" + off + ")"));
+        context.getInput().resizeWindow(1600, 900);
+        context.waitTicks(20);
+
+        // A personalised HUD: red accent, status bar, inline coordinates, keystrokes, a clean module
+        // list and the custom hotbar.
+        context.runOnClient(mc -> {
+            Aqua.themes().setAccent(0xFFFF3B4E);
+            Aqua.modules().byId("status_bar").setEnabled(true, false);
+            Aqua.modules().byId("keystrokes").setEnabled(true, false);
+            Aqua.modules().byId("compass").setEnabled(false, false);
+            Aqua.modules().byId("watermark").setEnabled(false, false);
+            setEnum("position", "layout", "INLINE");
+            HudWidget pos = (HudWidget) Aqua.modules().byId("position");
+            pos.setLayout(dev.aqua.client.hud.Anchor.MIDDLE_LEFT, 40, -100);
+            ((dev.aqua.client.setting.BoolSetting) find("position", "background")).set(false);
+            ((dev.aqua.client.setting.BoolSetting) find("position", "shadow")).set(true);
+            pos.setScale(1.35f);
+            setEnum("module_list", "style", "CLEAN");
+            for (String id : SCENE_MODULES) {
+                Aqua.modules().byId(id).setEnabled(true, false);
+            }
+            Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).setEnabled(true, false);
+            mc.player.getInventory().setSelectedSlot(7);
+        });
+        context.waitTicks(8);
+        // The kit unlocks recipes; their vanilla toasts would cover the module list (and chat the HUD).
+        context.runOnClient(mc -> {
+            mc.getToastManager().clear();
+            mc.inGameHud.getChatHud().clear(false);
+        });
+        context.waitTicks(2);
+        context.takeScreenshot("61_hud_custom_red_accent");
+        boolean customOn = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).isEnabled());
+        check(customOn, "Custom hotbar switches on");
+        float lift = context.computeOnClient(mc -> dev.aqua.client.Hooks.hotbarLift());
+        check(lift > 3f, "The custom hotbar floats above the bottom and lifts the bars above it (" + lift + " GUI units)");
+
+        // The highlight crosses the whole row in its slide time (70 ms) and lands without overshooting.
+        {
+            dev.aqua.client.design.Spring sp70 = new dev.aqua.client.design.Spring(0f, dev.aqua.client.hud.hotbar.CustomHotbar.slideMotion(70)).target(8f);
+            float peak = 0f;
+            float at35 = 0f;
+            for (int i = 1; i <= 70; i++) {
+                sp70.stepRaw(0.001f);
+                peak = Math.max(peak, sp70.peek());
+                if (i == 35) {
+                    at35 = sp70.peek();
+                }
+            }
+            check(sp70.peek() > 7.8f && peak <= 8.001f && at35 > 5.5f,
+                    "The hotbar highlight slides from slot 1 to slot 9 in 70 ms without overshoot (" + at35 + " at 35 ms, "
+                            + sp70.peek() + " at 70 ms, peak " + peak + ")");
+        }
+        context.runOnClient(mc -> {
+            ((dev.aqua.client.setting.NumberSetting) find("hotbar", "slide_ms")).set(0.0);
+            mc.player.getInventory().setSelectedSlot(0);
+        });
+        context.waitTicks(2);
+        context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(7));
+        context.waitTicks(1);
+        float jumped = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).highlightSlot());
+        check(jumped == 7f, "With a slide time of 0 the highlight jumps straight to the slot (" + jumped + ")");
+        context.runOnClient(mc -> find("hotbar", "slide_ms").reset());
+
+        // The custom hotbar's highlight styles, with the held item's name fading after about 2s.
+        for (String style : new String[]{"BOX", "UNDERLINE", "GLOW"}) {
+            context.runOnClient(mc -> {
+                setEnum("hotbar", "highlight", style);
+                mc.player.getInventory().setSelectedSlot(style.equals("BOX") ? 1 : style.equals("UNDERLINE") ? 3 : 0);
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("62_custom_hotbar_" + style.toLowerCase(Locale.ROOT));
+        }
+        context.waitTicks(60);
+        context.takeScreenshot("62d_custom_hotbar_name_faded");
+        context.runOnClient(mc -> setEnum("hotbar", "slots", "CIRCLE"));
         context.waitTicks(3);
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.takeScreenshot("62f_custom_hotbar_circle_tiles");
+        context.runOnClient(mc -> setEnum("hotbar", "slots", "ROUNDED"));
+        context.runOnClient(mc -> {
+            setEnum("hotbar", "highlight", "BOX");
+            ((dev.aqua.client.setting.BoolSetting) find("hotbar", "xp_line")).set(false);
+        });
+        context.waitTicks(4);
+        context.takeScreenshot("62e_custom_hotbar_vanilla_xp");
+        context.runOnClient(mc -> ((dev.aqua.client.setting.BoolSetting) find("hotbar", "xp_line")).set(true));
+
+        // Keystrokes: pressed keys turn accent.
+        context.getInput().holdKey(GLFW.GLFW_KEY_W);
+        context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.waitTicks(4);
+        context.takeScreenshot("63_keystrokes_pressed");
+        context.getInput().releaseKey(GLFW.GLFW_KEY_W);
+        context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.runOnClient(mc -> mc.player.setVelocity(0, 0, 0));
+        context.waitTicks(10);
+
+        // Target HUD: hit a training dummy that holds a crystal and a totem.
+        context.runOnClient(mc -> {
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.player.setYaw(0f);
+            mc.player.setPitch(10f);
+        });
+        context.waitTicks(4);
+        String pos = context.computeOnClient(mc -> String.format(Locale.ROOT, "%.2f %.2f %.2f", mc.player.getX(), mc.player.getY(), mc.player.getZ() + 2.2));
+        sp.getServer().runCommand("summon minecraft:zombie " + pos + " {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],"
+                + "CustomName:\"Training Dummy\",equipment:{mainhand:{id:\"minecraft:end_crystal\",count:1},"
+                + "offhand:{id:\"minecraft:totem_of_undying\",count:1},head:{id:\"minecraft:iron_helmet\",count:1},"
+                + "chest:{id:\"minecraft:iron_chestplate\",count:1}}}");
+        context.waitTicks(15);
+        context.getInput().pressKey(o -> o.attackKey);
+        context.waitTicks(12);
+        context.takeScreenshot("64_target_hud");
+        boolean targetShown = context.computeOnClient(mc -> Aqua.modules().byId("target_hud").isEnabled()
+                && ((HudWidget) Aqua.modules().byId("target_hud")).hasContent());
+        check(targetShown, "Target HUD shows the entity you hit");
+        context.waitTicks(80);
+        boolean targetHidden = context.computeOnClient(mc -> !((HudWidget) Aqua.modules().byId("target_hud")).hasContent());
+        check(targetHidden, "Target HUD hides 3 seconds after the last hit");
+        sp.getServer().runCommand("kill @e[type=minecraft:zombie]");
+
+        // Notifications dock above the hotbar.
+        context.runOnClient(mc -> {
+            Aqua.modules().byId("ambience").toggle();
+            Aqua.modules().byId("ambience").toggle();
+        });
+        context.waitTicks(8);
+        context.takeScreenshot("65_notifications_above_hotbar");
+
+        // Everything saves: layout units and the switches survive a save and load.
+        String saved = context.computeOnClient(mc -> {
+            Aqua.config().save();
+            com.google.gson.JsonObject hud = Aqua.hud().toJson();
+            if (!hud.has("units") || hud.get("units").getAsInt() != HudManager.LAYOUT_UNITS) {
+                return "no units marker";
+            }
+            HudWidget pos2 = (HudWidget) Aqua.modules().byId("position");
+            com.google.gson.JsonObject layout = pos2.layoutJson();
+            pos2.resetLayout();
+            pos2.layoutFromJson(layout);
+            if (pos2.offX() != 40f || pos2.offY() != -100f || Math.abs(pos2.scale() - 1.35f) > 0.001f) {
+                return "layout did not round-trip (" + pos2.offX() + ", " + pos2.offY() + ")";
+            }
+            return "ok";
+        });
+        check("ok".equals(saved), "HUD layout saves with its units marker and restores (" + saved + ")");
+
+        // Back to the defaults for the sections that follow.
+        context.runOnClient(mc -> {
+            for (String id : SCENE_MODULES) {
+                Aqua.modules().byId(id).setEnabled(Aqua.modules().byId(id).enabledByDefault(), false);
+            }
+            Aqua.themes().reset();
+            for (HudWidget w : Aqua.hud().widgets()) {
+                w.resetToDefaults();
+            }
+            Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class).resetToDefaults();
+            HudEditorScreen.autoArrange();
+            Aqua.config().save();
+        });
+        float[] lifts = context.computeOnClient(mc -> {
+            var hb = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+            float liftOn = dev.aqua.client.Hooks.hotbarLift();
+            hb.setEnabled(false, false);
+            float liftOff = dev.aqua.client.Hooks.hotbarLift();
+            hb.setEnabled(hb.enabledByDefault(), false);
+            return new float[]{liftOn, liftOff};
+        });
+        check(lifts[1] == 0f, "With the custom hotbar off the vanilla bars stay where they are");
+        check(lifts[0] >= 0f, "With the custom hotbar on (the default) the bars keep their distance from it (lift " + lifts[0] + ")");
+        sp.getServer().runCommand("gamemode creative @a");
+        sp.getServer().runCommand("clear @a");
         context.waitTicks(5);
     }
 
@@ -703,7 +1030,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             mc.options.setPerspective(Perspective.FIRST_PERSON);
             Emotes.stop();
         });
-        openTab(context, "WARDROBE");
+        openSheet(context, "character_skin");
         context.waitTicks(20);
         context.takeScreenshot("24_wardrobe_preview");
         context.setScreen(() -> null);
@@ -842,16 +1169,17 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         pass("Kill effect styles rendered (lightning, soul, firework)");
 
-        // Wardrobe: every tab, with live 3D previews in the cards
-        openTab(context, "WARDROBE");
-        String[] tabs = {"SKINS", "WINGS", "HATS", "CAPES", "KNIVES", "EMOTES", "KILL"};
-        for (String tab : tabs) {
-            context.runOnClient(mc -> setWardrobeTab((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen, tab));
-            context.waitTicks(10);
-            context.takeScreenshot("41_wardrobe_" + tab.toLowerCase(Locale.ROOT));
+        // Wardrobe: each cosmetic's sheet, with live 3D previews in its picture grid
+        String[] looks = {"character_skin", "wings", "hats", "cape", "knives", "emotes", "kill_effects"};
+        for (String id : looks) {
+            openSheet(context, id);
+            context.waitTicks(14);
+            String shown = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.sheetModule() != null ? m.sheetModule().id() : "");
+            check(shown.equals(id), "Wardrobe: the " + id + " sheet opens");
+            context.takeScreenshot("41_wardrobe_" + id);
         }
         // Selecting a 3D skin card enables it
-        context.runOnClient(mc -> setWardrobeTab((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen, "SKINS"));
+        openSheet(context, "character_skin");
         context.waitTicks(5);
         boolean picked = context.computeOnClient(mc -> {
             var cs = Aqua.modules().get(dev.aqua.client.module.cosmetic.CharacterSkin.class);
@@ -861,7 +1189,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         context.waitTicks(10);
         context.takeScreenshot("42_wardrobe_penguin_selected");
-        check(picked, "Wardrobe: all 7 tabs render and a selected 3D skin becomes your look");
+        check(picked, "Wardrobe: a selected 3D skin becomes your look");
         context.setScreen(() -> null);
         context.runOnClient(mc -> {
             Aqua.modules().get(dev.aqua.client.module.cosmetic.CharacterSkin.class).setEnabled(false, false);
@@ -1140,7 +1468,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             String calls = Files.exists(log) ? Files.readString(log) : "";
             check(next.equals("'Tis the Gift to Be Simple|Joseph Brackett") && calls.contains("call PlayPause") && calls.contains("call Next"),
                     "Play/pause and next from Aqua reach Spotify (" + next + ")");
-            openTab(context, "MUSIC");
+            openSheet(context, "music");
             context.waitTicks(20);
             context.takeScreenshot("54_music_page_spotify");
             context.setScreen(() -> null);
@@ -1526,10 +1854,14 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             }
             return l;
         });
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(10);
         for (String[] m : mods) {
-            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).openSettings(Aqua.modules().byId(m[0])));
+            context.runOnClient(mc -> {
+                Module mod = Aqua.modules().byId(m[0]);
+                ((MenuScreen) mc.currentScreen).openTab(Tab.of(mod.category()));
+                ((MenuScreen) mc.currentScreen).openSettings(mod);
+            });
             context.waitTicks(8);
             context.takeScreenshot("ms_" + m[0]);
         }
@@ -1561,12 +1893,13 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(c1 > c0, "glass HUD backgrounds blur the game view each frame");
         context.takeScreenshot("glass_hud");
 
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
-        context.waitTicks(10);
-        for (String nav : new String[]{"MODULES", "WARDROBE", "MUSIC", "FRIENDS", "THEME", "CONFIG"}) {
-            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.valueOf(nav)));
-            context.waitTicks(8);
-            context.takeScreenshot("glass_menu_" + nav.toLowerCase(java.util.Locale.ROOT));
+        context.setScreen(() -> new MenuScreen(null));
+        context.waitTicks(12);
+        context.takeScreenshot("glass_menu_orbit");
+        for (Tab nav : Tab.values()) {
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(nav));
+            context.waitTicks(10);
+            context.takeScreenshot("glass_menu_" + nav.name().toLowerCase(java.util.Locale.ROOT));
         }
         context.runOnClient(mc -> Aqua.ui().style.set(dev.aqua.client.config.UiSettings.Style.SOLID));
         context.waitTicks(6);
@@ -1599,11 +1932,13 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         context.waitTicks(10);
         context.takeScreenshot("glass_full_hud");
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
-        for (String nav : new String[]{"MODULES", "WARDROBE", "THEME"}) {
-            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(dev.aqua.client.gui.ClickGuiScreen.Tab.valueOf(nav)));
+        context.setScreen(() -> new MenuScreen(null));
+        context.waitTicks(15);
+        context.takeScreenshot("glass_full_menu_orbit");
+        for (Tab nav : new Tab[]{Tab.RENDER, Tab.COSMETICS, Tab.SETTINGS}) {
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(nav));
             context.waitTicks(12);
-            context.takeScreenshot("glass_full_menu_" + nav.toLowerCase(java.util.Locale.ROOT));
+            context.takeScreenshot("glass_full_menu_" + nav.name().toLowerCase(java.util.Locale.ROOT));
         }
         context.setScreen(() -> null);
         context.runOnClient(mc -> mc.openGameMenu(false));
@@ -1646,8 +1981,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 "Pause menu keeps the vanilla buttons (" + labels + ")");
         context.takeScreenshot("restyle_pause_menu");
         int[] back = context.computeOnClient(mc -> {
-            var w = ((dev.aqua.client.gui.AquaPauseScreen) mc.currentScreen).menuButtons().get(0);
-            return new int[]{w.getX() + w.getWidth() / 2, w.getY() + w.getHeight() / 2};
+            float[] c = ((dev.aqua.client.gui.AquaPauseScreen) mc.currentScreen).itemCenter(0);
+            return new int[]{Math.round(c[0]), Math.round(c[1])};
         });
         context.getInput().setCursorPos(back[0] * scale, back[1] * scale);
         context.waitTicks(3);
@@ -1934,33 +2269,6 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             mod(dev.aqua.client.module.visual.HandPose.class).resetToDefaults();
         });
 
-        // Target Marker on a mob you hit.
-        sp.getServer().runCommand("summon minecraft:husk ~ ~ ~3 {NoAI:1b,Silent:1b,attributes:[{id:\"minecraft:max_health\",base:200}],Health:200f}");
-        context.waitTicks(5);
-        context.runOnClient(mc -> {
-            mod(dev.aqua.client.module.visual.TargetMarker.class).setEnabled(true, false);
-            mc.player.setYaw(0f);
-            mc.player.setPitch(10f);
-        });
-        context.waitTicks(3);
-        context.runOnClient(mc -> {
-            net.minecraft.entity.Entity husk = null;
-            for (net.minecraft.entity.Entity e : mc.world.getEntities()) {
-                if (e.getType() == net.minecraft.entity.EntityType.HUSK) {
-                    husk = e;
-                }
-            }
-            if (husk != null) {
-                mc.interactionManager.attackEntity(mc.player, husk);
-            }
-        });
-        context.waitTicks(8);
-        context.takeScreenshot("anubis_target_marker");
-        long tmd = context.computeOnClient(mc -> mod(dev.aqua.client.module.visual.TargetMarker.class).drawn());
-        check(tmd > 0, "Target Marker marks the mob you hit");
-        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
-        context.runOnClient(mc -> mod(dev.aqua.client.module.visual.TargetMarker.class).setEnabled(false, false));
-
         // 3D Hand: the 3D Character's arm in first person.
         long h0 = context.computeOnClient(mc -> dev.aqua.client.module.visual.ThreeDHand.drawn());
         sp.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:air");
@@ -2107,7 +2415,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** The panel menu (layout of the reference video): panels, tooltip, settings card, tabs. */
+    /** The category page at 1280x720: cards, real clicks, the settings sheet, key capture, search and the other pages. */
     private void panelMenu(ClientGameTestContext context, TestSingleplayerContext sp) {
         int[] size = context.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.options.getGuiScale().getValue()});
         context.getInput().resizeWindow(1280, 720);
@@ -2119,7 +2427,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.waitTicks(10);
         sp.getServer().runCommand("time set midnight");
         context.runOnClient(mc -> {
-            for (String id : new String[]{"freelook", "time_changer", "staff_list", "name_protect", "chat_style", "hit_fx", "character_skin", "block_outline",
+            for (String id : new String[]{"freelook", "time_changer", "name_protect", "chat_style", "hit_fx", "character_skin", "block_outline",
                     "hit_particles", "jump_circles", "zoom", "performance"}) {
                 Module m = Aqua.modules().byId(id);
                 if (m != null) {
@@ -2127,87 +2435,95 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 }
             }
         });
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
-        context.waitTicks(15);
+        context.setScreen(() -> new MenuScreen(null));
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(Tab.UTILITY));
+        context.waitTicks(20);
         context.takeScreenshot("panels_menu");
-        double s = context.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
-        // Rest the mouse on the second row of the Render panel: the tooltip appears.
-        context.getInput().setCursorPos((25 + 20) * s, (62 + 12 + 10.65 * 1.5) * s);
-        wallWait(context, 700);
-        context.waitTicks(2);
-        context.takeScreenshot("panels_tooltip");
-        // Every module is in exactly one panel.
+        // Every module is on exactly one page, with an icon and its own line.
         String missing = context.computeOnClient(mc -> {
-            java.util.Set<Module> seen = new java.util.HashSet<>();
-            for (dev.aqua.client.gui.click.MenuPanel p : dev.aqua.client.gui.click.MenuPanel.values()) {
-                seen.addAll(dev.aqua.client.gui.ClickGuiScreen.modulesOf(p));
+            java.util.Map<Module, Integer> seen = new java.util.HashMap<>();
+            for (Tab t : Tab.values()) {
+                for (Module m : MenuScreen.modules(t)) {
+                    seen.merge(m, 1, Integer::sum);
+                }
             }
             StringBuilder b = new StringBuilder();
             for (Module m : Aqua.modules().all()) {
-                if (!seen.contains(m)) {
+                if (seen.getOrDefault(m, 0) != 1 || !dev.aqua.client.design.menu.Catalog.covers(m)) {
                     b.append(m.id()).append(' ');
                 }
             }
             return b.toString();
         });
-        check(missing.isEmpty(), "Every module appears in a panel" + (missing.isEmpty() ? "" : " (missing " + missing + ")"));
-        // A real left click on a row switches the module; a real right click opens its settings card.
-        float[] row = context.computeOnClient(mc -> {
-            List<Module> l = dev.aqua.client.gui.ClickGuiScreen.modulesOf(dev.aqua.client.gui.click.MenuPanel.MISC);
-            int i = l.indexOf(Aqua.modules().byId("coord_snapper"));
-            return new float[]{164 + 20, (float) (61 + 11.5 + 0.5 + i * 10.65 + 5.3)};
-        });
+        check(missing.isEmpty(), "Every module is on exactly one page, with an icon and a line" + (missing.isEmpty() ? "" : " (not: " + missing + ")"));
+        // A real left click on a card switches the module; a real right click opens its settings sheet.
+        double[] at = context.computeOnClient(mc -> MenuScreen.cardCenter("coord_snapper"));
+        int[] win = context.computeOnClient(mc -> new int[]{mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight()});
+        check(at != null && at[0] > 0 && at[1] > 0 && at[0] < win[0] && at[1] < win[1], "The Coord Snapper card is on screen on the Utility page");
         boolean on0 = context.computeOnClient(mc -> Aqua.modules().byId("coord_snapper").isEnabled());
-        context.getInput().setCursorPos(row[0] * s, row[1] * s);
-        context.waitTicks(2);
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.waitTicks(3);
+        context.takeScreenshot("panels_card_hover");
         context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         context.waitTicks(3);
         boolean on1 = context.computeOnClient(mc -> Aqua.modules().byId("coord_snapper").isEnabled());
-        check(on0 != on1, "Left-click on a panel row switches the module");
+        check(on0 != on1, "Left-click on a card switches the module");
         context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-        context.waitTicks(4);
-        String card = context.computeOnClient(mc -> {
-            Module m = ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).openCard();
+        context.waitTicks(15);
+        String sheet = context.computeOnClient(mc -> {
+            Module m = ((MenuScreen) mc.currentScreen).sheetModule();
             return m == null ? "" : m.id();
         });
-        check(card.equals("coord_snapper"), "Right-click opens the module's settings card (" + card + ")");
+        check(sheet.equals("coord_snapper"), "Right-click opens the module's settings sheet (" + sheet + ")");
         context.takeScreenshot("panels_card_coord_snapper");
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-        context.waitTicks(10);
-        boolean cardClosed = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.ClickGuiScreen g && g.openCard() == null);
-        check(cardClosed, "Escape closes the settings card and keeps the menu open");
+        context.waitTicks(12);
+        boolean sheetClosed = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen g && g.sheetModule() == null && !g.onOrbit());
+        check(sheetClosed, "Escape closes the settings sheet and keeps the page open");
         context.runOnClient(mc -> Aqua.modules().byId("coord_snapper").setEnabled(on0, false));
-        // Typing searches; the Search panel lists matches.
+        // A middle click waits for a key for the module; Escape cancels it.
+        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
+        context.waitTicks(3);
+        boolean capturing = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).capturing());
+        context.takeScreenshot("panels_card_key_capture");
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.waitTicks(3);
+        boolean done = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen g && !g.capturing() && !g.onOrbit());
+        check(capturing && done, "Middle-click on a card waits for a key; Escape cancels it");
+        // Typing searches modules and their settings.
         for (char ch : "slow".toCharArray()) {
             context.getInput().typeChar(ch);
         }
-        context.waitTicks(4);
+        context.waitTicks(6);
         context.takeScreenshot("panels_search");
-        boolean found = context.computeOnClient(mc -> Aqua.modules().search("slow").contains(Aqua.modules().byId("slow_swing")));
-        check(found, "Search finds Slow Swing");
+        List<String> found = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).searchResults());
+        check(!found.isEmpty() && found.get(0).equals("slow_swing"), "Search puts Slow Swing first for 'slow' (" + found + ")");
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-        context.waitTicks(3);
-        // Drag the Render panel by its header.
-        context.getInput().setCursorPos((25 + 30) * s, (62 + 5) * s);
-        context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-        context.waitTicks(2);
-        for (int i = 0; i < 6; i++) {
-            context.getInput().moveCursor(6 * s, 4 * s);
-            context.waitTicks(1);
-        }
-        context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-        context.waitTicks(3);
-        String layout = context.computeOnClient(mc -> Aqua.ui().panelLayout.get());
-        check(layout.contains("RENDER:") && !layout.contains("RENDER:25.0,62.0"), "Dragging a panel header moves the panel (" +
-                layout.substring(0, Math.min(40, layout.length())) + ")");
-        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).resetLayout());
-        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).openSettings(Aqua.modules().byId("character_skin")));
-        context.waitTicks(12);
+        context.waitTicks(6);
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).search("knife items"));
+        context.waitTicks(6);
+        List<String> setting = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).searchResults());
+        context.takeScreenshot("panels_search_setting");
+        context.getInput().pressKey(GLFW.GLFW_KEY_DOWN);
+        context.getInput().pressKey(GLFW.GLFW_KEY_UP);
+        context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+        context.waitTicks(30);
+        String opened = context.computeOnClient(mc -> {
+            MenuScreen g = (MenuScreen) mc.currentScreen;
+            return (g.searching() ? "searching " : "") + (g.sheetModule() == null ? "" : g.sheetModule().id());
+        });
+        check(!setting.isEmpty() && setting.get(0).equals("knives/items") && opened.equals("knives"),
+                "Search finds a setting, and Enter opens its module's sheet at it (" + setting + " -> " + opened + ")");
+        context.takeScreenshot("panels_search_setting_opened");
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.waitTicks(10);
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openSettings(Aqua.modules().byId("character_skin")));
+        context.waitTicks(15);
         context.takeScreenshot("panels_card");
-        for (dev.aqua.client.gui.ClickGuiScreen.Tab t : new dev.aqua.client.gui.ClickGuiScreen.Tab[]{
-                dev.aqua.client.gui.ClickGuiScreen.Tab.FRIENDS, dev.aqua.client.gui.ClickGuiScreen.Tab.THEME, dev.aqua.client.gui.ClickGuiScreen.Tab.CONFIG}) {
-            context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).setTab(t));
-            context.waitTicks(10);
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).closeSheet());
+        for (Tab t : new Tab[]{Tab.PROFILE, Tab.SETTINGS, Tab.CONFIGS}) {
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(t));
+            context.waitTicks(12);
             context.takeScreenshot("panels_tab_" + t.name().toLowerCase(java.util.Locale.ROOT));
         }
         context.setScreen(() -> null);
@@ -2215,6 +2531,100 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> {
             mc.options.getGuiScale().setValue(size[2]);
             mc.onResolutionChanged();
+        });
+        context.waitTicks(5);
+    }
+
+    /**
+     * The menu at the sizes of the reference shots: 1920x1080 (landscape) and 576x1024 (the vertical
+     * clips), every place and the sheet, preview, picker and search. Screenshots are named ml_*.
+     */
+    private void menuLayouts(ClientGameTestContext context, TestSingleplayerContext sp) {
+        int[] size = context.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.options.getGuiScale().getValue()});
+        sp.getServer().runCommand("time set 13000");
+        sp.getServer().runCommand("weather clear");
+        String[] on = {"custom_sky", "fireflies", "wings", "halo", "character_skin"};
+        java.util.Map<String, Boolean> before = context.computeOnClient(mc -> {
+            java.util.Map<String, Boolean> m0 = new java.util.HashMap<>();
+            for (String id : on) {
+                m0.put(id, Aqua.modules().byId(id).isEnabled());
+                Aqua.modules().byId(id).setEnabled(true, false);
+            }
+            ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.visual.CustomSky.Mode>) find("custom_sky", "mode"))
+                    .set(dev.aqua.client.module.visual.CustomSky.Mode.NEBULA);
+            return m0;
+        });
+        int problems0 = context.computeOnClient(mc -> dev.aqua.client.util.Problems.count());
+        for (int[] dim : new int[][]{{1920, 1080}, {576, 1024}}) {
+            String tag = dim[0] > dim[1] ? "wide" : "tall";
+            context.getInput().resizeWindow(dim[0], dim[1]);
+            context.waitTicks(3);
+            context.runOnClient(mc -> {
+                mc.options.getGuiScale().setValue(0);
+                mc.onResolutionChanged();
+            });
+            context.waitTicks(10);
+            context.setScreen(() -> new MenuScreen(null));
+            context.getInput().setCursorPos(dim[0] - 4, dim[1] - 4);
+            context.waitTicks(25);
+            context.takeScreenshot("ml_" + tag + "_01_orbit");
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(Tab.RENDER));
+            context.waitTicks(20);
+            context.takeScreenshot("ml_" + tag + "_02_grid");
+            double[] card = context.computeOnClient(mc -> MenuScreen.cardCenter("custom_sky"));
+            if (card != null) {
+                context.getInput().setCursorPos(card[0], card[1]);
+            }
+            context.waitTicks(8);
+            context.takeScreenshot("ml_" + tag + "_04_grid_hover");
+            context.getInput().setCursorPos(dim[0] - 4, dim[1] - 4);
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openSettings(Aqua.modules().byId("custom_sky")));
+            context.waitTicks(25);
+            context.takeScreenshot("ml_" + tag + "_05_sheet_sky");
+            context.runOnClient(mc -> {
+                ((MenuScreen) mc.currentScreen).openTab(Tab.COSMETICS);
+                ((MenuScreen) mc.currentScreen).openSettings(Aqua.modules().byId("wings"));
+            });
+            context.waitTicks(25);
+            context.takeScreenshot("ml_" + tag + "_06_sheet_preview");
+            context.runOnClient(mc -> {
+                ((MenuScreen) mc.currentScreen).openTab(Tab.RENDER);
+                ((MenuScreen) mc.currentScreen).openSettings(Aqua.modules().byId("custom_sky"), "sky");
+            });
+            context.waitTicks(30);
+            context.takeScreenshot("ml_" + tag + "_07_colour_picker");
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).closeSheet());
+            context.waitTicks(10);
+            for (Tab t : new Tab[]{Tab.CONFIGS, Tab.PROFILE, Tab.SETTINGS}) {
+                context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(t));
+                context.waitTicks(15);
+                String n = switch (t) {
+                    case CONFIGS -> "09_configs";
+                    case PROFILE -> "13_profile";
+                    default -> "15_settings";
+                };
+                context.takeScreenshot("ml_" + tag + "_" + n);
+            }
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openFriends());
+            context.waitTicks(15);
+            context.takeScreenshot("ml_" + tag + "_14_friends");
+            context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).search("sky"));
+            context.waitTicks(15);
+            context.takeScreenshot("ml_" + tag + "_16_search");
+            context.setScreen(() -> null);
+            context.waitTicks(5);
+        }
+        int problems = context.computeOnClient(mc -> dev.aqua.client.util.Problems.count()) - problems0;
+        check(problems == 0, "The menu draws at 1920x1080 and 576x1024 with no errors recorded (" + problems + ")");
+        context.getInput().resizeWindow(size[0], size[1]);
+        context.waitTicks(3);
+        context.runOnClient(mc -> {
+            mc.options.getGuiScale().setValue(size[2]);
+            mc.onResolutionChanged();
+            for (var e : before.entrySet()) {
+                Aqua.modules().byId(e.getKey()).setEnabled(e.getValue(), false);
+            }
+            Aqua.modules().byId("custom_sky").resetToDefaults();
         });
         context.waitTicks(5);
     }
@@ -2241,23 +2651,6 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             mc.options.setPerspective(Perspective.FIRST_PERSON);
             Aqua.modules().byId("knives").setEnabled(false, false);
         });
-
-        // Staff List: a "[Mod]" team prefix in the tab list is recognised.
-        sp.getServer().runCommand("team add aqua_mods");
-        sp.getServer().runCommand("team modify aqua_mods prefix {text:\"[Mod] \",color:\"green\"}");
-        sp.getServer().runCommand("team join aqua_mods @a");
-        context.runOnClient(mc -> Aqua.modules().byId("staff_list").setEnabled(true, false));
-        context.waitTicks(30);
-        String staff = context.computeOnClient(mc -> {
-            var w = (HudWidget) Aqua.modules().byId("staff_list");
-            return w.hasContent() + "|" + w.height(false);
-        });
-        context.takeScreenshot("60_staff_list");
-        check(staff.startsWith("true|") && Float.parseFloat(staff.split("\\|")[1]) > 20,
-                "Staff List shows a player whose tab-list rank is [Mod] (" + staff + ")");
-        sp.getServer().runCommand("team remove aqua_mods");
-        staffListRules(context);
-        context.runOnClient(mc -> Aqua.modules().byId("staff_list").setEnabled(false, false));
 
         // Hit FX, Swing Trails and Damage FX on a real hit and real damage.
         context.runOnClient(mc -> {
@@ -2499,12 +2892,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         check(sync.equals("true"), "Colour Sync makes every module colour follow the theme");
         // "In pause menu" in a module's settings card puts a quick switch for it on the pause menu.
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.runOnClient(mc -> {
             if (Aqua.ui().isStarred("hit_fx")) {
                 Aqua.ui().toggleStar("hit_fx");
             }
-            ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).openSettings(Aqua.modules().byId("hit_fx"));
+            ((MenuScreen) mc.currentScreen).openSettings(Aqua.modules().byId("hit_fx"), "module.star");
             Aqua.ui().toggleStar("hit_fx");
         });
         context.waitTicks(15);
@@ -2652,23 +3045,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         // The knife card: mode, hotbar slot switches, the item list with its add field, and Add held item.
         context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.Knives.Mode>) find("knives", "mode"))
                 .set(dev.aqua.client.module.cosmetic.Knives.Mode.EITHER));
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(5);
-        context.runOnClient(mc -> ((dev.aqua.client.gui.ClickGuiScreen) mc.currentScreen).openSettings(Aqua.modules().get(K)));
-        context.waitTicks(15);
-        context.runOnClient(mc -> {
-            try {
-                var f = dev.aqua.client.gui.ClickGuiScreen.class.getDeclaredField("card");
-                f.setAccessible(true);
-                Object card = f.get(mc.currentScreen);
-                var st = card.getClass().getDeclaredField("scrollTarget");
-                st.setAccessible(true);
-                st.setFloat(card, 150f);
-            } catch (ReflectiveOperationException e) {
-                throw new RuntimeException(e);
-            }
-        });
-        context.waitTicks(15);
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openSettings(Aqua.modules().get(K), "slot_1"));
+        context.waitTicks(30);
         context.takeScreenshot("39_knife_card_slots_and_items");
         context.setScreen(() -> null);
         sp.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:air");
@@ -2756,6 +3136,20 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         String known = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
         check(known.endsWith("AquaFriend 9.5 [\u2665]"), "Nametag shows real health with absorption once the server sends it (" + known + ")");
         context.takeScreenshot("59_nametag_health");
+        context.runOnClient(mc -> {
+            var o = (net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId);
+            o.equipStack(net.minecraft.entity.EquipmentSlot.HEAD, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_HELMET));
+            o.equipStack(net.minecraft.entity.EquipmentSlot.CHEST, new net.minecraft.item.ItemStack(net.minecraft.item.Items.NETHERITE_CHESTPLATE));
+            var legs = new net.minecraft.item.ItemStack(net.minecraft.item.Items.IRON_LEGGINGS);
+            legs.setDamage(150);
+            o.equipStack(net.minecraft.entity.EquipmentSlot.LEGS, legs);
+            o.equipStack(net.minecraft.entity.EquipmentSlot.FEET, new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_BOOTS));
+            var sword = new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND_SWORD);
+            sword.set(net.minecraft.component.DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            o.equipStack(net.minecraft.entity.EquipmentSlot.MAINHAND, sword);
+        });
+        context.waitTicks(4);
+        context.takeScreenshot("59_nametag_equipment");
         context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.visual.PlayerNametags.HealthUnit>)
                 find("nametags", "health_unit")).set(dev.aqua.client.module.visual.PlayerNametags.HealthUnit.HP));
         String hp = context.computeOnClient(mc -> Aqua.modules().get(T).tagFor((net.minecraft.entity.player.PlayerEntity) mc.world.getEntityById(fakeId), mc.world.getEntityById(fakeId).getDisplayName()).describe());
@@ -2839,68 +3233,6 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     }
 
     /**
-     * Staff List: colour codes, name case, small capitals, text after the name, rank order, duplicates,
-     * players leaving and the empty state.
-     */
-    private void staffListRules(ClientGameTestContext context) {
-        java.util.UUID[] ids = new java.util.UUID[8];
-        for (int i = 0; i < ids.length; i++) {
-            ids[i] = java.util.UUID.nameUUIDFromBytes(("aqua-staff-" + i).getBytes(StandardCharsets.UTF_8));
-        }
-        context.runOnClient(mc -> {
-            find("staff_list", "rank_words").reset();
-            tabEntry(mc, ids[0], "LegacyMod", net.minecraft.text.Text.literal("\u00a7cMod \u00a7fLegacyMod"), false);
-            tabEntry(mc, ids[1], "capsname", net.minecraft.text.Text.literal("[ADMIN] CAPSNAME"), false);
-            tabEntry(mc, ids[2], "Builder2", net.minecraft.text.Text.literal("Builder2 [Mod Squad] 42ms"), false);
-            tabEntry(mc, ids[3], "SmallCaps", net.minecraft.text.Text.literal("\u1d0d\u1d0f\u1d05 SmallCaps"), false);
-            tabEntry(mc, ids[4], "SeniorMod", net.minecraft.text.Text.literal("[Sr Mod] SeniorMod"), false);
-            tabEntry(mc, ids[5], "Zed", net.minecraft.text.Text.literal("[").append(net.minecraft.text.Text.literal("Owner")
-                    .formatted(net.minecraft.util.Formatting.DARK_RED)).append("] Zed"), false);
-            tabEntry(mc, ids[6], "DupMod", net.minecraft.text.Text.literal("[Mod] DupMod"), false);
-            tabEntry(mc, ids[7], "DupMod", net.minecraft.text.Text.literal("[Mod] DupMod"), false);
-        });
-        context.waitTicks(25);
-        String list = context.computeOnClient(mc -> {
-            var w = (dev.aqua.client.hud.widgets.StaffListWidget) Aqua.modules().byId("staff_list");
-            List<String> l = new ArrayList<>();
-            for (var st : w.staff()) {
-                l.add(st.rank() + ":" + st.name());
-            }
-            return String.join(", ", l);
-        });
-        context.takeScreenshot("61_staff_list_ranks");
-        check(list.startsWith("Owner:Zed, ADMIN:capsname, Sr Mod:SeniorMod, "), "Staff List is sorted by rank, then name (" + list + ")");
-        check(list.contains("Mod:LegacyMod") && !list.contains("c Mod"), "Colour codes in tab names are ignored (" + list + ")");
-        check(list.contains(":capsname"), "Names are matched whatever their case in the tab list");
-        check(list.contains("mod:SmallCaps"), "Small-capital ranks are recognised");
-        check(!list.contains("Builder2"), "Text after a name (a clan called 'Mod Squad', ping) is not taken as a rank");
-        check(list.indexOf("DupMod") == list.lastIndexOf("DupMod"), "A player listed twice appears once");
-        int ownerColor = context.computeOnClient(mc -> ((dev.aqua.client.hud.widgets.StaffListWidget) Aqua.modules().byId("staff_list")).staff().get(0).color());
-        check(ownerColor == (0xFF000000 | net.minecraft.util.Formatting.DARK_RED.getColorValue()), "The rank keeps its colour from the tab list");
-        // Leaving: the player is gone at the next refresh (half a second).
-        context.runOnClient(mc -> tabEntry(mc, ids[5], "Zed", null, true));
-        context.waitTicks(12);
-        boolean gone = context.computeOnClient(mc -> ((dev.aqua.client.hud.widgets.StaffListWidget) Aqua.modules().byId("staff_list")).staff()
-                .stream().noneMatch(st -> st.name().equals("Zed")));
-        check(gone, "A player who leaves drops off the list");
-        context.runOnClient(mc -> {
-            for (var id : ids) {
-                tabEntry(mc, id, "", null, true);
-            }
-        });
-        context.waitTicks(12);
-        boolean emptyShown = context.computeOnClient(mc -> {
-            var w = (dev.aqua.client.hud.widgets.StaffListWidget) Aqua.modules().byId("staff_list");
-            return w.staff().isEmpty() && w.hasContent();
-        });
-        context.takeScreenshot("61_staff_list_empty");
-        context.runOnClient(mc -> ((BoolSetting) find("staff_list", "hide_empty")).set(true));
-        boolean hidden = context.computeOnClient(mc -> !((HudWidget) Aqua.modules().byId("staff_list")).hasContent());
-        context.runOnClient(mc -> ((BoolSetting) find("staff_list", "hide_empty")).set(false));
-        check(emptyShown && hidden, "With no staff online the list says so (or hides, if chosen)");
-    }
-
-    /**
      * The title screen at several window sizes and GUI scales (screenshots), with the mouse on the first
      * item, and every item still on screen.
      */
@@ -2935,6 +3267,156 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         context.setScreen(() -> null);
         pass("Title screen drawn at 5 window sizes and GUI scales");
+    }
+
+    /**
+     * Milestone 1 of the redesign: the design system's primitives on the style guide screen, at
+     * 1080p and in a tall narrow window, with the default and a red accent; plus checks of the
+     * logical-pixel scale, springs, kerning and the cached menu blur.
+     */
+    private void designSystem(ClientGameTestContext context, TestSingleplayerContext sp) {
+        int[] size = context.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.options.getGuiScale().getValue()});
+        sp.getServer().runCommand("time set 12600");
+        // HUD elements are hidden for clean screenshots and put back at the end.
+        List<String> hudOn = context.computeOnClient(mc -> {
+            List<String> on = new ArrayList<>();
+            for (Module m : Aqua.modules().all()) {
+                if (m.category() == dev.aqua.client.module.Category.HUD) {
+                    if (m.isEnabled()) {
+                        on.add(m.id());
+                    }
+                    m.setEnabled(false, false);
+                }
+            }
+            mc.player.setYaw(-90f);
+            mc.player.setPitch(-8f);
+            return on;
+        });
+        // Pure checks first (no screen needed).
+        String springs = context.computeOnClient(mc -> {
+            StringBuilder sb = new StringBuilder();
+            for (dev.aqua.client.design.Motion m : new dev.aqua.client.design.Motion[]{dev.aqua.client.design.Motion.SNAPPY,
+                    dev.aqua.client.design.Motion.STANDARD, dev.aqua.client.design.Motion.BOUNCY}) {
+                dev.aqua.client.design.Spring s = new dev.aqua.client.design.Spring(0f, m).target(1f);
+                float peak = 0f;
+                float at300 = 0f;
+                for (int i = 1; i <= 120; i++) {
+                    s.stepRaw(0.005f);
+                    peak = Math.max(peak, s.peek());
+                    if (i == 60) {
+                        at300 = s.peek();
+                    }
+                }
+                sb.append(String.format(Locale.ROOT, "%.3f/%.3f/%.3f;", at300, peak, s.peek()));
+            }
+            return sb.toString();
+        });
+        String[] sp3 = springs.split(";");
+        boolean springsOk = true;
+        for (String r : sp3) {
+            String[] v = r.split("/");
+            float at300 = Float.parseFloat(v[0]);
+            float peak = Float.parseFloat(v[1]);
+            float end = Float.parseFloat(v[2]);
+            springsOk &= at300 > 0.9f && peak < 1.12f && Math.abs(end - 1f) < 0.01f;
+        }
+        check(springsOk, "Springs settle within ~300 ms, overshoot under 12% and end on target (" + springs + ")");
+        boolean reduced = context.computeOnClient(mc -> {
+            boolean was = Aqua.ui().reducedMotion.on();
+            Aqua.ui().reducedMotion.set(true);
+            dev.aqua.client.design.Spring s = new dev.aqua.client.design.Spring(0f, dev.aqua.client.design.Motion.STANDARD).target(1f);
+            s.step(0.001f);
+            boolean snapped = s.peek() == 1f;
+            Aqua.ui().reducedMotion.set(was);
+            return snapped;
+        });
+        check(reduced, "Reduced animations: springs jump straight to their target");
+        String kern = context.computeOnClient(mc -> {
+            float av = dev.aqua.client.render.font.AquaFont.width("AV", 28, dev.aqua.client.render.font.AquaFont.Weight.BOLD);
+            float a = dev.aqua.client.render.font.AquaFont.width("A", 28, dev.aqua.client.render.font.AquaFont.Weight.BOLD);
+            float v = dev.aqua.client.render.font.AquaFont.width("V", 28, dev.aqua.client.render.font.AquaFont.Weight.BOLD);
+            float tracked = dev.aqua.client.render.font.AquaFont.width("LOOK", 10, dev.aqua.client.render.font.AquaFont.Weight.SEMIBOLD, 1.5f);
+            float plain = dev.aqua.client.render.font.AquaFont.width("LOOK", 10, dev.aqua.client.render.font.AquaFont.Weight.SEMIBOLD);
+            return av + "|" + (a + v) + "|" + (tracked - plain);
+        });
+        String[] kv = kern.split("\\|");
+        check(Float.parseFloat(kv[0]) < Float.parseFloat(kv[1]) - 0.3f && Math.abs(Float.parseFloat(kv[2]) - 4.5f) < 0.01f,
+                "Inter is kerned (\"AV\" narrower than A + V) and letter spacing adds 1.5 px per gap (" + kern + ")");
+        // The 1.2.0 (Dusk) accent: brighter violet, with its own hand-picked gradient.
+        String grad = context.computeOnClient(mc -> dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientStart(0xFFA208F8), false)
+                + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientEnd(0xFFA208F8), false)
+                + "|" + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.accent(), false));
+        check(grad.equals("#7500E8#CE25F9|#A208F8"), "Default accent #A208F8 with the #7500E8 → #CE25F9 gradient (" + grad + ")");
+
+        // 1080p
+        context.getInput().resizeWindow(1920, 1080);
+        context.waitTicks(3);
+        context.runOnClient(mc -> {
+            mc.options.getGuiScale().setValue(0);
+            mc.onResolutionChanged();
+        });
+        context.waitTicks(3);
+        String logical = context.computeOnClient(mc -> Math.round(dev.aqua.client.design.Logical.width()) + "x"
+                + Math.round(dev.aqua.client.design.Logical.height()) + "@" + dev.aqua.client.design.Logical.pixelRatio());
+        check(logical.equals("1920x1080@1.0"), "Logical pixels at 1920x1080 are physical pixels (" + logical + ")");
+        context.setScreen(() -> {
+            dev.aqua.client.design.StyleGuideScreen g = new dev.aqua.client.design.StyleGuideScreen(null);
+            g.setForcedHover(3);
+            return g;
+        });
+        context.getInput().setCursorPos(1880, 1060);
+        context.waitTicks(40);
+        long hits0 = context.computeOnClient(mc -> dev.aqua.client.render.GlassBlur.cacheHits());
+        long caps0 = context.computeOnClient(mc -> dev.aqua.client.render.GlassBlur.captures());
+        context.waitTicks(20);
+        long hits1 = context.computeOnClient(mc -> dev.aqua.client.render.GlassBlur.cacheHits());
+        long caps1 = context.computeOnClient(mc -> dev.aqua.client.render.GlassBlur.captures());
+        check(hits1 > hits0 && caps1 > caps0, "Menu backdrop blur is reused while the camera is still and refreshed now and then ("
+                + (hits1 - hits0) + " reused, " + (caps1 - caps0) + " blurred in 20 ticks)");
+        context.takeScreenshot("ds_01_style_guide_1080p");
+        context.getInput().setCursorPos(1200, 330);
+        context.runOnClient(mc -> ((dev.aqua.client.design.StyleGuideScreen) mc.currentScreen).turnOrbit(2));
+        context.waitTicks(20);
+        context.takeScreenshot("ds_02_style_guide_orbit_turned");
+        String themeBefore = context.computeOnClient(mc -> Aqua.themes().presetName());
+        dev.aqua.client.theme.Theme customBefore = context.computeOnClient(mc -> Aqua.themes().custom());
+        context.runOnClient(mc -> Aqua.themes().setAccent(0xFFFF3B4E));
+        context.waitTicks(10);
+        String red = context.computeOnClient(mc -> dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientStart(), false)
+                + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientEnd(), false));
+        context.takeScreenshot("ds_03_style_guide_red_accent");
+        check(!red.contains("7B12F2"), "A red accent recolours the gradient (" + red + ")");
+        context.runOnClient(mc -> {
+            Aqua.themes().setCustom(customBefore);
+            Aqua.themes().select(themeBefore);
+        });
+
+        // Tall narrow window (the vertical reference shots are 576x1024)
+        context.getInput().resizeWindow(576, 1024);
+        context.waitTicks(3);
+        context.runOnClient(mc -> mc.onResolutionChanged());
+        context.waitTicks(25);
+        String narrow = context.computeOnClient(mc -> Math.round(dev.aqua.client.design.Logical.width()) + "x"
+                + Math.round(dev.aqua.client.design.Logical.height()) + "|" + dev.aqua.client.design.Logical.narrow());
+        check(narrow.equals("432x768|true"), "Tall narrow window is a 432 px column like the vertical references, in the narrow layout (" + narrow + ")");
+        context.takeScreenshot("ds_04_style_guide_portrait");
+        context.getInput().setCursorPos(288, 600);
+        for (int i = 0; i < 12; i++) {
+            context.getInput().scroll(-1);
+        }
+        context.waitTicks(25);
+        context.takeScreenshot("ds_05_style_guide_portrait_scrolled");
+        context.setScreen(() -> null);
+        context.getInput().resizeWindow(size[0], size[1]);
+        context.waitTicks(3);
+        context.runOnClient(mc -> {
+            mc.options.getGuiScale().setValue(size[2]);
+            mc.onResolutionChanged();
+            for (String id : hudOn) {
+                Aqua.modules().byId(id).setEnabled(true, false);
+            }
+        });
+        pass("Design system style guide rendered (1080p, orbit turned, red accent, portrait, portrait scrolled)");
     }
 
     /** Developer preview of the R5-R8 modules (screenshots only). */
@@ -3042,22 +3524,17 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("pv_halloween");
         context.runOnClient(mc -> {
             Aqua.modules().byId("ambience").setEnabled(false, false);
-            Aqua.modules().byId("staff_list").setEnabled(true, false);
             Aqua.modules().byId("damage_fx").setEnabled(true, false);
             Aqua.modules().byId("attack_indicator").setEnabled(true, false);
         });
         sp.getServer().runCommand("gamemode survival @a");
-        sp.getServer().runCommand("team add aqua_mods \"Mod\"");
-        sp.getServer().runCommand("team modify aqua_mods prefix {\"text\":\"[Mod] \",\"color\":\"green\"}");
-        sp.getServer().runCommand("team join aqua_mods @a");
         context.waitTicks(20);
         sp.getServer().runCommand("damage @p 4 minecraft:generic");
         context.waitTicks(3);
         context.runOnClient(mc -> mc.player.swingHand(net.minecraft.util.Hand.MAIN_HAND));
-        context.takeScreenshot("pv_staff_damage");
-        sp.getServer().runCommand("team remove aqua_mods");
+        context.takeScreenshot("pv_damage");
         sp.getServer().runCommand("gamemode creative @a");
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("pv_menu");
         context.setScreen(() -> null);
@@ -3108,19 +3585,6 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
     }
 
-    private static void setWardrobeTab(dev.aqua.client.gui.ClickGuiScreen menu, String tab) {
-        try {
-            Object page = menu.wardrobe();
-            Field tf = page.getClass().getDeclaredField("tab");
-            tf.setAccessible(true);
-            @SuppressWarnings({"unchecked", "rawtypes"})
-            Object v = Enum.valueOf((Class) tf.getType(), tab);
-            tf.set(page, v);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     private void profilesAndLayouts(ClientGameTestContext context) {
         String result = context.computeOnClient(mc -> {
             var cfg = Aqua.config();
@@ -3167,8 +3631,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
 
     private String offscreen(ClientGameTestContext context) {
         return context.computeOnClient(mc -> {
-            float sw = mc.getWindow().getScaledWidth();
-            float sh = mc.getWindow().getScaledHeight();
+            float sw = HudManager.screenW();
+            float sh = HudManager.screenH();
             for (HudWidget w : Aqua.hud().widgets()) {
                 if (w.isEnabled() && w.hasContent()) {
                     w.layout(sw, sh, false);
@@ -3194,7 +3658,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("25_hud_854x480_gui" + scale);
         String off = offscreen(context);
         check(off.isEmpty(), "Widgets stay on screen at 854x480, GUI scale " + scale + (off.isEmpty() ? "" : " (" + off + ")"));
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("26_menu_854x480_gui" + scale);
         context.setScreen(() -> null);
@@ -3211,7 +3675,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         off = offscreen(context);
         check(off.isEmpty(), "Widgets stay on screen at 1920x1080, GUI scale 4" + (off.isEmpty() ? "" : " (" + off + ")"));
         context.takeScreenshot("27_hud_1920x1080_gui4");
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("27b_menu_1920x1080_gui4");
         context.setScreen(() -> null);
@@ -3228,7 +3692,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.runOnClient(MinecraftClient::reloadResources);
         context.waitFor(mc -> mc.getOverlay() == null, 1200);
         context.waitTicks(20);
-        context.setScreen(() -> new dev.aqua.client.gui.ClickGuiScreen(null));
+        context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(15);
         context.takeScreenshot("28_menu_after_resource_reload");
         context.setScreen(() -> null);
@@ -3244,8 +3708,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             Aqua.themes().select("Mint");
             HudWidget wm = (HudWidget) Aqua.modules().byId("network");
             wm.setLayout(wm.anchor(), 123, 45);
-            HudWidget staffW = (HudWidget) Aqua.modules().byId("staff_list");
-            staffW.setLayout(staffW.anchor(), -77, 33);
+            HudWidget compassW = (HudWidget) Aqua.modules().byId("compass");
+            compassW.setLayout(compassW.anchor(), -77, 33);
             Aqua.modules().byId("chat_style").bind().set(InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J);
             Aqua.ui().reducedMotion.set(true);
             var knives = Aqua.modules().get(dev.aqua.client.module.cosmetic.Knives.class);
@@ -3253,6 +3717,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             knives.slot(4).set(true);
             ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.Knives.Mode>) find("knives", "mode"))
                     .set(dev.aqua.client.module.cosmetic.Knives.Mode.EITHER);
+            var tp = Aqua.modules().get(dev.aqua.client.module.qol.TpMacro.class);
+            tp.multi().set(true);
+            tp.targetList().set(List.of("RestartAlice", "-RestartBob"));
+            tp.command().set(dev.aqua.client.module.qol.TpMacro.CommandType.TPAHERE);
+            tp.delay().set(42.0);
+            tp.username().set("RestartSteve");
             Aqua.config().save();
         });
         try {
@@ -3319,11 +3789,17 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             return k.mode() + "|" + k.items().contains("minecraft:trident") + "|" + k.slot(4).on() + "|" + k.items().get().size();
         });
         check(knifeState.equals("EITHER|true|true|8"), "Knife mode, slot switches and item list restored after restart (" + knifeState + ")");
-        String staffPos = context.computeOnClient(mc -> {
-            HudWidget w = (HudWidget) Aqua.modules().byId("staff_list");
+        String compassPos = context.computeOnClient(mc -> {
+            HudWidget w = (HudWidget) Aqua.modules().byId("compass");
             return w.offX() + "," + w.offY();
         });
-        check(staffPos.equals("-77.0,33.0"), "Staff List position restored after restart (" + staffPos + ")");
+        check(compassPos.equals("-77.0,33.0"), "Compass position restored after restart (" + compassPos + ")");
+        String tpState = context.computeOnClient(mc -> {
+            var tp = Aqua.modules().get(dev.aqua.client.module.qol.TpMacro.class);
+            return tp.multi().on() + "|" + tp.targetList().get() + "|" + tp.command().get() + "|" + tp.delay().format() + "|" + tp.username().get();
+        });
+        check(tpState.equals("true|[RestartAlice, -RestartBob]|TPAHERE|42s|RestartSteve"),
+                "TP Macro names (with on/off) and settings restored after restart (" + tpState + ")");
         context.takeScreenshot("29_title_after_restart_mint");
         try (TestSingleplayerContext sp = createWorld(context)) {
             // Fixed wait: this world only provides a backdrop for the screenshot.
@@ -3340,7 +3816,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             Aqua.config().load();
         });
         String recovered = context.computeOnClient(mc -> Aqua.themes().presetName() + "|" + Aqua.config().drainWarnings().size());
-        check(recovered.startsWith("Aqua|") && !recovered.endsWith("|0"), "Malformed profile is quarantined and defaults restored (" + recovered + ")");
+        check(recovered.startsWith(dev.aqua.client.theme.ThemeManager.DEFAULT.name() + "|") && !recovered.endsWith("|0"), "Malformed profile is quarantined and defaults restored (" + recovered + ")");
         // Restore a clean state for future runs.
         context.runOnClient(mc -> {
             Aqua.ui().reducedMotion.set(false);

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "modules": {
+    "custom_sky": {
+      "enabled": true,
+      "settings": {
+        "mode": "NEBULA",
+        "nebula": "DUSK",
+        "day_night": false
+      }
+    },
+    "time_changer": {
+      "enabled": true,
+      "settings": {
+        "time": 17000
+      }
+    },
+    "character_skin": {
+      "enabled": true,
+      "settings": {
+        "character": "ASTRAL"
+      }
+    },
+    "three_d_hand": {
+      "enabled": true,
+      "settings": {}
+    },
+    "world_tint": {
+      "enabled": true,
+      "settings": {
+        "color": {
+          "argb": "#ff9156ed",
+          "theme": false
+        },
+        "strength": 0.08
+      }
+    },
+    "orbit": {
+      "enabled": true,
+      "settings": {
+        "style": "SPIRAL"
+      }
+    }
+  }
+}

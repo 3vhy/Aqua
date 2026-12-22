@@ -10,7 +10,7 @@ import dev.aqua.client.module.Module;
  */
 public final class ToggleSprint extends Module {
     public ToggleSprint() {
-        super("toggle_sprint", "Sprint", "Keeps the sprint key held so you do not have to.", Category.QOL, false,
+        super("toggle_sprint", "Sprint", "Keeps the sprint key held so you do not have to.", Category.UTILITY, false,
                 "sprint", "auto sprint", "toggle sprint");
     }
 

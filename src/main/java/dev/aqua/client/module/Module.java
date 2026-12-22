@@ -165,6 +165,15 @@ public abstract class Module {
         return defaultBind;
     }
 
+    /**
+     * The settings-sheet group a setting is listed under, or null for the module's own "Settings"
+     * group (HUD elements list their shared look settings under "Look").
+     */
+    @org.jetbrains.annotations.Nullable
+    public String settingGroup(Setting<?> s) {
+        return null;
+    }
+
     public List<Setting<?>> settings() {
         return Collections.unmodifiableList(settings);
     }

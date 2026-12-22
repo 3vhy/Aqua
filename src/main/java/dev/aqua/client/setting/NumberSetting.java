@@ -9,6 +9,7 @@ public final class NumberSetting extends Setting<Double> {
     private final double step;
     private String unit = "";
     private int decimals;
+    private String maxLabel;
 
     public NumberSetting(String id, String name, double def, double min, double max, double step) {
         super(id, name, def);
@@ -21,6 +22,17 @@ public final class NumberSetting extends Setting<Double> {
     public NumberSetting unit(String unit) {
         this.unit = unit;
         return this;
+    }
+
+    /** Shows this text instead of the number when the value is at the top of the range (such as "No limit"). */
+    public NumberSetting maxLabel(String label) {
+        this.maxLabel = label;
+        return this;
+    }
+
+    /** Whether the value is at the top of the range and that end has a label. */
+    public boolean atMaxLabel() {
+        return maxLabel != null && value >= max;
     }
 
     public NumberSetting decimals(int d) {
@@ -53,6 +65,9 @@ public final class NumberSetting extends Setting<Double> {
     }
 
     public String format() {
+        if (atMaxLabel()) {
+            return maxLabel;
+        }
         String s = decimals == 0 ? String.valueOf(Math.round(value)) : String.format(java.util.Locale.ROOT, "%." + decimals + "f", value);
         return s + unit;
     }

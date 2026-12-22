@@ -12,7 +12,7 @@ public final class CustomRain extends Module {
     private final NumberSetting opacity = add(new NumberSetting("opacity", "Opacity", 1.0, 0.1, 1.0, 0.05));
 
     public CustomRain() {
-        super("custom_rain", "Custom Rain", "Tints rain and snow in your theme colour.", Category.VISUALS, false,
+        super("custom_rain", "Custom Rain", "Tints rain and snow in your theme colour.", Category.RENDER, false,
                 "rain", "snow", "weather colour");
     }
 

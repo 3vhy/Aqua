@@ -413,4 +413,62 @@ public final class KnifeModels {
             }
         };
     }
+
+    // ------------------------------------------------------------------ big blades (Visuals update)
+
+    /** Katana: a long, gently curved single-edged blade, a round guard and a wrapped grip. */
+    public static void katana(Mesh m, Finish f) {
+        m.cylinder(0f, -8.0f, -7.5f, 0f, 0.78f, 10, f.metal());
+        m.cylinder(0f, -7.5f, -0.7f, 0f, 0.66f, 10, f.handle());
+        for (float y = -7.2f; y < -1.0f; y += 0.95f) {
+            m.box(-0.7f, y, -0.7f, 0.7f, y + 0.38f, 0.7f, f.accent());
+        }
+        m.cylinder(0f, -0.7f, -0.25f, 0f, 1.95f, 16, f.metal());
+        m.box(-0.5f, -0.25f, -0.36f, 0.55f, 1.1f, 0.36f, f.metal());
+        int n = 18;
+        float[][] spine = new float[n + 1][], edge = new float[n + 1][];
+        for (int i = 0; i <= n; i++) {
+            float t = i / (float) n;
+            float y = 1.0f + t * 23.5f;
+            float bend = 1.1f * t * t;
+            float w = t < 0.9f ? 1.0f - 0.18f * t : (1.0f - 0.18f * 0.9f) * (1f - (t - 0.9f) / 0.1f);
+            spine[i] = new float[]{-0.45f - bend, y};
+            edge[i] = new float[]{-0.45f - bend + Math.max(0.04f, w), y - (t > 0.9f ? (t - 0.9f) * 6f : 0f)};
+        }
+        strip(m, spine, edge, 0.28f, f);
+    }
+
+    /** Greatsword: a wide, long double-edged blade, a heavy crossguard and a glowing fuller. */
+    public static void greatsword(Mesh m, Finish f) {
+        m.cylinder(0f, -8.6f, -8.0f, 0f, 1.05f, 10, f.metal());
+        m.cylinder(0f, -8.0f, -0.9f, 0f, 0.82f, 10, f.handle());
+        for (float y = -7.6f; y < -1.4f; y += 1.3f) {
+            m.cylinder(0f, y, y + 0.35f, 0f, 0.9f, 10, f.accent());
+        }
+        m.extrude(new float[][]{{-4.6f, 0.6f}, {-4.0f, -0.9f}, {-1.2f, -0.6f}, {0f, -1.2f}, {1.2f, -0.6f}, {4.0f, -0.9f}, {4.6f, 0.6f},
+                {1.6f, 0.4f}, {0f, 1.1f}, {-1.6f, 0.4f}}, -0.65f, 0.65f, f.metal(), Colors.darken(f.metal(), 0.25f));
+        doubleEdge(m, 0.8f, 27f, 2.3f, 0.86f, 0.42f, f);
+        m.glow(-0.22f, 2.2f, -0.45f, 0.22f, 21.5f, 0.45f, pulse(f.accent(), 0f, 0f));
+    }
+
+    /** Scythe: a long staff and a wide crescent blade sweeping out from the top. */
+    public static void scythe(Mesh m, Finish f) {
+        m.cylinder(0f, -11.5f, 14.2f, 0f, 0.55f, 10, f.handle());
+        for (float y : new float[]{-6.0f, -5.2f, 2.4f, 3.2f}) {
+            m.cylinder(0f, y, y + 0.45f, 0f, 0.66f, 10, f.accent());
+        }
+        m.cylinder(0f, 13.4f, 14.8f, 0f, 0.78f, 10, f.metal());
+        m.cone(0f, -11.5f, -12.6f, 0f, 0.6f, 8, f.metal());
+        int n = 20;
+        float[][] spine = new float[n + 1][], edge = new float[n + 1][];
+        for (int i = 0; i <= n; i++) {
+            float t = i / (float) n;
+            float x = -0.3f - 13.5f * t;
+            float y = 14.6f + 3.0f * (float) Math.sin(Math.PI * t * 0.9f) - 7.2f * t * t;
+            float w = 2.7f * (float) Math.pow(1f - t, 0.75f) + 0.05f;
+            spine[i] = new float[]{x, y};
+            edge[i] = new float[]{x * 0.97f + 0.2f, y - w};
+        }
+        strip(m, spine, edge, 0.3f, f);
+    }
 }

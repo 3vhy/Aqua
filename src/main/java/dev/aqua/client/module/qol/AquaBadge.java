@@ -27,7 +27,7 @@ public final class AquaBadge extends Module {
     private final BoolSetting ownNametag = add(new BoolSetting("own_nametag", "Show my nametag in third person", false));
 
     public AquaBadge() {
-        super("aqua_badge", "Aqua Badge", "Marks players who use Aqua in the tab list and on nametags.", Category.QOL, true,
+        super("aqua_badge", "Aqua Badge", "Marks players who use Aqua in the tab list and on nametags.", Category.UTILITY, true,
                 "badge", "tab", "nametag", "users", "icon");
         hideFromModuleList();
     }

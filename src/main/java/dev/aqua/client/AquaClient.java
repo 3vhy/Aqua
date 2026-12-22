@@ -21,6 +21,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import dev.aqua.client.module.qol.TpMacro;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
@@ -58,19 +60,39 @@ public final class AquaClient implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "hud"), (ctx, tick) -> {
             dev.aqua.client.hud.HudFallback.layerRan();
             Aqua.hud.render(ctx);
+            dev.aqua.client.hud.TpCountdown.render(ctx);
             Aqua.notifications.render(ctx);
         });
         Hooks.registerVanillaHudReplacements();
 
         ClientTickEvents.END_CLIENT_TICK.register(AquaClient::tick);
+        // TP Macro reads the server's replies (request sent, accepted, cooldowns, errors).
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            TpMacro tp = Aqua.modules.get(TpMacro.class);
+            if (tp != null && tp.isEnabled()) {
+                try {
+                    tp.onServerMessage(message.getString());
+                } catch (RuntimeException e) {
+                    dev.aqua.client.util.Problems.report("TP Macro could not read a server message", e);
+                }
+            }
+        });
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             Session.join();
             TpsTracker.reset();
             Hooks.onJoin();
+            TpMacro tp = Aqua.modules.get(TpMacro.class);
+            if (tp != null) {
+                tp.onJoin();
+            }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             Session.leave();
             TpsTracker.reset();
+            TpMacro tp = Aqua.modules.get(TpMacro.class);
+            if (tp != null) {
+                tp.onDisconnect();
+            }
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             // World-space text atlases (sky lyrics, waypoint labels) are built once here, not mid-frame.
@@ -123,7 +145,10 @@ public final class AquaClient implements ClientModInitializer {
         while (k.menu.wasPressed()) {
             if (mc.currentScreen == null) {
                 KeyBinding.unpressAll();
-                mc.setScreen(dev.aqua.client.gui.Menus.create(null));
+                // Ctrl + the menu key opens the design system's style guide (milestone 1 review).
+                boolean ctrl = net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow(), org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL)
+                        || net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow(), org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL);
+                mc.setScreen(ctrl ? new dev.aqua.client.design.StyleGuideScreen(null) : dev.aqua.client.gui.Menus.create(null));
             }
         }
         while (k.hudEditor.wasPressed()) {

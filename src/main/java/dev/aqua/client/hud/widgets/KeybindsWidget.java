@@ -18,10 +18,16 @@ import java.util.List;
 
 /** "Key Binds" panel listing Aqua modules that have a key (Fern R1 0:00). */
 public final class KeybindsWidget extends HudWidget {
+    /** Built on the older capsule units; drawn at twice their size to match the other elements. */
+    @Override
+    public float unitScale() {
+        return 2f;
+    }
+
     private final BoolSetting highlightEnabled = add(new BoolSetting("highlight", "Highlight enabled modules", true));
 
     public KeybindsWidget() {
-        super("keybinds", "Hotkeys", "Lists your bound Aqua modules and their keys.", Icon.COMMAND, true, Anchor.TOP_LEFT, 5, 37,
+        super("keybinds", "Hotkeys", "Lists your bound Aqua modules and their keys.", Icon.COMMAND, false, Anchor.TOP_LEFT, 10, 312,
                 "binds", "hotkeys", "key binds");
     }
 

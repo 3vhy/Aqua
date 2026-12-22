@@ -34,7 +34,7 @@ public final class AuraParticles extends Module {
     private long spawned;
 
     public AuraParticles() {
-        super("particles", "Particles", "Light streaks and motes rise around you.", Category.COSMETICS, false,
+        super("particles", "Motes", "Light streaks and motes rise around you.", Category.COSMETICS, false,
                 "particles", "aura", "ambient", "streaks", "motes", "embers");
     }
 

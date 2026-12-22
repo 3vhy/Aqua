@@ -18,7 +18,7 @@ public final class LowOverlays extends Module {
             .visibleWhen(shield::on));
 
     public LowOverlays() {
-        super("low_overlays", "Low Fire & Shield", "Lowers the burning overlay and your held shield in first person.", Category.VISUALS, false,
+        super("low_overlays", "Low Fire & Shield", "Lowers the burning overlay and your held shield in first person.", Category.RENDER, false,
                 "low fire", "low shield", "fire+", "fire overlay", "shield");
     }
 

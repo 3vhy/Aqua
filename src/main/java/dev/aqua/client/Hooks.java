@@ -45,6 +45,30 @@ public final class Hooks {
 
     private Hooks() {}
 
+    /** How far the bars above the hotbar are raised: the custom hotbar's lift while it is drawn. */
+    public static float hotbarLift() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules() == null ? null
+                : Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+        return h != null && h.active(mc.player) ? h.lift() : 0f;
+    }
+
+    /** Runs a HUD draw raised by {@link #hotbarLift()}. */
+    private static void lifted(net.minecraft.client.gui.DrawContext ctx, Runnable draw) {
+        float lift = hotbarLift();
+        if (lift <= 0f) {
+            draw.run();
+            return;
+        }
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(0f, -lift);
+        try {
+            draw.run();
+        } finally {
+            ctx.getMatrices().popMatrix();
+        }
+    }
+
     private static <M extends Module> M on(Class<M> type) {
         if (Aqua.modules() == null) {
             return null;
@@ -72,6 +96,50 @@ public final class Hooks {
             }
             drawCrosshairExtras(ctx);
         });
+        // Custom Hotbar: drawn in vanilla's place and units, so hearts and hunger stay aligned.
+        HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, vanilla -> (ctx, tick) -> {
+            dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+            net.minecraft.client.MinecraftClient mc = MinecraftClient.getInstance();
+            if (h != null && h.active(mc.player)) {
+                h.renderHotbar(ctx, tick, mc.player);
+            } else {
+                vanilla.render(ctx, tick);
+            }
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.INFO_BAR, vanilla -> (ctx, tick) -> lifted(ctx, () -> {
+            dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+            MinecraftClient mc = MinecraftClient.getInstance();
+            // Riding a horse keeps vanilla's jump bar.
+            boolean jumping = mc.player != null && mc.player.getJumpingMount() != null;
+            if (h != null && h.active(mc.player) && h.xpLine.on() && !jumping && mc.interactionManager != null
+                    && mc.interactionManager.hasExperienceBar()) {
+                h.renderXp(ctx, mc.player);
+            } else {
+                vanilla.render(ctx, tick);
+            }
+        }));
+        HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, vanilla -> (ctx, tick) -> lifted(ctx, () -> {
+            dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+            MinecraftClient mc = MinecraftClient.getInstance();
+            boolean jumping = mc.player != null && mc.player.getJumpingMount() != null;
+            if (!(h != null && h.active(mc.player) && h.xpLine.on() && !jumping)) {
+                vanilla.render(ctx, tick);
+            }
+        }));
+        HudElementRegistry.replaceElement(VanillaHudElements.HELD_ITEM_TOOLTIP, vanilla -> (ctx, tick) -> lifted(ctx, () -> {
+            dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (h != null && h.active(mc.player) && h.itemName.on()) {
+                h.renderItemName(ctx, mc.player, mc.interactionManager != null && mc.interactionManager.hasStatusBars());
+            } else {
+                vanilla.render(ctx, tick);
+            }
+        }));
+        // The custom hotbar floats a little above the bottom; the bars above it move up with it.
+        for (Identifier id : new Identifier[]{VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR,
+                VanillaHudElements.AIR_BAR, VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.OVERLAY_MESSAGE}) {
+            HudElementRegistry.replaceElement(id, vanilla -> (ctx, tick) -> lifted(ctx, () -> vanilla.render(ctx, tick)));
+        }
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.of(AquaClient.MOD_ID, "media_hider"), (ctx, tick) -> {
             dev.aqua.client.module.qol.MediaHider mh = Aqua.modules().get(dev.aqua.client.module.qol.MediaHider.class);
             if (mh != null) {
@@ -150,9 +218,20 @@ public final class Hooks {
             return false;
         });
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
+            helper.register(new dev.aqua.client.cosmetic.CuteFaceFeature(renderer));
             if (renderer instanceof PlayerEntityRenderer<?> p) {
                 helper.register(new CosmeticFeature(p));
+                helper.register(new dev.aqua.client.cosmetic.SkeletonFeature(p));
             }
+        });
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (world.isClient() && player == MinecraftClient.getInstance().player) {
+                dev.aqua.client.module.visual.PlaceAnimation pa = on(dev.aqua.client.module.visual.PlaceAnimation.class);
+                if (pa != null) {
+                    pa.onUse(hand, hit);
+                }
+            }
+            return ActionResult.PASS;
         });
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient() && player == MinecraftClient.getInstance().player) {
@@ -168,9 +247,9 @@ public final class Hooks {
                 if (k != null) {
                     k.onAttack(entity);
                 }
-                dev.aqua.client.module.visual.TargetMarker tm = on(dev.aqua.client.module.visual.TargetMarker.class);
-                if (tm != null) {
-                    tm.onHit(entity);
+                dev.aqua.client.hud.widgets.TargetHudWidget th = on(dev.aqua.client.hud.widgets.TargetHudWidget.class);
+                if (th != null) {
+                    th.onAttack(entity);
                 }
             }
             return ActionResult.PASS;
@@ -309,6 +388,10 @@ public final class Hooks {
             dev.aqua.client.module.cosmetic.TotemSpirit ts = on(dev.aqua.client.module.cosmetic.TotemSpirit.class);
             if (ts != null && e != null) {
                 ts.onPop(e);
+            }
+            dev.aqua.client.hud.widgets.TargetHudWidget th = on(dev.aqua.client.hud.widgets.TargetHudWidget.class);
+            if (th != null && e != null) {
+                th.onPop(e);
             }
         }
     }

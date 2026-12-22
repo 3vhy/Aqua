@@ -31,7 +31,7 @@ public final class AttackIndicator extends Module {
     private final ColorSetting color = add(new ColorSetting("color", "Colour", 0xFF52E4F2, false, true));
 
     public AttackIndicator() {
-        super("attack_indicator", "Attack Indicator", "Your attack cooldown as a smooth ring or bar at the crosshair.", Category.VISUALS, false,
+        super("attack_indicator", "Attack Indicator", "Your attack cooldown as a smooth ring or bar at the crosshair.", Category.RENDER, false,
                 "attack indicator", "cooldown", "attack cooldown");
     }
 

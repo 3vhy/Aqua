@@ -10,7 +10,7 @@ public final class StreamerMode extends Module {
     private final BoolSetting hideServer = add(new BoolSetting("server", "Hide server address in HUD", true));
 
     public StreamerMode() {
-        super("streamer_mode", "Streamer Mode", "Hides your coordinates and server address in Aqua's HUD.", Category.QOL, false,
+        super("streamer_mode", "Streamer Mode", "Hides your coordinates and server address in Aqua's HUD.", Category.UTILITY, false,
                 "privacy", "hide coordinates", "hide server", "streaming");
     }
 

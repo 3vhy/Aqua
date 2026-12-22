@@ -21,6 +21,12 @@ import java.util.List;
 
 /** Counts configurable items in your own inventory (baseline "configurable item counts"). */
 public final class ItemCounterWidget extends HudWidget {
+    /** Built on the older capsule units; drawn at twice their size to match the other elements. */
+    @Override
+    public float unitScale() {
+        return 2f;
+    }
+
     private final StringSetting items = add(new StringSetting("items", "Items (comma separated ids)",
             "minecraft:totem_of_undying, minecraft:ender_pearl, minecraft:golden_apple, minecraft:arrow", 400));
     private final BoolSetting hideZero = add(new BoolSetting("hide_zero", "Hide items you have none of", false));
@@ -30,7 +36,7 @@ public final class ItemCounterWidget extends HudWidget {
     private List<Item> parsed = new ArrayList<>();
 
     public ItemCounterWidget() {
-        super("item_counter", "Item Counter", "Counts chosen items in your inventory.", Icon.BOX, false, Anchor.BOTTOM_RIGHT, -6, -84,
+        super("item_counter", "Item Counter", "Counts chosen items in your inventory.", Icon.BOX, false, Anchor.BOTTOM_RIGHT, -10, -170,
                 "count", "totems", "pearls", "arrows");
     }
 

@@ -106,19 +106,26 @@ public final class NametagRenderer {
         for (PlayerNametags.Run r : tag.name()) {
             nameW += atlas.width(r.text()) * unit;
         }
+        float sp = tag.look().spacing();
+        gapHead *= sp;
+        gapBadge *= sp;
         float healthW = 0;
         float heartS = H * 1.08f;
         if (tag.health() != null) {
-            healthW = H * 0.95f + atlas.width(tag.health()) * unit + H * 0.38f + heartS;
+            healthW = H * 0.95f * sp + atlas.width(tag.health()) * unit + H * 0.38f + heartS;
         }
-        float total = headS + gapHead + badgeW + gapBadge + nameW + healthW;
+        float extrasW = 0;
+        for (PlayerNametags.Run r : tag.extras()) {
+            extrasW += H * 0.8f * sp + atlas.width(r.text()) * unit;
+        }
+        float total = headS + gapHead + badgeW + gapBadge + nameW + healthW + extrasW;
         float x0 = -total / 2f;
         float cy = yOffset + 4f;
 
         matrices.push();
         matrices.translate(pos.x, pos.y + 0.5, pos.z);
         matrices.multiply(camera.orientation);
-        float k = 0.025f * scale;
+        float k = 0.025f * scale * tag.look().sizeAt();
         matrices.scale(k, -k, k);
 
         // Like the game's nametags: not sneaking = dim through walls + normal; sneaking = dimmed, not through walls.
@@ -127,12 +134,16 @@ public final class NametagRenderer {
         for (int pass = 0; pass < alphas.length; pass++) {
             float a = alphas[pass];
             boolean seeThrough = through[pass];
-            if (background) {
+            float padX = 4f, padY = 3f;
+            float bh = Math.max(headS, H) + padY * 2;
+            if (background && tag.look().opacity() > 0.003f) {
                 Batch box = new Batch();
-                float padX = 4f, padY = 3f;
-                float bh = Math.max(headS, H) + padY * 2;
-                nineSlice(box, Textures.box(), x0 - padX, cy - bh / 2f, total + padX * 2, bh, 4f, Colors.fade(0x55000000, a));
+                nineSlice(box, Textures.box(), x0 - padX, cy - bh / 2f, total + padX * 2, bh, bh / 2f, Colors.fade(0xFF101014,
+                        a * tag.look().opacity()));
                 submitBatch(queue.getBatchingQueue(0), matrices, box, seeThrough);
+            }
+            if (!seeThrough && !tag.items().isEmpty()) {
+                items(queue, matrices, tag, cy - bh / 2f - 2f, a);
             }
             Batch b = new Batch();
             float x = x0;
@@ -153,12 +164,13 @@ public final class NametagRenderer {
                 b.add(Textures.badge(), new Quad(x, by, x + badgeW, by + badgeH, 0, 0, 1, 1, Colors.fade(0xFFFFFFFF, a)));
                 x += badgeW + gapBadge;
             }
+            boolean outline = !seeThrough && tag.look().outline();
             for (PlayerNametags.Run r : tag.name()) {
-                x = text(b, atlas, unit, r.text(), x, cy, 0xFF000000 | r.rgb(), a, !seeThrough);
+                x = text(b, atlas, unit, r.text(), x, cy, 0xFF000000 | r.rgb(), a, outline);
             }
             if (tag.health() != null) {
-                x += H * 0.95f;
-                x = text(b, atlas, unit, tag.health(), x, cy, 0xFFFFFFFF, a, !seeThrough);
+                x += H * 0.95f * sp;
+                x = text(b, atlas, unit, tag.health(), x, cy, tag.healthColor(), a, outline);
                 x += H * 0.38f;
                 float hy = cy - heartS / 2f + H * 0.04f;
                 float o = heartS * 0.09f;
@@ -166,11 +178,46 @@ public final class NametagRenderer {
                     b.add(Textures.heart(), new Quad(x - o, hy - o, x + heartS + o, hy + heartS + o, 0, 0, 1, 1, Colors.fade(OUTLINE, a)));
                 }
                 b.add(Textures.heart(), new Quad(x, hy, x + heartS, hy + heartS, 0, 0, 1, 1, Colors.fade(HEART_PINK, a)));
+                x += heartS;
+            }
+            for (PlayerNametags.Run r : tag.extras()) {
+                x += H * 0.8f * sp;
+                x = text(b, atlas, unit, r.text(), x, cy, 0xFF000000 | r.rgb(), a, outline);
             }
             // Box first, then the dim through-walls copy, then the tag itself on top (as the game orders them).
             submitBatch(queue.getBatchingQueue(seeThrough ? 1 : 2), matrices, b, seeThrough);
         }
         matrices.pop();
+    }
+
+    /**
+     * Armour and held items above the tag, side by side and centred, each with its enchantment glint
+     * and, when worn, a thin durability bar under it.
+     */
+    private static void items(OrderedRenderCommandQueue queue, MatrixStack matrices, PlayerNametags.Tag tag, float bottom, float a) {
+        int n = tag.items().size();
+        float s = H * 1.9f, gap = H * 0.35f * tag.look().spacing();
+        float total = n * s + (n - 1) * gap;
+        float x = -total / 2f;
+        float cy = bottom - s / 2f - H * 0.25f;
+        Batch bars = new Batch();
+        for (int i = 0; i < n; i++) {
+            float cx = x + s / 2f;
+            matrices.push();
+            matrices.translate(cx, cy, 0);
+            matrices.scale(s, -s, s);
+            tag.items().get(i).render(matrices, queue, 0xF000F0, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, 0);
+            matrices.pop();
+            float d = i < tag.durability().length ? tag.durability()[i] : -1f;
+            if (d >= 0f) {
+                float bw = s * 0.8f, bx = cx - bw / 2f, by = cy + s / 2f + 0.6f;
+                int col = 0xFF000000 | java.awt.Color.HSBtoRGB(d / 3f, 1f, 1f) & 0xFFFFFF;
+                bars.add(Textures.box(), new Quad(bx, by, bx + bw, by + 1.6f, 0.5f, 0.5f, 0.5f, 0.5f, Colors.fade(0xFF000000, 0.8f * a)));
+                bars.add(Textures.box(), new Quad(bx, by, bx + bw * d, by + 1f, 0.5f, 0.5f, 0.5f, 0.5f, Colors.fade(col, a)));
+            }
+            x += s + gap;
+        }
+        submitBatch(queue.getBatchingQueue(2), matrices, bars, false);
     }
 
     /** One run of text with a thin dark outline; returns the pen position after it. */
@@ -321,18 +368,34 @@ public final class NametagRenderer {
      * Rounded head icons: the 8x8 face with the hat layer on top, scaled up, with soft rounded corners
      * and a thin dark rim. Made once per skin, on the game thread.
      */
-    static final class HeadIcons {
+    public static final class HeadIcons {
         private static final Map<Identifier, Identifier> ICONS = new HashMap<>();
+        private static final Map<Identifier, Identifier> ROUND = new HashMap<>();
         private static final Map<Identifier, Integer> TRIES = new HashMap<>();
+        private static final Map<Identifier, Integer> ROUND_TRIES = new HashMap<>();
         private static int serial;
 
+        /** The rounded-square head used on name tags. */
         @Nullable
-        static Identifier icon(Identifier skin) {
-            Identifier done = ICONS.get(skin);
-            if (done != null || TRIES.getOrDefault(skin, 0) >= 3) {
+        public static Identifier icon(Identifier skin) {
+            return make(skin, false);
+        }
+
+        /** A round head (a circle with a thin rim), used for the menu's profile avatar. */
+        @Nullable
+        public static Identifier round(Identifier skin) {
+            return make(skin, true);
+        }
+
+        @Nullable
+        private static Identifier make(Identifier skin, boolean circle) {
+            Map<Identifier, Identifier> cache = circle ? ROUND : ICONS;
+            Map<Identifier, Integer> tries = circle ? ROUND_TRIES : TRIES;
+            Identifier done = cache.get(skin);
+            if (done != null || tries.getOrDefault(skin, 0) >= 3) {
                 return done;
             }
-            TRIES.merge(skin, 1, Integer::sum);
+            tries.merge(skin, 1, Integer::sum);
             NativeImage src = null;
             boolean own = false;
             try {
@@ -352,8 +415,8 @@ public final class NametagRenderer {
                     return null;
                 }
                 int scale = src.getWidth() / 64;
-                int size = 80, rim = 4, cell = 9;
-                float outerR = 15f, innerR = 11f;
+                int size = 80, rim = circle ? 3 : 4, cell = circle ? 74 / 8 : 9;
+                float outerR = circle ? size / 2f : 15f, innerR = circle ? size / 2f - rim : 11f;
                 NativeImage out = new NativeImage(size, size, true);
                 for (int y = 0; y < size; y++) {
                     for (int x = 0; x < size; x++) {
@@ -376,9 +439,9 @@ public final class NametagRenderer {
                         out.setColorArgb(x, y, (Math.round(outer * 235) << 24) | (c & 0xFFFFFF));
                     }
                 }
-                Identifier id = Identifier.of("aqua", "dynamic/nametag_head_" + (serial++));
+                Identifier id = Identifier.of("aqua", "dynamic/" + (circle ? "round_head_" : "nametag_head_") + (serial++));
                 Textures.register(id, out);
-                ICONS.put(skin, id);
+                cache.put(skin, id);
                 return id;
             } catch (Exception e) {
                 AquaClient.LOGGER.debug("Head icon for {} not ready: {}", skin, e.toString());

@@ -26,7 +26,7 @@ public final class GlassSkin extends Module {
     private static long drawn;
 
     public GlassSkin() {
-        super("glass", "Glass", "Your player made of clear glass with glowing edges (you only).", Category.COSMETICS, false,
+        super("glass", "Glass", "Your player made of clear glass with glowing edges (you only).", Category.RENDER, false,
                 "glass", "crystal", "transparent", "ghost skin", "see-through");
     }
 

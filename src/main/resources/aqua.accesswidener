@@ -1,2 +1,4 @@
 accessWidener v2 named
 accessible field net/minecraft/client/render/GameRenderer fogRenderer Lnet/minecraft/client/render/fog/FogRenderer;
+accessible field net/minecraft/client/render/entity/model/PlayerEntityModel thinArms Z
+accessible field net/minecraft/client/model/ModelPart cuboids Ljava/util/List;

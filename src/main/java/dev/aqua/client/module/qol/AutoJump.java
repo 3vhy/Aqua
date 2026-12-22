@@ -8,7 +8,7 @@ public final class AutoJump extends Module {
     private Boolean before;
 
     public AutoJump() {
-        super("auto_jump", "Auto Jump", "Minecraft's auto-jump: step up single blocks automatically while walking.", Category.QOL, false,
+        super("auto_jump", "Auto Jump", "Minecraft's auto-jump: step up single blocks automatically while walking.", Category.UTILITY, false,
                 "auto jump", "jump", "step");
         hideFromModuleList();
     }

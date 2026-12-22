@@ -75,7 +75,7 @@ Status column:
 | R4 | 0:55 | Widgets listed: Watermark, Module List, FPS, CPS, Coordinates, Keystrokes, Armor Status, Potion Effects, Inventory, Server Info, Direction, Clock, Ping, Speed, TPS | Include | All legitimate local information | `hud/widgets/*` | Done |
 | R4 | 0:55 | "Spotify" widget | Music service integration | Include (added on request) | Reads what the Spotify app is playing from the operating system's media controls (no Spotify account or Web API); shown on the music card, island and sky lyrics, with LRCLIB lyrics and play/pause/skip/seek | `music/external/*`, `MusicPlayer`, `MusicWidget` | Done |
 | R4 | 0:55 | Radar / Region Map / Staff Panel / Media Base Finder widgets | — | Exclude | Radar shows other entities; Region Map is a DonutSMP shard tool; Media Base Finder locates other players' bases (the Staff List was later added on request, see section 9) | — | n/a |
-| R2 | 0:01 | Staff List panel | Eye icon, list of online staff | Include (added on request) | First excluded as a moderator-evasion tool. Added when asked for: it lists only staff whose rank already shows in the tab list, and cannot find hidden or vanished staff | `hud/widgets/StaffListWidget` | Done |
+| R2 | 0:01 | Staff List panel | Eye icon, list of online staff | Include (added on request) | First excluded as a moderator-evasion tool. Added when asked for: it lists only staff whose rank already shows in the tab list, and cannot find hidden or vanished staff | removed | Removed in the 2026 redesign (no awareness tools, §0) |
 | R2 | 0:03 | Opponent tags with armour enchant levels ("P4", "U3 L3 S5") and health ring | Exclude | Reveals opponent data the vanilla client does not show | — | n/a |
 | R2 | 0:05 | Target card (head, name, health ring "10.0") | Exclude | Opponent health information | — | n/a |
 | R3 | 0:02 | Region grid "NA EAST 3" | Exclude | Server-specific shard map | — | n/a |
@@ -257,7 +257,7 @@ the videos".
 | R5, R6 | Knives: karambit, butterfly knife, stiletto, M9 bayonet (emerald, crimson, silver, urban finishes) | Include: replaces the old knife set | `cosmetic/knife/KnifeModels`, `module/cosmetic/Knives` | Done |
 | R8 | 3D Swords (Aether Fang, Solaris Greatblade, Void Reaver, Crimson Thorn …) | Adapt: four original fantasy swords (Frostbite, Sunforge, Voidrend, Thornheart) | `Knives` | Done |
 | R8 | Sword Inspect | Include (now works without the Animations module) | `module/visual/Animations` | Done |
-| R2, R7 | Staff List | Include (on request): reads staff ranks from the tab list only; cannot see hidden or vanished staff | `hud/widgets/StaffListWidget` | Done |
+| R2, R7 | Staff List | Include (on request): reads staff ranks from the tab list only; cannot see hidden or vanished staff | removed | Removed in the 2026 redesign (no awareness tools, §0) |
 | R6 | HitFX, Hit Sounds, Damage Markers, TargetAura | Include/Adapt: hit marker, slash/burst/star, ring at the target's feet that fades after the hit, floating HIT/CRIT markers (no damage numbers or health), hit sounds | `module/cosmetic/HitFx` | Done |
 | — | Damage FX (requested) | Include: red edge pulse when hurt, heartbeat glow at low health | `module/cosmetic/DamageFx` | Done |
 | R6 | Astral Weapon Trails | Include: glowing arc per swing | `module/cosmetic/SwingTrails` | Done |
@@ -352,7 +352,7 @@ to the video's name where it is the same thing), **Excluded** (cheat, exploit or
 | Donut | Anti Vanish, Player Detection, Netherite Finder, Spawner Notifier, Spawner Protect | Excluded: reveal hidden players or blocks | — |
 | Donut | Auto Relog | **Done** as Auto Reconnect (one reconnect after an unexpected disconnect) | Auto Reconnect |
 | Donut | Fake Stats | Excluded: fakes your stats in screenshots and videos | — |
-| Donut | Staff List | Have | Staff List |
+| Donut | Staff List | Removed in the 2026 redesign (§0) | — |
 | Misc | Auto Clicker, Auto Eat, Auto Replenish, Legit Auto Tool, Fast Use | Excluded: automation | — |
 | Misc | Auto Reconnect | **Done** | Auto Reconnect |
 | Misc | Block Notifier | Excluded: reports blocks you cannot see | — |
@@ -381,4 +381,39 @@ to the video's name where it is the same thing), **Excluded** (cheat, exploit or
 | Visuals | Color Grading | **Done** (brightness can only move a little, so it cannot light up dark places) | Color Grading |
 | Visuals | Custom Fov, Custom Glint, Hand Pose, Motion Blur, Particles, Pharaoh Headdress, Totem Spirit | **Done** | same names |
 | Visuals | Floating Relics | **Done** | Floating Relics |
-| Visuals | Target ESP | **Done** without seeing through walls | Target Marker |
+| Visuals | Target ESP | Removed in the 2026 redesign (§0: no Target ESP) | — |
+
+## 12. Purxiy videos (Visuals update, 1.3.0)
+
+Source: 31 short videos supplied together (`Refrence videos purxiy.zip`), 30 of them from the Purxiy
+client's channel and one (the last, "Nova+") from a different client. All were reviewed as contact
+sheets (one frame every 2 s). Purxiy's name, dog mascot and wordmark are **not** copied: the menu,
+title screen and wordmark say Aqua and keep the water drop. The 1.2.0 jar that was supplied with the
+videos carried Purxiy's logo and wordmark; this build replaces them with an Aqua wordmark drawn in the
+same wide style (`textures/gui/word.png`) and the water-drop emblem.
+
+**Source recovery.** The 1.2.0 ("Dusk") jar had changes that were never pushed (Bokeh, Shockwave, the
+Dusk/Saturn/Rose skies, the looks gallery, the plume wings, outfits, the Lens menu scale, larger type,
+the brighter Nebula accent, the module renames). They were rebuilt from the jar: remapped to Yarn,
+decompiled, merged over the last pushed source, rebuilt and checked against the jar class by class.
+
+| Video feature | Decision | Aqua |
+|---|---|---|
+| Sky styles: Galaxy, Aether (veins of light, gold or any colour), Nocturne, Amethyst, Opaline, Rain, Snow, Fire | **Done** (Galaxy is Saturn, Amethyst is Violet/Dusk, Rain is Storm) | Sky, six new painted skies; the Sky sheet shows a real picture of each |
+| Weather "Rain on glass" / "Glass ground", "Glass floor" | **Done**: flat ground reflects the world (screen-space reflections), always or in rain, with ripples | Glass Floor |
+| Chroma ("the world waltzes in grey, colour blooms where you walk") | **Done** | Chroma |
+| Cyberspace ("a digital dimension of light, wires and data") | **Done**: block edges and outlines glow on dark glass, grid dome sky | Cyberspace |
+| X-Ray ("see the bones of every player", three looks) | **Done** as Skeleton (named so because "xray" means the ore cheat; bones are drawn on the visible player model only, depth tested) | Skeleton |
+| Cute World: mob faces (Sparkle, Sleepy, Happy), rosy cheeks, player faces, pastel scenery, hearts | **Done** | Cute World |
+| Place Animation ("blocks grow into place as you build") | **Done** (Grow, Pop, Drop in, Rise) | Place Animation |
+| Hit Splash, Ripple, "crits throw stars" | **Done** | Hit FX styles and Crits throw stars |
+| Knives: Katana, Greatsword, Scythe (M9 Bayonet and Butterfly already existed) | **Done** | CS Knife types |
+| Purxiy Weather card (temperature, condition, "feels like", week strip) | **Done** with the weather your client already knows | Weather (HUD) |
+| Glass, Bokeh, Shockwave, Afterglow, Radiance, Mist, Ambience, Halo, Wings, Aura, Cape, Trail, 3D Skins, Hand Movement, Lyrics in the sky, Keybinds HUD, Time, Sky colours, configs gallery, orbit menu | Have (from 1.2.0 and earlier) | same names |
+| Radar (player heads around you) | Excluded: shows players you cannot see | — |
+| "Full" edition: Silent Aura, Target ESP, Mace Bot, Triggerbot, Auto Totem, Player ESP, Crystal Aura, Sword Bot, Anti Vanish | Excluded: combat cheats, automation and hidden information | — |
+| Advent calendar finder, "Opsec" base finding through stone | Excluded: finds hidden things | — |
+| Garage: real car models (Porsche, BMW, Lamborghini) | Not implemented: real brands and models | — |
+| Stream Pro (stream sees vanilla, you see visuals) | Not implemented: Minecraft gives one picture to the screen and the capture | — |
+| Config share codes and Discover (online) | Not implemented: needs Purxiy's online service | — |
+| Interactive title-screen scene, setup tour, patch-notes card | Not done in this build | — |
