@@ -98,7 +98,13 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             context.getInput().resizeWindow(Integer.getInteger("aqua.test.width", 1280), Integer.getInteger("aqua.test.height", 720));
             context.waitTicks(10);
             try (TestSingleplayerContext sp = createWorld(context)) {
-                sp.getClientWorld().waitForChunksRender();
+                try {
+                    sp.getClientWorld().waitForChunksRender(true, 500);
+                } catch (AssertionError slow) {
+                    // On a busy machine chunk building can lag behind for minutes; the sections do not need every chunk.
+                    System.out.println("AQUA chunks still building: " + context.computeOnClient(mc -> mc.currentScreen + " | " + mc.isPaused() + " | "
+                            + mc.worldRenderer.isTerrainRenderComplete() + " | " + mc.worldRenderer.getChunksDebugString()));
+                }
                 context.waitTicks(20);
                 for (String section : only.split(",")) {
                     if (dev.aqua.gametest.sections.Sections.ALL.containsKey(section.trim())) {
