@@ -151,13 +151,18 @@ public final class R2D {
     }
 
     public static void icon(DrawContext ctx, Icon icon, float x, float y, float size, int color) {
+        iconFrom(ctx, icon, x, y, size, size, color);
+    }
+
+    /** An icon drawn {@code size} wide from the picture made for {@code madeFor}: for icons that change size every frame. */
+    public static void iconFrom(DrawContext ctx, Icon icon, float x, float y, float size, float madeFor, int color) {
         if (Colors.alpha(color) == 0) {
             return;
         }
         Matrix3x2f pose = pose(ctx);
         float ps = (float) Math.sqrt(pose.m00 * pose.m00 + pose.m01 * pose.m01);
         int scale = Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
-        int px = Math.max(6, Math.round(size * scale * ps));
+        int px = Math.max(6, Math.round(madeFor * scale * ps));
         IconAtlas atlas = IconAtlas.get(px);
         float u0 = atlas.u0(icon);
         float v0 = atlas.v0(icon);

@@ -69,6 +69,9 @@ public final class Gui {
     @Nullable private String lastTip;
     private long tipSince;
 
+    /** Middles of named controls as drawn this frame (logical pixels), for the in-game tests. */
+    final Map<String, float[]> placed = new HashMap<>();
+
     private float tx, ty;
     private final ArrayDeque<float[]> offsets = new ArrayDeque<>();
     private float cx0 = -1e9f, cy0 = -1e9f, cx1 = 1e9f, cy1 = 1e9f;
@@ -289,6 +292,11 @@ public final class Gui {
         my += o[1];
     }
 
+    /** Notes where a control was drawn. */
+    void place(String id, float x, float y, float w, float h) {
+        placed.put(id, new float[]{x + w / 2f + tx, y + h / 2f + ty});
+    }
+
     /** Absolute (untranslated) position of a local point. */
     public float absX(float x) {
         return x + tx;
@@ -314,6 +322,16 @@ public final class Gui {
         cx1 = c[2];
         cy1 = c[3];
         R2D.popClip(ctx);
+    }
+
+    /** Top of what shows through the current clip, in the current space. */
+    float clipTop() {
+        return cy0 - ty;
+    }
+
+    /** True if any of the area shows through the current clip (things scrolled away need no drawing). */
+    public boolean visible(float x, float y, float w, float h) {
+        return x + tx < cx1 && y + ty < cy1 && x + w + tx > cx0 && y + h + ty > cy0;
     }
 
     // ------------------------------------------------------------------ hit testing

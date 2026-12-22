@@ -35,6 +35,7 @@ public final class Controls {
 
     /** A 36x20 switch at (x, y). Returns the new state. */
     public static boolean toggle(Gui g, String id, float x, float y, boolean on) {
+        g.place(id, x, y, Tokens.TOGGLE_W, Tokens.TOGGLE_H);
         boolean over = g.hover(x - 4, y - 4, Tokens.TOGGLE_W + 8, Tokens.TOGGLE_H + 8);
         float hov = g.hoverFade(id, over);
         Paint.toggle(g.ctx, x, y, g.onSpring(id, on), hov, g.alpha);
@@ -124,6 +125,44 @@ public final class Controls {
         }
     }
 
+    /** Width {@link #choice} takes. */
+    static float choiceWidth(EnumSetting<?> s, float max) {
+        Enum<?>[] values = s.values();
+        if (values.length >= 2 && values.length <= 4) {
+            float w = 4;
+            for (Enum<?> v : values) {
+                w += Type.BODY_MEDIUM.width(EnumSetting.display(v)) + 24;
+            }
+            if (w <= max) {
+                return w;
+            }
+        }
+        return dropdownWidth(s, max);
+    }
+
+    /** An enum setting's control for a row: a segmented control when the values are few and short, else a dropdown. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void choice(Gui g, String id, float right, float cy, float max, EnumSetting s) {
+        Enum[] values = s.values();
+        if (values.length >= 2 && values.length <= 4) {
+            String[] labels = new String[values.length];
+            for (int i = 0; i < values.length; i++) {
+                labels[i] = EnumSetting.display(values[i]);
+            }
+            float w = Skin.segmentedWidth(labels);
+            if (w <= max) {
+                int now = ((Enum<?>) s.get()).ordinal();
+                int picked = Skin.segmented(g, id, right - w, cy, w, labels, now);
+                if (picked != now) {
+                    s.set(values[picked]);
+                }
+                return;
+            }
+        }
+        float w = dropdownWidth(s, max);
+        dropdown(g, id, right - w, cy - 15, w, s);
+    }
+
     // ------------------------------------------------------------------ buttons
 
     /** Width a button needs for its label and icon. */
@@ -133,6 +172,7 @@ public final class Controls {
 
     /** A pill button. Returns true when clicked. */
     public static boolean button(Gui g, String id, float x, float y, float w, float h, String label, @Nullable Icon icon, Style style) {
+        g.place(id, x, y, w, h);
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over);
         float a = g.alpha;
@@ -141,7 +181,7 @@ public final class Controls {
         switch (style) {
             case ACCENT -> {
                 Paint.accentPill(ctx, x, y, w, h, 0.5f + 0.5f * hov, a);
-                text = WHITE;
+                text = Tokens.onAccent();
             }
             case DANGER -> {
                 float r = h / 2f;
@@ -173,6 +213,7 @@ public final class Controls {
 
     /** A round glass icon button. Returns true when clicked. */
     public static boolean iconButton(Gui g, String id, float x, float y, float size, Icon icon, @Nullable String tip) {
+        g.place(id, x, y, size, size);
         boolean over = g.hover(x, y, size, size);
         float hov = g.hoverFade(id, over);
         Paint.glassButton(g.ctx, x, y, size, size, hov, g.alpha);
@@ -211,9 +252,9 @@ public final class Controls {
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over || cap);
         float a = g.alpha;
-        Paint.fill(g.ctx, x, y, w, h, 9, Colors.withAlpha(WHITE, (0.06f + 0.04f * hov) * a));
+        Paint.fill(g.ctx, x, y, w, h, 9, Colors.withAlpha(WHITE, (0.10f + 0.05f * hov) * a));
         int edge = cap ? Colors.withAlpha(Tokens.accent(), 0.9f * a) : conflict ? Colors.withAlpha(0xFFFFB547, 0.8f * a)
-                : Colors.withAlpha(WHITE, (0.10f + 0.06f * hov) * a);
+                : Colors.withAlpha(WHITE, (0.16f + 0.06f * hov) * a);
         Paint.border(g.ctx, x, y, w, h, 9, 1f, edge);
         if (cap) {
             Paint.glow(g.ctx, x, y, w, h, 9, 10, Tokens.glow(0.3f * a));
@@ -273,8 +314,8 @@ public final class Controls {
         float f = g.spring(id + "#focus", 0f, Motion.FADE).target(focused).get01();
         float a = g.alpha;
         float r = Math.min(12, h / 2f);
-        Paint.fill(g.ctx, x, y, w, h, r, Colors.withAlpha(0xFF000000, 0.22f * a));
-        Paint.fill(g.ctx, x, y, w, h, r, Colors.withAlpha(WHITE, (0.04f + 0.02f * hov) * a));
+        Paint.fill(g.ctx, x, y, w, h, r, Colors.withAlpha(0xFF000000, 0.20f * a));
+        Paint.fill(g.ctx, x, y, w, h, r, Colors.withAlpha(WHITE, (0.05f + 0.03f * hov) * a));
         Paint.border(g.ctx, x, y, w, h, r, 1f, Colors.lerp(Colors.withAlpha(WHITE, (0.09f + 0.05f * hov) * a),
                 Colors.withAlpha(Tokens.accent(), 0.85f * a), f));
         if (f > 0.01f) {
@@ -290,6 +331,15 @@ public final class Controls {
 
     // ------------------------------------------------------------------ dropdown
 
+    /** Width a dropdown needs so that its longest value fits, between 96 and {@code max}. */
+    static float dropdownWidth(EnumSetting<?> s, float max) {
+        float w = 0;
+        for (Enum<?> e : s.values()) {
+            w = Math.max(w, Type.BODY_MEDIUM.width(EnumSetting.display(e)));
+        }
+        return Math.max(96, Math.min(max, w + 46));
+    }
+
     /** A dropdown showing an enum setting's value; opens a list above everything. */
     public static <E extends Enum<E>> void dropdown(Gui g, String id, float x, float y, float w, EnumSetting<E> s) {
         float h = 30;
@@ -297,40 +347,45 @@ public final class Controls {
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over || open);
         float a = g.alpha;
-        Paint.fill(g.ctx, x, y, w, h, 10, Colors.withAlpha(WHITE, (0.06f + 0.04f * hov) * a));
-        Paint.border(g.ctx, x, y, w, h, 10, 1f, open ? Colors.withAlpha(Tokens.accent(), 0.85f * a) : Colors.withAlpha(WHITE, (0.10f + 0.06f * hov) * a));
+        Paint.gradientV(g.ctx, x, y, w, h, 10, Colors.withAlpha(WHITE, (0.13f + 0.05f * hov) * a), Colors.withAlpha(WHITE, (0.08f + 0.05f * hov) * a));
+        Paint.borderV(g.ctx, x, y, w, h, 10, 1f, open ? Colors.withAlpha(Tokens.accent(), 0.85f * a) : Colors.withAlpha(WHITE, 0.17f * a),
+                open ? Colors.withAlpha(Tokens.accent(), 0.85f * a) : Colors.withAlpha(WHITE, 0.06f * a));
         Type.BODY_MEDIUM.drawMid(g.ctx, Type.BODY_MEDIUM.fit(EnumSetting.display(s.get()), w - 40), x + 12, y + h / 2f,
                 Colors.withAlpha(Tokens.textPrimary(), a));
+        Paint.fill(g.ctx, x + w - 24, y + 6, 18, 18, 6, Colors.withAlpha(Tokens.accent(), 0.95f * a));
         g.ctx.getMatrices().pushMatrix();
-        g.ctx.getMatrices().translate(x + w - 18, y + h / 2f);
+        g.ctx.getMatrices().translate(x + w - 15, y + h / 2f);
         if (open) {
             g.ctx.getMatrices().rotate((float) Math.PI);
         }
-        Paint.icon(g.ctx, Icon.CHEVRON_DOWN, -6, -6, 12, Colors.withAlpha(Tokens.textSecondary(), a));
+        Paint.icon(g.ctx, Icon.CHEVRON_DOWN, -5, -5, 10, Colors.withAlpha(Tokens.onAccent(), a));
         g.ctx.getMatrices().popMatrix();
         if (g.click(x, y, w, h)) {
             UiSounds.click(1f);
             if (open) {
                 g.overlay = null;
             } else {
-                float lw = Math.max(w, 150);
-                float lh = 8 + s.values().length * 30;
-                float ax = g.absX(x + w - lw);
-                float ay = g.absY(y + h + 6);
+                float screenW = dev.aqua.client.design.Logical.width();
                 float screenH = dev.aqua.client.design.Logical.height();
+                float lw = Math.max(w, 150);
+                float lh = Math.min(8 + s.values().length * 30, screenH - 24);
+                float ax = Math.max(12, Math.min(screenW - lw - 12, g.absX(x + w - lw)));
+                float ay = g.absY(y + h + 6);
                 if (ay + lh > screenH - 12) {
-                    ay = Math.max(12, g.absY(y) - 6 - lh);
+                    float above = g.absY(y) - 6 - lh;
+                    ay = above >= 12 ? above : screenH - 12 - lh;
                 }
                 g.overlay = new DropList<>(s, ax, ay, lw, lh);
             }
         }
     }
 
-    /** The floating list of a dropdown. */
+    /** The floating list of a dropdown; scrolls when it is taller than the screen. */
     static final class DropList<E extends Enum<E>> implements Gui.Overlay {
         final EnumSetting<E> setting;
         final float x, y, w, h;
         final Spring appear = new Spring(0f, Motion.SNAPPY).target(1f);
+        private float scroll;
 
         DropList(EnumSetting<E> s, float x, float y, float w, float h) {
             this.setting = s;
@@ -338,6 +393,12 @@ public final class Controls {
             this.y = y;
             this.w = w;
             this.h = h;
+            // Start with the chosen value in view.
+            scroll = Math.max(0, Math.min(max(), s.get().ordinal() * 30 - h / 2f));
+        }
+
+        private float max() {
+            return Math.max(0, 8 + setting.values().length * 30 - h);
         }
 
         @Override
@@ -350,28 +411,33 @@ public final class Controls {
             float a = appear.get01();
             DrawContext ctx = g.ctx;
             float dy = (1f - a) * -6f;
-            Paint.shadow(ctx, x, y + dy, w, h, 12, 24, 8, 0.5f * a);
-            Paint.fill(ctx, x, y + dy, w, h, 12, Colors.withAlpha(Colors.lerp(Tokens.bgPanel(), Tokens.cardTop(), 0.5f), 0.98f * a));
-            Paint.border(ctx, x, y + dy, w, h, 12, 1f, Colors.withAlpha(WHITE, 0.10f * a));
+            Skin.popup(ctx, x, y + dy, w, h, 12, a);
+            scroll = Math.max(0, Math.min(max(), scroll - g.scrollIn(x, y, w, h) * 30f));
             E[] values = setting.values();
+            g.pushClip(x, y + dy + 3, w, h - 6);
             for (int i = 0; i < values.length; i++) {
-                float ry = y + dy + 4 + i * 30;
+                float ry = y + dy + 4 + i * 30 - scroll;
+                if (ry + 30 < y || ry > y + h) {
+                    continue;
+                }
                 boolean over = g.hover(x + 4, ry, w - 8, 30);
                 boolean sel = values[i] == setting.get();
-                if (over || sel) {
-                    Paint.fill(ctx, x + 4, ry, w - 8, 30, 8, sel ? Colors.withAlpha(Tokens.accent(), 0.22f * a) : Colors.withAlpha(WHITE, 0.06f * a));
+                if (over) {
+                    Paint.fill(ctx, x + 4, ry + 1, w - 8, 28, 8, Colors.withAlpha(Tokens.accent(), 0.95f * a));
                 }
-                Type.BODY_MEDIUM.drawMid(ctx, Type.BODY_MEDIUM.fit(EnumSetting.display(values[i]), w - 44), x + 14, ry + 15,
-                        Colors.withAlpha(sel ? Tokens.textPrimary() : Tokens.textSecondary(), a));
+                int text = over ? Tokens.onAccent() : Tokens.textPrimary();
                 if (sel) {
-                    Paint.icon(ctx, Icon.CHECK, x + w - 26, ry + 8, 14, Colors.withAlpha(Tokens.accent(), a));
+                    Paint.icon(ctx, Icon.CHECK, x + 11, ry + 9, 12, Colors.withAlpha(text, a));
                 }
+                Type.BODY_MEDIUM.drawMid(ctx, Type.BODY_MEDIUM.fit(EnumSetting.display(values[i]), w - 42), x + 30, ry + 15, Colors.withAlpha(text, a));
                 if (g.click(x + 4, ry, w - 8, 30)) {
                     setting.set(values[i]);
                     UiSounds.click(1.1f);
                     g.overlay = null;
                 }
             }
+            g.popClip();
+            Skin.scrollbar(ctx, x + w - 8, y + 6, h - 12, h - 12 + max(), scroll, a);
         }
     }
 

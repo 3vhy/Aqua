@@ -131,7 +131,7 @@ public final class Paint {
     // ------------------------------------------------------------------ surfaces
 
     /**
-     * Module card: a dark violet glass gradient, 1 px border, a faint lit top edge and a soft
+     * Module card: a dark glass gradient in the theme's colours, 1 px border, a faint lit top edge and a soft
      * shadow. {@code hover} brightens fill and border; {@code on} adds a faint accent glow along
      * the border.
      */
@@ -143,8 +143,9 @@ public final class Paint {
         // card itself only takes a faint violet edge.
         float r = 18;
         shadow(ctx, x, y, w, h, r, 20, 7, 0.32f * alpha);
-        int top = Colors.lerp(0xFF1A1426, WHITE, 0.03f * hover);
-        int bottom = Colors.lerp(0xFF110C1A, WHITE, 0.015f * hover);
+        boolean violet = Tokens.violet();
+        int top = Colors.lerp(violet ? 0xFF1A1426 : Colors.lerp(Tokens.bgPanel(), Tokens.cardTop(), 0.55f), WHITE, 0.03f * hover);
+        int bottom = Colors.lerp(violet ? 0xFF110C1A : Colors.lerp(Tokens.bgPanel(), Tokens.bgBase(), 0.35f), WHITE, 0.015f * hover);
         if (on > 0.003f) {
             top = Colors.lerp(top, Tokens.accent(), 0.035f * on);
         }
@@ -210,7 +211,7 @@ public final class Paint {
             borderV(ctx, x, y, size, size, r, 1f, Colors.withAlpha(WHITE, 0.30f * on * alpha), Colors.withAlpha(WHITE, 0.05f * on * alpha));
         }
         float is = size * 0.54f;
-        int color = Colors.lerp(Tokens.ICON_OFF, WHITE, on);
+        int color = Colors.lerp(Tokens.iconOff(), WHITE, on);
         icon(ctx, icon, x + (size - is) / 2f, y + (size - is) / 2f, is, Colors.fade(color, alpha));
     }
 
@@ -220,7 +221,7 @@ public final class Paint {
         float h = Tokens.TOGGLE_H;
         float r = h / 2f;
         float t = Math.max(0f, Math.min(1f, on));
-        fill(ctx, x, y, w, h, r, Colors.fade(Colors.lerp(Tokens.TOGGLE_OFF_TRACK, 0xFF3A3145, hover * 0.6f), (1f - t * 0.999f) * alpha));
+        fill(ctx, x, y, w, h, r, Colors.fade(Colors.lerp(Tokens.toggleOff(), WHITE, hover * 0.08f), (1f - t * 0.999f) * alpha));
         if (t > 0.003f) {
             glow(ctx, x, y, w, h, r, 10, Tokens.glow(0.35f * t * alpha));
             gradientH(ctx, x, y, w, h, r, Colors.withAlpha(Tokens.gradientStart(), t * alpha), Colors.withAlpha(Tokens.gradientEnd(), t * alpha));

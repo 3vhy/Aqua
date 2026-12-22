@@ -1,7 +1,6 @@
 package dev.aqua.client.design.menu;
 
 import dev.aqua.client.Aqua;
-import dev.aqua.client.design.Backdrop;
 import dev.aqua.client.design.Logical;
 import dev.aqua.client.design.Motion;
 import dev.aqua.client.design.Paint;
@@ -12,8 +11,9 @@ import dev.aqua.client.gui.UiSounds;
 import dev.aqua.client.hud.editor.HudEditorScreen;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.Icon;
-import dev.aqua.client.render.R2D;
+import dev.aqua.client.render.GlassBlur;
+import dev.aqua.client.render.surface.GuiSurface;
+import dev.aqua.client.spatial.Spatial;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -26,56 +26,48 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Aqua's menu. It opens on the orbit; a place opens as a page with the tab strip on top: a grid
- * of module cards for the five module categories, or the Profile, Settings and Configs pages.
- * A module's settings open as a sheet over the page, and search floats above both.
+ * Aqua's menu: windows of glass over the world, with a dock below them. The main window holds every
+ * module and page; apps (Wardrobe, Music, Themes, ...) can also have windows of their own, side by
+ * side. Spotlight finds and runs anything, and the Control Centre has the switches used most.
+ *
+ * <p>Everything is laid out from {@link Logical}, so the menu also works on a surface in the air.
  */
 public final class MenuScreen extends Screen {
     /** For the in-game tests: forces the hover look on one card (by its id). */
     @Nullable static String forcedHover;
+    /** For the in-game tests: stands in for {@link Spatial}, and records what was sent into the air. */
+    @Nullable static java.util.function.Consumer<Screen> airHook;
     private static Tab lastTab = Tab.RENDER;
+    private static final float MARGIN = 12;
 
     @Nullable private final Screen parent;
-    private final Gui gui = new Gui();
+    final Gui gui = new Gui();
     private final Spring open = new Spring(0f, Motion.STANDARD);
     private boolean closing;
-    private boolean pageView;
-    private final Spring page = new Spring(0f, Motion.STANDARD);
-    private Tab tab;
-    private final Spring tabFade = new Spring(1f, Motion.STANDARD);
-    private final OrbitView orbit;
-    private final Spring[] tabMorph = new Spring[Tab.values().length];
-    private final Map<Tab, Spring> scroll = new EnumMap<>(Tab.class);
-    private final Map<Tab, Float> scrollTarget = new EnumMap<>(Tab.class);
-    private final Map<Tab, Float> contentH = new EnumMap<>(Tab.class);
-    private final SettingsPage settingsPage = new SettingsPage(this);
-    private final ConfigsPage configsPage = new ConfigsPage(this);
-    private final ProfilePage profilePage = new ProfilePage(this);
-    @Nullable private Sheet sheet;
-    @Nullable private SearchView search;
-    private final Spring dim = new Spring(0f, Motion.FADE);
+    private final Map<Tab, Page> pages = new EnumMap<>(Tab.class);
+    /** Back to front. */
+    private final List<MenuWindow> windows = new ArrayList<>();
+    private final Dock dock;
+    private final ControlCentre centre = new ControlCentre(this);
+    @Nullable private Spotlight search;
+    private Tab lastModules = Tab.RENDER;
+    private boolean reveal = true;
     /** The key just pressed was used up (a capture, '/'): drop the character it types. */
     private boolean swallowChar;
-    private float viewTop;
-    private float viewH;
+    private boolean compact;
+    /** Free area for windows, last frame. */
+    private float ax, ay, aw = 1, ah = 1;
 
     public MenuScreen(@Nullable Screen parent) {
         super(Text.literal("Aqua"));
         this.parent = parent;
-        this.tab = lastTab;
-        this.orbit = new OrbitView(this, tab);
+        this.dock = new Dock(this);
+        restoreWindows();
         open.target(1f);
-        for (int i = 0; i < tabMorph.length; i++) {
-            tabMorph[i] = new Spring(i == tab.ordinal() ? 1f : 0f, Motion.BOUNCY);
-        }
-        for (Tab t : Tab.values()) {
-            scroll.put(t, new Spring(0f, Motion.GLIDE));
-            scrollTarget.put(t, 0f);
-            contentH.put(t, 0f);
-        }
         if (Motion.reduced()) {
             open.snap(1f);
         }
@@ -93,6 +85,7 @@ public final class MenuScreen extends Screen {
         }
         closing = true;
         open.target(0f);
+        saveWindows();
         Aqua.config().save();
         if (Motion.reduced()) {
             client.setScreen(parent);
@@ -101,57 +94,290 @@ public final class MenuScreen extends Screen {
 
     @Override
     public void removed() {
+        saveWindows();
         Aqua.config().save();
+    }
+
+    // ------------------------------------------------------------------ windows
+
+    /** An app can have a window of its own; module categories always live in the main window. */
+    static boolean isApp(Tab t) {
+        return t.category == null;
+    }
+
+    Page page(Tab t) {
+        return pages.computeIfAbsent(t, k -> switch (k) {
+            case PROFILE -> new ProfilePage(this);
+            case WARDROBE -> new WardrobePage(this);
+            case MUSIC -> new MusicPage(this);
+            case FRIENDS -> new FriendsPage(this);
+            case THEMES -> new ThemesPage(this);
+            case CONFIGS -> new ConfigsPage(this);
+            case KEYS -> new KeysPage(this);
+            case SETTINGS -> new SettingsPage(this);
+            default -> new ModulesPage(this, k);
+        });
+    }
+
+    @Nullable
+    private MenuWindow window(@Nullable Tab app) {
+        for (MenuWindow w : windows) {
+            if (w.app == app && w.state != MenuWindow.State.CLOSING) {
+                return w;
+            }
+        }
+        return null;
+    }
+
+    /** The open window in front, or null. */
+    @Nullable
+    MenuWindow front() {
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            if (windows.get(i).state == MenuWindow.State.OPEN) {
+                return windows.get(i);
+            }
+        }
+        return null;
+    }
+
+    private void raise(MenuWindow w) {
+        if (windows.get(windows.size() - 1) != w) {
+            windows.remove(w);
+            windows.add(w);
+        }
+    }
+
+    private MenuWindow mainWindow() {
+        MenuWindow w = window(null);
+        if (w == null) {
+            w = new MenuWindow(this, null, lastTab);
+            windows.add(w);
+        }
+        return w;
+    }
+
+    private void focusWindow(MenuWindow w) {
+        w.restore();
+        raise(w);
+    }
+
+    /** The main window, in front (the dock's Modules tile). */
+    void openMain() {
+        focusWindow(mainWindow());
+        reveal = true;
+    }
+
+    /** An app from the dock: its own window, or a page of the main one where there is only room for one. */
+    void openApp(Tab t) {
+        MenuWindow own = window(t);
+        if (own != null) {
+            focusWindow(own);
+        } else if (compact) {
+            openTab(t);
+        } else {
+            popOut(t);
+        }
+    }
+
+    /** Gives an app a window of its own. */
+    void popOut(Tab t) {
+        MenuWindow main = window(null);
+        if (main != null && main.tab() == t) {
+            main.show(lastModules);
+            lastTab = lastModules;
+        }
+        int n = 0;
+        for (MenuWindow w : windows) {
+            if (!w.main()) {
+                n++;
+            }
+        }
+        MenuWindow w = new MenuWindow(this, t, t);
+        w.cascade = 1 + n % 5;
+        windows.add(w);
+        UiSounds.click(1.1f);
+    }
+
+    void closeWindow(MenuWindow w) {
+        w.close();
+        gui.overlay = null;
+        gui.focus = null;
+        for (MenuWindow o : windows) {
+            if (o.state != MenuWindow.State.CLOSING) {
+                return;
+            }
+        }
+        if (dock.room(Logical.width()) <= 0) {
+            // Nothing left to come back to.
+            close();
+        }
+    }
+
+    void minimise(MenuWindow w) {
+        w.minimise();
+        gui.overlay = null;
+        gui.focus = null;
+    }
+
+    boolean anyMinimised() {
+        for (MenuWindow w : windows) {
+            if (w.state == MenuWindow.State.MINIMISED) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    boolean running(@Nullable Tab app, boolean main) {
+        return main ? window(null) != null : app != null && window(app) != null;
+    }
+
+    /** Apps with a window that have no tile of their own in the dock. */
+    List<Tab> openApps() {
+        List<Tab> out = new ArrayList<>(2);
+        for (Tab t : Tab.values()) {
+            if (isApp(t) && window(t) != null) {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /** Puts every window back to its first size and place. */
+    void resetWindows() {
+        for (MenuWindow w : windows) {
+            w.zoomed = false;
+            w.saved = null;
+            w.placed = false;
+        }
+        Aqua.ui().menuWindows.set("");
+    }
+
+    private void saveWindows() {
+        if (GuiSurface.current() != null || compact) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (MenuWindow w : windows) {
+            if (w.state == MenuWindow.State.CLOSING) {
+                continue;
+            }
+            float[] p = w.place(ax, ay, aw, ah);
+            sb.append(w.main() ? "main" : w.app.name()).append(String.format(Locale.ROOT, ":%.4f,%.4f,%.0f,%.0f,", p[0], p[1], p[2], p[3]))
+                    .append(w.state == MenuWindow.State.MINIMISED ? "m" : "o").append(w.zoomed ? "z" : "").append(';');
+        }
+        Aqua.ui().menuWindows.set(sb.toString());
+    }
+
+    /** Reads the saved windows; anything that makes no sense is skipped. */
+    private void restoreWindows() {
+        if (Aqua.ui().menuRestore.on()) {
+            for (String part : Aqua.ui().menuWindows.get().split(";")) {
+                int colon = part.indexOf(':');
+                String[] v = colon > 0 ? part.substring(colon + 1).split(",") : new String[0];
+                if (v.length != 5) {
+                    continue;
+                }
+                boolean main = part.startsWith("main:");
+                Tab app = main ? null : Tab.byName(part.substring(0, colon));
+                if (!main && (app == null || !isApp(app)) || window(app) != null) {
+                    continue;
+                }
+                float[] p = new float[4];
+                boolean ok = true;
+                for (int i = 0; i < 4; i++) {
+                    try {
+                        p[i] = Float.parseFloat(v[i]);
+                    } catch (NumberFormatException e) {
+                        ok = false;
+                    }
+                    ok &= Float.isFinite(p[i]) && Math.abs(p[i]) < 10000;
+                }
+                if (!ok) {
+                    continue;
+                }
+                MenuWindow w = new MenuWindow(this, app, main ? lastTab : app);
+                w.saved = p;
+                w.zoomed = v[4].contains("z");
+                if (v[4].startsWith("m")) {
+                    w.startMinimised();
+                }
+                windows.add(w);
+            }
+        }
+        if (lastTab.category != null) {
+            lastModules = lastTab;
+        }
+        MenuWindow main = window(null);
+        if (main != null && window(lastTab) != null) {
+            lastTab = lastModules;
+            main.show(lastTab);
+        }
+        if (front() == null) {
+            focusWindow(mainWindow());
+        }
     }
 
     // ------------------------------------------------------------------ navigation (also used by the tests)
 
-    /** Opens a place as a page (from the orbit, a tab or search). */
+    /** Opens a place: its own window if it has one, else a page of the main window. */
     public void openTab(Tab t) {
-        if (t != tab) {
-            tabFade.snap(0f);
-            tabFade.target(1f);
+        MenuWindow own = isApp(t) ? window(t) : null;
+        if (own != null) {
+            focusWindow(own);
+        } else {
+            MenuWindow main = mainWindow();
+            if (main.module() != null) {
+                leaveDetail(main);
+            }
+            main.show(t);
+            focusWindow(main);
+            lastTab = t;
+            if (t.category != null) {
+                lastModules = t;
+            }
+            reveal = true;
         }
-        tab = t;
-        lastTab = t;
-        pageView = true;
-        orbit.turnTo(t);
         UiSounds.click(1.05f);
     }
 
-    /** Back to the orbit, turned to the current place. */
-    public void showOrbit() {
-        pageView = false;
-        orbit.turnTo(tab);
-    }
-
+    /** The place shown by the window in front. */
     public Tab currentTab() {
-        return tab;
-    }
-
-    public boolean onOrbit() {
-        return !pageView;
+        MenuWindow w = front();
+        return w != null ? w.tab() : lastTab;
     }
 
     public void openSettings(Module m) {
         openSettings(m, null);
     }
 
+    /** Opens a module's page in the main window, scrolled to one setting if given. */
     public void openSettings(Module m, @Nullable String settingId) {
-        if (sheet != null && sheet.module == m && !sheet.closing()) {
+        MenuWindow main = mainWindow();
+        focusWindow(main);
+        if (main.module() == m) {
+            if (settingId != null) {
+                main.detail().focus(settingId);
+            }
             return;
         }
-        if (sheet != null) {
-            gui.forget("sheet." + sheet.module.id() + ".");
-        }
-        gui.overlay = null;
-        gui.focus = null;
-        sheet = new Sheet(this, m, settingId);
+        leaveDetail(main);
+        main.push(new ModulePage(this, m, settingId));
     }
 
+    private void leaveDetail(MenuWindow main) {
+        gui.overlay = null;
+        gui.focus = null;
+        if (main.module() != null) {
+            gui.forget(ModulePage.prefix(main.module()));
+        }
+    }
+
+    /** Back from a module's page. */
     public void closeSheet() {
-        if (sheet != null) {
-            sheet.close();
+        MenuWindow main = window(null);
+        if (main != null) {
+            main.pop();
             gui.overlay = null;
             if (gui.focus != null && gui.focus.startsWith("sheet.")) {
                 gui.focus = null;
@@ -159,24 +385,28 @@ public final class MenuScreen extends Screen {
         }
     }
 
+    /** The module whose page is open, or null. */
     @Nullable
     public Module sheetModule() {
-        return sheet != null && !sheet.closing() ? sheet.module : null;
+        MenuWindow main = window(null);
+        return main != null ? main.module() : null;
     }
 
-    /** Opens search with some text already typed. */
+    /** Opens Spotlight with some text already typed. */
     public void search(String text) {
+        centre.close();
+        gui.overlay = null;
         if (search == null || search.closing()) {
-            search = new SearchView(this, text);
+            search = new Spotlight(this, text);
         }
-        gui.setText(SearchView.FIELD, text);
-        gui.focus(SearchView.FIELD);
+        gui.setText(Spotlight.FIELD, text);
+        gui.focus(Spotlight.FIELD);
     }
 
     void closeSearch() {
         if (search != null) {
             search.close();
-            if (SearchView.FIELD.equals(gui.focus)) {
+            if (Spotlight.FIELD.equals(gui.focus)) {
                 gui.focus = null;
             }
         }
@@ -190,34 +420,61 @@ public final class MenuScreen extends Screen {
     public List<String> searchResults() {
         List<String> out = new ArrayList<>();
         if (search != null) {
-            for (SearchView.Result r : search.results()) {
-                out.add(r.tab() != null ? "tab:" + r.tab().label : r.setting() != null ? r.module().id() + "/" + r.setting().id() : r.module().id());
+            for (Spotlight.Result r : search.results()) {
+                out.add(r.action() != null ? "action:" + r.action().name() : r.tab() != null ? "tab:" + r.tab().label
+                        : r.setting() != null ? r.module().id() + "/" + r.setting().id() : r.module().id());
             }
         }
         return out;
+    }
+
+    public boolean controlCentreOpen() {
+        return centre.isOpen();
+    }
+
+    public void toggleControlCentre() {
+        if (centre.isOpen()) {
+            centre.close();
+        } else {
+            closeSearch();
+            centre.open();
+        }
+        UiSounds.click(1.05f);
     }
 
     void openHudEditor() {
         client.setScreen(new HudEditorScreen(this));
     }
 
-    /** For tests: turns the orbit to a place without opening it. */
-    public void turnOrbit(Tab t) {
-        orbit.snapTo(t);
+    boolean canOpenInAir() {
+        return GuiSurface.current() == null && (airHook != null || Spatial.available());
     }
 
-    public Tab orbitSelected() {
-        return orbit.selected();
+    /** Moves the menu off the monitor onto a window that floats in the world. */
+    void openInAir() {
+        UiSounds.click(1.1f);
+        saveWindows();
+        if (airHook != null) {
+            airHook.accept(this);
+        } else {
+            Spatial.openInAir(this);
+        }
+    }
+
+    /** True once after the shown place changed: the sidebar scrolls to it. */
+    boolean takeReveal() {
+        boolean r = reveal;
+        reveal = false;
+        return r;
     }
 
     public static void setForcedHover(@Nullable String moduleId) {
         forcedHover = moduleId == null ? null : "card." + moduleId;
     }
 
-    /** Opens the Profile page on its Friends view. */
+    /** Opens the Friends page. */
     public void openFriends() {
-        openTab(Tab.PROFILE);
-        profilePage.showFriends(true);
+        openTab(Tab.FRIENDS);
     }
 
     /** For tests: waits for the next key or mouse button, as a key field does. */
@@ -232,12 +489,102 @@ public final class MenuScreen extends Screen {
     /** For tests: the centre of a module's card as last drawn, in window pixels, or null. */
     @Nullable
     public static double[] cardCenter(String moduleId) {
-        float[] r = ModuleGrid.DRAWN.get(moduleId);
+        float[] r = ModulesPage.DRAWN.get(moduleId);
         if (r == null) {
             return null;
         }
-        double k = dev.aqua.client.design.Logical.pixelRatio();
+        double k = Logical.pixelRatio();
         return new double[]{(r[0] + r[2] / 2f) * k, (r[1] + r[3] / 2f) * k};
+    }
+
+    // The three methods below are what a window in the air asks of a screen with its own text fields.
+
+    public boolean wantsKeyboard() {
+        return gui.focus != null || gui.capturing != null;
+    }
+
+    public void releaseKeyboard() {
+        gui.focus = null;
+        closeSearch();
+    }
+
+    public int[] airSize() {
+        return new int[]{680, 420};
+    }
+
+    /** For the in-game tests: where things are, in window pixels. */
+    public Probe probe() {
+        return new Probe(this);
+    }
+
+    /** What the in-game tests may ask about the windows and the dock. */
+    public static final class Probe {
+        private final MenuScreen menu;
+
+        private Probe(MenuScreen menu) {
+            this.menu = menu;
+        }
+
+        /** {x, y, w, h} of the main window (null) or an app's, in window pixels; null when it is not open. */
+        @Nullable
+        public double[] window(@Nullable Tab app) {
+            MenuWindow w = menu.window(app);
+            if (w == null || w.state != MenuWindow.State.OPEN) {
+                return null;
+            }
+            double k = Logical.pixelRatio();
+            float[] r = w.bounds();
+            return new double[]{r[0] * k, r[1] * k, r[2] * k, r[3] * k};
+        }
+
+        /** Middle of a light: 0 close, 1 minimise, 2 zoom. */
+        @Nullable
+        public double[] light(@Nullable Tab app, int i) {
+            MenuWindow w = menu.window(app);
+            double k = Logical.pixelRatio();
+            return w == null ? null : new double[]{(w.lightX + i * 21) * k, w.lightY * k};
+        }
+
+        @Nullable
+        public double[] dock(String name) {
+            float[] t = menu.dock.tile(name);
+            double k = Logical.pixelRatio();
+            return t == null ? null : new double[]{t[0] * k, t[1] * k};
+        }
+
+        public boolean open(@Nullable Tab app) {
+            MenuWindow w = menu.window(app);
+            return w != null && w.state == MenuWindow.State.OPEN;
+        }
+
+        public boolean minimised(@Nullable Tab app) {
+            MenuWindow w = menu.window(app);
+            return w != null && w.state == MenuWindow.State.MINIMISED;
+        }
+
+        public boolean zoomed(@Nullable Tab app) {
+            MenuWindow w = menu.window(app);
+            return w != null && w.zoomed;
+        }
+
+        /** The app of the front window; null when it is the main one or there is none. */
+        @Nullable
+        public Tab frontApp() {
+            MenuWindow w = menu.front();
+            return w == null ? null : w.app;
+        }
+
+        public void airHook(@Nullable java.util.function.Consumer<Screen> hook) {
+            airHook = hook;
+        }
+
+        /** Presses a named control as last drawn, or null: {x, y} in window pixels. */
+        @Nullable
+        public double[] control(String id) {
+            float[] r = menu.gui.placed.get(id);
+            double k = Logical.pixelRatio();
+            return r == null ? null : new double[]{r[0] * k, r[1] * k};
+        }
     }
 
     // ------------------------------------------------------------------ data
@@ -249,49 +596,47 @@ public final class MenuScreen extends Screen {
         return out;
     }
 
-    /** "• 25 modules · 4 active" under the orbit. */
-    String countText(Tab t) {
-        if (t.category == null) {
-            return switch (t) {
-                case PROFILE -> plural(dev.aqua.client.social.Friends.all().size(), "friend");
-                case CONFIGS -> plural(Aqua.config().profiles().size(), "config") + "  ·  " + Aqua.config().activeProfile() + " in use";
-                default -> "Look, keys and HUD";
-            };
-        }
-        List<Module> ms = modules(t);
-        int on = 0;
-        for (Module m : ms) {
-            if (m.isEnabled()) {
-                on++;
-            }
-        }
-        return plural(ms.size(), "module") + "  ·  " + on + " active";
-    }
-
-    private static String plural(int n, String word) {
-        return n + " " + word + (n == 1 ? "" : "s");
-    }
-
     String menuKeyName() {
         String k = Aqua.keybinds().menu.getBoundKeyLocalizedText().getString();
         return k.isEmpty() ? "No key" : k;
-    }
-
-    @Nullable
-    private Page pageOf(Tab t) {
-        return switch (t) {
-            case PROFILE -> profilePage;
-            case SETTINGS -> settingsPage;
-            case CONFIGS -> configsPage;
-            default -> null;
-        };
     }
 
     // ------------------------------------------------------------------ frame
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        Backdrop.draw(ctx, width, height, open.get01());
+        if (GuiSurface.current() != null) {
+            return;
+        }
+        float a = open.get01();
+        boolean world = client.world != null;
+        int base = Tokens.bgBase();
+        if (!world) {
+            // From the title screen: a quiet sky of the theme's own colours for the glass to catch.
+            ctx.fill(0, 0, width, height, Colors.withAlpha(Colors.lerp(base, Tokens.accent(), 0.10f), a));
+            Logical.push(ctx);
+            float w = Logical.width();
+            float h = Logical.height();
+            Paint.radial(ctx, w * 0.22f, h * 0.20f, h * 0.8f, Colors.withAlpha(Tokens.accent(), 0.42f * a));
+            Paint.radial(ctx, w * 0.82f, h * 0.80f, h * 0.9f, Colors.withAlpha(Tokens.gradientEnd(), 0.30f * a));
+            Logical.pop(ctx);
+        } else if (Aqua.ui().menuDim.on()) {
+            ctx.fill(0, 0, width, height, Colors.withAlpha(base, (Aqua.ui().glass() ? 0.20f : 0.45f) * a));
+        }
+        boolean all = Aqua.ui().blur.on();
+        if (Aqua.ui().glass()) {
+            ctx.createNewRootLayer();
+            GlassBlur.requestStrength(GlassBlur.Slot.BACKDROP, 2 + Math.round(Aqua.ui().glassBlur.f()));
+            GlassBlur.cacheBackdrop();
+            ctx.applyBlur();
+            GlassBlur.markBackdrop(true);
+            if (all) {
+                dev.aqua.client.render.R2D.glass(ctx, 0, 0, width, height, 0, dev.aqua.client.render.R2D.ALL, 0.12f,
+                        Colors.withAlpha(0xFFFFFF, a), Colors.withAlpha(base, 0.6f * a), 0f, 0f);
+            }
+        } else if (all && world) {
+            ctx.applyBlur();
+        }
     }
 
     @Override
@@ -303,61 +648,71 @@ public final class MenuScreen extends Screen {
         float a = open.get01();
         // A key's character arrives in the same event poll as the key: by the next frame it is stale.
         swallowChar = false;
-        gui.begin(ctx, Logical.fromGui(mouseX), Logical.fromGui(mouseY));
+        Gui g = gui;
+        g.begin(ctx, Logical.fromGui(mouseX), Logical.fromGui(mouseY));
+        g.placed.clear();
         Logical.push(ctx);
         float w = Logical.width();
         float h = Logical.height();
-        float s = Motion.OPEN_SCALE + (1f - Motion.OPEN_SCALE) * open.get();
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(w / 2f, h / 2f);
-        ctx.getMatrices().scale(s, s);
-        ctx.getMatrices().translate(-w / 2f, -h / 2f);
+        boolean air = GuiSurface.current() != null;
+        compact = air || w < 760;
+        dock.air = air;
+        ModulesPage.DRAWN.clear();
 
-        ModuleGrid.DRAWN.clear();
-        boolean layered = sheet != null || search != null;
-        page.target(pageView ? 1f : 0f);
-        float p = Motion.reduced() ? (pageView ? 1f : 0f) : Math.max(0f, Math.min(1f, page.get()));
-        if (p < 0.999f) {
-            gui.blocked = layered || pageView || closing;
-            gui.alpha = a * (1f - p);
-            orbitView(ctx, w, h, gui.alpha, p);
+        dock.place(w, h);
+        float room = dock.room(w);
+        float m = air ? 0 : compact ? 6 : MARGIN;
+        ax = m;
+        ay = m;
+        aw = w - m * 2;
+        ah = h - m - Math.max(m, room);
+        for (MenuWindow win : windows) {
+            win.layout(ax, ay, aw, ah, compact, dock.centreOf(win.app), dock.middle());
         }
-        if (p > 0.001f) {
-            gui.blocked = layered || !pageView || closing;
-            gui.alpha = a * p;
-            pageView(ctx, w, h, gui.alpha, p);
-        }
-        float d = dim.target(layered && (sheet == null || !sheet.closing() || search != null)).get01();
-        if (d > 0.003f) {
-            Paint.fill(ctx, 0, 0, w, h, 0, Colors.withAlpha(0xFF040209, 0.5f * d * a));
-        }
-        if (search != null) {
-            gui.blocked = sheet != null || closing;
-            search.render(gui, w, h, a);
-            if (!gui.blocked && gui.clicked && !search.closing()) {
-                // A click outside search closes it.
-                gui.clicked = false;
-                closeSearch();
+        windows.removeIf(MenuWindow::gone);
+
+        // Which layer the mouse belongs to; everything under it stays still.
+        boolean modal = searching() || centre.isOpen();
+        boolean dockHot = !closing && !modal && g.active == null && dock.contains(g.mx, g.my);
+        MenuWindow hot = null;
+        if (!closing && !modal && !dockHot) {
+            for (int i = windows.size() - 1; i >= 0 && hot == null; i--) {
+                if (windows.get(i).contains(g.mx, g.my)) {
+                    hot = windows.get(i);
+                }
             }
-            if (search.gone()) {
+            if (g.active != null) {
+                hot = front();
+            } else if (hot != null && (g.clicked || g.rightClicked) && hot != front()) {
+                raise(hot);
+                gui.focus = null;
+            }
+        }
+        MenuWindow front = front();
+        List<MenuWindow> order = List.copyOf(windows);
+        for (MenuWindow win : order) {
+            if (win.hidden() || compact && win != front && front != null && front.settled() && win.state == MenuWindow.State.OPEN) {
+                continue;
+            }
+            win.render(g, a, win == front, win == hot);
+        }
+        dock.render(g, w, h, a, dockHot);
+        g.alpha = a;
+        g.blocked = false;
+        centre.render(g, w, h, a, !searching() && !closing);
+        if (search != null) {
+            g.blocked = closing;
+            search.render(g, w, h, a);
+            if (search != null && search.gone()) {
                 search = null;
             }
         }
-        if (sheet != null) {
-            gui.blocked = closing;
-            sheet.render(gui, w, h, a);
-            if (sheet.gone()) {
-                gui.forget("sheet." + sheet.module.id() + ".");
-                sheet = null;
-            }
-        }
-        gui.blocked = false;
-        gui.alpha = a;
-        gui.renderOverlay();
-        tooltip(gui, ctx, w, h, a);
-        ctx.getMatrices().popMatrix();
+        g.blocked = false;
+        g.alpha = a;
+        g.renderOverlay();
+        tooltip(g, ctx, w, h, a);
         Logical.pop(ctx);
-        gui.end();
+        g.end();
     }
 
     /** Draws the Gui's tooltip, once the mouse has rested, beside the mouse (logical pixels). */
@@ -371,211 +726,18 @@ public final class MenuScreen extends Screen {
         for (String l : lines) {
             tw = Math.max(tw, Type.CARD_DESC.width(l));
         }
-        tw = Math.min(tw, 420);
+        tw = Math.min(tw, Math.min(420, w - 40));
         float th = lines.length * 16 + 14;
-        float x = Math.min(gui.mx + 14, w - tw - 28);
+        float x = Math.max(6, Math.min(gui.mx + 14, w - tw - 28));
         float y = gui.my + 20;
         if (y + th > h - 8) {
             y = gui.my - th - 10;
         }
-        Paint.shadow(ctx, x, y, tw + 20, th, 10, 14, 4, 0.5f * a);
-        Paint.fill(ctx, x, y, tw + 20, th, 10, Colors.withAlpha(Colors.lerp(Tokens.bgPanel(), Tokens.cardTop(), 0.6f), 0.97f * a));
-        Paint.border(ctx, x, y, tw + 20, th, 10, 1f, Colors.withAlpha(0xFFFFFFFF, 0.10f * a));
+        Skin.popup(ctx, x, y, tw + 20, th, 9, a);
         float ly = y + 7;
         for (String l : lines) {
-            Type.CARD_DESC.draw(ctx, Type.CARD_DESC.fit(l, tw), x + 10, ly, Colors.withAlpha(Tokens.textSecondary(), a));
+            Type.CARD_DESC.draw(ctx, Type.CARD_DESC.fit(l, tw), x + 10, ly, Colors.withAlpha(Tokens.textPrimary(), 0.92f * a));
             ly += 16;
-        }
-    }
-
-    // ------------------------------------------------------------------ orbit view
-
-    private void orbitView(DrawContext ctx, float w, float h, float a, float p) {
-        // The orbit draws its own frame (wordmark, search, hint) since the Dusk update.
-        orbit.frame(gui, w, h, a, p);
-    }
-
-    private void searchPill(float x, float cy, float a) {
-        float sw = 128;
-        boolean over = gui.hover(x, cy - 18, sw, 36);
-        float hov = gui.hoverFade("searchpill", over);
-        Paint.glassButton(gui.ctx, x, cy - 18, sw, 36, hov, a);
-        Paint.icon(gui.ctx, Icon.SEARCH, x + 14, cy - 7, 14, Colors.withAlpha(Tokens.textSecondary(), a));
-        Type.BODY_MEDIUM.drawMid(gui.ctx, "Search", x + 36, cy, Colors.withAlpha(Tokens.textSecondary(), a));
-        Paint.keycap(gui.ctx, "/", null, x + sw - 30, cy, 0, a);
-        if (gui.click(x, cy - 18, sw, 36)) {
-            UiSounds.click(1f);
-            search("");
-        }
-    }
-
-    // ------------------------------------------------------------------ page view
-
-    private void pageView(DrawContext ctx, float w, float h, float a, float p) {
-        boolean narrow = Logical.narrow();
-        float pad = narrow ? 20 : 57;
-        float rise = (1f - p) * 18f;
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(0, rise);
-        topBar(ctx, w, pad, narrow, a);
-        float fade = Math.max(0f, Math.min(1f, tabFade.get()));
-        float ca = a * (0.25f + 0.75f * fade);
-        gui.alpha = ca;
-        float headerY = narrow ? 70 : 109;
-        Type.PAGE_TITLE.draw(ctx, tab.label, pad, headerY, Colors.withAlpha(Tokens.textPrimary(), ca));
-        Type.BODY.draw(ctx, Type.BODY.fit(tab.tagline, w * 0.5f), pad, headerY + 39, Colors.withAlpha(Tokens.textSecondary(), ca));
-        Page pg = pageOf(tab);
-        float right = w - pad;
-        float hcy = headerY + 26;
-        if (pg != null) {
-            pg.header(gui, right, hcy);
-        } else {
-            List<Module> ms = modules(tab);
-            int on = 0;
-            for (Module m : ms) {
-                if (m.isEnabled()) {
-                    on++;
-                }
-            }
-            String count = on + " of " + ms.size() + " active";
-            float cw = Type.BODY_MEDIUM.width(count);
-            Paint.dot(ctx, right - cw - 12, hcy, 3f, Tokens.accent(), ca);
-            Type.BODY_MEDIUM.drawMid(ctx, count, right - cw, hcy, Colors.withAlpha(Tokens.textSecondary(), ca));
-            if (tab == Tab.HUD) {
-                float bw = Controls.buttonWidth("Edit layout", Icon.MOVE);
-                float bx = right - cw - 30 - bw;
-                if (Controls.button(gui, "hud.edit", bx, hcy - 18, bw, 36, "Edit layout", Icon.MOVE, Controls.Style.GLASS)) {
-                    openHudEditor();
-                }
-                // The custom hotbar is a switch, not a widget: it sits in the header beside the editor.
-                var hot = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
-                if (hot != null && !narrow) {
-                    String label = "Custom hotbar";
-                    float tx = bx - 22 - Tokens.TOGGLE_W;
-                    boolean hotOn = hot.isEnabled();
-                    boolean nh = Controls.toggle(gui, "hud.hotbar", tx, hcy - Tokens.TOGGLE_H / 2f, hotOn);
-                    if (nh != hotOn) {
-                        hot.setEnabled(nh, true);
-                    }
-                    Type.BODY_MEDIUM.drawMid(ctx, label, tx - 10 - Type.BODY_MEDIUM.width(label), hcy, Colors.withAlpha(Tokens.textSecondary(), ca));
-                }
-            }
-        }
-        viewTop = headerY + (narrow ? 64 : 76);
-        viewH = h - viewTop - 46;
-        Spring sp = scroll.get(tab);
-        float max = Math.max(0, contentH.get(tab) - viewH + 12);
-        float target = Math.max(0, Math.min(max, scrollTarget.get(tab)));
-        scrollTarget.put(tab, target);
-        sp.target(target);
-        float sy = sp.get();
-        float slide = (1f - fade) * 14f;
-        gui.pushClip(0, viewTop - 12, w, viewH + 24);
-        gui.translate(0, viewTop - sy + slide);
-        float ch;
-        if (pg != null) {
-            ch = pg.render(gui, pad, 0, w - pad * 2);
-        } else {
-            ch = ModuleGrid.render(gui, modules(tab), pad, 0, w - pad * 2, this::openSettings);
-        }
-        contentH.put(tab, ch);
-        gui.untranslate();
-        gui.popClip();
-        float wheel = gui.scrollIn(0, viewTop - 12, w, viewH + 24);
-        if (wheel != 0) {
-            scrollTarget.put(tab, target - wheel * 64f);
-        }
-        if (max > 1) {
-            float th = Math.max(36, viewH * viewH / (viewH + max));
-            float ty = viewTop + (viewH - th) * (sy / max);
-            Paint.fill(ctx, w - pad / 2f - 1.5f, viewTop, 3, viewH, 1.5f, Colors.withAlpha(0xFFFFFFFF, 0.05f * a));
-            Paint.gradientV(ctx, w - pad / 2f - 1.5f, ty, 3, th, 1.5f, Colors.withAlpha(Tokens.gradientEnd(), 0.9f * a),
-                    Colors.withAlpha(Tokens.gradientStart(), 0.9f * a));
-        }
-        gui.alpha = a;
-        String hint = pg != null ? pg.hint() : narrow ? "Click to toggle  ·  Right-click for settings  ·  Esc for the orbit"
-                : "Click to toggle  ·  Right-click for settings  ·  Esc for the orbit";
-        Type.HINT.drawCentered(ctx, Type.HINT.fit(hint, w - 40), w / 2f, h - 22, Colors.withAlpha(Tokens.textMuted(), a));
-        ctx.getMatrices().popMatrix();
-    }
-
-    /** Tab size in the top bar (Dusk: larger than {@link Tokens#TAB_SIZE}). */
-    private static final float TAB = 42;
-
-    private void topBar(DrawContext ctx, float w, float pad, boolean narrow, float a) {
-        float cy = narrow ? 34 : 50;
-        Tab[] tabs = Tab.values();
-        // Logo: back to the orbit.
-        boolean logoOver = gui.hover(pad - 6, cy - 19, narrow ? 38 : 150, 38);
-        float lh = gui.hoverFade("logo", logoOver);
-        Paint.glow(ctx, pad, cy - 13, 26, 26, 13, 12, Tokens.glow((0.25f + 0.25f * lh) * a));
-        R2D.texture(ctx, OrbitView.EMBLEM, pad, cy - 13, 26, 26, Colors.withAlpha(0xFFFFFF, a));
-        if (!narrow) {
-            OrbitView.topWord(Type.WORDMARK, ctx, "Aqua", pad + 38, cy, Colors.withAlpha(Tokens.textPrimary(), a));
-        }
-        if (logoOver) {
-            gui.tooltip("Back to the orbit");
-        }
-        if (gui.click(pad - 6, cy - 19, narrow ? 38 : 150, 38)) {
-            UiSounds.click(0.95f);
-            showOrbit();
-        }
-        float ts = TAB;
-        float gap = 10;
-        float stripX = pad + 26 + 12;
-        if (narrow) {
-            gap = 6;
-            float label = 10 + Type.BUTTON.width(tab.label) + 16;
-            float avail = w - pad - stripX;
-            ts = Math.max(24f, Math.min(TAB, (avail - label - gap * (tabs.length - 1)) / tabs.length));
-        }
-        float total = 0;
-        float[] widths = new float[tabs.length];
-        for (int i = 0; i < tabs.length; i++) {
-            tabMorph[i].target(tabs[i] == tab);
-            float full = ts + 10 + Type.BUTTON.width(tabs[i].label) + 16;
-            widths[i] = ts + (full - ts) * Math.max(0f, tabMorph[i].get());
-            total += widths[i] + (i > 0 ? gap : 0);
-        }
-        float x = narrow ? stripX + Math.max(0f, (w - pad - stripX - total) / 2f) : (w - total) / 2f;
-        float half = ts / 2f;
-        for (int i = 0; i < tabs.length; i++) {
-            float tw = widths[i];
-            float ty = cy - half;
-            boolean over = gui.hover(x, ty, tw, ts);
-            float hov = gui.hoverFade("tab." + i, over);
-            float m = Math.max(0f, Math.min(1f, tabMorph[i].get()));
-            if (m < 0.999f) {
-                Paint.glassButton(ctx, x, ty, tw, ts, hov, (1f - m) * a);
-            }
-            if (m > 0.001f) {
-                Paint.accentPill(ctx, x, ty, tw, ts, m, m * a);
-            }
-            float is = 19f * ts / TAB;
-            float iconX = x + (ts - is) / 2f + (14 * ts / TAB - (ts - is) / 2f) * m;
-            if (tabs[i] == Tab.PROFILE) {
-                Avatar.draw(ctx, iconX + is / 2f, cy, is + 3, a);
-            } else {
-                int iconColor = Colors.lerp(Colors.lerp(Tokens.ICON_OFF, Tokens.textPrimary(), hov * 0.6f), 0xFFFFFFFF, m);
-                Paint.icon(ctx, tabs[i].icon, iconX, cy - is / 2f, is, Colors.withAlpha(iconColor, a));
-            }
-            if (m > 0.02f) {
-                R2D.pushClip(ctx, x, ty, tw, ts);
-                Type.BUTTON.drawMid(ctx, tabs[i].label, iconX + is + 10, cy, Colors.withAlpha(0xFFFFFF, m * a));
-                R2D.popClip(ctx);
-            }
-            if (over && m < 0.5f) {
-                gui.tooltip(tabs[i].label);
-            }
-            if (gui.click(x, ty, tw, ts)) {
-                if (tabs[i] != tab) {
-                    openTab(tabs[i]);
-                }
-            }
-            x += tw + gap;
-        }
-        if (!narrow) {
-            searchPill(w - pad - 128, cy, a);
         }
     }
 
@@ -615,6 +777,15 @@ public final class MenuScreen extends Screen {
             escape();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_SPACE && (input.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0) {
+            swallowChar = true;
+            if (searching()) {
+                closeSearch();
+            } else {
+                search("");
+            }
+            return true;
+        }
         if (gui.onKey(input)) {
             return true;
         }
@@ -622,25 +793,29 @@ public final class MenuScreen extends Screen {
             close();
             return true;
         }
-        boolean free = sheet == null && search == null;
-        if (key == GLFW.GLFW_KEY_SLASH && sheet == null) {
+        if (key == GLFW.GLFW_KEY_SLASH) {
             swallowChar = true;
             search("");
             return true;
         }
-        if (free && !pageView) {
-            switch (key) {
-                case GLFW.GLFW_KEY_LEFT -> orbit.turn(-1);
-                case GLFW.GLFW_KEY_RIGHT -> orbit.turn(1);
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE -> openTab(orbit.selected());
-                default -> {
-                }
+        if (searching() || centre.isOpen()) {
+            return true;
+        }
+        switch (key) {
+            case GLFW.GLFW_KEY_TAB -> step((input.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1);
+            case GLFW.GLFW_KEY_DOWN -> step(1);
+            case GLFW.GLFW_KEY_UP -> step(-1);
+            default -> {
             }
-        } else if (free && (key == GLFW.GLFW_KEY_TAB)) {
-            int dir = (input.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
-            openTab(Tab.values()[Math.floorMod(tab.ordinal() + dir, Tab.values().length)]);
         }
         return true;
+    }
+
+    /** The next or previous place in the sidebar. */
+    private void step(int dir) {
+        MenuWindow main = window(null);
+        Tab[] all = Tab.values();
+        openTab(all[Math.floorMod((main != null ? main.tab() : lastTab).ordinal() + dir, all.length)]);
     }
 
     private void escape() {
@@ -649,15 +824,7 @@ public final class MenuScreen extends Screen {
             UiSounds.click(0.8f);
             return;
         }
-        if (sheet != null && !sheet.closing()) {
-            if (gui.focus != null && gui.focus.startsWith("sheet.")) {
-                gui.focus = null;
-            } else if (!sheet.back()) {
-                closeSheet();
-            }
-            return;
-        }
-        if (search != null && !search.closing()) {
+        if (searching()) {
             closeSearch();
             return;
         }
@@ -665,11 +832,12 @@ public final class MenuScreen extends Screen {
             gui.focus = null;
             return;
         }
-        if (pageView) {
-            Page pg = pageOf(tab);
-            if (pg == null || !pg.back()) {
-                showOrbit();
-            }
+        if (centre.isOpen()) {
+            centre.close();
+            return;
+        }
+        MenuWindow front = front();
+        if (front != null && front.back()) {
             return;
         }
         close();
@@ -684,7 +852,7 @@ public final class MenuScreen extends Screen {
             swallowChar = false;
             return true;
         }
-        if (gui.focus == null && gui.capturing == null && sheet == null && search == null && input.isValidChar()
+        if (gui.focus == null && gui.capturing == null && gui.overlay == null && !searching() && !centre.isOpen() && input.isValidChar()
                 && input.codepoint() > ' ') {
             search(input.asString());
             return true;

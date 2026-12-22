@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Setting rows as the sheet and the Settings page draw them: label and sub-label on the left,
+ * Setting rows as a module's page and the Settings page draw them: label and sub-label on the left,
  * the matching control on the right, a hairline under each row. Holds the state the rows need
  * between frames (which colour picker is open, list drafts, the row a search result flashes).
  */
@@ -72,22 +72,43 @@ public final class Rows {
      * control goes at the row's vertical centre, {@code bottom - ROW / 2}.
      */
     public float row(Gui g, float x, float y, float w, String label, @Nullable String sub, boolean changed, float a) {
+        return row(g, x, y, w, w * 0.56f, label, sub, changed, a);
+    }
+
+    /** {@link #row} with the room the text has, {@code labelW}: the rest of the row is the control's. */
+    float row(Gui g, float x, float y, float w, float labelW, String label, @Nullable String sub, boolean changed, float a) {
         DrawContext ctx = g.ctx;
-        float labelW = w * 0.5f;
         if (changed) {
-            Paint.circle(ctx, x - 9, y + ROW / 2f, 2.2f, Colors.withAlpha(Tokens.accent(), a));
+            Paint.circle(ctx, x - 8, y + ROW / 2f, 2.2f, Colors.withAlpha(Tokens.accent(), a));
         }
         if (sub != null && !sub.isEmpty()) {
-            Type.BODY_MEDIUM.draw(ctx, Type.BODY_MEDIUM.fit(label, labelW), x, y + 10, Colors.withAlpha(Tokens.textPrimary(), a));
-            Type.CARD_DESC.draw(ctx, Type.CARD_DESC.fit(sub, labelW), x, y + 28, Colors.withAlpha(Tokens.textMuted(), a));
-            if (g.hover(x, y + 6, labelW, ROW - 12) && Type.CARD_DESC.width(sub) > labelW) {
-                g.tooltip(sub);
+            Type.ROW.draw(ctx, Type.ROW.fit(label, labelW), x, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
+            Type.BODY.draw(ctx, Type.BODY.fit(sub, labelW), x, y + 28, Colors.withAlpha(Tokens.textSecondary(), 0.86f * a));
+            if (g.hover(x, y + 6, labelW, ROW - 12) && Type.BODY.width(sub) > labelW) {
+                g.tooltip(String.join("\n", wrap(Type.BODY, sub, 380)));
             }
         } else {
-            Type.BODY_MEDIUM.drawMid(ctx, Type.BODY_MEDIUM.fit(label, labelW), x, y + ROW / 2f, Colors.withAlpha(Tokens.textPrimary(), a));
+            Type.ROW.drawMid(ctx, Type.ROW.fit(label, labelW), x, y + ROW / 2f, Colors.withAlpha(Tokens.textPrimary(), a));
         }
         Paint.hairline(ctx, x, y + ROW, w, a);
         return y + ROW;
+    }
+
+    /** Room a setting's control needs at the right of its row. */
+    private static float controlWidth(Setting<?> s, float w) {
+        if (s instanceof BoolSetting) {
+            return Tokens.TOGGLE_W;
+        }
+        if (s instanceof NumberSetting n) {
+            return Math.max(44, Type.BODY_MEDIUM.width(n.format())) + 14 + Math.min(170, w * 0.40f) + 8;
+        }
+        if (s instanceof EnumSetting<?> e) {
+            return Controls.choiceWidth(e, Math.min(320, w * 0.56f));
+        }
+        if (s instanceof StringSetting) {
+            return Math.min(220, w * 0.48f);
+        }
+        return 120;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -96,7 +117,7 @@ public final class Rows {
         rowY.put(s.id(), y);
         float fl = s.id().equals(lastFocus) ? flash.get01() : 0f;
         if (fl > 0.01f) {
-            Paint.fill(g.ctx, x - 10, y + 2, w + 20, ROW - 4, 10, Colors.withAlpha(Tokens.accent(), 0.18f * fl * g.alpha));
+            Paint.fill(g.ctx, x - 12, y + 3, w + 24, ROW - 6, 10, Colors.withAlpha(Tokens.accent(), 0.18f * fl * g.alpha));
         }
         if (s instanceof ActionSetting act) {
             if (Controls.button(g, id, x, y + 10, w, 34, act.label(), Icon.BOLT, Controls.Style.GLASS)) {
@@ -112,7 +133,7 @@ public final class Rows {
         }
         String sub = s.description().isEmpty() ? null : s.description();
         boolean changed = !s.isDefault();
-        float bottom = row(g, x, y, w, s.name(), sub, changed, a);
+        float bottom = row(g, x, y, w, w - controlWidth(s, w) - 18, s.name(), sub, changed, a);
         float mid = bottom - ROW / 2f;
         float right = x + w;
         if (s instanceof BoolSetting b) {
@@ -124,15 +145,10 @@ public final class Rows {
             String v = n.format();
             float vw = Math.max(44, Type.BODY_MEDIUM.width(v));
             Type.BODY_MEDIUM.drawRight(g.ctx, v, right, mid, Colors.withAlpha(Tokens.textPrimary(), a));
-            float slw = Math.min(150, w * 0.42f);
+            float slw = Math.min(170, w * 0.40f);
             Controls.slider(g, id, right - vw - 14 - slw, mid, slw, n);
         } else if (s instanceof EnumSetting e) {
-            float cw = Math.min(170, w * 0.46f);
-            if (e.values().length <= 6) {
-                Controls.stepper(g, id, right - cw, mid, cw, e);
-            } else {
-                Controls.dropdown(g, id, right - cw, mid - 15, cw, e);
-            }
+            Controls.choice(g, id, right, mid, Math.min(320, w * 0.56f), e);
         } else if (s instanceof ColorSetting c) {
             boolean open = s.id().equals(openColor);
             if (Controls.swatch(g, id, right, mid, c.color(), open, c.allowAlpha())) {
@@ -166,7 +182,7 @@ public final class Rows {
                 }
             }, k::clear);
         } else if (s instanceof StringSetting str) {
-            float fw = Math.min(200, w * 0.48f);
+            float fw = Math.min(220, w * 0.48f);
             Controls.textBox(g, id, right - fw, mid - 15, fw, 30, str.get(), "", str.maxLength(), null, str::set, str::set);
         }
         return bottom;
@@ -175,13 +191,13 @@ public final class Rows {
     private float list(Gui g, String id, ListSetting list, float x, float y, float w, float a) {
         DrawContext ctx = g.ctx;
         int n = list.get().size();
-        Type.BODY_MEDIUM.draw(ctx, list.name(), x, y + 12, Colors.withAlpha(Tokens.textPrimary(), a));
-        Type.CARD_DESC.drawRight(ctx, n == 0 ? "Empty" : n + (n == 1 ? " entry" : " entries"), x + w, y + 19,
+        Type.ROW.draw(ctx, list.name(), x, y + 11, Colors.withAlpha(Tokens.textPrimary(), a));
+        Type.BODY.drawRight(ctx, n == 0 ? "Empty" : n + (n == 1 ? " entry" : " entries"), x + w, y + 19,
                 Colors.withAlpha(Tokens.textMuted(), a));
         y += 34;
         if (!list.description().isEmpty()) {
-            for (String line : wrap(Type.CARD_DESC, list.description(), w)) {
-                Type.CARD_DESC.draw(ctx, line, x, y, Colors.withAlpha(Tokens.textMuted(), a));
+            for (String line : wrap(Type.BODY, list.description(), w)) {
+                Type.BODY.draw(ctx, line, x, y, Colors.withAlpha(Tokens.textMuted(), a));
                 y += 16;
             }
             y += 4;

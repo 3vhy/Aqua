@@ -1024,6 +1024,136 @@ public enum Icon {
             p.lineTo(17, 14);
             g.draw(p);
         }
+    },
+    /** A hand-held phone. */
+    PHONE {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(6.5, 2.5, 11, 19, 4.5, 4.5));
+            Path2D p = new Path2D.Double();
+            p.moveTo(10.5, 18.5);
+            p.lineTo(13.5, 18.5);
+            g.draw(p);
+        }
+    },
+    /** A speech bubble. */
+    CHAT {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(7, 4);
+            p.lineTo(17, 4);
+            p.quadTo(21.5, 4, 21.5, 8.5);
+            p.lineTo(21.5, 11.5);
+            p.quadTo(21.5, 16, 17, 16);
+            p.lineTo(12, 16);
+            p.lineTo(7.5, 20.5);
+            p.lineTo(7.5, 16);
+            p.quadTo(2.5, 16, 2.5, 11.5);
+            p.lineTo(2.5, 8.5);
+            p.quadTo(2.5, 4, 7, 4);
+            p.closePath();
+            g.draw(p);
+        }
+    },
+    /** A telephone handset (calls). */
+    CALL {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(5, 3.5);
+            p.lineTo(8.5, 3.5);
+            p.lineTo(10.2, 8);
+            p.lineTo(7.8, 9.8);
+            p.curveTo(9, 12.6, 11.4, 15, 14.2, 16.2);
+            p.lineTo(16, 13.8);
+            p.lineTo(20.5, 15.5);
+            p.lineTo(20.5, 19);
+            p.quadTo(20.5, 20.8, 18.6, 20.6);
+            p.curveTo(10.5, 19.8, 4.2, 13.5, 3.4, 5.4);
+            p.quadTo(3.2, 3.5, 5, 3.5);
+            p.closePath();
+            g.draw(p);
+        }
+    },
+    /** A window floating above its shadow (open in the air). */
+    FLOAT {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3.5, 3, 17, 12, 4, 4));
+            Path2D p = new Path2D.Double();
+            p.moveTo(3.5, 7);
+            p.lineTo(20.5, 7);
+            p.moveTo(7, 20);
+            p.quadTo(12, 17.8, 17, 20);
+            g.draw(p);
+        }
+    },
+    /** Two switches (the control centre). */
+    SWITCHES {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3, 4, 18, 7, 7, 7));
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3, 13, 18, 7, 7, 7));
+            g.fill(new Ellipse2D.Double(4.8, 5.8, 3.4, 3.4));
+            g.fill(new Ellipse2D.Double(15.8, 14.8, 3.4, 3.4));
+        }
+    },
+    /** A doughnut (Donut SMP). */
+    DONUT {
+        void draw(Graphics2D g) {
+            g.draw(new Ellipse2D.Double(3, 3, 18, 18));
+            g.draw(new Ellipse2D.Double(9, 9, 6, 6));
+            g.fill(new Ellipse2D.Double(6, 8, 1.8, 1.8));
+            g.fill(new Ellipse2D.Double(12.5, 4.9, 1.8, 1.8));
+            g.fill(new Ellipse2D.Double(17, 13, 1.8, 1.8));
+            g.fill(new Ellipse2D.Double(8.4, 16.4, 1.8, 1.8));
+        }
+    },
+    /** A dot sending waves (streaming). */
+    BROADCAST {
+        void draw(Graphics2D g) {
+            g.fill(new Ellipse2D.Double(9.8, 9.8, 4.4, 4.4));
+            g.draw(new java.awt.geom.Arc2D.Double(6, 6, 12, 12, 130, 100, java.awt.geom.Arc2D.OPEN));
+            g.draw(new java.awt.geom.Arc2D.Double(6, 6, 12, 12, -50, 100, java.awt.geom.Arc2D.OPEN));
+            g.draw(new java.awt.geom.Arc2D.Double(2.2, 2.2, 19.6, 19.6, 130, 100, java.awt.geom.Arc2D.OPEN));
+            g.draw(new java.awt.geom.Arc2D.Double(2.2, 2.2, 19.6, 19.6, -50, 100, java.awt.geom.Arc2D.OPEN));
+        }
+    },
+    /** A window with its sidebar. */
+    SIDEBAR {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3, 4, 18, 16, 5, 5));
+            Path2D p = new Path2D.Double();
+            p.moveTo(9.5, 4);
+            p.lineTo(9.5, 20);
+            p.moveTo(5.8, 8);
+            p.lineTo(6.8, 8);
+            p.moveTo(5.8, 11);
+            p.lineTo(6.8, 11);
+            g.draw(p);
+        }
+    },
+    /** A short line (minimise). */
+    MINUS {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(5, 12);
+            p.lineTo(19, 12);
+            g.draw(p);
+        }
+    },
+    /** Two corners pulling apart (zoom a window, give a page its own window). */
+    EXPAND {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(13.5, 4);
+            p.lineTo(20, 4);
+            p.lineTo(20, 10.5);
+            p.moveTo(20, 4);
+            p.lineTo(13.5, 10.5);
+            p.moveTo(10.5, 20);
+            p.lineTo(4, 20);
+            p.lineTo(4, 13.5);
+            p.moveTo(4, 20);
+            p.lineTo(10.5, 13.5);
+            g.draw(p);
+        }
     };
 
     abstract void draw(Graphics2D g);

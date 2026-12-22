@@ -24,6 +24,8 @@ public enum Type {
     HINT(12, Weight.REGULAR, 0f),
     /** Small-caps section label ("• LOOK"): 10 px, +1.5 px letter spacing, upper case. */
     LABEL(10, Weight.SEMIBOLD, 1.5f),
+    /** A row's name in a grouped list; its explanation below uses {@link #BODY}. */
+    ROW(14, Weight.MEDIUM, 0f),
     /** Keybind chips and small badges. */
     CHIP(10, Weight.SEMIBOLD, 0f),
     /** The client's wordmark: wide letter-spaced geometric capitals. */
