@@ -42,13 +42,14 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
         if (look.wings() != null && (!elytra || wings.replacesElytra())) {
             withPart(matrices, model.body, () -> wings.draw(WearCanvas.queue(queue, matrices, lf), look.wings(), motion));
         }
-        if (look.cape() != null && !state.isGliding) {
+        if (look.cape() != null && (!elytra || look.wings() != null && wings.replacesElytra())) {
             Cape cape = Aqua.modules().get(Cape.class);
-            Cape.Style style = look.cape();
-            float swing = 6f + state.field_53537 / 2f + state.field_53536;
-            float side = state.field_53538;
-            withPart(matrices, model.body, () -> queue.submitCustom(matrices, FxLayers.SOLID,
-                    (entry, vc) -> cape.draw(new Mesh(entry, vc, lf), style, t, swing, side)));
+            boolean plate = !state.equippedChestStack.isEmpty() && !elytra;
+            float legs = Math.max(Math.abs(model.leftLeg.pitch), Math.abs(model.rightLeg.pitch));
+            withPart(matrices, model.body, () -> {
+                matrices.translate(0, plate ? -0.8f : -0.2f, plate ? 1.0f : 0f);
+                cape.draw(WearCanvas.queue(queue, matrices, lf), look.cape(), motion, Math.min(1, legs));
+            });
         }
         if (look.hat() != null) {
             Hats hats = Aqua.modules().get(Hats.class);
