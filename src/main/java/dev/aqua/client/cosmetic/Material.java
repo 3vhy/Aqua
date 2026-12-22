@@ -8,8 +8,15 @@ package dev.aqua.client.cosmetic;
  * @param gloss    0 = matte; 1 = mirror-like
  * @param emissive how much of the colour glows by itself, whatever the light
  * @param rim      strength of the light that wraps around the silhouette (soft things: fur, slime, glass)
+ * @param pattern  fine detail drawn by the model shader (see {@link Grain}), 0 for none; only used by
+ *                 {@link GpuMesh}, the plain layers ignore it
+ * @param scale    size of the pattern (1 = as designed, 2 = twice as large)
  */
-public record Material(float metal, float gloss, float emissive, float rim) {
+public record Material(float metal, float gloss, float emissive, float rim, int pattern, float scale) {
+    public Material(float metal, float gloss, float emissive, float rim) {
+        this(metal, gloss, emissive, rim, Grain.NONE, 1f);
+    }
+
     /** Default for everything that does not choose a material. */
     public static final Material SATIN = new Material(0f, 0.35f, 0f, 0.15f);
     public static final Material MATTE = new Material(0f, 0.08f, 0f, 0.08f);
@@ -29,14 +36,27 @@ public record Material(float metal, float gloss, float emissive, float rim) {
     public static final Material EMBER = new Material(0f, 0.4f, 0.6f, 0.4f);
 
     public Material withGloss(float g) {
-        return new Material(metal, g, emissive, rim);
+        return new Material(metal, g, emissive, rim, pattern, scale);
     }
 
     public Material withEmissive(float e) {
-        return new Material(metal, gloss, e, rim);
+        return new Material(metal, gloss, e, rim, pattern, scale);
     }
 
     public Material withRim(float r) {
-        return new Material(metal, gloss, emissive, r);
+        return new Material(metal, gloss, emissive, r, pattern, scale);
+    }
+
+    public Material withMetal(float m) {
+        return new Material(m, gloss, emissive, rim, pattern, scale);
+    }
+
+    /** The same surface with a fine pattern in it (one of {@link Grain}). */
+    public Material grain(int id) {
+        return grain(id, 1f);
+    }
+
+    public Material grain(int id, float size) {
+        return new Material(metal, gloss, emissive, rim, id, size);
     }
 }

@@ -28,8 +28,13 @@ public final class BakedMesh {
 
     /** Records everything the builder draws. */
     public static BakedMesh of(Consumer<Mesh> builder) {
+        return of(1f, builder);
+    }
+
+    /** {@link #of(Consumer)} with fewer segments in the curved shapes ({@code detail} below 1). */
+    public static BakedMesh of(float detail, Consumer<Mesh> builder) {
         BakedMesh b = new BakedMesh();
-        builder.accept(Mesh.recorder(b::add));
+        builder.accept(Mesh.recorder(b::add).detail(detail));
         b.data = Arrays.copyOf(b.data, b.count * F);
         b.colors = Arrays.copyOf(b.colors, b.count);
         b.mats = Arrays.copyOf(b.mats, b.count);
@@ -53,6 +58,19 @@ public final class BakedMesh {
         colors[count] = color;
         mats[count] = mat;
         count++;
+    }
+
+    /** Six floats per vertex: position and normal. */
+    float[] data() {
+        return data;
+    }
+
+    int[] colors() {
+        return colors;
+    }
+
+    Material[] materials() {
+        return mats;
     }
 
     public int quads() {
