@@ -59,7 +59,9 @@ public final class AquaClient implements ClientModInitializer {
 
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "hud"), (ctx, tick) -> {
             dev.aqua.client.hud.HudFallback.layerRan();
+            long t0 = System.nanoTime();
             Aqua.hud.render(ctx);
+            dev.aqua.client.hud.HudCost.add(dev.aqua.client.hud.HudCost.ELEMENTS, System.nanoTime() - t0);
             dev.aqua.client.hud.TpCountdown.render(ctx);
             Aqua.notifications.render(ctx);
         });

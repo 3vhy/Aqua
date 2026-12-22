@@ -101,7 +101,9 @@ public final class Hooks {
             dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
             net.minecraft.client.MinecraftClient mc = MinecraftClient.getInstance();
             if (h != null && h.active(mc.player)) {
+                long t0 = System.nanoTime();
                 h.renderHotbar(ctx, tick, mc.player);
+                dev.aqua.client.hud.HudCost.add(dev.aqua.client.hud.HudCost.HOTBAR, System.nanoTime() - t0);
             } else {
                 vanilla.render(ctx, tick);
             }
