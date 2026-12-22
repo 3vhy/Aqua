@@ -9,5 +9,6 @@ public final class SocialModules {
     private SocialModules() {}
 
     public static void add(List<Module> m) {
+        dev.aqua.client.social.SocialClient.init();
     }
 }

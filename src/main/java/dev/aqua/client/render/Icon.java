@@ -1024,9 +1024,186 @@ public enum Icon {
             p.lineTo(17, 14);
             g.draw(p);
         }
+    },
+    // Calls and messages.
+    HANDSET {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(6.2, 3.2);
+            p.curveTo(7.6, 2.8, 8.4, 3.3, 9, 4.6);
+            p.lineTo(10.2, 7.4);
+            p.curveTo(10.7, 8.6, 10.4, 9.4, 9.5, 10.1);
+            p.lineTo(8.6, 10.8);
+            p.curveTo(9.6, 12.9, 11.1, 14.4, 13.2, 15.4);
+            p.lineTo(13.9, 14.5);
+            p.curveTo(14.6, 13.6, 15.4, 13.3, 16.6, 13.8);
+            p.lineTo(19.4, 15);
+            p.curveTo(20.7, 15.6, 21.2, 16.4, 20.8, 17.8);
+            p.curveTo(20.2, 20.1, 18.8, 21.2, 16.6, 20.9);
+            p.curveTo(9.3, 19.9, 4.1, 14.7, 3.1, 7.4);
+            p.curveTo(2.8, 5.2, 3.9, 3.8, 6.2, 3.2);
+            p.closePath();
+            g.fill(p);
+        }
+    },
+    MIC {
+        void draw(Graphics2D g) {
+            g.fill(new java.awt.geom.RoundRectangle2D.Double(8.5, 2.5, 7, 12, 7, 7));
+            Path2D p = new Path2D.Double();
+            p.moveTo(5, 11.5);
+            p.curveTo(5, 20.5, 19, 20.5, 19, 11.5);
+            p.moveTo(12, 18.4);
+            p.lineTo(12, 21.5);
+            p.moveTo(8.5, 21.5);
+            p.lineTo(15.5, 21.5);
+            g.draw(p);
+        }
+    },
+    MIC_OFF {
+        void draw(Graphics2D g) {
+            MIC.draw(g);
+            slash(g);
+        }
+    },
+    VIDEO_CAM {
+        void draw(Graphics2D g) {
+            g.fill(new java.awt.geom.RoundRectangle2D.Double(2, 6, 13.5, 12, 5, 5));
+            Path2D p = new Path2D.Double();
+            p.moveTo(17, 10.4);
+            p.lineTo(20.6, 7.6);
+            p.curveTo(21.4, 7, 22, 7.4, 22, 8.2);
+            p.lineTo(22, 15.8);
+            p.curveTo(22, 16.6, 21.4, 17, 20.6, 16.4);
+            p.lineTo(17, 13.6);
+            p.closePath();
+            g.fill(p);
+        }
+    },
+    VIDEO_CAM_OFF {
+        void draw(Graphics2D g) {
+            VIDEO_CAM.draw(g);
+            slash(g);
+        }
+    },
+    SEND {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(12, 19.5);
+            p.lineTo(12, 5);
+            p.moveTo(5.8, 11);
+            p.lineTo(12, 4.8);
+            p.lineTo(18.2, 11);
+            g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(p);
+            g.setStroke(stroke());
+        }
+    },
+    SPEECH {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(12, 3.2);
+            p.curveTo(18, 3.2, 21.8, 6.9, 21.8, 11.4);
+            p.curveTo(21.8, 16, 18, 19.6, 12, 19.6);
+            p.curveTo(10.8, 19.6, 9.7, 19.5, 8.7, 19.2);
+            p.curveTo(7.4, 20.3, 5.6, 21.2, 3.6, 21.2);
+            p.curveTo(4.4, 20.2, 5, 19, 5, 17.5);
+            p.curveTo(3.2, 16, 2.2, 13.9, 2.2, 11.4);
+            p.curveTo(2.2, 6.9, 6, 3.2, 12, 3.2);
+            p.closePath();
+            g.fill(p);
+        }
+    },
+    KEYPAD {
+        void draw(Graphics2D g) {
+            for (int i = 0; i < 9; i++) {
+                g.fill(new Ellipse2D.Double(4 + i % 3 * 6.2, 4 + i / 3 * 6.2, 3.6, 3.6));
+            }
+        }
+    },
+    PICTURE {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3, 4, 18, 16, 5, 5));
+            g.fill(new Ellipse2D.Double(6.8, 7.4, 3.4, 3.4));
+            Path2D p = new Path2D.Double();
+            p.moveTo(3.6, 17.4);
+            p.lineTo(8.6, 13.2);
+            p.lineTo(11.6, 15.8);
+            p.lineTo(16, 11);
+            p.lineTo(20.8, 15.6);
+            g.draw(p);
+        }
+    },
+    PERSON_ADD {
+        void draw(Graphics2D g) {
+            g.draw(new Ellipse2D.Double(5.6, 3.6, 7.6, 7.6));
+            Path2D p = new Path2D.Double();
+            p.moveTo(2.6, 20.4);
+            p.curveTo(3, 12.8, 15.8, 12.8, 16.2, 20.4);
+            p.moveTo(19, 7);
+            p.lineTo(19, 13);
+            p.moveTo(16, 10);
+            p.lineTo(22, 10);
+            g.draw(p);
+        }
+    },
+    NO_ENTRY {
+        void draw(Graphics2D g) {
+            g.draw(new Ellipse2D.Double(3.2, 3.2, 17.6, 17.6));
+            Path2D p = new Path2D.Double();
+            p.moveTo(6, 6);
+            p.lineTo(18, 18);
+            g.draw(p);
+        }
+    },
+    QR_CODE {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3.4, 3.4, 6.4, 6.4, 2, 2));
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(14.2, 3.4, 6.4, 6.4, 2, 2));
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3.4, 14.2, 6.4, 6.4, 2, 2));
+            Path2D p = new Path2D.Double();
+            p.moveTo(14.4, 14.4);
+            p.lineTo(16.4, 14.4);
+            p.moveTo(20.6, 14.4);
+            p.lineTo(20.6, 17);
+            p.moveTo(14.4, 18);
+            p.lineTo(14.4, 20.6);
+            p.moveTo(18, 20.6);
+            p.lineTo(20.6, 20.6);
+            g.draw(p);
+        }
+    },
+    SPEAKER {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(3, 9.4);
+            p.lineTo(6.6, 9.4);
+            p.lineTo(11.4, 5.2);
+            p.lineTo(11.4, 18.8);
+            p.lineTo(6.6, 14.6);
+            p.lineTo(3, 14.6);
+            p.closePath();
+            g.fill(p);
+            g.draw(p);
+            g.draw(new java.awt.geom.Arc2D.Double(10.4, 8, 6, 8, -60, 120, java.awt.geom.Arc2D.OPEN));
+            g.draw(new java.awt.geom.Arc2D.Double(10.8, 4.6, 10, 14.8, -60, 120, java.awt.geom.Arc2D.OPEN));
+        }
     };
 
     abstract void draw(Graphics2D g);
+
+    /** A diagonal bar with a gap around it: "off". */
+    static void slash(Graphics2D g) {
+        Path2D p = new Path2D.Double();
+        p.moveTo(4, 3.6);
+        p.lineTo(20.4, 20);
+        java.awt.Composite old = g.getComposite();
+        g.setComposite(java.awt.AlphaComposite.Clear);
+        g.setStroke(new BasicStroke(5.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(p);
+        g.setComposite(old);
+        g.setStroke(stroke());
+        g.draw(p);
+    }
 
     static void star(Graphics2D g, double cx, double cy, double r, double inner) {
         Path2D p = new Path2D.Double();
