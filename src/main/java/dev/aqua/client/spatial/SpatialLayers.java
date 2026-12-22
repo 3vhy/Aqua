@@ -43,23 +43,29 @@ public final class SpatialLayers {
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
                     .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                    .withDepthWrite(true)
+                    .withDepthWrite(false)
                     .withCull(false)
                     .build());
-    /** Writes only depth, so clouds, rain and water drawn later cannot show through a closed home. */
-    private static final RenderPipeline SEAL = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
-                    .withLocation(Identifier.of("aqua", "pipeline/home_seal"))
-                    .withColorWrite(false)
-                    .withVertexFormat(VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.QUADS)
-                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                    .withDepthWrite(true)
-                    .withCull(false)
-                    .build());
+    /** Pushes the depth of everything nearer out to the box drawn: the closed home is then "behind" its windows. */
+    private static final RenderPipeline FAR = RenderPipelines.register(depthOnly("home_far")
+            .withDepthTestFunction(DepthTestFunction.GREATER_DEPTH_TEST).build());
+    /** Writes only depth close to the eye, so clouds, rain and water drawn later cannot show in a closed home. */
+    private static final RenderPipeline SEAL = RenderPipelines.register(depthOnly("home_seal")
+            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).build());
+
+    private static RenderPipeline.Builder depthOnly(String name) {
+        return RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
+                .withLocation(Identifier.of("aqua", "pipeline/" + name))
+                .withColorWrite(false)
+                .withVertexFormat(VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.QUADS)
+                .withDepthWrite(true)
+                .withCull(false);
+    }
 
     public static final RenderLayer SHAPES = RenderLayer.of("aqua_air_shapes", RenderSetup.builder(SHAPE).expectedBufferSize(65536).build());
     public static final RenderLayer SHAPES_TOP = RenderLayer.of("aqua_air_shapes_top", RenderSetup.builder(SHAPE_TOP).expectedBufferSize(65536).build());
     public static final RenderLayer HOME = RenderLayer.of("aqua_home_dome", RenderSetup.builder(DOME).expectedBufferSize(65536).build());
+    public static final RenderLayer HOME_FAR = RenderLayer.of("aqua_home_far", RenderSetup.builder(FAR).expectedBufferSize(4096).build());
     public static final RenderLayer HOME_SEAL = RenderLayer.of("aqua_home_seal", RenderSetup.builder(SEAL).expectedBufferSize(4096).build());
 
     private static final Map<Identifier, RenderLayer> WINDOWS = new HashMap<>();
