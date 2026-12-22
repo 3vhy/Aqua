@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 
 /** Decodes Base64 from the middle of a byte array straight into a direct buffer, without garbage. */
-final class Base64Reader {
+public final class FrameBytes {
     private static final byte[] TABLE = new byte[256];
 
     static {
@@ -15,15 +15,15 @@ final class Base64Reader {
         }
     }
 
-    private Base64Reader() {}
+    private FrameBytes() {}
 
     /** Bytes {@link #decode} will need at most. */
-    static int size(int encoded) {
+    public static int size(int encoded) {
         return encoded / 4 * 3 + 3;
     }
 
     /** Fills {@code out} from position 0 and flips it. */
-    static void decode(byte[] src, int off, int len, ByteBuffer out) {
+    public static void decode(byte[] src, int off, int len, ByteBuffer out) {
         out.clear();
         int end = off + len;
         while (end > off && src[end - 1] == '=') {
