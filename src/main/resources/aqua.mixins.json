@@ -45,6 +45,7 @@
     "SliderWidgetMixin",
     "SoundLoaderMixin",
     "SynthSoundMixin",
+    "BossBarSpaceMixin",
     "TextFieldWidgetMixin",
     "TextVisitFactoryMixin",
     "TextureTransformMixin",

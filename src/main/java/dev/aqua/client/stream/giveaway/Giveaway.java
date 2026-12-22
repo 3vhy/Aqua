@@ -337,6 +337,12 @@ public final class Giveaway {
         return l;
     }
 
+    /** Picks one of {@code pool}, each with the same chance, and seals the choice. */
+    public static Draw pick(List<Entry> pool) {
+        int i = RANDOM.nextInt(pool.size());
+        return new Draw(pool.get(i), i, pool.size(), System.currentTimeMillis(), receipt(pool, i), false);
+    }
+
     /** Draws a winner (closing entries first), or null when nobody is left to draw. */
     @Nullable
     public Draw draw() {
@@ -347,8 +353,7 @@ public final class Giveaway {
         if (running()) {
             remainingNanos = 0;
         }
-        int i = RANDOM.nextInt(pool.size());
-        Draw d = new Draw(pool.get(i), i, pool.size(), System.currentTimeMillis(), receipt(pool, i), false);
+        Draw d = pick(pool);
         draws.add(d);
         state(State.DRAWN);
         for (Listener l : listeners) {

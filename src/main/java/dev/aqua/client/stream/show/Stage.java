@@ -289,6 +289,13 @@ public final class Stage {
         }
     }
 
+    /** A real item, one unit tall, centred on the origin. */
+    public void item(net.minecraft.item.ItemStack stack) {
+        // Items have their own layers: what was added so far must be in the picture first.
+        flush();
+        StageItem.draw(ms, stack);
+    }
+
     /** Draws everything added since the last call. */
     public void flush() {
         if (immediate == null) {

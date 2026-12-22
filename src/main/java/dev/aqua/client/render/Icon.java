@@ -1024,6 +1024,62 @@ public enum Icon {
             p.lineTo(17, 14);
             g.draw(p);
         }
+    },
+    GIFT {
+        void draw(Graphics2D g) {
+            g.draw(new RoundRectangle2D.Double(3.5, 8, 17, 4.5, 1.6, 1.6));
+            g.draw(new RoundRectangle2D.Double(5, 12.5, 14, 8, 2.2, 2.2));
+            g.draw(new Line2D.Double(12, 8, 12, 20.5));
+            Path2D p = new Path2D.Double();
+            p.moveTo(12, 8);
+            p.curveTo(10.5, 2.5, 5.5, 2.5, 6.6, 6);
+            p.curveTo(7.1, 7.6, 9.5, 8, 12, 8);
+            p.curveTo(14.5, 8, 16.9, 7.6, 17.4, 6);
+            p.curveTo(18.5, 2.5, 13.5, 2.5, 12, 8);
+            g.draw(p);
+        }
+    },
+    TROPHY {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(7, 3.5);
+            p.lineTo(17, 3.5);
+            p.lineTo(17, 8.5);
+            p.curveTo(17, 12, 14.8, 14, 12, 14);
+            p.curveTo(9.2, 14, 7, 12, 7, 8.5);
+            p.closePath();
+            p.moveTo(7, 5.5);
+            p.curveTo(2.5, 5, 3, 10.5, 7.6, 10.8);
+            p.moveTo(17, 5.5);
+            p.curveTo(21.5, 5, 21, 10.5, 16.4, 10.8);
+            p.moveTo(12, 14);
+            p.lineTo(12, 17.5);
+            p.moveTo(8, 20.5);
+            p.curveTo(8.2, 18.2, 9.8, 17.5, 12, 17.5);
+            p.curveTo(14.2, 17.5, 15.8, 18.2, 16, 20.5);
+            p.closePath();
+            g.draw(p);
+        }
+    },
+    CHAT {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(8, 4);
+            p.lineTo(16, 4);
+            p.curveTo(19, 4, 20.5, 5.5, 20.5, 8.5);
+            p.lineTo(20.5, 12);
+            p.curveTo(20.5, 15, 19, 16.5, 16, 16.5);
+            p.lineTo(12, 16.5);
+            p.lineTo(7.5, 20.3);
+            p.lineTo(7.8, 16.5);
+            p.curveTo(5, 16.4, 3.5, 15, 3.5, 12);
+            p.lineTo(3.5, 8.5);
+            p.curveTo(3.5, 5.5, 5, 4, 8, 4);
+            p.closePath();
+            g.draw(p);
+            g.draw(new Line2D.Double(8.2, 9, 15.8, 9));
+            g.draw(new Line2D.Double(8.2, 12.2, 13, 12.2));
+        }
     };
 
     abstract void draw(Graphics2D g);
