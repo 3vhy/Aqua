@@ -186,6 +186,11 @@ public abstract class Module {
         return enabledByDefault;
     }
 
+    /** True for modules that are on only while something they opened is showing; that state is not restored from a profile. */
+    public boolean momentary() {
+        return false;
+    }
+
     public void toggle() {
         setEnabled(!enabled, true);
     }
