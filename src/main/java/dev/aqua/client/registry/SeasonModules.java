@@ -9,5 +9,6 @@ public final class SeasonModules {
     private SeasonModules() {}
 
     public static void add(List<Module> m) {
+        dev.aqua.client.gui.home.LastPlayed.init();
     }
 }

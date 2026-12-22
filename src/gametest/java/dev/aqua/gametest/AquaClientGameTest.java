@@ -97,6 +97,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.options.getMaxFps().setValue(30));
             context.getInput().resizeWindow(Integer.getInteger("aqua.test.width", 1280), Integer.getInteger("aqua.test.height", 720));
             context.waitTicks(10);
+            if (java.util.Arrays.asList(only.split(",")).contains("title")) {
+                // The title screen without a world, as players see it at start.
+                dev.aqua.gametest.sections.TitleSection.withoutWorld(context, this::pass, w -> check(false, w));
+            }
             try (TestSingleplayerContext sp = createWorld(context)) {
                 sp.getClientWorld().waitForChunksRender();
                 context.waitTicks(20);

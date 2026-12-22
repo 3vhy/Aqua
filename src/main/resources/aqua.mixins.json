@@ -47,7 +47,9 @@
     "TextFieldWidgetMixin",
     "TextVisitFactoryMixin",
     "TextureTransformMixin",
+    "TitleFpsMixin",
     "TooltipBackgroundRendererMixin",
+    "WalkPoseMixin",
     "WeatherRenderingMixin",
     "WeightedBlockStateModelMixin",
     "WorldMixin"
