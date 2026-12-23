@@ -39,7 +39,7 @@ public final class TrappingSection extends Section {
         size(1600, 900, 2);
         List<String> wasOn = context.computeOnClient(mc -> {
             mc.setScreen(null);
-            List<String> on = Aqua.modules().inCategory(Category.HUD).stream().filter(m -> m.isEnabled()).map(m -> m.id()).toList();
+            List<String> on = Aqua.modules().inCategory(Category.HUD).stream().filter(m -> m.isEnabled() && !m.id().equals("hud")).map(m -> m.id()).toList();
             on.forEach(id -> Aqua.modules().byId(id).setEnabled(false, false));
             return on;
         });
@@ -151,6 +151,8 @@ public final class TrappingSection extends Section {
         check(inZone(), "A visible player in the zone gives the cue");
         check("Trapped".equals(target()), "The target card shows the player looked at");
         ticks(6);
+        shown("target_card");
+        shown("trap_status");
         shot("trapping_zone");
         // A wall between: nothing may be known.
         command("fill " + (x - 6) + " " + y + " " + (z - 2) + " " + (x + 6) + " " + (y + 5) + " " + (z - 2) + " stone");
@@ -199,6 +201,7 @@ public final class TrappingSection extends Section {
         });
         check(seen == all && seen > 0, "All " + all + " minecarts in the zone are counted: " + seen);
         check(context.computeOnClient(mc -> Carts.atCrosshair(Sight.carts())) > 0, "The stack where you look is counted");
+        shown("minecart_counter");
         shot("trapping_carts");
         command("fill " + (x - 6) + " " + y + " " + z + " " + (x + 6) + " " + (y + 5) + " " + z + " stone");
         ticks(8);
@@ -239,6 +242,7 @@ public final class TrappingSection extends Section {
         ticks(6);
         context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
         ticks(26);
+        shown("arrow_panel");
         shot("trapping_bow");
         float hurt = context.computeOnClient(mc -> net.minecraft.item.BowItem.getPullProgress(mc.player.getItemUseTime()));
         check(hurt >= 1f, "The bow is drawn");
@@ -263,6 +267,7 @@ public final class TrappingSection extends Section {
         ticks(4);
         context.runOnClient(mc -> mc.player.getItemCooldownManager().set(new ItemStack(Items.ENDER_PEARL), 100));
         ticks(10);
+        shown("trap_kit");
         shot("trapping_kit");
         command("gamemode creative @a");
     }
@@ -289,6 +294,10 @@ public final class TrappingSection extends Section {
         sp.getServer().runOnServer(s -> s.getPlayerManager().getPlayerList().get(0).sendMessage(t));
     }
 
+    private void shown(String id) {
+        check(context.computeOnClient(mc -> Aqua.hud().showing(id)), "Panel '" + id + "' is on the screen");
+    }
+
     private void timer() {
         set("rail_timer", "seconds", "2");
         enable("rail_timer", true);
@@ -297,6 +306,7 @@ public final class TrappingSection extends Section {
         context.runOnClient(mc -> RailTimer.get().press());
         ticks(10);
         check(context.computeOnClient(mc -> RailTimer.get().running() && RailTimer.get().left() < 2), "It runs once you start it");
+        shown("rail_timer");
         shot("trapping_timer");
         long t = System.currentTimeMillis();
         while (System.currentTimeMillis() - t < 2600) {

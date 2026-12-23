@@ -194,6 +194,12 @@ public final class HudManager {
     }
 
     private final List<HudWidget> active = new ArrayList<>();
+
+    /** True if the element was part of the last frame. */
+    public boolean showing(String id) {
+        return active.stream().anyMatch(w -> w.id().equals(id));
+    }
+
     private final List<HudWidget> order = new ArrayList<>();
 
     /**
