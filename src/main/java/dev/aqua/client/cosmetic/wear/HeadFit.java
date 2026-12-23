@@ -42,7 +42,8 @@ public record HeadFit(float top, float width, float face) {
             }
         }
         float top = a < 12 ? -8 : pick(mid, a, 0.12f), wide = b < 12 ? 4 : pick(side, b, 0.8f), face = f < 6 ? -4 : pick(front, f, 0.15f);
-        return new HeadFit(Math.max(-13, Math.min(-5, top)), Math.max(0.85f, Math.min(1.5f, wide / 4.1f)), Math.max(-7, Math.min(-3, face)));
+        // Their heads are round: a hat sits a little below the very top.
+        return new HeadFit(Math.max(-13, Math.min(-5, top)) + 1.1f, Math.max(0.85f, Math.min(1.5f, wide / 4.1f)), Math.max(-7, Math.min(-3, face)));
     }
 
     /** Puts an item made for a player's head onto this one. */
