@@ -232,7 +232,9 @@ public final class ModelsSection extends Section {
             ticks(3);
             built();
             long a = figures();
-            ticks(4);
+            for (int i = 0; i < 25 && figures() <= a; i++) {
+                ticks(4);
+            }
             check(figures() > a, "3D character '" + n + "' is drawn");
             check(context.computeOnClient(mc -> c.rig().quads(false) < c.rig().quads(true) * 0.7f), "'" + n + "' has a simpler model for far away");
             command("item replace entity @a weapon.mainhand with minecraft:iron_sword");

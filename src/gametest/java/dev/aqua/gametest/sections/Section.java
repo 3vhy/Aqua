@@ -67,8 +67,19 @@ public abstract class Section {
         }
     }
 
+    private static volatile int frames = -1;
+
+    /** Waits; on a crowded processor also until the world was drawn once more, so there is something to look at. */
     protected final void ticks(int n) {
+        if (frames < 0) {
+            frames = 0;
+            net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.END_MAIN.register(c -> frames++);
+        }
+        int before = frames;
         context.waitTicks(n);
+        for (int i = 0; n > 1 && i < 20 && frames < before + 2; i++) {
+            context.waitTick();
+        }
     }
 
     /** Saves a screenshot in build/run/clientGameTest/screenshots (and in the results folder). */
