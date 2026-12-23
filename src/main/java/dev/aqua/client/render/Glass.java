@@ -33,6 +33,15 @@ public final class Glass {
     }
 
     /**
+     * The game's blur, taken from everything drawn so far. The game allows one a frame and takes one for
+     * most menus itself (if its background blur is on); the later one is the one the glass needs.
+     */
+    public static void blur(DrawContext ctx) {
+        ctx.state.blurLayer = Integer.MAX_VALUE;
+        ctx.applyBlur();
+    }
+
+    /**
      * Call from a screen's background, after drawing whatever should show through the glass. With
      * the Glass style the screen keeps a sharp background and only its panels are frosted (unless
      * the whole-background blur is turned on). With the Solid style this is vanilla's menu blur.
@@ -43,13 +52,13 @@ public final class Glass {
         }
         if (!on()) {
             if (fullBlur) {
-                ctx.applyBlur();
+                blur(ctx);
             }
             return;
         }
         GlassBlur.setPasses(Math.round(Aqua.ui().glassBlur.f()));
         ctx.createNewRootLayer();
-        ctx.applyBlur();
+        blur(ctx);
         GlassBlur.markBackdrop(!fullBlur);
     }
 

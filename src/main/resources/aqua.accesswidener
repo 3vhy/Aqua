@@ -2,3 +2,5 @@ accessWidener v2 named
 accessible field net/minecraft/client/render/GameRenderer fogRenderer Lnet/minecraft/client/render/fog/FogRenderer;
 accessible field net/minecraft/client/render/entity/model/PlayerEntityModel thinArms Z
 accessible field net/minecraft/client/model/ModelPart cuboids Ljava/util/List;
+accessible field net/minecraft/client/gui/DrawContext state Lnet/minecraft/client/gui/render/state/GuiRenderState;
+accessible field net/minecraft/client/gui/render/state/GuiRenderState blurLayer I

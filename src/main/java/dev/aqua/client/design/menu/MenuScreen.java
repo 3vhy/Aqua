@@ -630,14 +630,14 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
             ctx.createNewRootLayer();
             GlassBlur.requestStrength(GlassBlur.Slot.BACKDROP, 2 + Math.round(Aqua.ui().glassBlur.f()));
             GlassBlur.cacheBackdrop();
-            ctx.applyBlur();
+            dev.aqua.client.render.Glass.blur(ctx);
             GlassBlur.markBackdrop(true);
             if (all) {
                 dev.aqua.client.render.R2D.glass(ctx, 0, 0, width, height, 0, dev.aqua.client.render.R2D.ALL, 0.12f,
                         Colors.withAlpha(0xFFFFFF, a), Colors.withAlpha(base, 0.6f * a), 0f, 0f);
             }
         } else if (all && world) {
-            ctx.applyBlur();
+            dev.aqua.client.render.Glass.blur(ctx);
         }
     }
 

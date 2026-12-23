@@ -42,13 +42,13 @@ public final class Backdrop {
             ctx.createNewRootLayer();
             GlassBlur.requestStrength(GlassBlur.Slot.BACKDROP, strength());
             GlassBlur.cacheBackdrop();
-            ctx.applyBlur();
+            dev.aqua.client.render.Glass.blur(ctx);
             GlassBlur.markBackdrop(true);
             R2D.glass(ctx, 0, 0, width, height, 0, R2D.ALL, 0.12f, Colors.withAlpha(0xFFFFFF, alpha),
                     Colors.withAlpha(Tokens.bgBase(), alpha));
             R2D.rect(ctx, 0, 0, width, height, Colors.withAlpha(Tokens.bgBase(), 0.46f * alpha));
         } else if (world) {
-            ctx.applyBlur();
+            dev.aqua.client.render.Glass.blur(ctx);
             R2D.rect(ctx, 0, 0, width, height, Colors.withAlpha(Tokens.bgBase(), 0.78f * alpha));
         } else {
             R2D.rect(ctx, 0, 0, width, height, Colors.withAlpha(Tokens.bgBase(), alpha));
