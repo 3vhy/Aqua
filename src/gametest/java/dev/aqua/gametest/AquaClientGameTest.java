@@ -1089,6 +1089,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
             mc.player.setPitch(0f);
         });
+        characterBuilt(context);
         long before = context.computeOnClient(mc -> dev.aqua.client.cosmetic.character.CharacterRenderer.drawn());
         context.waitTicks(20);
         long after = context.computeOnClient(mc -> dev.aqua.client.cosmetic.character.CharacterRenderer.drawn());
@@ -2101,6 +2102,16 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(problems == 0, "restyled screens recorded no errors (" + problems + ")");
     }
 
+    /** Waits for the chosen 3D character, which is built in the background the first time. */
+    private void characterBuilt(ClientGameTestContext context) {
+        for (int i = 0; i < 200 && !context.computeOnClient(mc -> {
+            var c = mod(dev.aqua.client.module.cosmetic.CharacterSkin.class).character();
+            return c == null || c.rig().ready(true);
+        }); i++) {
+            context.waitTicks(5);
+        }
+    }
+
     /** Every module added from the Anubis Client video, each with a real check. */
     private void anubisModules(ClientGameTestContext context, TestSingleplayerContext sp) {
         int problems0 = context.computeOnClient(mc -> dev.aqua.client.util.Problems.count());
@@ -2306,6 +2317,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             mod(dev.aqua.client.module.cosmetic.CharacterSkin.class).setEnabled(true, false);
             mod(dev.aqua.client.module.visual.ThreeDHand.class).setEnabled(true, false);
         });
+        characterBuilt(context);
         context.waitTicks(10);
         context.takeScreenshot("anubis_3d_hand");
         long h1 = context.computeOnClient(mc -> dev.aqua.client.module.visual.ThreeDHand.drawn());
@@ -2747,6 +2759,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             cs.select(dev.aqua.client.cosmetic.character.Characters.BLOB);
             cs.setEnabled(true, false);
         });
+        characterBuilt(context);
         long b0 = context.computeOnClient(mc -> dev.aqua.client.cosmetic.character.CharacterRenderer.drawn());
         context.waitTicks(10);
         long b1 = context.computeOnClient(mc -> dev.aqua.client.cosmetic.character.CharacterRenderer.drawn());
