@@ -106,7 +106,7 @@ public final class Christmas extends SeasonModule implements ScreenOverlay, Worl
 
     @Override
     public String invitation() {
-        return "Snow, lights, a tree and a Santa hat?";
+        return "Snow, lights and a Santa hat?";
     }
 
     @Override
