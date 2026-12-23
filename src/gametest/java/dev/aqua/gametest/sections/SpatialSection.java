@@ -504,7 +504,7 @@ public final class SpatialSection extends Section {
         }
 
         @Override
-        public WebMedia media() {
+        public dev.aqua.client.web.WebMedia media() {
             return null;
         }
 
@@ -513,12 +513,12 @@ public final class SpatialSection extends Section {
         }
 
         @Override
-        public Cursor cursor() {
+        public net.minecraft.client.gui.cursor.Cursor cursor() {
             return null;
         }
 
         @Override
-        public WebDialog dialog() {
+        public dev.aqua.client.web.WebDialog dialog() {
             return null;
         }
 
@@ -528,7 +528,7 @@ public final class SpatialSection extends Section {
         }
 
         @Override
-        public void onNewPage(@Nullable java.util.function.Consumer<WebView> handler) {
+        public void onNewPage(java.util.function.Consumer<dev.aqua.client.web.WebView> handler) {
         }
 
         @Override
