@@ -2,6 +2,21 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
+## 2.0.2: knives for any item, and wings that grow from the back
+
+- **CS Knife works on any item.** Open its page, click an item from your hotbar, then a knife and a finish. Every item
+  can have its own. The knives, finishes and items are shown in 3D.
+- **New knife animations** for all 17 knives: pulling it out, two swings, using it, and an inspect made for that knife. A
+  gloved hand holds it, and it sways when you run and land. Attack speed, damage and reach stay the same.
+- **Rebuilt knives.** Ten models were made again and the Marble, Gold and Carbon finishes are cleaner.
+- **The scythe is as large as a real scythe**, carried upright.
+- **Wings grow from the shoulder blades**, not the neck, in all twelve designs.
+- **New: Break Ding.** A ding when you break a block, climbing in pitch while you keep going.
+- **YouTube:** Aqua no longer changes anything inside YouTube's pages, because its player may stop a video when they are
+  changed. If a video still stops, a bar offers to carry on at the same second, to sign in, or to open it in your own
+  browser.
+- Tails, scarves and capes of 3D skins no longer jerk when the character is drawn twice in one frame.
+
 ## 2.0.1: Donut SMP without a key, and a phone you can see
 
 - **Donut SMP needs no API key any more.** Prices, stats and leaderboards are read from the server's own menus, chat

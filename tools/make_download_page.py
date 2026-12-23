@@ -11,7 +11,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JAR_NAME = "aqua-client-2.0.1+mc1.21.11.jar"
+JAR_NAME = "aqua-client-2.0.2+mc1.21.11.jar"
 # Screenshots in the page's gallery, in order (from the in-game test run).
 SHOTS = [f"docs/screenshots/2.0/{n}.jpg" for n in ("menu", "air", "vr", "phone", "title", "profile")]
 # Counted by the in-game test ("No excluded/cheat module names or ids among N modules").

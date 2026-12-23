@@ -6,12 +6,16 @@ players do not see it.
 
 ## Knives (`knives`)
 
-Every knife is a new, detailed model. Your saved choice keeps working.
+Any item can be a knife. In *CS Knife* open **Choose an item**, click something from your hotbar, then a knife and a
+finish. Every item keeps its own; *Not a knife* leaves an item as it is and *Use default* forgets the choice. Your saved
+choice from before keeps working as the default.
 
 - New shapes: Kukri, Kunai, Tanto, Switchblade, Bowie and Dragon Fang.
 - New finishes: Folded Steel, Marble Swirl, Widow Web, Aurora, Heat Tempered, Carbon, Pearl, Magma and Galaxy.
 - The butterfly knife and the switchblade really open, close and spin when you draw or inspect them.
-- *Open when drawn* (on) plays the opening move when you switch to the knife.
+- *Pull-out animation* (on): every knife has its own way of coming out. Each also has two swings, a use move and an
+  inspect of its own. They only change the picture: damage, reach and attack speed are the game's.
+- *Gloved hand* (on) shows the hand that holds it, *Pull-out sound* (on) a quiet click only you hear.
 - *Enchanted shine* (off) adds a moving shine if the sword is enchanted.
 
 ## 3D Weapons (`weapon_models`, Player)

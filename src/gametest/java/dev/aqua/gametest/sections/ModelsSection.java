@@ -82,7 +82,11 @@ public final class ModelsSection extends Section {
             ticks(55);
             perspective(Perspective.THIRD_PERSON_FRONT);
             ticks(3);
+            // The body stays while the head turns, so this looks at the player from the side.
+            context.runOnClient(mc -> mc.player.setYaw(mc.player.getYaw() - 44));
+            ticks(2);
             shot("m_knife_" + n + "_3_third");
+            context.runOnClient(mc -> mc.player.setYaw(mc.player.getYaw() + 44));
             perspective(Perspective.FIRST_PERSON);
         }
         // Left-handed: mirrored, hand included.

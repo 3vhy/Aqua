@@ -462,6 +462,10 @@ public final class Knives extends Module {
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(KARAMBIT_ROT));
             matrices.translate(KARAMBIT_DX / 16f, KARAMBIT_DY / 16f, 0f);
         }
+        if (ty == Type.SCYTHE) {
+            // Carried upright, the blade above the head.
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(45f));
+        }
         s *= switch (ty) {
             case KARAMBIT -> 1.12f;
             case BAYONET -> 0.86f;

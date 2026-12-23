@@ -271,6 +271,7 @@ public final class BrowserSection extends Section {
     }
 
     private void window() {
+        dev.aqua.client.web.cdp.PageScripts.testHost = "127.0.0.1";
         context.runOnClient(mc -> WebScreen.open());
         ticks(12);
         shot("browser_start");
@@ -322,7 +323,6 @@ public final class BrowserSection extends Section {
         shot("browser_refused");
 
         // A player that gives up, as YouTube's does: the page is left alone, and the game offers to carry on.
-        dev.aqua.client.web.cdp.PageScripts.testHost = "127.0.0.1";
         context.setScreen(() -> null);
         context.runOnClient(mc -> WebScreen.open());
         open(server.url("/watch?v=abc&t=1s"));
@@ -331,7 +331,7 @@ public final class BrowserSection extends Section {
         ticks(6);
         shot("browser_stopped");
         int seen = server.log.size();
-        context.runOnClient(mc -> dev.aqua.client.web.WebRescue.carryOn(screen().page()));
+        context.runOnClient(mc -> dev.aqua.client.web.WebRescue.carryOn(((WebScreen) mc.currentScreen).page()));
         expect(until(8, () -> server.log.size() > seen && !page(WebView::stopped)), "Web Browser: one press loads it again " + server.log.get(server.log.size() - 1));
         dev.aqua.client.web.cdp.PageScripts.testHost = "";
 

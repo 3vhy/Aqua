@@ -33,7 +33,7 @@ each server before you play, because no client mod is approved everywhere.
    In the official launcher this creates a profile called `fabric-loader-1.21.11`.
 2. Start that profile once and then close the game. This creates the `mods` folder.
 3. Download **Fabric API** for 1.21.11 (from Modrinth or CurseForge) and put its `.jar` in your `mods` folder.
-4. Put `aqua-client-2.0.1+mc1.21.11.jar` in the same `mods` folder:
+4. Put `aqua-client-2.0.2+mc1.21.11.jar` in the same `mods` folder:
    * Windows: `%APPDATA%\.minecraft\mods`
    * macOS: `~/Library/Application Support/minecraft/mods`
    * Linux: `~/.minecraft/mods`
@@ -44,10 +44,10 @@ each server before you play, because no client mod is approved everywhere.
 wherever it is opened or hosted. It checks the jar's SHA-256 before the download starts. After
 rebuilding the jar, regenerate it with `python3 tools/make_download_page.py`.
 
-To check the download, compare its SHA-256 checksum with `aqua-client-2.0.1+mc1.21.11.jar.sha256`:
+To check the download, compare its SHA-256 checksum with `aqua-client-2.0.2+mc1.21.11.jar.sha256`:
 
 ```bash
-sha256sum aqua-client-2.0.1+mc1.21.11.jar
+sha256sum aqua-client-2.0.2+mc1.21.11.jar
 ```
 
 ---
@@ -116,7 +116,9 @@ All of these are in the menu's **Render** page (Weather is in **HUD**) and chang
 * **Place Animation**: blocks you place grow into place (Grow, Pop, Drop in, Rise).
 * **Hit FX**: new *Hit Splash* (glowing ink on the ground) and *Ripple* (rings and cracks of light)
   styles, and *Crits throw stars*.
-* **CS Knife**: Katana, Greatsword and Scythe.
+* **CS Knife**: any item in your hotbar can be a knife, each with its own; 17 knives with a pull-out, swings, a use
+  move and an inspect of their own.
+* **Break Ding**: a ding when you break a block, climbing while you keep going.
 * **Weather** (HUD): a weather card with the temperature where you stand, the condition, a
   "feels like" line and the world's day on a week strip.
 
@@ -149,7 +151,7 @@ hide it. While it is on it takes over from Nametag Style.
 
 ### Cosmetics (visible only to you; nothing is networked)
 Wings, Hats, Cape, Halo, Orbit, 3D Skins, **Glass** (your player as clear glass with glowing
-edges), Knife Skins, **Pet** (a floating companion), Kill Effects, **Hit FX**, **Damage FX**,
+edges), **CS Knife**, **Pet** (a floating companion), Kill Effects, **Hit FX**, **Damage FX**,
 **Swing Trails**, **Player Trail** (ice footprints, afterimages or sparkles), Jump Circles (classic,
 rune or electric) and landing shockwave, Jump Effects, Dash Trail, Projectile Trails (past path
 only, no prediction), Fireflies, **Ambience** (cherry petals, autumn leaves, snow or Halloween bats),
@@ -298,7 +300,7 @@ restored, and an in-game notification tells you. Profiles can be shared as a tex
 ./gradlew build
 ```
 
-The output is `build/libs/aqua-client-2.0.1+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
+The output is `build/libs/aqua-client-2.0.2+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
 file. Toolchain versions are pinned in `gradle.properties`: Minecraft 1.21.11, Yarn
 1.21.11+build.6, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, Loom 1.14.10, Gradle 9.2.1 and
 Java 21.
