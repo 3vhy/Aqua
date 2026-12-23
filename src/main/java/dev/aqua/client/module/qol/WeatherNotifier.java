@@ -65,6 +65,12 @@ public final class WeatherNotifier extends Module {
     }
 
     @Override
+    protected void onEnable() {
+        // The wait after joining does not start now if the world was joined long ago.
+        settling = 0;
+    }
+
+    @Override
     protected void onDisable() {
         wasRaining = null;
         wasThunder = null;
