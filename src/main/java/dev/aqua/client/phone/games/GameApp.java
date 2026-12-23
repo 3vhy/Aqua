@@ -2,12 +2,15 @@ package dev.aqua.client.phone.games;
 
 import dev.aqua.client.gui.UiSounds;
 import dev.aqua.client.phone.os.PhoneData;
+import dev.aqua.client.phone.os.PhoneOs;
 import dev.aqua.client.phone.ui.Ui;
 import dev.aqua.client.phone.ui.UiApp;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.Icon;
 import dev.aqua.client.render.R2D;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
 /** What the phone's games share: score and best score, pause, the end card, swipes and arrow keys. */
@@ -227,6 +230,17 @@ public abstract class GameApp extends UiApp {
             }
         }
         return true;
+    }
+
+    /** -1, 0 or 1 while a left or right key is held in the full view (in the hand those keys walk). */
+    protected static int steer() {
+        if (!PhoneOs.get().inUse()) {
+            return 0;
+        }
+        var w = MinecraftClient.getInstance().getWindow();
+        boolean l = InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_LEFT) || InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_A);
+        boolean r = InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_RIGHT) || InputUtil.isKeyPressed(w, GLFW.GLFW_KEY_D);
+        return l == r ? 0 : l ? -1 : 1;
     }
 
     /** Space or Enter. */

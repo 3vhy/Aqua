@@ -1,6 +1,7 @@
 package dev.aqua.client.phone.os;
 
 import dev.aqua.client.phone.PhoneApps;
+import dev.aqua.client.social.ui.SocialApp;
 import dev.aqua.client.phone.apps.BuiltIn;
 import dev.aqua.client.phone.hand.PhoneHandFeature;
 import dev.aqua.client.render.surface.SurfaceQueue;
@@ -23,6 +24,7 @@ public final class PhoneBoot {
         ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
             BuiltIn.register();
             PhoneApps.loadAddons();
+            SocialApp.insets = () -> new float[]{PhoneOs.get().insetTop(), PhoneOs.get().insetBottom()};
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             BuiltIn.tick();

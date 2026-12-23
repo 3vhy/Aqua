@@ -6,14 +6,17 @@ import dev.aqua.client.phone.PhoneModule;
 import dev.aqua.client.phone.PhoneNotifications;
 import dev.aqua.client.phone.os.PhoneOs;
 import dev.aqua.client.phone.os.PhoneScreen;
+import dev.aqua.client.phone.games.GameApp;
 import dev.aqua.client.phone.os.PhoneState;
+import dev.aqua.client.phone.store.Store;
+import dev.aqua.client.phone.web.PhoneWeb;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Set;
 
-/** The phone, used with real keys and clicks. Choose parts with AQUA_PHONE_PARTS (hand,shell,apps,web,games,store,sizes). */
+/** The phone, used with real keys and clicks. Choose parts with AQUA_PHONE_PARTS (hand,shell,apps,games,store,web,arcade,sizes). */
 @SuppressWarnings("UnstableApiUsage")
 public final class PhoneSection extends Section {
     private static boolean part(String name) {
@@ -30,14 +33,30 @@ public final class PhoneSection extends Section {
         command("gamerule advance_time false");
         command("tp @p ~ ~ ~ 20 8");
         ticks(30);
-        if (part("hand")) {
-            hand();
+        // Every part runs, also after one that failed; the first failure is thrown at the end.
+        AssertionError failed = null;
+        String[] names = {"hand", "shell", "apps", "games", "store", "web", "arcade", "sizes"};
+        Runnable[] parts = {this::hand, this::shell, this::apps, this::games, this::store, this::web, this::arcade, this::sizes};
+        for (int i = 0; i < parts.length; i++) {
+            if (!part(names[i])) {
+                continue;
+            }
+            try {
+                parts[i].run();
+            } catch (AssertionError e) {
+                shot("phone_failed_" + names[i]);
+                failed = failed == null ? e : failed;
+                context.runOnClient(mc -> {
+                    PhoneOs.get().unlock();
+                    PhoneOs.get().goHome();
+                    mc.setScreen(null);
+                });
+                context.getInput().resizeWindow(1920, 1080);
+                ticks(20);
+            }
         }
-        if (part("shell")) {
-            shell();
-        }
-        if (part("apps")) {
-            apps();
+        if (failed != null) {
+            throw failed;
         }
         noProblemsSince(before, "Phone");
         context.runOnClient(mc -> {
@@ -200,6 +219,17 @@ public final class PhoneSection extends Section {
         ticks(12);
         check(!context.computeOnClient(mc -> PhoneOs.get().isLocked()), "Swiping up unlocks the phone");
         shot("phone_home");
+        for (String id : new String[]{"phone", "messages", "browser", "music", "facetime", "friends", "youtube", "shorts", "tiktok", "instagram", "google", "store", "settings"}) {
+            check(there("icon" + id), "The home screen has " + id);
+        }
+        for (String id : new String[]{"phone", "messages", "facetime", "friends"}) {
+            tap("icon" + id);
+            ticks(14);
+            check(front().equals(id), "A click opens " + id);
+            shot("phone_social_" + id);
+            tapAt(w() / 2, h() - 8);
+            ticks(14);
+        }
         tap("iconweather");
         ticks(12);
         check(front().equals("weather"), "A click on an icon opens the app");
@@ -335,6 +365,398 @@ public final class PhoneSection extends Section {
         model("EIGHTEEN_PRO", "ORANGE");
         key(GLFW.GLFW_KEY_ESCAPE);
         context.waitFor(mc -> mc.currentScreen == null, 100);
+    }
+
+    private GameApp game() {
+        return (GameApp) PhoneApps.byId(front());
+    }
+
+    private void waitUntil(java.util.function.BooleanSupplier ok, int ticks, String what) {
+        for (int i = 0; i < ticks; i += 2) {
+            if (context.computeOnClient(mc -> ok.getAsBoolean())) {
+                pass(what);
+                return;
+            }
+            ticks(2);
+        }
+        check(false, what);
+    }
+
+    private long score() {
+        return context.computeOnClient(mc -> game().score());
+    }
+
+    /** Opens a game and starts it with a click on the board. */
+    private void play(String id) {
+        open(id);
+        shot("phone_game_" + id + "_start");
+        tapAt(w() / 2, h() * 0.6f);
+        check(context.computeOnClient(mc -> game().running()), "A click starts " + id);
+    }
+
+    private void games() {
+        openFull();
+        model("EIGHTEEN_PRO", "OCEAN");
+        play("g2048");
+        int[] keys = {GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN};
+        for (int i = 0; i < 40; i++) {
+            key(keys[i % 4]);
+            ticks(2);
+        }
+        check(score() > 0, "2048: arrow keys join tiles");
+        shot("phone_game_2048");
+        long s = score();
+        float[][] dirs = {{0.7f, 0.5f}, {0.5f, 0.65f}, {0.3f, 0.5f}, {0.5f, 0.35f}};
+        for (int i = 0; i < 24 && score() == s && !context.computeOnClient(mc -> game().finished()); i++) {
+            swipe(w() * 0.5f, h() * 0.5f, w() * dirs[i % 4][0], h() * dirs[i % 4][1], 2);
+        }
+        check(score() > s, "2048: swipes join tiles too");
+        play("gsnake");
+        key(GLFW.GLFW_KEY_DOWN);
+        ticks(6);
+        key(GLFW.GLFW_KEY_RIGHT);
+        ticks(5);
+        shot("phone_game_snake");
+        waitUntil(() -> game().finished(), 160, "Snake: the wall ends the round");
+        ticks(16);
+        shot("phone_game_snake_over");
+        tap("gagain");
+        check(context.computeOnClient(mc -> game().running()), "Play again starts a new round");
+        tap("gpause");
+        ticks(40);
+        check(!context.computeOnClient(mc -> game().finished() || game().running()), "A paused game waits");
+        play("gblocks");
+        for (int i = 0; i < 9; i++) {
+            for (int k = 0; k < Math.abs(i % 5 - 2) * 2; k++) {
+                key(i % 5 < 2 ? GLFW.GLFW_KEY_LEFT : GLFW.GLFW_KEY_RIGHT);
+            }
+            key(GLFW.GLFW_KEY_SPACE);
+            ticks(2);
+        }
+        check(score() > 0, "Blocks: pieces drop and count");
+        shot("phone_game_blocks");
+        for (int i = 0; i < 40 && context.computeOnClient(mc -> game().running()); i++) {
+            key(GLFW.GLFW_KEY_SPACE);
+            ticks(1);
+        }
+        long end = score();
+        check(context.computeOnClient(mc -> game().finished() && dev.aqua.client.phone.os.PhoneData.best("gblocks") >= end), "Blocks: a full board ends the round and the best score is kept");
+        play("ghopper");
+        for (int i = 0; i < 9; i++) {
+            key(GLFW.GLFW_KEY_SPACE);
+            ticks(11);
+        }
+        shot("phone_game_bee");
+        waitUntil(() -> game().finished(), 120, "Busy Bee: without tapping it lands");
+        play("gmines");
+        tapAt(w() / 2, h() * 0.55f);
+        ticks(3);
+        double[] g = onScreen(w() * 0.12f, h() * 0.4f);
+        moveTo(g[0], g[1]);
+        context.getInput().pressMouse(1);
+        ticks(3);
+        shot("phone_game_mines");
+        check(context.computeOnClient(mc -> !game().finished()), "Mines: the first tap is safe");
+        close();
+    }
+
+    private void close() {
+        home();
+        key(GLFW.GLFW_KEY_ESCAPE);
+        context.waitFor(mc -> mc.currentScreen == null, 100);
+    }
+
+    private static byte[] zip(String... files) {
+        try {
+            var b = new java.io.ByteArrayOutputStream();
+            try (var z = new java.util.zip.ZipOutputStream(b)) {
+                for (int i = 0; i < files.length; i += 2) {
+                    z.putNextEntry(new java.util.zip.ZipEntry(files[i]));
+                    z.write(files[i + 1].getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+            return b.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String line(String id, String name, byte[] zip, boolean wrong) {
+        try {
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(zip);
+            d[0] ^= (byte) (wrong ? 1 : 0);
+            return "{\"id\":\"" + id + "\",\"name\":\"" + name + "\",\"version\":\"1.0\",\"author\":\"Test\",\"category\":\"Apps\",\"description\":\"A small app served by the test.\",\"file\":\"packs/" + id
+                    + ".zip\",\"icon\":\"icons/" + id + ".png\",\"size\":" + zip.length + ",\"sha256\":\"" + java.util.HexFormat.of().formatHex(d) + "\"}";
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The app store against a store of our own on this computer: list, download, check, run, remove. */
+    private void store() {
+        var leaks = new java.util.concurrent.atomic.AtomicInteger();
+        var files = new java.util.concurrent.ConcurrentHashMap<String, byte[]>();
+        com.sun.net.httpserver.HttpServer web;
+        java.nio.file.Path config = context.computeOnClient(mc -> Aqua.config().dir());
+        try (var in = PhoneApps.class.getResourceAsStream("/assets/aqua/appstore/catalog.json")) {
+            web = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
+            String leak = "http://127.0.0.1:" + web.getAddress().getPort() + "/leak";
+            byte[] hello = zip("app.json", "{\"id\":\"hello\",\"name\":\"Hello\",\"version\":\"1.0\"}", "index.html",
+                    "<!doctype html><body style='background:#2a6;color:#fff;font:40px sans-serif'><p>Hello</p><script src='_aqua/aqua.js'></script><script>"
+                            + "fetch('" + leak + "').catch(()=>0);new Image().src='" + leak + "';aqua.save({n:42}).then(()=>aqua.load()).then(d=>aqua.save({back:d.n}))</script>");
+            byte[] broken = zip("app.json", "{\"id\":\"broken\",\"name\":\"Broken\"}", "index.html", "x");
+            String list = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            files.put("/catalog.json", list.replaceFirst("\"apps\": \\[", java.util.regex.Matcher.quoteReplacement("\"apps\": [" + line("hello", "Hello", hello, false) + "," + line("broken", "Broken", broken, true) + ",")).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            files.put("/packs/hello.zip", hello);
+            files.put("/packs/broken.zip", broken);
+            web.createContext("/", e -> {
+                if (e.getRequestURI().getPath().equals("/leak")) {
+                    leaks.incrementAndGet();
+                }
+                byte[] b = files.get(e.getRequestURI().getPath());
+                e.sendResponseHeaders(b == null ? 404 : 200, b == null ? -1 : b.length);
+                if (b != null) {
+                    e.getResponseBody().write(b);
+                }
+                e.close();
+            });
+            web.start();
+            java.nio.file.Files.deleteIfExists(config.resolve("apps/bad.zip"));
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+        try {
+            openFull();
+            context.runOnClient(mc -> Store.useBase("http://127.0.0.1:" + web.getAddress().getPort() + "/"));
+            open("store");
+            for (int i = 0; i < 40 && !there("gethello"); i++) {
+                ticks(5);
+            }
+            check(there("gethello"), "App Store: the list arrives from the store's address");
+            tap("gethello");
+            waitUntil(() -> PhoneApps.byId("pack_hello") != null, 200, "App Store: Get downloads and installs an app");
+            tap("getbroken");
+            ticks(30);
+            check(context.computeOnClient(mc -> PhoneApps.byId("pack_broken") == null), "App Store: a file with the wrong sum is refused");
+            shot("phone_store");
+            tap("appsketch");
+            ticks(12);
+            shot("phone_store_detail");
+            tap("dget");
+            waitUntil(() -> PhoneApps.byId("pack_sketch") != null, 200, "App Store: an app that came with Aqua installs");
+            tap("navback");
+            tap("stab1");
+            ticks(8);
+            shot("phone_store_games");
+            tap("getpairs");
+            tap("getwords");
+            waitUntil(() -> PhoneApps.byId("pack_pairs") != null && PhoneApps.byId("pack_words") != null, 200, "App Store: games install");
+            tap("stab0");
+            tap("getbeats");
+            waitUntil(() -> PhoneApps.byId("pack_beats") != null, 200, "App Store: Beats installs");
+            boolean browser = context.computeOnClient(mc -> dev.aqua.client.web.WebEngine.available());
+            if (browser) {
+                open("pack_hello");
+                java.nio.file.Path saved = config.resolve("phone/apps/hello.json");
+                waitUntil(() -> {
+                    try {
+                        return java.nio.file.Files.exists(saved) && java.nio.file.Files.readString(saved).contains("\"back\":42");
+                    } catch (java.io.IOException e) {
+                        return false;
+                    }
+                }, 600, "A web app runs, saves and loads its data");
+                ticks(20);
+                check(leaks.get() == 0, "A web app cannot reach any other address");
+                for (String p : new String[]{"pairs", "words", "beats", "sketch"}) {
+                    open("pack_" + p);
+                    ticks(50);
+                    switch (p) {
+                        case "pairs" -> {
+                            tapAt(w() * 0.2f, h() * 0.45f);
+                            tapAt(w() * 0.8f, h() * 0.45f);
+                        }
+                        case "words" -> {
+                            context.getInput().typeChars("crane");
+                            key(GLFW.GLFW_KEY_ENTER);
+                        }
+                        case "sketch" -> swipe(w() * 0.2f, h() * 0.3f, w() * 0.8f, h() * 0.6f, 8);
+                        default -> tapAt(w() * 0.5f, h() * 0.5f);
+                    }
+                    ticks(24);
+                    shot("phone_pack_" + p);
+                }
+            }
+            // A bad file and removing.
+            java.nio.file.Files.write(config.resolve("apps/bad.zip"), zip("../evil.txt", "x", "app.json", "{\"id\":\"bad\",\"name\":\"Bad\"}", "index.html", "x"));
+            open("store");
+            tap("stab2");
+            ticks(20);
+            shot("phone_store_installed");
+            check(context.computeOnClient(mc -> PhoneApps.byId("pack_bad") == null) && !java.nio.file.Files.exists(config.resolve("evil.txt")), "A zip with a path outside its folder is refused");
+            tap("rmhello");
+            ticks(6);
+            shot("phone_store_remove");
+            tap("dlgyes");
+            waitUntil(() -> PhoneApps.byId("pack_hello") == null && !java.nio.file.Files.exists(config.resolve("apps/hello.zip")) && !java.nio.file.Files.exists(config.resolve("phone/apps/hello.json")), 100,
+                    "Removing an app deletes its file and data");
+            java.nio.file.Files.deleteIfExists(config.resolve("apps/bad.zip"));
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        } finally {
+            web.stop(0);
+            context.runOnClient(mc -> {
+                Store.useBase(null);
+                Store.scan();
+            });
+        }
+        close();
+    }
+
+    /** Web apps with a page of our own in place of the real sites, which the test does not visit. */
+    private void web() {
+        if (!context.computeOnClient(mc -> dev.aqua.client.web.WebEngine.available())) {
+            openFull();
+            open("youtube");
+            shot("phone_web_unavailable");
+            close();
+            return;
+        }
+        var asked = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        try (WebTestServer s = new WebTestServer()) {
+            dev.aqua.client.web.WebAddress.allowLoopback(s.port());
+            context.runOnClient(mc -> PhoneWeb.use(new PhoneWeb() {
+                @Override
+                public dev.aqua.client.web.WebView open(String url, int width, int height, float scale, boolean mobile) {
+                    asked.add(url);
+                    return super.open(s.url("/"), width, height, scale, mobile);
+                }
+            }));
+            openFull();
+            for (String id : new String[]{"youtube", "shorts", "tiktok", "instagram", "google"}) {
+                open(id);
+                ticks(6);
+            }
+            check(asked.contains("https://m.youtube.com/") && asked.contains("https://m.youtube.com/shorts") && asked.contains("https://www.tiktok.com/")
+                    && asked.contains("https://www.instagram.com/") && asked.contains("https://www.google.com/"), "The web apps open their own sites " + asked);
+            open("youtube");
+            ticks(50);
+            shot("phone_web_page");
+            // The page starts below the status bar; "Press" is 300 + 16 + ... points down.
+            s.log.clear();
+            for (int y = 400; y < 520 && !s.logged("click"); y += 24) {
+                tapAt(80, y);
+                ticks(4);
+            }
+            check(s.logged("click"), "A click reaches the page as a touch " + s.log);
+            swipe(w() / 2, h() * 0.8f, w() / 2, h() * 0.3f, 5);
+            ticks(20);
+            check(s.logged("scroll"), "A swipe scrolls the page");
+            tap("tab");
+            ticks(8);
+            shot("phone_web_menu");
+            tap("menuoff");
+            open("browser");
+            ticks(30);
+            shot("phone_web_browser");
+            key(GLFW.GLFW_KEY_ESCAPE);
+            ticks(5);
+            if (context.computeOnClient(mc -> mc.currentScreen != null)) {
+                key(GLFW.GLFW_KEY_ESCAPE);
+            }
+            context.waitFor(mc -> mc.currentScreen == null, 100);
+            // In the hand, while walking: the next key scrolls on.
+            context.runOnClient(mc -> PhoneOs.get().open("shorts"));
+            if (!context.computeOnClient(mc -> PhoneModule.get().isOut())) {
+                key(GLFW.GLFW_KEY_H);
+            }
+            ticks(40);
+            s.log.clear();
+            context.getInput().holdKey(o -> o.forwardKey);
+            key(GLFW.GLFW_KEY_J);
+            ticks(20);
+            shot("phone_web_walking");
+            context.getInput().releaseKey(o -> o.forwardKey);
+            check(s.logged("scroll"), "The next key moves the page on while walking");
+            key(GLFW.GLFW_KEY_H);
+            ticks(10);
+            dev.aqua.client.web.WebAddress.forgetLoopback(s.port());
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        } finally {
+            context.runOnClient(mc -> {
+                PhoneWeb.use(new PhoneWeb());
+                for (String id : new String[]{"youtube", "shorts", "tiktok", "instagram", "google", "browser"}) {
+                    PhoneOs.get().close(id);
+                }
+            });
+        }
+    }
+
+    /** The add-on is a mod of its own (addons/arcade); its games arrive through the "aqua:phone" entry point. */
+    private void arcade() {
+        check(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("aqua-arcade"), "The arcade add-on is loaded as its own mod");
+        openFull();
+        model("EIGHTEEN_PRO", "VIOLET");
+        home();
+        context.getInput().typeChars("Bricks");
+        ticks(8);
+        shot("phone_arcade_search");
+        key(GLFW.GLFW_KEY_ENTER);
+        ticks(14);
+        check(front().equals("arcade_bricks"), "The add-on's game is found on the phone and opens");
+        shot("phone_arcade_bricks_start");
+        tapAt(w() / 2, h() * 0.6f);
+        ticks(3);
+        key(GLFW.GLFW_KEY_SPACE);
+        waitUntil(() -> game().score() >= 10, 200, "Bricks: the ball breaks bricks");
+        shot("phone_arcade_bricks");
+        play("arcade_pong");
+        context.getInput().holdKey(GLFW.GLFW_KEY_RIGHT);
+        ticks(12);
+        context.getInput().releaseKey(GLFW.GLFW_KEY_RIGHT);
+        ticks(12);
+        shot("phone_arcade_pong");
+        waitUntil(() -> game().finished() || game().score() > 0, 900, "Pong: the round goes on to points");
+        play("arcade_meteors");
+        for (int i = 0; i < 24 && context.computeOnClient(mc -> game().running()); i++) {
+            double[] g = onScreen(w() * (0.2f + 0.6f * ((i * 3 % 8) / 7f)), h() * 0.8f);
+            moveTo(g[0], g[1]);
+            ticks(8);
+            if (i == 14) {
+                shot("phone_arcade_meteors");
+            }
+        }
+        check(score() > 0, "Meteors: the ship hits rocks");
+        close();
+        model("EIGHTEEN_PRO", "ORANGE");
+    }
+
+    private void sizes() {
+        int before = context.computeOnClient(mc -> mc.options.getGuiScale().getValue());
+        int[][] all = {{854, 480, 1}, {854, 480, 2}, {1280, 720, 3}, {1920, 1080, 4}};
+        for (int[] z : all) {
+            context.getInput().resizeWindow(z[0], z[1]);
+            context.runOnClient(mc -> {
+                mc.options.getGuiScale().setValue(z[2]);
+                mc.onResolutionChanged();
+            });
+            ticks(10);
+            openFull();
+            home();
+            shot("phone_size_" + z[1] + "_" + z[2]);
+            open("settings");
+            shot("phone_size_" + z[1] + "_" + z[2] + "_app");
+            double[] a = onScreen(0, 0), b = onScreen(w(), h());
+            double gw = context.computeOnClient(mc -> (double) mc.getWindow().getScaledWidth()), gh = context.computeOnClient(mc -> (double) mc.getWindow().getScaledHeight());
+            check(a[0] >= 0 && a[1] >= 0 && b[0] <= gw && b[1] <= gh, "The whole phone fits " + z[0] + " x " + z[1] + " at scale " + z[2]);
+            close();
+        }
+        context.getInput().resizeWindow(1920, 1080);
+        context.runOnClient(mc -> {
+            mc.options.getGuiScale().setValue(before);
+            mc.onResolutionChanged();
+        });
+        ticks(10);
     }
 
     private int photos() {

@@ -34,8 +34,8 @@ import java.util.Map;
 /** Home screen: widgets, pages of apps, the dock, moving icons around and search. */
 final class HomeView {
     private static final List<String> DOCK = List.of("phone", "messages", "browser", "music", "camera", "store");
-    private static final List<String> FIRST = List.of("facetime", "friends", "youtube", "shorts", "tiktok", "instagram", "photos", "maps", "discord", "twitch",
-            "google", "weather", "clock", "calendar", "notes", "calculator", "compass", "settings", "g2048", "gsnake", "gblocks", "ghopper", "gmines");
+    private static final List<String> FIRST = List.of("facetime", "friends", "youtube", "shorts", "tiktok", "instagram", "google", "photos", "camera", "store", "settings", "weather",
+            "clock", "calendar", "notes", "calculator", "maps", "compass", "g2048", "gsnake", "gblocks", "ghopper", "gmines", "discord", "twitch");
 
     private final PhoneOs os;
     private final Spring page = new Spring(Motion.STANDARD);
