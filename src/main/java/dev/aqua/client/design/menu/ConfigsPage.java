@@ -75,6 +75,18 @@ final class ConfigsPage implements Page {
         age = 0;
     }
 
+    /** When to scroll up to the config that was clicked; a moment later, so a double click still lands on its card. */
+    private long showAt;
+
+    @Override
+    public float takeScroll() {
+        if (showAt != 0 && System.currentTimeMillis() > showAt) {
+            showAt = 0;
+            return 0;
+        }
+        return -1;
+    }
+
     @Override
     public float render(Gui g, float x, float y, float w) {
         float a = g.alpha;
@@ -331,6 +343,7 @@ final class ConfigsPage implements Page {
         if (g.click(x, y, w, h) || g.rightClick(x, y, w, h)) {
             UiSounds.click(1.05f);
             selected = name;
+            showAt = System.currentTimeMillis() + 400;
             if (sheet == Sheet.RENAME) {
                 sheet = Sheet.NONE;
             }

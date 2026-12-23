@@ -102,6 +102,19 @@ public final class MenuSection extends Section {
         click(at[0], at[1]);
     }
 
+    /** Turns the wheel over the page until a control is inside the window. */
+    private void reveal(String id) {
+        for (int i = 0; i < 60; i++) {
+            double[] at = ask(m -> m.probe().control(id)), r = rect(null);
+            if (at != null && at[1] > r[1] + r[3] * 0.2 && at[1] < r[1] + r[3] * 0.85) {
+                return;
+            }
+            context.getInput().setCursorPos(r[0] + r[2] * 0.6, r[1] + r[3] * 0.5);
+            context.getInput().scroll(at != null && at[1] < r[1] + r[3] * 0.2 ? 1 : -1);
+            ticks(4);
+        }
+    }
+
     private void dock(String name) {
         double[] at = ask(m -> m.probe().dock(name));
         check(at != null, "The dock has " + name);
@@ -391,7 +404,11 @@ public final class MenuSection extends Section {
         press("cfg.del");
         List<String> after = context.computeOnClient(mc -> Aqua.config().profiles());
         check(!after.contains(added) && after.contains("Calm"), "A second click deletes it, and only it (" + after + ")");
+        reveal("cfg.card.Night fights");
         press("cfg.card.Night fights");
+        ticks(30);
+        double[] use = ask(m -> m.probe().control("cfg.load")), frame = rect(null);
+        check(use != null && use[1] > frame[1] && use[1] < frame[1] + frame[3], "Clicking a config scrolls up to show it");
         press("cfg.load");
         check(context.computeOnClient(mc -> Aqua.config().activeProfile()).equals("Night fights"), "Use this switches to it");
         context.runOnClient(mc -> {
