@@ -143,6 +143,7 @@ final class Modules {
         dev.aqua.client.registry.SeasonModules.add(m);
         dev.aqua.client.registry.HudModules.add(m);
         dev.aqua.client.registry.EffectModules.add(m);
+        dev.aqua.client.registry.ModelModules.add(m);
         // Performance
         m.add(new EffectBudget());
         m.add(new UnfocusedFps());

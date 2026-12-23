@@ -1,11 +1,9 @@
 package dev.aqua.client.mixin;
 
 import dev.aqua.client.Aqua;
-import dev.aqua.client.cosmetic.Mesh;
+import dev.aqua.client.cosmetic.character.CharacterRenderer;
 import dev.aqua.client.cosmetic.character.Characters;
 import dev.aqua.client.module.visual.ThreeDHand;
-import dev.aqua.client.render.world.FxLayers;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
@@ -34,22 +32,13 @@ public abstract class PlayerArmMixin {
         arm.visible = true;
         model.leftArm.roll = -0.1F;
         model.rightArm.roll = 0.1F;
-        float t = (System.currentTimeMillis() % 100000L) / 1000f;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        float dark = mc.world != null ? mc.world.getAmbientDarkness() / 11f : 0f;
-        float lf = Mesh.lightFactor(light, dark);
         matrices.push();
         arm.applyTransform(matrices);
-        matrices.scale(1f / 16f, 1f / 16f, 1f / 16f);
-        queue.submitCustom(matrices, FxLayers.SOLID, (entry, vc) -> {
-            Mesh m = new Mesh(entry, vc, lf);
-            if (right) {
-                c.def.rightArm(m, t);
-            } else {
-                c.def.leftArm(m, t);
-            }
-        });
+        boolean done = CharacterRenderer.arm(matrices, queue, c, right, light);
         matrices.pop();
+        if (!done) {
+            return; // still being built: the normal arm for that moment
+        }
         ThreeDHand.noteDrawn();
         ci.cancel();
     }

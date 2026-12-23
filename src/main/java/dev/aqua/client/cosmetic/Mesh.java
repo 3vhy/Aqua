@@ -62,6 +62,7 @@ public final class Mesh {
         c.override = override;
         c.tint = tint;
         c.opacity = opacity;
+        c.detail = detail;
         return c;
     }
 
@@ -82,6 +83,24 @@ public final class Mesh {
 
     private int tint = 0xFFFFFFFF;
     private float opacity = 1f;
+    private float detail = 1f;
+
+    /** Scales the number of segments of the curved primitives (level of detail; 1 = as asked for). */
+    public Mesh detail(float d) {
+        this.detail = d;
+        return this;
+    }
+
+    private int seg(int n, int min) {
+        return detail >= 1f ? n : Math.max(Math.min(n, min), Math.round(n * detail));
+    }
+
+    /** Four corners with their own normals ({x, y, z, nx, ny, nz}), for hand-made smooth surfaces. */
+    public void smoothQuad(float[] a, float[] b, float[] c, float[] d, int color) {
+        for (float[] p : new float[][]{a, b, c, d}) {
+            emit(p[0], p[1], p[2], p[3], p[4], p[5], lit ? color : shade(color, flatShade(p[3], p[4], p[5])));
+        }
+    }
 
     /** Multiplies every following colour by {@code rgb}. */
     public Mesh tint(int rgb) {
@@ -154,7 +173,7 @@ public final class Mesh {
     }
 
     /** Ear-clipping triangulation of a simple polygon; returns index triples. */
-    private static java.util.List<int[]> triangulate(float[][] p) {
+    public static java.util.List<int[]> triangulate(float[][] p) {
         int n = p.length;
         java.util.List<int[]> out = new java.util.ArrayList<>();
         java.util.List<Integer> idx = new java.util.ArrayList<>();
@@ -449,6 +468,8 @@ public final class Mesh {
 
     /** {@link #surface(int, int, int, Surface)} with a colour per point (gradients, stripes, patterns). */
     public void surface(int segU, int segV, Paint paint, Surface f) {
+        segU = seg(segU, 5);
+        segV = seg(segV, 3);
         int w = segU + 1, h = segV + 1;
         float[] p = new float[w * h * 3], n = new float[w * h * 3];
         int[] col = new int[w * h];
@@ -534,6 +555,7 @@ public final class Mesh {
 
     /** {@link #lathe(float, float, float[][], int, int)} with a colour per profile point. */
     public void lathe(float cx, float cz, float[][] profile, int seg, java.util.function.IntUnaryOperator color) {
+        seg = seg(seg, 6);
         int n = profile.length;
         float[] nr = new float[n], ny2 = new float[n];
         for (int i = 0; i < n; i++) {
@@ -591,6 +613,8 @@ public final class Mesh {
 
     /** {@link #tube(float[][], int, int, int)} with a colour per point: u goes around, v runs along the path. */
     public void tube(float[][] path, int segAlong, int segAround, Paint paint) {
+        segAlong = seg(segAlong, path.length - 1);
+        segAround = seg(segAround, 5);
         int n = segAlong + 1;
         Vector3f[] pos = new Vector3f[n], tan = new Vector3f[n], nor = new Vector3f[n], bin = new Vector3f[n];
         float[] rad = new float[n];
@@ -680,6 +704,7 @@ public final class Mesh {
 
     /** Box with rounded edges and corners of radius r. seg is the number of steps per corner (2-4). */
     public void roundedBox(float x0, float y0, float z0, float x1, float y1, float z1, float r, int seg, int c) {
+        seg = seg(seg, 1);
         float hx = (x1 - x0) / 2, hy = (y1 - y0) / 2, hz = (z1 - z0) / 2;
         float cx = x0 + hx, cy = y0 + hy, cz = z0 + hz;
         r = Math.min(r, Math.min(hx, Math.min(hy, hz)));
