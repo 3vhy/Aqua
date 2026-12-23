@@ -24,7 +24,32 @@ public abstract class Section {
         sp = world;
         pass = onPass;
         fail = onFail;
+        ground();
         run();
+    }
+
+    /** On a busy computer the world can arrive long after the player: waits until there is ground all round. */
+    private void ground() {
+        for (int i = 0; i < 200; i++) {
+            boolean there = context.computeOnClient(mc -> {
+                if (mc.world == null || mc.player == null) {
+                    return true;
+                }
+                for (int x = -1; x <= 1; x++) {
+                    for (int z = -1; z <= 1; z++) {
+                        if (mc.world.getChunk((mc.player.getBlockX() >> 4) + x, (mc.player.getBlockZ() >> 4) + z,
+                                net.minecraft.world.chunk.ChunkStatus.FULL, false) == null) {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            });
+            if (there) {
+                return;
+            }
+            context.waitTicks(5);
+        }
     }
 
     protected abstract void run();

@@ -8,6 +8,7 @@ import net.minecraft.entity.vehicle.TntMinecartEntity;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import net.minecraft.world.chunk.ChunkStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,6 +48,13 @@ public final class Sight {
         double len = v.length();
         if (len > 0.8 && v.dotProduct(mc.player.getRotationVec(1f)) / len < IN_VIEW) {
             return false;
+        }
+        // What the game has not received yet could be a wall: that is not clear sight.
+        for (double at = 0; at < len + 8; at += 8) {
+            Vec3d p = eye.add(v.multiply(Math.min(1, at / Math.max(len, 1e-6))));
+            if (mc.world.getChunk((int) Math.floor(p.x) >> 4, (int) Math.floor(p.z) >> 4, ChunkStatus.FULL, false) == null) {
+                return false;
+            }
         }
         return mc.world.raycast(new RaycastContext(eye, to, RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, mc.player)).getType() == HitResult.Type.MISS;
     }
