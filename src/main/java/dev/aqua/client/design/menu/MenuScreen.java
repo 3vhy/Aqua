@@ -36,7 +36,7 @@ import java.util.Map;
  *
  * <p>Everything is laid out from {@link Logical}, so the menu also works on a surface in the air.
  */
-public final class MenuScreen extends Screen {
+public final class MenuScreen extends Screen implements dev.aqua.client.spatial.AirScreen {
     /** For the in-game tests: forces the hover look on one card (by its id). */
     @Nullable static String forcedHover;
     /** For the in-game tests: stands in for {@link Spatial}, and records what was sent into the air. */
@@ -480,6 +480,17 @@ public final class MenuScreen extends Screen {
     /** For tests: waits for the next key or mouse button, as a key field does. */
     public void startCapture(String id, java.util.function.Consumer<Gui.Capture> done) {
         gui.startCapture(id, done);
+    }
+
+    @Override
+    public boolean wantsKeyboard() {
+        return gui.focus != null || gui.capturing != null;
+    }
+
+    @Override
+    public void releaseKeyboard() {
+        gui.focus = null;
+        gui.capturing = null;
     }
 
     public boolean capturing() {

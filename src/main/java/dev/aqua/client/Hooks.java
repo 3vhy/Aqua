@@ -87,6 +87,9 @@ public final class Hooks {
     @SuppressWarnings("UnstableApiUsage")
     static void registerVanillaHudReplacements() {
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (ctx, tick) -> {
+            if (dev.aqua.client.spatial.Windows.pointing()) {
+                return; // the window in the air shows its own pointer
+            }
             CustomCrosshair c = on(CustomCrosshair.class);
             if (c != null) {
                 c.draw(ctx);

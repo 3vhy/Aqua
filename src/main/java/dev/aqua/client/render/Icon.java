@@ -1516,6 +1516,20 @@ public enum Icon {
             g.draw(new java.awt.geom.Arc2D.Double(10.4, 8, 6, 8, -60, 120, java.awt.geom.Arc2D.OPEN));
             g.draw(new java.awt.geom.Arc2D.Double(10.8, 4.6, 10, 14.8, -60, 120, java.awt.geom.Arc2D.OPEN));
         }
+    },
+    VOLUME {
+        void draw(Graphics2D g) {
+            speaker(g);
+            g.draw(new Arc2D.Double(10.5, 8, 6.5, 8, -55, 110, Arc2D.OPEN));
+            g.draw(new Arc2D.Double(9.5, 4.5, 11.5, 15, -55, 110, Arc2D.OPEN));
+        }
+    },
+    VOLUME_OFF {
+        void draw(Graphics2D g) {
+            speaker(g);
+            g.draw(new Line2D.Double(15.5, 9.5, 20.5, 14.5));
+            g.draw(new Line2D.Double(20.5, 9.5, 15.5, 14.5));
+        }
     };
 
     abstract void draw(Graphics2D g);

@@ -50,7 +50,7 @@ public final class PostFx {
 
     public static void apply() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (broken || mc.world == null || Aqua.modules() == null) {
+        if (broken || mc.world == null || Aqua.modules() == null || dev.aqua.client.spatial.Headset.active()) {
             return;
         }
         MotionBlur blur = Aqua.modules().get(MotionBlur.class);
@@ -119,7 +119,7 @@ public final class PostFx {
      */
     public static void applyWorld() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (worldBroken || mc.world == null || Aqua.modules() == null || !WorldFx.wanted()) {
+        if (worldBroken || mc.world == null || Aqua.modules() == null || !WorldFx.wanted() || dev.aqua.client.spatial.Headset.active()) {
             return;
         }
         try {
