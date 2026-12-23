@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.aqua.gametest.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["HeldModifiersMixin"],
+  "injectors": {"defaultRequire": 1}
+}

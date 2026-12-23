@@ -25,7 +25,7 @@ public final class MenuSection extends Section {
         int before = problems();
         command("time set 1000");
         command("weather clear");
-        for (String id : new String[]{"fullbright", "zoom", "wings", "halo", "custom_sky"}) {
+        for (String id : new String[]{"zoom", "wings", "halo", "custom_sky"}) {
             context.runOnClient(mc -> {
                 if (Aqua.modules().byId(id) != null) {
                     Aqua.modules().byId(id).setEnabled(!id.equals("custom_sky"), false);
@@ -33,7 +33,7 @@ public final class MenuSection extends Section {
             });
         }
         context.runOnClient(mc -> {
-            for (String s : new String[]{"zoom", "wings", "fullbright"}) {
+            for (String s : new String[]{"zoom", "wings", "halo"}) {
                 if (!Aqua.ui().isStarred(s)) {
                     Aqua.ui().toggleStar(s);
                 }
@@ -265,10 +265,10 @@ public final class MenuSection extends Section {
         context.getInput().pressKey(GLFW.GLFW_KEY_SLASH);
         ticks(8);
         check(ask(MenuScreen::searching), "/ opens Spotlight");
-        type("fullbr");
+        type("halo");
         shot("menu_spotlight");
         key(GLFW.GLFW_KEY_ENTER);
-        check(ask(m -> m.sheetModule() != null && m.sheetModule().id().equals("fullbright")), "Enter opens the module it found");
+        check(ask(m -> m.sheetModule() != null && m.sheetModule().id().equals("halo")), "Enter opens the module it found");
         type("edit the hud");
         key(GLFW.GLFW_KEY_ENTER);
         ticks(6);
@@ -287,9 +287,9 @@ public final class MenuSection extends Section {
         press("cc.hud_glass");
         check(context.computeOnClient(mc -> Aqua.ui().hudGlass.on()) != hud, "Its round switches work");
         press("cc.hud_glass");
-        boolean fb = context.computeOnClient(mc -> Aqua.modules().byId("fullbright").isEnabled());
-        press("cc.star.fullbright");
-        check(context.computeOnClient(mc -> Aqua.modules().byId("fullbright").isEnabled()) != fb, "Starred modules switch from it");
+        boolean fb = context.computeOnClient(mc -> Aqua.modules().byId("halo").isEnabled());
+        press("cc.star.halo");
+        check(context.computeOnClient(mc -> Aqua.modules().byId("halo").isEnabled()) != fb, "Starred modules switch from it");
         double[] s = ask(m -> m.probe().control("cc.scale"));
         double was = context.computeOnClient(mc -> Aqua.hud().scale.get());
         drag(s[0], s[1], s[0] + 60, s[1]);
