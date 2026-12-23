@@ -139,7 +139,9 @@ public final class GiveawaySection extends Section {
     }
 
     private void waitUntil(String what, java.util.function.BooleanSupplier done) {
-        for (int i = 0; i < 240; i++) {
+        // Real time, not only ticks: a browser may have to start first.
+        long end = System.nanoTime() + 45_000_000_000L;
+        for (int i = 0; i < 240 || System.nanoTime() < end; i++) {
             if (context.computeOnClient(mc -> done.getAsBoolean())) {
                 pass(what);
                 return;
@@ -286,6 +288,9 @@ public final class GiveawaySection extends Section {
         }
     }
 
+    /** New rows arrive once Aqua has looked at the page; what was there before counts as old. */
+    private static final String READING = "var once=setInterval(function(){if(!window.__aqc||window.__aqc.f)return;clearInterval(once);";
+
     /** YouTube's and TikTok's public chat pages, stood in for by local pages with the same structure. */
     private void pages() throws Exception {
         if (!context.computeOnClient(mc -> dev.aqua.client.web.WebEngine.available())) {
@@ -300,9 +305,10 @@ public final class GiveawaySection extends Section {
         web.createContext("/yt", ex -> html(ex, "<yt-live-chat-item-list-renderer><div id=items></div></yt-live-chat-item-list-renderer><script>var n=0;"
                 + "function add(a,m,t){var r=document.createElement('yt-live-chat-text-message-renderer');r.id='row'+n++;r.setAttribute('author-type',t);"
                 + "r.innerHTML='<span id=author-name></span><span id=message></span>';r.children[0].textContent=a;r.children[1].textContent=m;document.getElementById('items').appendChild(r);}"
-                + "add('Before','!join','');setTimeout(function(){for(var i=0;i<150;i++)add('Page_'+i,'!join','');add('Boss','!join','owner');},4000);</script>"));
-        web.createContext("/tt", ex -> html(ex, "<div data-e2e=chat-room id=room></div><script>setTimeout(function(){var r=document.createElement('div');r.setAttribute('data-e2e','chat-message');"
-                + "r.innerHTML='<span data-e2e=message-owner-name>tok_fan</span><div>!join</div>';document.getElementById('room').appendChild(r);},4000);</script>"));
+                + "add('Before','!join','');"
+                + READING + "for(var i=0;i<150;i++)add('Page_'+i,'!join','');add('Boss','!join','owner');},200);</script>"));
+        web.createContext("/tt", ex -> html(ex, "<div data-e2e=chat-room id=room></div><script>" + READING + "var r=document.createElement('div');r.setAttribute('data-e2e','chat-message');"
+                + "r.innerHTML='<span data-e2e=message-owner-name>tok_fan</span><div>!join</div>';document.getElementById('room').appendChild(r);},200);</script>"));
         web.start();
         try {
             String base = "http://127.0.0.1:" + web.getAddress().getPort();
@@ -319,6 +325,7 @@ public final class GiveawaySection extends Section {
                 c.set(Platform.TIKTOK, true);
             });
             waitUntil("viewers join through YouTube's chat page", () -> Giveaway.get().count(Platform.YOUTUBE) == before + 150);
+            context.runOnClient(mc -> System.out.println("[Aqua] YouTube entries: " + (Giveaway.get().count(Platform.YOUTUBE) - before) + " of 150"));
             is(context.computeOnClient(mc -> Giveaway.get().entries().stream().noneMatch(e -> e.name().equals("Before") || e.name().equals("Boss"))), "older rows and the owner do not count on the page either");
             waitUntil("a viewer joins through a TikTok page", () -> Giveaway.get().count(Platform.TIKTOK) == 1);
         } finally {
