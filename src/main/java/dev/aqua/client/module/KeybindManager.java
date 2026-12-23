@@ -47,6 +47,10 @@ public final class KeybindManager {
         if (!press || mc.currentScreen != null || mc.player == null || code == Keybind.NONE) {
             return false;
         }
+        // F3 + a key is one of the game's own debug shortcuts.
+        if (type == InputUtil.Type.KEYSYM && InputUtil.isKeyPressed(mc.getWindow(), GLFW.GLFW_KEY_F3)) {
+            return false;
+        }
         boolean any = false;
         for (Module m : Aqua.modules().all()) {
             if (m.bind().matches(type, code)) {
@@ -74,6 +78,11 @@ public final class KeybindManager {
         for (Module m : Aqua.modules().all()) {
             if (m != self && m.bind().sameAs(kb)) {
                 out.add(m.name());
+            }
+            for (dev.aqua.client.setting.Setting<?> s : m.settings()) {
+                if (s != self && s instanceof dev.aqua.client.setting.KeySetting k && k.matches(kb.type(), kb.code())) {
+                    out.add(m.name() + ": " + k.name());
+                }
             }
         }
         MinecraftClient mc = MinecraftClient.getInstance();

@@ -2,10 +2,11 @@ package dev.aqua.client.module.qol;
 
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
+import dev.aqua.client.module.VanillaOption;
 
 /** Auto Jump (reference video): Minecraft's own auto-jump option, switched from the menu. */
 public final class AutoJump extends Module {
-    private Boolean before;
+    private final VanillaOption option = new VanillaOption("auto_jump", net.minecraft.client.option.GameOptions::getAutoJump);
 
     public AutoJump() {
         super("auto_jump", "Auto Jump", "Minecraft's auto-jump: step up single blocks automatically while walking.", Category.UTILITY, false,
@@ -15,17 +16,16 @@ public final class AutoJump extends Module {
 
     @Override
     protected void onEnable() {
-        if (mc.options != null) {
-            before = mc.options.getAutoJump().getValue();
-            mc.options.getAutoJump().setValue(true);
-        }
+        option.hold();
+    }
+
+    @Override
+    public void onClientStarted() {
+        option.hold();
     }
 
     @Override
     protected void onDisable() {
-        if (mc.options != null) {
-            mc.options.getAutoJump().setValue(before != null ? before : false);
-        }
-        before = null;
+        option.release();
     }
 }

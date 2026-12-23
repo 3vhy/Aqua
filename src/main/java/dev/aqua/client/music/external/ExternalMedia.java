@@ -357,7 +357,7 @@ public final class ExternalMedia {
                             : "Playing in " + prettyApp(np.app()) + " (" + backendName + ")";
                 } catch (Exception e) {
                     failures++;
-                    if (failures == 1 || failures % 30 == 0) {
+                    if (failures == 1) {
                         AquaClient.LOGGER.warn("Could not read music from {}: {}", backendName, e.toString());
                     }
                     status = "Can't read music from " + backendName + ": " + e.getMessage();
@@ -374,7 +374,8 @@ public final class ExternalMedia {
                 }
                 synchronized (wake) {
                     if (current() && controls.isEmpty()) {
-                        wake.wait(1000);
+                        // Nothing to follow, or nothing answers: look less often.
+                        wake.wait(failures >= 3 ? 10_000 : latest == null ? 2500 : 1000);
                     }
                 }
             }
@@ -383,6 +384,12 @@ public final class ExternalMedia {
         } finally {
             backend.close();
         }
+    }
+
+    /** One client for every cover; made when the first one is needed. */
+    private static final class Http {
+        static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
+                .followRedirects(HttpClient.Redirect.NORMAL).build();
     }
 
     private void downloadCover(String url) {
@@ -394,9 +401,7 @@ public final class ExternalMedia {
                 Files.createDirectories(dir);
                 Path file = dir.resolve("cover_" + id(url) + ".img");
                 if (!Files.isRegularFile(file)) {
-                    HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
-                            .followRedirects(HttpClient.Redirect.NORMAL).build();
-                    HttpResponse<InputStream> res = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(10)).GET().build(),
+                    HttpResponse<InputStream> res = Http.CLIENT.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(10)).GET().build(),
                             HttpResponse.BodyHandlers.ofInputStream());
                     if (res.statusCode() != 200) {
                         return;

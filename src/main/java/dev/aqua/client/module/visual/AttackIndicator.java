@@ -1,9 +1,7 @@
 package dev.aqua.client.module.visual;
 
-import dev.aqua.client.Aqua;
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
-import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.R2D;
 import dev.aqua.client.setting.ColorSetting;
 import dev.aqua.client.setting.EnumSetting;
@@ -35,30 +33,38 @@ public final class AttackIndicator extends Module {
                 "attack indicator", "cooldown", "attack cooldown");
     }
 
+    /** True while this module draws the cooldown at the crosshair instead of Minecraft. */
+    public boolean replacesCrosshairBar() {
+        return isEnabled();
+    }
+
     public void draw(DrawContext ctx) {
-        if (!isEnabled() || mc.player == null || mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson()) {
+        if (!isEnabled() || mc.player == null || mc.interactionManager == null || mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson()
+                || mc.interactionManager.getCurrentGameMode() == net.minecraft.world.GameMode.SPECTATOR) {
             return;
         }
-        float p = mc.player.getAttackCooldownProgress(0f);
+        float p = mc.player.getAttackCooldownProgress(mc.getRenderTickCounter().getTickProgress(true));
         if (p >= 1f) {
             return;
         }
         float cx = ctx.getScaledWindowWidth() / 2f, cy = ctx.getScaledWindowHeight() / 2f;
         int c = color.color();
         if (style.is(Style.BAR)) {
-            float w = 16, y = cy + 9;
-            R2D.round(ctx, cx - w / 2, y, w, 2f, 1f, Colors.fade(Aqua.theme().background(), 0.7f));
-            R2D.round(ctx, cx - w / 2, y, w * p, 2f, 1f, c);
+            bar(ctx, cx, cy + 9, 16, p, c);
             return;
         }
-        int segs = 40;
         float r = 7.5f;
-        int filled = Math.round(segs * p);
-        for (int i = 0; i < segs; i++) {
-            double a0 = -Math.PI / 2 + Math.PI * 2 * i / segs, a1 = -Math.PI / 2 + Math.PI * 2 * (i + 1) / segs;
-            int col = i < filled ? c : Colors.fade(Aqua.theme().background(), 0.55f);
-            R2D.line(ctx, cx + (float) Math.cos(a0) * r, cy + (float) Math.sin(a0) * r, cx + (float) Math.cos(a1) * r, cy + (float) Math.sin(a1) * r,
-                    1.4f, col);
+        R2D.ring(ctx, cx, cy, r + 0.7f, 1.4f, 0x59000000);
+        // One smooth arc: the last piece is as long as it needs to be, so it grows without steps.
+        double end = Math.PI * 2 * p, step = Math.PI / 16;
+        for (double a = 0; a < end; a += step) {
+            double b = Math.min(end, a + step);
+            R2D.line(ctx, cx + (float) Math.sin(a) * r, cy - (float) Math.cos(a) * r, cx + (float) Math.sin(b) * r, cy - (float) Math.cos(b) * r, 1.4f, c);
         }
+    }
+
+    static void bar(DrawContext ctx, float cx, float y, float w, float p, int c) {
+        R2D.round(ctx, cx - w / 2 - 0.5f, y - 0.5f, w + 1, 3f, 1.5f, 0x73000000);
+        R2D.round(ctx, cx - w / 2, y, Math.max(2f, w * p), 2f, 1f, c);
     }
 }

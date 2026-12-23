@@ -2,20 +2,16 @@ package dev.aqua.client.module.qol;
 
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
-import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.font.AquaFont;
 import dev.aqua.client.render.world.Fx;
-import dev.aqua.client.render.world.FxLayers;
+import dev.aqua.client.render.world.Marker;
+import dev.aqua.client.setting.StringSetting;
+import dev.aqua.client.util.Place;
 import dev.aqua.client.render.world.WorldEffect;
-import dev.aqua.client.render.world.WorldText;
 import dev.aqua.client.setting.ColorSetting;
 import dev.aqua.client.setting.NumberSetting;
 import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,9 +24,15 @@ public final class DeathWaypoints extends Module implements WorldEffect {
     private final ColorSetting color = add(new ColorSetting("color", "Colour", 0xFFFF6B6B, false, false));
     private final NumberSetting keep = add(new NumberSetting("keep", "Remember", 3, 1, 10, 1).unit(" deaths"));
 
-    private record Death(Vec3d pos, RegistryKey<World> dim, long time) {}
+    /** Rows of world, dimension, x, y, z and time, newest first; kept over a restart, never exported. */
+    private final StringSetting data = add(new StringSetting("data", "Saved deaths", "", 6000).visibleWhen(() -> false).personal());
 
-    private final List<Death> deaths = new ArrayList<>();
+    private record Death(String world, String dim, Vec3d pos, long time) {}
+
+    private static final String ROW = "¶";
+    private static final String FIELD = "§";
+    private String parsedFrom;
+    private List<Death> deaths = List.of();
     private boolean dead;
 
     public DeathWaypoints() {
@@ -46,40 +48,83 @@ public final class DeathWaypoints extends Module implements WorldEffect {
         }
         boolean isDead = mc.currentScreen instanceof DeathScreen || mc.player.isDead();
         if (isDead && !dead) {
-            deaths.add(0, new Death(mc.player.getEntityPos(), mc.world.getRegistryKey(), System.currentTimeMillis()));
-            while (deaths.size() > keep.i()) {
-                deaths.remove(deaths.size() - 1);
-            }
+            List<Death> l = new ArrayList<>(all());
+            l.add(0, new Death(Place.world(), Place.dimension(), mc.player.getEntityPos(), System.currentTimeMillis()));
+            save(l);
         }
         dead = isDead;
     }
 
+    private List<Death> all() {
+        if (data.get().equals(parsedFrom)) {
+            return deaths;
+        }
+        List<Death> l = new ArrayList<>();
+        for (String row : data.get().split(ROW, -1)) {
+            String[] f = row.split(FIELD, -1);
+            if (f.length == 6) {
+                try {
+                    l.add(new Death(f[0], f[1], new Vec3d(Double.parseDouble(f[2]), Double.parseDouble(f[3]), Double.parseDouble(f[4])), Long.parseLong(f[5])));
+                } catch (NumberFormatException ignored) {
+                    // a damaged row
+                }
+            }
+        }
+        parsedFrom = data.get();
+        deaths = l;
+        return l;
+    }
+
+    /** Keeps the newest of each world, and no more than a few dozen in all. */
+    private void save(List<Death> l) {
+        StringBuilder b = new StringBuilder();
+        java.util.Map<String, Integer> perWorld = new java.util.HashMap<>();
+        int total = 0;
+        for (Death d : l) {
+            if (total >= 40 || perWorld.merge(d.world, 1, Integer::sum) > keep.i()) {
+                continue;
+            }
+            total++;
+            b.append(b.isEmpty() ? "" : ROW).append(d.world.replace(ROW, " ").replace(FIELD, " ")).append(FIELD).append(d.dim).append(FIELD)
+                    .append(Math.round(d.pos.x * 10) / 10.0).append(FIELD).append(Math.round(d.pos.y * 10) / 10.0).append(FIELD)
+                    .append(Math.round(d.pos.z * 10) / 10.0).append(FIELD).append(d.time);
+        }
+        data.set(b.toString());
+    }
+
+    /** Deaths remembered in this world, all dimensions. */
     public int count() {
-        return deaths.size();
+        String w = Place.world();
+        int n = 0;
+        for (Death d : all()) {
+            if (d.world.equals(w) && n < keep.i()) {
+                n++;
+            }
+        }
+        return n;
     }
 
     public void clear() {
-        deaths.clear();
+        data.set("");
     }
 
     @Override
     public void renderWorld(Fx fx, VertexConsumerProvider vcp) {
-        if (mc.world == null || mc.player == null) {
+        List<Death> l = all();
+        if (mc.world == null || mc.player == null || l.isEmpty()) {
             return;
         }
-        VertexConsumer vc = vcp.getBuffer(FxLayers.GLOW);
-        for (int i = 0; i < deaths.size(); i++) {
-            Death d = deaths.get(i);
-            if (d.dim != mc.world.getRegistryKey()) {
+        String w = Place.world(), dim = Place.dimension();
+        int n = 0;
+        for (int i = 0; i < l.size() && n < keep.i(); i++) {
+            Death d = l.get(i);
+            if (!d.world.equals(w)) {
                 continue;
             }
-            double dist = Math.sqrt(d.pos.squaredDistanceTo(mc.player.getEntityPos()));
-            int c = Colors.fade(color.color(), i == 0 ? 0.9f : 0.5f);
-            fx.line(vc, d.pos.x, d.pos.y, d.pos.z, d.pos.x, d.pos.y + 40, d.pos.z, 0.08f, Colors.fade(c, 0.6f));
-            fx.ring(vc, d.pos.x, d.pos.y + 0.03, d.pos.z, 0.7f, 0.1f, c, 28);
-            String label = (i == 0 ? "Latest Death" : "Death " + (i + 1)) + "  •  " + (dist >= 1000 ? String.format("%.1fkm", dist / 1000) : Math.round(dist) + "m");
-            float h = (float) Math.max(0.35, Math.min(6, dist * 0.035));
-            WorldText.draw(fx, vcp, label, d.pos.x, d.pos.y + 2.2 + h, d.pos.z, h, AquaFont.Weight.SEMIBOLD, 0xFFFFFFFF, color.color(), 0.6f);
+            n++;
+            if (d.dim.equals(dim)) {
+                Marker.draw(fx, vcp, n == 1 ? "Last death" : "Death " + n, d.pos.x, d.pos.y, d.pos.z, color.color(), 120, true, n == 1 ? 1f : 0.6f);
+            }
         }
     }
 }

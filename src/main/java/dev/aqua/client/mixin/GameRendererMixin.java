@@ -53,11 +53,16 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void aqua$zoom(Camera camera, float tickProgress, boolean changingFov, CallbackInfoReturnable<Float> cir) {
+        if (changingFov) {
+            dev.aqua.client.render.world.WorldView.setFov(cir.getReturnValueF());
+        }
         Zoom zoom = Aqua.module(Zoom.class);
-        if (zoom != null) {
+        // The hand has its own fixed field of view: zooming that too would fill the screen with it.
+        if (zoom != null && changingFov) {
             float f = zoom.fovFactor();
             if (f != 1f) {
                 cir.setReturnValue(cir.getReturnValue() * f);
+                dev.aqua.client.render.world.WorldView.setFov(cir.getReturnValueF());
             }
         }
     }

@@ -90,7 +90,7 @@ public abstract class Module {
         o.add("bind", bind.toJson());
         com.google.gson.JsonObject so = new com.google.gson.JsonObject();
         for (Setting<?> s : settings) {
-            if (s.persistent()) {
+            if (s.persistent() && !s.isPersonal()) {
                 so.add(s.id(), s.toJson());
             }
         }
@@ -112,7 +112,7 @@ public abstract class Module {
             if (o.has("settings") && o.get("settings").isJsonObject()) {
                 com.google.gson.JsonObject so = o.getAsJsonObject("settings");
                 for (Setting<?> s : settings) {
-                    if (s.persistent() && so.has(s.id())) {
+                    if (s.persistent() && !s.isPersonal() && so.has(s.id())) {
                         s.fromJson(so.get(s.id()));
                     }
                 }
@@ -252,6 +252,18 @@ public abstract class Module {
     protected void onEnable() {}
 
     protected void onDisable() {}
+
+    /**
+     * Called once when the game has finished starting, if enabled. Saved modules are switched on before
+     * Minecraft has its options, session or skin services, so anything that needs those is done here.
+     */
+    public void onClientStarted() {}
+
+    /** Called when the world goes away or is replaced (leaving, another server, another dimension), enabled or not. */
+    public void onWorldChange() {}
+
+    /** Resource packs were loaded again: forget anything worked out from their pictures. */
+    public void onResourceReload() {}
 
     /** Called every client tick while enabled. */
     public void onTick() {}

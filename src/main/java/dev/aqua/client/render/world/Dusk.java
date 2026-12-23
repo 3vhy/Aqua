@@ -1,41 +1,9 @@
 package dev.aqua.client.render.world;
 
 public final class Dusk {
-    private static final int[][] AX = new int[][]{
-        {1, 0, 0, 0, 0, -1, 0, -1, 0},
-        {-1, 0, 0, 0, 0, 1, 0, -1, 0},
-        {0, 1, 0, 1, 0, 0, 0, 0, 1},
-        {0, -1, 0, 1, 0, 0, 0, 0, -1},
-        {0, 0, 1, 1, 0, 0, 0, -1, 0},
-        {0, 0, -1, -1, 0, 0, 0, -1, 0}
-    };
     private static final int[][] PAL = new int[][]{
         {1181494, 4268420, 11758306, 16759548, 12339711}, {525598, 3150686, 9655755, 16756728, 11292142}, {1445440, 5913753, 16352930, 16768687, 16737945}
     };
-
-    public static int[] generate(int var0) {
-        int[] var1 = new int[1572864];
-
-        for (int var2 = 0; var2 < 6; var2++) {
-            int[] var3 = AX[var2];
-
-            for (int var4 = 0; var4 < 512; var4++) {
-                for (int var5 = 0; var5 < 512; var5++) {
-                    double var6 = (var5 - 255.5) / 255.5;
-                    double var8 = (var4 - 255.5) / 255.5;
-                    double var10 = 1.0 / Math.sqrt(1.0 + var6 * var6 + var8 * var8);
-                    var1[(var2 / 3 * 512 + var4) * 1536 + var2 % 3 * 512 + var5] = sample(
-                        var0,
-                        (var3[0] + var3[3] * var6 + var3[6] * var8) * var10,
-                        (var3[1] + var3[4] * var6 + var3[7] * var8) * var10,
-                        (var3[2] + var3[5] * var6 + var3[8] * var8) * var10
-                    );
-                }
-            }
-        }
-
-        return var1;
-    }
 
     static double hash(int var0, int var1, int var2) {
         int var3 = var0 * 92837111 + var1 * 689287499 + var2 * 283923481;
@@ -93,17 +61,16 @@ public final class Dusk {
         return var6;
     }
 
-    static int rgb(double var0, double var2, double var4) {
-        return 0xFF000000 | Math.min(255, (int)(var0 + 0.5)) << 16 | Math.min(255, (int)(var2 + 0.5)) << 8 | Math.min(255, (int)(var4 + 0.5));
+    static long blend(long var0, int var1, double var2) {
+        return Deep.mix(var0, var1, var2);
     }
 
-    static int blend(int var0, int var1, double var2) {
-        var2 = sat(var2);
-        return rgb(mix(var0 >> 16 & 0xFF, var1 >> 16 & 0xFF, var2), mix(var0 >> 8 & 0xFF, var1 >> 8 & 0xFF, var2), mix(var0 & 0xFF, var1 & 0xFF, var2));
+    static long blend(long var0, long var1, double var2) {
+        return Deep.mix(var0, var1, var2);
     }
 
-    static int add(int var0, int var1, double var2) {
-        return rgb((var0 >> 16 & 0xFF) + (var1 >> 16 & 0xFF) * var2, (var0 >> 8 & 0xFF) + (var1 >> 8 & 0xFF) * var2, (var0 & 0xFF) + (var1 & 0xFF) * var2);
+    static long add(long var0, int var1, double var2) {
+        return Deep.add(var0, Deep.of(var1), var2);
     }
 
     static double sq(double var0) {
@@ -126,13 +93,15 @@ public final class Dusk {
         }
     }
 
-    public static int sample(int var0, double var1, double var3, double var5) {
+    static long sample(int var0, double var1, double var3, double var5) {
         int[] var7 = PAL[var0];
         double var8 = Math.abs(var3);
-        int var10 = blend(var7[1], var7[0], ease(sat(var8 * 1.18)));
+        long var10 = blend(Deep.of(var7[1]), var7[0], ease(sat(var8 * 1.18)));
         var10 = blend(var10, var7[2], Math.exp(-var8 * 5.5));
         var10 = blend(var10, var7[3], 0.26 * Math.exp(-var8 * 29.0) + 0.33 * Math.exp(-var8 * 270.0));
-        if (var3 < -0.15) {
+        // Below the horizon the clouds fade out instead of stopping at an edge.
+        double fade = ease(sat((var3 + 0.32) / 0.32));
+        if (fade <= 0) {
             return var10;
         } else {
             double var11 = noise(var1 * 3.0 + 2.0, var3 * 3.0 + 14.0, var5 * 3.0) * 0.68;
@@ -141,7 +110,7 @@ public final class Dusk {
             double var17 = Math.exp(-sq(var15 * 4.7)) * sat((var13 - 0.31) * 2.6);
             double var19 = sq(1.0 - Math.abs(noise(9.0 * var1 + var13, 12.0 * var3 + var13 * 5.0, 9.0 * var5) - 0.53));
             double var21 = noise(var1 * 34.0 + var11, var3 * 1.8, var5 * 34.0 + var11) * noise(6.0 * var1, var3 * 4.0, 6.0 * var5);
-            var10 = add(var10, var7[4], (0.05 + 0.42 * var19) * var17 + var21 * 0.23 * Math.exp(-sq((var8 - 0.12) * 6.8)) + 0.07 * var13);
+            var10 = add(var10, var7[4], ((0.05 + 0.42 * var19) * var17 + var21 * 0.23 * Math.exp(-sq((var8 - 0.12) * 6.8)) + 0.07 * var13) * fade);
             double var23 = star(var1, var3, var5, 53.0) + 0.56 * star(var1 + 1.317, var3, var5, 109.0);
             var10 = add(var10, 16773119, var23 * sat(var3 * 4.0 + 0.08));
             if (var0 == 1) {
@@ -157,7 +126,7 @@ public final class Dusk {
         }
     }
 
-    static int planet(int var0, double var1, double var3) {
+    static long planet(long var0, double var1, double var3) {
         double var5 = Math.sqrt(var1 * var1 + var3 * var3);
         double var7 = Math.sqrt(var1 * var1 + sq(var3 * 3.5));
         var0 = add(var0, 11363583, 0.24 * Math.exp(-Math.abs(var5 - 0.181) * 16.0));
@@ -165,7 +134,7 @@ public final class Dusk {
             double var9 = Math.sqrt(Math.max(0.0, 0.033489 - var5 * var5));
             double var11 = sat((-var1 * 0.67 + var3 * 0.7 + var9 * 0.14) / 0.183);
             double var13 = noise(4.0 * var1, 96.0 * var3, 5.0 * var9) * 0.4 + 0.6 * clouds(9.0 * var1, 41.0 * var3, 7.0 * var9);
-            int var15 = blend(1511471, 16112895, var11 * (0.36 + var13 * 0.85));
+            long var15 = blend(Deep.of(1511471), 16112895, var11 * (0.36 + var13 * 0.85));
             var15 = add(var15, 12487167, 0.5 * Math.pow(var5 / 0.183, 9.0));
             var0 = blend(var0, var15, (0.183 - var5) * 400.0);
         }

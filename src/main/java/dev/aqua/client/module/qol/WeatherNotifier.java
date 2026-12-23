@@ -13,6 +13,7 @@ public final class WeatherNotifier extends Module {
     private Boolean wasRaining;
     private Boolean wasThunder;
     private int shown;
+    private int settling;
 
     public WeatherNotifier() {
         super("weather_notifier", "Weather Notifier", "Shows a toast when it starts raining.", Category.UTILITY, false,
@@ -31,9 +32,13 @@ public final class WeatherNotifier extends Module {
             wasThunder = null;
             return;
         }
-        boolean rain = mc.world.getRainGradient(1f) > 0.2f;
-        boolean storm = mc.world.getThunderGradient(1f) > 0.6f;
-        if (wasRaining != null) {
+        // The server's weather, not the one Weather Changer shows.
+        boolean rain = dev.aqua.client.Hooks.serverRain(mc.world) > 0.2f;
+        boolean storm = dev.aqua.client.Hooks.serverThunder(mc.world) > 0.6f;
+        if (settling > 0) {
+            // Just arrived: the weather you find there is not a change.
+            settling--;
+        } else if (wasRaining != null) {
             if (rain && !wasRaining && rainStart.on()) {
                 toast("It started raining.");
             } else if (!rain && wasRaining && rainStop.on()) {
@@ -45,6 +50,13 @@ public final class WeatherNotifier extends Module {
         }
         wasRaining = rain;
         wasThunder = storm;
+    }
+
+    @Override
+    public void onWorldChange() {
+        wasRaining = null;
+        wasThunder = null;
+        settling = 60;
     }
 
     private void toast(String text) {

@@ -12,22 +12,27 @@ public final class TimeChanger extends Module {
     private final BoolSetting cycle = add(new BoolSetting("cycle", "Animate", false));
     private final NumberSetting speed = add(new NumberSetting("speed", "Cycle speed", 20, 1, 400, 1).unit("x").visibleWhen(cycle::on));
     private double offset;
+    private long last;
+    private long frame = -1;
 
     public TimeChanger() {
         super("time_changer", "Time Changer", "Sets a visual time of day just for you.", Category.RENDER, false,
                 "time", "day", "night", "sunset");
     }
 
-    @Override
-    public void onTick() {
-        if (cycle.on()) {
-            offset = (offset + speed.d()) % 24000.0;
-        } else {
-            offset = 0;
-        }
+    /** Moves with the clock on the wall, so the sky glides instead of stepping once a tick. */
+    private void advance() {
+        long now = System.nanoTime();
+        double seconds = Math.min(0.25, (now - last) / 1.0e9);
+        last = now;
+        offset = cycle.on() ? (offset + speed.d() * 20.0 * seconds) % 24000.0 : 0;
     }
 
     public long timeOfDay() {
+        if (frame != dev.aqua.client.render.Anim.frameId()) {
+            frame = dev.aqua.client.render.Anim.frameId();
+            advance();
+        }
         return (long) ((time.d() + offset) % 24000.0);
     }
 }

@@ -13,32 +13,45 @@ public final class MotionBlur extends Module {
     private float lastYaw = Float.NaN;
     private float lastPitch;
     private float amount;
+    private long last;
 
     public MotionBlur() {
         super("motion_blur", "Motion Blur", "Adds motion blur when you turn.", Category.RENDER, false, "motion blur", "blur", "smooth");
     }
 
-    /** How much of the previous frame to keep this frame (0 = none). Called once per frame. */
+    /**
+     * How much of the previous frame to keep this frame (0 = none). Called once per frame. Both the
+     * turning speed and the length of the trail are measured in time, so it looks the same at 30 and 300 fps.
+     */
     public float frameAmount() {
+        long now = System.nanoTime();
+        float dt = Math.max(0.0005f, Math.min(0.1f, (now - last) / 1.0e9f));
+        last = now;
         if (mc.player == null) {
+            lastYaw = Float.NaN;
             return 0f;
         }
         float yaw = mc.gameRenderer.getCamera().getYaw(), pitch = mc.gameRenderer.getCamera().getPitch();
         float turn = 0f;
         if (!Float.isNaN(lastYaw)) {
-            float dy = Math.abs(((yaw - lastYaw) % 360 + 540) % 360 - 180);
-            turn = dy + Math.abs(pitch - lastPitch);
+            turn = Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - lastYaw)) + Math.abs(pitch - lastPitch);
         }
         lastYaw = yaw;
         lastPitch = pitch;
-        float target = Math.min(1f, turn / 6f) * strength.f();
-        amount += (target - amount) * 0.5f;
-        return amount;
+        // Full strength from a quarter turn a second.
+        float target = Math.min(1f, turn / dt / 90f) * strength.f();
+        amount += (target - amount) * (1f - (float) Math.exp(-dt * (target > amount ? 40f : 14f)));
+        return amount < 0.02f ? 0f : (float) Math.min(0.93, Math.pow(amount, dt * 60f));
     }
 
     @Override
     protected void onDisable() {
         lastYaw = Float.NaN;
         amount = 0f;
+    }
+
+    @Override
+    public void onWorldChange() {
+        onDisable();
     }
 }

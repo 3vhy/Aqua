@@ -68,6 +68,9 @@ public final class UiSettings {
     /** Friends (comma-separated names), managed on the Friends tab. */
     public final dev.aqua.client.setting.StringSetting friends = add(new dev.aqua.client.setting.StringSetting("friends", "Friends", "", 4000)
             .visibleWhen(() -> false));
+    /** Minecraft options a module changed, with the value to put back (see {@link dev.aqua.client.module.VanillaOption}). */
+    public final dev.aqua.client.setting.StringSetting borrowedOptions = add(new dev.aqua.client.setting.StringSetting("borrowed_options", "Borrowed options", "", 1000)
+            .visibleWhen(() -> false));
     public final EnumSetting<Style> style = add(new EnumSetting<>("style", "Interface style", Style.GLASS)
             .describe("Glass: frosted panels that blur what is behind them. Solid: plain dark panels"));
     public final NumberSetting glassBlur = add(new NumberSetting("glass_blur", "Glass frost", 3, 1, 5, 1)

@@ -86,12 +86,6 @@ public final class Hooks {
 
     @SuppressWarnings("UnstableApiUsage")
     static void registerVanillaHudReplacements() {
-        HudElementRegistry.addFirst(Identifier.of(AquaClient.MOD_ID, "world_tint"), (ctx, tick) -> {
-            WorldTint t = on(WorldTint.class);
-            if (t != null && MinecraftClient.getInstance().world != null) {
-                t.draw(ctx);
-            }
-        });
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (ctx, tick) -> {
             CustomCrosshair c = on(CustomCrosshair.class);
             if (c != null) {
@@ -292,8 +286,8 @@ public final class Hooks {
                 } catch (Throwable t) {
                     // Paused for this session only: the saved on/off state is left alone.
                     SUSPENDED.add(m);
-                    dev.aqua.client.util.Problems.report("World effect " + m.id() + " failed; pausing it until restart", t);
-                    Aqua.notifications().warn(m.name(), "Hit an error and is paused until restart");
+                    dev.aqua.client.util.Problems.report("World effect " + m.id() + " failed; pausing it", t);
+                    Aqua.notifications().warn(m.name(), "Hit an error and is paused. Switch it off and on to try again");
                 }
             }
         }
@@ -314,7 +308,7 @@ public final class Hooks {
             if (ar == null || ar.lastServer() == null) {
                 return;
             }
-            ar.onDisconnectedScreen();
+            ar.onDisconnectedScreen((net.minecraft.client.gui.screen.DisconnectedScreen) screen);
             int maxY = h / 2;
             for (net.minecraft.client.gui.widget.ClickableWidget b : net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen)) {
                 maxY = Math.max(maxY, b.getY() + b.getHeight());
@@ -343,7 +337,31 @@ public final class Hooks {
         }
     }
 
+    private static net.minecraft.client.world.ClientWorld lastWorld;
+
+    /** After resource packs were (re)loaded, on the client thread. */
+    static void resourcesReloaded() {
+        dev.aqua.client.render.HandAuraRenderer.forget();
+        dev.aqua.client.module.visual.CuteWorld.forgetFaces();
+        for (Module m : Aqua.modules().all()) {
+            m.onResourceReload();
+        }
+    }
+
     static void tick(MinecraftClient mc) {
+        if (!SUSPENDED.isEmpty()) {
+            SUSPENDED.removeIf(m -> !m.isEnabled());
+        }
+        if (mc.world != lastWorld) {
+            lastWorld = mc.world;
+            for (Module m : Aqua.modules().all()) {
+                try {
+                    m.onWorldChange();
+                } catch (Throwable t) {
+                    dev.aqua.client.util.Problems.report("Module " + m.id() + " could not follow the world change", t);
+                }
+            }
+        }
     }
 
     /** Adds the Aqua badge (and Nametags' ping and distance) to player nametags. */
@@ -413,14 +431,35 @@ public final class Hooks {
         return day * 24000L + t.timeOfDay();
     }
 
+    private static boolean realWeather;
+
+    /** How hard it rains on the server, whatever Weather Changer shows (client thread). */
+    public static float serverRain(net.minecraft.client.world.ClientWorld world) {
+        realWeather = true;
+        try {
+            return world.getRainGradient(1f);
+        } finally {
+            realWeather = false;
+        }
+    }
+
+    public static float serverThunder(net.minecraft.client.world.ClientWorld world) {
+        realWeather = true;
+        try {
+            return world.getThunderGradient(1f);
+        } finally {
+            realWeather = false;
+        }
+    }
+
     public static Float rainOverride() {
         WeatherChanger w = on(WeatherChanger.class);
-        return w != null ? w.rain() : null;
+        return w != null && !realWeather ? w.rain() : null;
     }
 
     public static Float thunderOverride() {
         WeatherChanger w = on(WeatherChanger.class);
-        return w != null ? w.thunder() : null;
+        return w != null && !realWeather ? w.thunder() : null;
     }
 
     private static boolean atmospheric() {

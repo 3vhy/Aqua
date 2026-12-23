@@ -39,6 +39,7 @@ public final class Freelook extends Module {
     private float yaw;
     private float pitch;
     private Perspective previous;
+    private Perspective during;
 
     public Freelook() {
         super("freelook", "Freelook", "Hold Left Alt to look around your player while you keep moving the same way.", Category.UTILITY, true,
@@ -102,14 +103,16 @@ public final class Freelook extends Module {
         if (previous.isFirstPerson()) {
             mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         }
+        during = mc.options.getPerspective();
     }
 
     private void stop() {
         active = false;
-        if (previous != null) {
+        // F5 pressed meanwhile: that is the view you chose, so it stays.
+        if (previous != null && mc.options.getPerspective() == during) {
             mc.options.setPerspective(previous);
-            previous = null;
         }
+        previous = null;
     }
 
     @Override

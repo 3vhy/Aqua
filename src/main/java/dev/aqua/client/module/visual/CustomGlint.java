@@ -55,6 +55,11 @@ public final class CustomGlint extends Module {
     }
 
     @Override
+    public void onResourceReload() {
+        dirty = true;
+    }
+
+    @Override
     protected void onEnable() {
         dirty = true;
     }
@@ -82,13 +87,21 @@ public final class CustomGlint extends Module {
                         img.setColorArgb(x, y, (a << 24) | (r << 16) | (g << 8) | b);
                     }
                 }
-                mc.getTextureManager().registerTexture(id, new NativeImageBackedTexture(() -> "aqua custom glint", img));
+                mc.getTextureManager().registerTexture(id, new Glint(img));
                 applied++;
             } catch (Exception e) {
                 Problems.report("Custom Glint could not tint " + id, e);
                 setEnabled(false, false);
                 return;
             }
+        }
+    }
+
+    /** Smoothed like the game's own glint, so the pattern has no hard pixels. */
+    private static final class Glint extends NativeImageBackedTexture {
+        Glint(NativeImage img) {
+            super(() -> "aqua custom glint", img);
+            sampler = com.mojang.blaze3d.systems.RenderSystem.getSamplerCache().getRepeated(com.mojang.blaze3d.textures.FilterMode.LINEAR);
         }
     }
 }

@@ -30,6 +30,11 @@ public final class NameProtect extends Module {
     }
 
     @Override
+    public void onClientStarted() {
+        refresh();
+    }
+
+    @Override
     protected void onDisable() {
         realName = null;
     }

@@ -15,6 +15,7 @@
     "ClientPlayNetworkHandlerMixin",
     "ClientWorldMixin",
     "ClientWorldPropertiesMixin",
+    "CrosshairCooldownMixin",
     "EntityLookMixin",
     "EntityRendererInvoker",
     "FogRendererMixin",

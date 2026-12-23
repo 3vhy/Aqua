@@ -90,7 +90,16 @@ public final class ConfigManager {
     /** Debounced save: writes one second after the last change. */
     public void tick() {
         if (dirty && ++dirtyTicks >= 20) {
-            save();
+            dirty = false;
+            dirtyTicks = 0;
+            // Collected here, written on a thread of its own: a slow disk must not cost a frame.
+            JsonObject profile = currentProfileJson(activeProfile);
+            JsonObject global = globalJson();
+            Path file = profileFile(activeProfile);
+            WRITER.execute(() -> {
+                writeAtomic(file, GSON.toJson(profile));
+                writeAtomic(globalFile, GSON.toJson(global));
+            });
         }
     }
 
@@ -134,8 +143,11 @@ public final class ConfigManager {
                 loading = true;
             }
         }
-        loadProfileInto(activeProfile);
-        loading = false;
+        try {
+            loadProfileInto(activeProfile);
+        } finally {
+            loading = false;
+        }
         dirty = false;
         // Ready-made looks from the jar, written once into the profiles folder.
         Gallery.install(profilesDir);
@@ -155,7 +167,12 @@ public final class ConfigManager {
         if (o == null) {
             return;
         }
-        applyProfileJson(o);
+        try {
+            applyProfileJson(o);
+        } catch (RuntimeException e) {
+            AquaClient.LOGGER.error("Part of profile {} could not be read", name, e);
+            pendingWarnings.add("Part of profile " + name + " could not be read; the rest was loaded");
+        }
     }
 
     private void applyDefaults() {
@@ -250,20 +267,42 @@ public final class ConfigManager {
     // ------------------------------------------------------------------ save
 
     public void save() {
+        settle();
         dirty = false;
         dirtyTicks = 0;
         writeProfile(activeProfile);
         writeGlobal();
     }
 
+    private static final java.util.concurrent.ExecutorService WRITER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Aqua Config Writer");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** Waits for writes still on their way, so an older one cannot land on top of what comes next. */
+    private static void settle() {
+        try {
+            WRITER.submit(() -> {}).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            AquaClient.LOGGER.warn("A config write is taking long", e);
+        }
+    }
+
     private void writeGlobal() {
+        writeAtomic(globalFile, GSON.toJson(globalJson()));
+    }
+
+    private JsonObject globalJson() {
         JsonObject g = new JsonObject();
         g.addProperty("format", "aqua-client");
         g.addProperty("version", GLOBAL_VERSION);
         g.addProperty("activeProfile", activeProfile);
         g.add("ui", writeSettings(Aqua.ui().all()));
         g.add("menuKey", Aqua.keybinds().menuKeyToJson());
-        writeAtomic(globalFile, GSON.toJson(g));
+        return g;
     }
 
     private void writeProfile(String name) {
@@ -446,8 +485,11 @@ public final class ConfigManager {
         save();
         activeProfile = name;
         loading = true;
-        loadProfileInto(name);
-        loading = false;
+        try {
+            loadProfileInto(name);
+        } finally {
+            loading = false;
+        }
         save();
     }
 
@@ -461,11 +503,29 @@ public final class ConfigManager {
 
     // ------------------------------------------------------------------ share codes / files
 
+    /** A profile without personal values (waypoints, deaths, macro texts): those stay on this computer. */
+    private static JsonObject shareable(JsonObject profile) {
+        if (profile.has("modules") && profile.get("modules").isJsonObject()) {
+            JsonObject mods = profile.getAsJsonObject("modules");
+            for (Module m : Aqua.modules().all()) {
+                if (mods.has(m.id()) && mods.getAsJsonObject(m.id()).has("settings")) {
+                    JsonObject so = mods.getAsJsonObject(m.id()).getAsJsonObject("settings");
+                    for (Setting<?> s : m.settings()) {
+                        if (s.isPersonal()) {
+                            so.remove(s.id());
+                        }
+                    }
+                }
+            }
+        }
+        return profile;
+    }
+
     public String exportCode(String name) {
         save();
         try {
             String json = Files.readString(profileFile(name), StandardCharsets.UTF_8);
-            JsonObject o = JsonParser.parseString(json).getAsJsonObject();
+            JsonObject o = shareable(JsonParser.parseString(json).getAsJsonObject());
             byte[] raw = new Gson().toJson(o).getBytes(StandardCharsets.UTF_8);
             Deflater d = new Deflater(Deflater.BEST_COMPRESSION);
             d.setInput(raw);
@@ -540,9 +600,10 @@ public final class ConfigManager {
         try {
             Files.createDirectories(exportsDir);
             Path target = exportsDir.resolve(name.toLowerCase(Locale.ROOT).replace(' ', '_') + ".aqua.json");
-            Files.copy(profileFile(name), target, StandardCopyOption.REPLACE_EXISTING);
+            JsonObject o = shareable(JsonParser.parseString(Files.readString(profileFile(name), StandardCharsets.UTF_8)).getAsJsonObject());
+            Files.writeString(target, GSON.toJson(o), StandardCharsets.UTF_8);
             return target;
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             AquaClient.LOGGER.error("Export to file failed", e);
             return null;
         }

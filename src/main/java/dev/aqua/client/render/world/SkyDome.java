@@ -7,7 +7,6 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
 import java.util.Random;
@@ -106,7 +105,7 @@ public final class SkyDome {
                               int lineColor, boolean topographic, float drift) {
         Matrix4f m = fx.matrices.peek().getPositionMatrix();
         VertexConsumer base = vcp.getBuffer(FxLayers.COLOR);
-        int sub = 6;
+        int sub = 12;
         for (int f = 0; f < 6; f++) {
             for (int a = 0; a < sub; a++) {
                 for (int b = 0; b < sub; b++) {
@@ -118,6 +117,9 @@ public final class SkyDome {
                     gradVertex(base, m, f, u1, v0, radius, top, horizon);
                 }
             }
+        }
+        if (topographic) {
+            generateAsync();
         }
         if (topographic && ready()) {
             VertexConsumer lines = vcp.getBuffer(FxLayers.textured(TEXTURE));
@@ -203,9 +205,5 @@ public final class SkyDome {
         private static float lerp(float t, float a, float b) {
             return a + t * (b - a);
         }
-    }
-
-    public static Vec3d unused() {
-        return Vec3d.ZERO;
     }
 }

@@ -102,8 +102,9 @@ public final class CustomSky extends Module implements WorldEffect {
     private final ColorSetting cells = add(new ColorSetting("cells", "Cell glow colour", 0xFFFF4A12, false, false)
             .visibleWhen(() -> mode.is(Mode.CELLS)));
     private final BoolSetting shootingStars = add(new BoolSetting("shooting_stars", "Shooting stars", true)
-            .describe("Streaks of light across the sky now and then (R5, R6 \"Celestial\")"));
-    private final BoolSetting dayNight = add(new BoolSetting("day_night", "Darken at night", true));
+            .describe("Streaks of light across the sky now and then"));
+    private final BoolSetting dayNight = add(new BoolSetting("day_night", "Darken at night", true)
+            .describe("Light skies grow dark with the time of day; night skies stay as they are").visibleWhen(this::daySky));
     private final NumberSetting opacity = add(new NumberSetting("opacity", "Opacity", 1.0, 0.3, 1.0, 0.05)
             .describe("Lower values let the vanilla sun, moon and stars show through"));
     private final BoolSetting matchFog = add(new BoolSetting("match_fog", "Match fog to horizon", true));
@@ -119,21 +120,22 @@ public final class CustomSky extends Module implements WorldEffect {
     }
 
     @Override
-    protected void onEnable() {
-        SkyDome.generateAsync();
-    }
-
-    @Override
     public Phase phase() {
         return Phase.SKY;
     }
 
-    private float brightness() {
-        if (!dayNight.on() || mc.world == null) {
-            return 1f;
+    /** Skies that are light by day, so night can darken them; the others are night skies already. */
+    private boolean daySky() {
+        if (mode.is(Mode.NEBULA)) {
+            Nebula n = nebula.get();
+            return n == Nebula.OPALINE || n == Nebula.SNOW || n == Nebula.ROSE || n == Nebula.STORM;
         }
-        if (mc.world.getRegistryKey() != World.OVERWORLD) {
-            return 0.75f;
+        return mode.is(Mode.TOPOGRAPHIC) || mode.is(Mode.GRADIENT);
+    }
+
+    private float brightness() {
+        if (!dayNight.on() || !daySky() || mc.world == null) {
+            return 1f;
         }
         long time = mc.world.getTimeOfDay() % 24000L;
         // Bright from 0..12000, dim at night with smooth transitions around dusk/dawn.
@@ -141,23 +143,40 @@ public final class CustomSky extends Module implements WorldEffect {
     }
 
     public int fogColor() {
-        return switch (mode.get()) {
+        int c = switch (mode.get()) {
             case NEBULA -> nebula.get().fog;
             case AURORA -> 0xFF061A22;
             case CELLS -> Colors.darken(cells.color(), 0.82f);
-            default -> Colors.darken(horizon.color(), 1f - brightness());
+            default -> horizon.color();
         };
+        return Colors.darken(c, 1f - brightness());
+    }
+
+    /**
+     * True where this sky is drawn: under an open sky, with nothing over your eyes. The Nether and the
+     * End have none, and under water, in lava or while blinded the game hides its own as well.
+     */
+    public boolean showing() {
+        if (mc.world == null || mc.world.getRegistryKey() == World.END || mc.world.getRegistryKey() == World.NETHER) {
+            return false;
+        }
+        if (mc.gameRenderer.getCamera().getSubmersionType() != net.minecraft.block.enums.CameraSubmersionType.NONE) {
+            return false;
+        }
+        return !(mc.getCameraEntity() instanceof net.minecraft.entity.LivingEntity l)
+                || !l.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS) && !l.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.DARKNESS);
     }
 
     public boolean matchFog() {
-        return isEnabled() && matchFog.on();
+        return isEnabled() && matchFog.on() && showing();
     }
 
     @Override
     public void renderWorld(Fx fx, VertexConsumerProvider vcp) {
-        if (mc.world == null || mc.world.getRegistryKey() == World.END) {
+        if (!showing()) {
             return;
         }
+        SkyTextures.sweep();
         float b = brightness();
         int top = Colors.withAlpha(Colors.darken(sky.color(), 1f - b), opacity.f());
         int hor = Colors.withAlpha(Colors.darken(horizon.color(), 1f - b), opacity.f());
@@ -170,7 +189,7 @@ public final class CustomSky extends Module implements WorldEffect {
             default -> null;
         };
         if (kind != null) {
-            int tint = kind == SkyTextures.Kind.CELLS ? cells.color() : kind == SkyTextures.Kind.AETHER ? aether.color() : 0xFFFFFFFF;
+            int tint = kind == SkyTextures.Kind.CELLS ? cells.color() : kind == SkyTextures.Kind.AETHER ? aether.color() : Colors.darken(0xFFFFFFFF, 1f - b);
             if (kind == SkyTextures.Kind.AETHER && SkyTextures.get(kind) != null) {
                 SkyTextures.render(fx, vcp, kind, radius, Colors.withAlpha(tint, opacity.f()));
                 // A second copy drifting through the first: the veins seem to flow and pulse.
@@ -182,7 +201,7 @@ public final class CustomSky extends Module implements WorldEffect {
                 SkyDome.render(fx, vcp, radius, Colors.withAlpha(0xFF05070C, opacity.f()), Colors.withAlpha(fogColor(), opacity.f()), 0, false, 0f);
             }
         } else {
-            SkyDome.render(fx, vcp, radius, isTopo() ? top : top, isTopo() ? Colors.lerp(top, hor, 0.35f) : hor, line, isTopo(), 0f);
+            SkyDome.render(fx, vcp, radius, top, isTopo() ? Colors.lerp(top, hor, 0.35f) : hor, line, isTopo(), 0f);
         }
         if (shootingStars.on()) {
             shootingStars(fx, vcp, radius * 0.9f);
@@ -197,7 +216,7 @@ public final class CustomSky extends Module implements WorldEffect {
 
     private void shootingStars(Fx fx, VertexConsumerProvider vcp, float r) {
         long now = System.currentTimeMillis();
-        boolean night = kindIsNight() || brightness() < 0.6f;
+        boolean night = !daySky() || brightness() < 0.6f;
         if (now >= nextStreak && streaks.size() < 4) {
             nextStreak = now + (long) ((night ? 1200 : 3500) + random.nextFloat() * (night ? 2600 : 6000));
             double az = random.nextDouble() * Math.PI * 2;
@@ -230,13 +249,5 @@ public final class CustomSky extends Module implements WorldEffect {
             fx.ribbon(vc, tail, head, 0.0f, r * 0.0035f, 0x00FFFFFF, Colors.fade(0xFFFFFFFF, alpha));
             fx.ribbon(vc, tail, head, 0.0f, r * 0.012f, 0x00AEE8FF, Colors.fade(0xFFAEE8FF, alpha * 0.35f));
         }
-    }
-
-    private boolean kindIsNight() {
-        if (mode.is(Mode.NEBULA)) {
-            Nebula n = nebula.get();
-            return n != Nebula.OPALINE && n != Nebula.SNOW && n != Nebula.ROSE && n != Nebula.STORM;
-        }
-        return mode.is(Mode.AURORA) || mode.is(Mode.CELLS);
     }
 }

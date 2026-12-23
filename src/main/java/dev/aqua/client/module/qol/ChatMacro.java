@@ -27,7 +27,7 @@ public final class ChatMacro extends Module {
                 "macro", "chat macro", "command", "hotkey", "message");
         for (int i = 0; i < SLOTS; i++) {
             int idx = i;
-            texts[i] = add(new StringSetting("text_" + (i + 1), "Macro " + (i + 1), i == 0 ? "/home" : "", 256)
+            texts[i] = add(new StringSetting("text_" + (i + 1), "Macro " + (i + 1), i == 0 ? "/home" : "", 256).personal()
                     .describe("A message, or a command starting with /").visibleWhen(() -> idx < count.d()));
             keys[i] = add(new KeySetting("key_" + (i + 1), "Macro " + (i + 1) + " key").visibleWhen(() -> idx < count.d()));
         }
