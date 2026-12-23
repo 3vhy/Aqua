@@ -519,7 +519,7 @@ public final class FriendsApp extends SocialApp {
         private static final String[][] STEPS = {
                 {"Join a friend's relay", "One relay is enough for a whole group. Ask whoever runs it for the address and enter it under Network."},
                 {"Run one on a computer", "Aqua contains a relay. With Java 21, run this next to the mod file:"},
-                {"Run one for free in the cloud", "The folder \"relay\" of the Aqua source has a version for Cloudflare Workers and a short guide. It gives you a wss:// address."}
+                {"Run one in the cloud", "The folder \"relay\" of the Aqua source has a container recipe and a short guide. A cloud host gives you a wss:// address for it."}
         };
         private static final String COMMAND = "java -cp aqua-client.jar dev.aqua.relay.RelayServer --port 8787";
 

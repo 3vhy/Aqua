@@ -48,6 +48,11 @@ public final class RelayServer implements AutoCloseable {
         public int port = RelayProtocol.DEFAULT_PORT;
         /** The host players type, when a proxy in front changes the Host header. Empty = use the header. */
         public String publicHost = "";
+        /**
+         * Everyone arrives through a proxy on another machine (a cloud host): limits count the address that proxy
+         * reports. Only for a relay that cannot be reached any other way, because anyone could claim any address.
+         */
+        public boolean behindProxy;
         public int maxConnections = 2000;
         public int maxPerAddress = 24;
         public int connectsPerMinute = 90;
@@ -326,8 +331,8 @@ public final class RelayServer implements AutoCloseable {
                 }
             }
             address = socket.getInetAddress().getHostAddress();
-            if (socket.getInetAddress().isLoopbackAddress() && head.containsKey("x-forwarded-for")) {
-                // Behind a proxy on this machine: limit by the address the proxy saw.
+            if ((opt.behindProxy || socket.getInetAddress().isLoopbackAddress()) && head.containsKey("x-forwarded-for")) {
+                // Behind a proxy: limit by the address the proxy saw.
                 String[] hops = head.get("x-forwarded-for").split(",");
                 address = hops[hops.length - 1].trim();
             }
@@ -710,6 +715,7 @@ public final class RelayServer implements AutoCloseable {
                 case "--port" -> o.port = Integer.parseInt(v);
                 case "--bind" -> o.bind = v;
                 case "--public-host" -> o.publicHost = v;
+                case "--behind-proxy" -> o.behindProxy = v.equals("true");
                 case "--max-players" -> o.maxConnections = Integer.parseInt(v);
                 default -> {
                     System.out.println("""
@@ -717,6 +723,7 @@ public final class RelayServer implements AutoCloseable {
                               --port 8787             port to listen on
                               --bind 0.0.0.0          address to listen on (127.0.0.1 behind a proxy on this machine)
                               --public-host name      the host players type, if your proxy changes the Host header
+                              --behind-proxy true     all players come through a cloud host's proxy
                               --max-players 2000      most connections at once""");
                     return;
                 }
