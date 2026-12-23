@@ -146,13 +146,16 @@ public final class BrowserSection extends Section {
         // Wheel, drag and flick.
         on(v -> v.scroll(200, 500, 0, 240));
         expect(until(5, () -> server.logged("scroll 240")), "Browser: wheel scrolling by the asked distance");
-        on(v -> v.mouseDown(200, 600, 0));
-        for (int i = 1; i <= 6; i++) {
-            int y = 600 - i * 40;
-            on(v -> v.mouseMove(200, y));
-            ticks(1);
-        }
-        on(v -> v.mouseUp(200, 360, 0));
+        // A real finger moves many times a second; ticks of a busy test computer can be far apart.
+        on(v -> {
+            v.mouseDown(200, 600, 0);
+            for (int i = 1; i <= 6; i++) {
+                java.util.concurrent.locks.LockSupport.parkNanos(16_000_000L);
+                v.mouseMove(200, 600 - i * 40);
+            }
+            v.mouseUp(200, 360, 0);
+        });
+        until(3, () -> lastScroll() > 500);
         ticks(30);
         int end = lastScroll();
         expect(end > 500, "Browser: dragging scrolls and a flick glides on (to " + end + ")");
