@@ -2139,7 +2139,13 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> mod(dev.aqua.client.module.qol.WeatherNotifier.class).setEnabled(true, false));
         context.waitTicks(3);
         sp.getServer().runCommand("weather rain");
-        context.waitFor(mc -> mod(dev.aqua.client.module.qol.WeatherNotifier.class).shown() > 0, 400);
+        int seen = 0;
+        while (seen++ < 60 && context.computeOnClient(mc -> mod(dev.aqua.client.module.qol.WeatherNotifier.class).shown()) == 0) {
+            context.waitTicks(10);
+        }
+        String rain = context.computeOnClient(mc -> "client " + dev.aqua.client.Hooks.serverRain(mc.world) + ", server " + mc.getServer().getOverworld().getRainGradient(1f)
+                + " " + mc.getServer().getOverworld().isRaining() + ", module on " + mod(dev.aqua.client.module.qol.WeatherNotifier.class).isEnabled());
+        check(context.computeOnClient(mc -> mod(dev.aqua.client.module.qol.WeatherNotifier.class).shown()) > 0, "Weather Notifier notices the rain (" + rain + ")");
         context.takeScreenshot("anubis_weather_notifier");
         pass("Weather Notifier shows a toast when it starts raining");
         sp.getServer().runCommand("weather clear");
