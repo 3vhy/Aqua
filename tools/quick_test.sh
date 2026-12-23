@@ -14,7 +14,8 @@ mkdir -p "$DIR/config/aqua/music" build/test-fixtures
 [ -d build/test-fixtures/music ] || ./tools/make_test_music.sh build/test-fixtures/music >/dev/null
 cp -n build/test-fixtures/music/* "$DIR/config/aqua/music/" 2>/dev/null
 mkdir -p build; exec 7>build/quick-test.lock; flock -n 7 || { echo "A game test is already running in this checkout"; exit 1; }
-( flock 9; ./gradlew gametestClasses generateDLIConfig configureClientLaunch --console=plain -q 2>&1 | grep -v "^Picked up\|^Note" ; exit "${PIPESTATUS[0]}" ) 9>"$LOCKS/build" || { echo "BUILD FAILED"; exit 1; }
+build() { ( flock 9; ./gradlew gametestClasses generateDLIConfig configureClientLaunch --console=plain -q 2>&1 | grep -v "^Picked up\|^Note" ; exit "${PIPESTATUS[0]}" ) 9>"$LOCKS/build" || { echo "BUILD FAILED"; exit 1; }; }
+build
 rm -rf "$DIR/options.txt" "$DIR/screenshots" "$DIR/saves" "$DIR/aqua-test-only.txt" "$DIR/aqua-test-phase2" "$DIR/config/aqua/profiles" "$DIR/config/aqua/aqua.json"
 printf "renderDistance:5\nsimulationDistance:5\nmaxFps:30\nonboardAccessibility:false\n" > "$DIR/options.txt"
 run() { timeout "${AQUA_TIMEOUT:-600}" xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon --console=plain -Dorg.gradle.jvmargs=-Xmx768m > build/quick-test.log 2>&1; }
@@ -36,6 +37,7 @@ while [ -z "$got" ]; do
   [ -n "$got" ] || sleep 2
 done
 rm -f "$TICKET"
+build # the code may have changed while this run waited
 run; code=$?
 # Fabric's test tool ends the game when the computer stalls for ten seconds while the world loads: not a result.
 for again in 1 2; do
