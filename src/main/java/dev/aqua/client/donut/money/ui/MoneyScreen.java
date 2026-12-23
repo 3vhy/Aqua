@@ -36,7 +36,8 @@ public final class MoneyScreen extends Screen {
     public enum Tab {
         PAY("Pay", Icon.EXPORT, null, PayPage::new),
         PAYMENTS("Payments", Icon.LIST, "payments", PaymentsPage::new),
-        EFFECTS("Pay effects", Icon.SPARKLES, "pay_tiers", EffectsPage::new);
+        EFFECTS("Pay effects", Icon.SPARKLES, "pay_tiers", EffectsPage::new),
+        AUCTION("Auction", Icon.TIMER, "auction_host", AuctionPage::new);
 
         public final String title;
         final Icon icon;

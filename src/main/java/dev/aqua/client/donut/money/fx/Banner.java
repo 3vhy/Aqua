@@ -87,12 +87,14 @@ public final class Banner {
         float h = AquaFont.height(size, Weight.BOLD), w = AquaFont.width(text, size, Weight.BOLD) + 4;
         float cap = size * 0.76f, capTop = y + (h - cap) / 2f;
         int strips = 7;
+        // The whole word first: the strips over it may leave hairlines between them at odd scales.
+        AquaFont.draw(ctx, text, x, y, size, Weight.BOLD, Colors.withAlpha(tier.light, a));
         for (int i = 0; i < strips; i++) {
             float y0 = i == 0 ? y : Math.round(capTop + cap * i / strips), y1 = i == strips - 1 ? y + h : Math.round(capTop + cap * (i + 1) / strips);
             float t = i / (strips - 1f);
             // Light at the top, a darker band under the middle, light again at the foot: polished metal.
             int c = t < 0.5f ? Colors.lerp(WHITE, tier.light, t * 2) : Colors.lerp(Colors.lerp(tier.light, tier.color, 0.85f), tier.light, (t - 0.5f) * 1.5f);
-            R2D.pushClip(ctx, x - 4, y0, w + 8, y1 - y0);
+            R2D.pushClip(ctx, x - 4, y0 - 0.5f, w + 8, y1 - y0 + 1);
             AquaFont.draw(ctx, text, x, y, size, Weight.BOLD, Colors.withAlpha(c, a));
             R2D.popClip(ctx);
         }
@@ -111,6 +113,11 @@ public final class Banner {
         }
     }
 
+    /** An angle that keeps turning but lingers while a face shows, so a flat thing is rarely seen edge-on. */
+    public static float spin(float a) {
+        return a - 0.42f * (float) Math.sin(2 * a);
+    }
+
     /** The tier's model, turning. */
     public static void model(DrawContext ctx, Tier tier, float cx, float cy, float size, float t, float grow) {
         if (grow < 0.02f) {
@@ -118,15 +125,15 @@ public final class Banner {
         }
         float unit = size / 12f * grow;
         MeshView.mesh(ctx, cx, cy, size * 0.62f, unit, ms -> {
-            ms.multiply(new org.joml.Quaternionf().rotateX(-0.22f).rotateY(t * 1.7f));
+            ms.multiply(new org.joml.Quaternionf().rotateX(-0.22f).rotateY(spin(t * 1.7f)));
         }, mesh -> {
             switch (tier) {
-                case COIN -> MoneyMeshes.COPPER_COIN_FINE.draw(mesh.rotatedX(90, 0, 0));
-                case SILVER -> MoneyMeshes.SILVER_COIN_FINE.draw(mesh.rotatedX(90, 0, 0));
-                case GOLD -> MoneyMeshes.GOLD_COIN_FINE.draw(mesh.rotatedX(90, 0, 0));
+                case COIN -> MoneyMeshes.COPPER_COIN_FINE.draw(mesh.rotatedX(-90, 0, 0));
+                case SILVER -> MoneyMeshes.SILVER_COIN_FINE.draw(mesh.rotatedX(-90, 0, 0));
+                case GOLD -> MoneyMeshes.GOLD_COIN_FINE.draw(mesh.rotatedX(-90, 0, 0));
                 case DIAMOND -> MoneyMeshes.GEM.draw(mesh.scaled(1.25f, 1.25f, 1.25f, 0, 0.6f, 0));
                 case NEBULA -> MoneyMeshes.PLANETS[1].draw(mesh.rotatedX(-20, 0, 0).scaled(0.72f, 0.72f, 0.72f, 0, 0, 0));
-                case MYTHIC -> MoneyMeshes.MYTHIC_COIN.draw(mesh.rotatedX(90, 0, 0).scaled(0.88f, 0.88f, 0.88f, 0, 0, 0));
+                case MYTHIC -> MoneyMeshes.MYTHIC_COIN.draw(mesh.rotatedX(-90, 0, 0).scaled(0.88f, 0.88f, 0.88f, 0, 0, 0));
             }
         });
     }

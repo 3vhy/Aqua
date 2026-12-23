@@ -64,18 +64,27 @@ public final class PayEffects extends MoneyModule {
         MeshView.init();
         Shows.init();
         Payments.listen((p, click) -> {
-            if (!isEnabled() || direction.get() == Direction.RECEIVED && !p.incoming() || direction.get() == Direction.SENT && p.incoming()) {
-                return;
-            }
-            PaymentsModule log = Aqua.module(PaymentsModule.class);
-            if (useRange.on() && log != null && !log.inRange(p.amount())) {
-                return;
-            }
-            Tier t = tierFor(p.amount());
+            Tier t = tierFor(p);
             if (t != null) {
                 Shows.play(t, p.player(), p.amount(), p.incoming(), false);
             }
         });
+    }
+
+    /** The effect a payment gets under the current settings, or null. */
+    @Nullable
+    private Tier tierFor(Payment p) {
+        if (!isEnabled() || direction.get() == Direction.RECEIVED && !p.incoming() || direction.get() == Direction.SENT && p.incoming()) {
+            return null;
+        }
+        PaymentsModule log = Aqua.module(PaymentsModule.class);
+        return useRange.on() && log != null && !log.inRange(p.amount()) ? null : tierFor(p.amount());
+    }
+
+    /** Whether the banner already tells about a payment, so a notification would only repeat it. */
+    static boolean announces(Payment p) {
+        PayEffects m = Aqua.module(PayEffects.class);
+        return m != null && m.banner.on() && m.tierFor(p) != null;
     }
 
     public BoolSetting toggle(Tier t) {

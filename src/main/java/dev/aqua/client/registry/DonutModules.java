@@ -12,5 +12,7 @@ public final class DonutModules {
         m.add(new dev.aqua.client.donut.money.PaymentsModule());
         m.add(new dev.aqua.client.donut.money.PayModule());
         m.add(new dev.aqua.client.donut.money.PayEffects());
+        m.add(new dev.aqua.client.donut.money.AuctionHost());
+        m.add(new dev.aqua.client.donut.money.AuctionHud());
     }
 }

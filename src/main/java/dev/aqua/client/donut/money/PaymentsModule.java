@@ -37,7 +37,7 @@ public final class PaymentsModule extends MoneyModule {
         outgoing.onChange(l -> recompile());
         recompile();
         Payments.listen((p, click) -> {
-            if (isEnabled() && alerts.on() && inRange(p.amount()) && (p.incoming() || sent.on()) && Aqua.notifications() != null) {
+            if (isEnabled() && alerts.on() && inRange(p.amount()) && (p.incoming() || sent.on()) && Aqua.notifications() != null && !PayEffects.announces(p)) {
                 Aqua.notifications().success(p.incoming() ? "Received " + Money.brief(p.amount()) : "Sent " + Money.brief(p.amount()),
                         (p.incoming() ? "From " : "To ") + p.player());
             }

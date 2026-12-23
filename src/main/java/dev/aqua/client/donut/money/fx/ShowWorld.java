@@ -244,46 +244,17 @@ final class ShowWorld {
     /** An upright shaft of light: brightest along its core, fading out at the top. */
     private void pillar(Fx f, float side, float ahead, float width, float tall, int color, float a) {
         double x = at.x + rx * side + fx * ahead, z = at.z + rz * side + fz * ahead;
-        shaft(f, x, at.y, z, width, tall, color, a);
-    }
-
-    static void shaft(Fx f, double x, double y, double z, float width, float tall, int color, float a) {
-        if (tall < 0.05f || a < 0.004f) {
-            return;
-        }
-        float px = (float) (x - f.cam.x), py = (float) (y - f.cam.y), pz = (float) (z - f.cam.z);
-        float len = Math.max(0.001f, (float) Math.sqrt(px * px + pz * pz));
-        float sx = -pz / len * width, sz = px / len * width;
-        // Close up a shaft would fill the view: it thins out instead.
-        a *= Math.min(1f, len / 2.2f);
-        Matrix4f m = f.matrices.peek().getPositionMatrix();
-        int core = Colors.withAlpha(color, a), none = Colors.withAlpha(color, 0f), mid = Colors.withAlpha(color, a * 0.55f);
-        float h1 = tall * 0.45f;
-        for (int s = -1; s <= 1; s += 2) {
-            f.glow.vertex(m, px, py, pz).color(core);
-            f.glow.vertex(m, px + sx * s, py, pz + sz * s).color(none);
-            f.glow.vertex(m, px + sx * s, py + h1, pz + sz * s).color(none);
-            f.glow.vertex(m, px, py + h1, pz).color(mid);
-            f.glow.vertex(m, px, py + h1, pz).color(mid);
-            f.glow.vertex(m, px + sx * s, py + h1, pz + sz * s).color(none);
-            f.glow.vertex(m, px + sx * s, py + tall, pz + sz * s).color(none);
-            f.glow.vertex(m, px, py + tall, pz).color(none);
-        }
-    }
-
-    private static float hash(int i, int k) {
-        double s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-        return (float) (s - Math.floor(s));
+        WorldLight.shaft(f, x, at.y, z, width, tall, color, a);
     }
 
     /** Motes of light rising slowly around the centre. */
     private void dust(Fx f, float t, int n, float radius, float tall, int color, float a) {
         n = Math.round(n * Math.min(1f, load));
         for (int i = 0; i < n; i++) {
-            float life = 1.6f + 1.8f * hash(i, 1), k = (t / life + hash(i, 2)) % 1f;
-            float ang = hash(i, 3) * 6.28f + t * 0.25f, r = radius * (float) Math.sqrt(hash(i, 4));
+            float life = 1.6f + 1.8f * WorldLight.hash(i, 1), k = (t / life + WorldLight.hash(i, 2)) % 1f;
+            float ang = WorldLight.hash(i, 3) * 6.28f + t * 0.25f, r = radius * (float) Math.sqrt(WorldLight.hash(i, 4));
             float s = (float) Math.sin(k * Math.PI);
-            f.spark(at.x + Math.cos(ang) * r, at.y + 0.1 + k * tall * (0.4f + 0.6f * hash(i, 5)), at.z + Math.sin(ang) * r, 0.035f + 0.05f * hash(i, 6),
+            f.spark(at.x + Math.cos(ang) * r, at.y + 0.1 + k * tall * (0.4f + 0.6f * WorldLight.hash(i, 5)), at.z + Math.sin(ang) * r, 0.035f + 0.05f * WorldLight.hash(i, 6),
                     Colors.withAlpha(color, 0.8f * s * a));
         }
     }
@@ -296,22 +267,22 @@ final class ShowWorld {
         org.joml.Vector3f v = new org.joml.Vector3f();
         int n = Math.round(620 * Math.min(1f, load));
         for (int i = 0; i < n; i++) {
-            float q = (float) Math.sqrt(hash(i, 1)), r = 0.25f + 4.3f * q;
-            float arm = (i % 3) * 2.0944f + r * 0.95f + (hash(i, 2) - 0.5f) * (0.35f + 0.9f * hash(i, 7) * hash(i, 7));
+            float q = (float) Math.sqrt(WorldLight.hash(i, 1)), r = 0.25f + 4.3f * q;
+            float arm = (i % 3) * 2.0944f + r * 0.95f + (WorldLight.hash(i, 2) - 0.5f) * (0.35f + 0.9f * WorldLight.hash(i, 7) * WorldLight.hash(i, 7));
             float ang = arm - t * (1.5f / (0.7f + r * 0.55f));
-            v.set((float) Math.cos(ang) * r * open, (hash(i, 3) - 0.5f) * 0.45f * (1.2f - q), (float) Math.sin(ang) * r * open).rotate(tilt);
-            int col = q < 0.28f ? 0xFFFFE9D6 : hash(i, 4) < 0.45f ? 0xFFD48CFF : hash(i, 4) < 0.75f ? 0xFFFF86C8 : 0xFF7FB8FF;
-            float tw = 0.7f + 0.3f * (float) Math.sin(t * (1 + hash(i, 5)) + i);
-            f.spark(cx + v.x, cy + v.y, cz + v.z, (0.035f + 0.075f * hash(i, 6) * hash(i, 6)) * (q < 0.28f ? 1.4f : 1f), Colors.withAlpha(col, 0.85f * tw * a));
+            v.set((float) Math.cos(ang) * r * open, (WorldLight.hash(i, 3) - 0.5f) * 0.45f * (1.2f - q), (float) Math.sin(ang) * r * open).rotate(tilt);
+            int col = q < 0.28f ? 0xFFFFE9D6 : WorldLight.hash(i, 4) < 0.45f ? 0xFFD48CFF : WorldLight.hash(i, 4) < 0.75f ? 0xFFFF86C8 : 0xFF7FB8FF;
+            float tw = 0.7f + 0.3f * (float) Math.sin(t * (1 + WorldLight.hash(i, 5)) + i);
+            f.spark(cx + v.x, cy + v.y, cz + v.z, (0.035f + 0.075f * WorldLight.hash(i, 6) * WorldLight.hash(i, 6)) * (q < 0.28f ? 1.4f : 1f), Colors.withAlpha(col, 0.62f * tw * a));
         }
         // Clouds of gas along the arms and a bright core.
         for (int i = 0; i < 42; i++) {
             float r = 0.6f + 3.4f * i / 42f, ang = (i % 3) * 2.0944f + r * 0.95f - t * (1.5f / (0.7f + r * 0.55f));
             v.set((float) Math.cos(ang) * r * open, 0, (float) Math.sin(ang) * r * open).rotate(tilt);
-            f.spark(cx + v.x, cy + v.y, cz + v.z, 0.55f + 0.3f * hash(i, 9), Colors.withAlpha(i % 3 == 0 ? 0xFF8A3CFF : i % 3 == 1 ? 0xFFE0408F : 0xFF3F7BFF, 0.13f * a));
+            f.spark(cx + v.x, cy + v.y, cz + v.z, 0.55f + 0.3f * WorldLight.hash(i, 9), Colors.withAlpha(i % 3 == 0 ? 0xFF8A3CFF : i % 3 == 1 ? 0xFFE0408F : 0xFF3F7BFF, 0.13f * a));
         }
-        f.spark(cx, cy, cz, 0.95f * open + 0.05f, Colors.withAlpha(0xFFFFC9F0, 0.42f * a));
-        f.spark(cx, cy, cz, 0.42f * open + 0.05f, Colors.withAlpha(0xFFFFF4E4, 0.75f * a));
+        f.spark(cx, cy, cz, 0.95f * open + 0.05f, Colors.withAlpha(0xFFFFC9F0, 0.26f * a));
+        f.spark(cx, cy, cz, 0.42f * open + 0.05f, Colors.withAlpha(0xFFFFF4E4, 0.45f * a));
         MatrixStack ms = f.matrices;
         for (int i = 0; i < MoneyMeshes.PLANETS.length; i++) {
             float r = 1.9f + i * 0.72f, ang = i * 2.4f + t * (1.05f - i * 0.13f), up = Show.smooth((t - 0.5f - i * 0.25f) / 0.9f) * out;
@@ -344,10 +315,10 @@ final class ShowWorld {
             float up = Show.smooth((t - 0.6f - i * 0.12f) / 1.1f), tall = 11f * up;
             double x = at.x + Math.cos(ang) * 5.2, z = at.z + Math.sin(ang) * 5.2;
             int c = i % 3 == 0 ? 0xFFFFB03C : i % 3 == 1 ? 0xFFFF4A6E : 0xFF9A5CFF;
-            shaft(f, x, at.y, z, 0.55f, tall, c, 0.32f * a);
-            shaft(f, x, at.y, z, 0.14f, tall, 0xFFFFF1CF, 0.42f * a);
+            WorldLight.shaft(f, x, at.y, z, 0.55f, tall, c, 0.32f * a);
+            WorldLight.shaft(f, x, at.y, z, 0.14f, tall, 0xFFFFF1CF, 0.42f * a);
         }
-        shaft(f, at.x, at.y, at.z, 2.6f, 16f * Show.smooth((t - 0.4f) / 1.2f), 0xFFFFA63C, 0.26f * a);
+        WorldLight.shaft(f, at.x, at.y, at.z, 2.6f, 16f * Show.smooth((t - 0.4f) / 1.2f), 0xFFFFA63C, 0.26f * a);
         float rise = Show.smooth((t - 0.45f) / 2.4f);
         double cy = at.y - 1.6 + (Math.min(4.2f, height * 0.62f) + 1.6) * rise + 0.12 * Math.sin(t * 1.3);
         float s = (0.4f + 4.3f * rise) * out / 16f;
@@ -355,10 +326,10 @@ final class ShowWorld {
             MatrixStack ms = f.matrices;
             ms.push();
             ms.translate(at.x - f.cam.x, cy - f.cam.y, at.z - f.cam.z);
-            ms.multiply(new Quaternionf().rotateY(-yaw + (float) Math.PI + t * 1.15f));
+            ms.multiply(new Quaternionf().rotateY(-yaw + Banner.spin(t * 1.15f)));
             ms.scale(-s, -s, s);
             Mesh m = new Mesh(ms.peek(), solid, 1f);
-            MoneyMeshes.MYTHIC_COIN.draw(m.rotatedX(90, 0, 0));
+            MoneyMeshes.MYTHIC_COIN.draw(m.rotatedX(-90, 0, 0));
             ms.pop();
             for (int i = 0; i < 2; i++) {
                 float hs = s * (0.42f + i * 0.12f);
@@ -374,9 +345,9 @@ final class ShowWorld {
         // Embers climbing in two spirals.
         int n = Math.round(150 * Math.min(1f, load));
         for (int i = 0; i < n; i++) {
-            float k = (t * 0.22f + hash(i, 1)) % 1f, ang = k * 9f + (i % 2) * 3.14f + hash(i, 2) * 0.7f, r = 2.4f + 1.4f * hash(i, 3) + k * 1.2f;
-            f.spark(at.x + Math.cos(ang) * r, at.y + k * 9, at.z + Math.sin(ang) * r, 0.05f + 0.07f * hash(i, 4),
-                    Colors.withAlpha(hash(i, 5) < 0.5f ? 0xFFFFC46B : 0xFFFF6A5C, 0.85f * (float) Math.sin(k * Math.PI) * a));
+            float k = (t * 0.22f + WorldLight.hash(i, 1)) % 1f, ang = k * 9f + (i % 2) * 3.14f + WorldLight.hash(i, 2) * 0.7f, r = 2.4f + 1.4f * WorldLight.hash(i, 3) + k * 1.2f;
+            f.spark(at.x + Math.cos(ang) * r, at.y + k * 9, at.z + Math.sin(ang) * r, 0.05f + 0.07f * WorldLight.hash(i, 4),
+                    Colors.withAlpha(WorldLight.hash(i, 5) < 0.5f ? 0xFFFFC46B : 0xFFFF6A5C, 0.85f * (float) Math.sin(k * Math.PI) * a));
         }
     }
 }

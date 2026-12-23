@@ -281,7 +281,7 @@ public final class Kit {
         }
         float size = h < 30 ? 13 : 14.5f, is = size + 3;
         float room = w - 14 - (icon != null ? is + 7 : 0);
-        String s = AquaFont.ellipsize(label, room, size, Weight.SEMIBOLD);
+        String s = label.isEmpty() ? "" : AquaFont.ellipsize(label, room, size, Weight.SEMIBOLD);
         float tw = label.isEmpty() ? 0 : width(s, size, Weight.SEMIBOLD), full = tw + (icon != null ? is + (label.isEmpty() ? 0 : 7) : 0);
         float tx = x + (w - full) / 2f;
         if (icon != null) {

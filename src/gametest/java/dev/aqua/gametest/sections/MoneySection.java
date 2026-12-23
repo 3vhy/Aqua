@@ -3,12 +3,14 @@ package dev.aqua.gametest.sections;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.aqua.client.Aqua;
+import dev.aqua.client.donut.money.AuctionHost;
 import dev.aqua.client.donut.money.Money;
 import dev.aqua.client.donut.money.PayCommand;
 import dev.aqua.client.donut.money.PayEffects;
 import dev.aqua.client.donut.money.PaymentReader;
 import dev.aqua.client.donut.money.Payments;
 import dev.aqua.client.donut.money.PaymentsModule;
+import dev.aqua.client.donut.money.auction.Auction;
 import dev.aqua.client.donut.money.fx.MoneySound;
 import dev.aqua.client.donut.money.fx.Shows;
 import dev.aqua.client.donut.money.fx.Tier;
@@ -44,6 +46,7 @@ public final class MoneySection extends Section {
         reader();
         payPage();
         tiers();
+        auction();
         noProblemsSince(before, "Money");
     }
 
@@ -308,5 +311,150 @@ public final class MoneySection extends Section {
             setting("pay_tiers", "direction").reset();
         });
         enable("pay_tiers", false);
+    }
+
+    // ------------------------------------------------------------------ auction
+
+    private Auction auctionNow() {
+        return context.computeOnClient(mc -> Aqua.module(AuctionHost.class).auction());
+    }
+
+    private Auction.Bid lastBid() {
+        return context.computeOnClient(mc -> Aqua.module(AuctionHost.class).auction().bids.getLast());
+    }
+
+    private void pays(String who, String amount, Auction.Status expect) {
+        system(who + " paid you " + amount);
+        check(lastBid().player.equals(who) && lastBid().status == expect, who + " paying " + amount + " is " + expect);
+    }
+
+    private void left(long millis) {
+        context.runOnClient(mc -> Aqua.module(AuctionHost.class).auction().endsAt = System.currentTimeMillis() + millis);
+        ticks(2);
+    }
+
+    private void auction() {
+        PAID.clear();
+        context.runOnClient(mc -> Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString("{\"history\":[]}")));
+        command("item replace entity @p hotbar.0 with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5}]");
+        command("item replace entity @p hotbar.1 with minecraft:elytra");
+        command("item replace entity @p hotbar.2 with minecraft:beacon 3");
+        command("item replace entity @p inventory.4 with minecraft:netherite_chestplate");
+        command("item replace entity @p inventory.12 with minecraft:enchanted_golden_apple 16");
+        command("tp @p 0 -60 0 0 -9");
+        ticks(6);
+        for (String[] v : new String[][]{{"min", "\"1M\""}, {"max", "\"10M\""}, {"step", "\"250K\""}, {"seconds", "120"}, {"anti_snipe", "15"}, {"chat_bids", "true"}}) {
+            set("auction_host", v[0], v[1]);
+        }
+        open(MoneyScreen.Tab.AUCTION);
+        type("au.title", "Sharpness V blade");
+        click("au.time.300");
+        shot("money_auction_setup");
+        int chat = PAID.size();
+        click("au.start");
+        ticks(4);
+        check(auctionNow() != null && auctionNow().title.equals("Sharpness V blade") && auctionNow().min == 1_000_000 && auctionNow().max == 10_000_000
+                && auctionNow().state == Auction.State.RUNNING, "Start runs the auction with the chosen item and rules");
+        check(context.computeOnClient(mc -> Aqua.module(AuctionHost.class).stack().isOf(net.minecraft.item.Items.NETHERITE_SWORD)), "It auctions the item in your hand");
+
+        pays("Eve", "$600K", Auction.Status.UNDER);
+        pays("Marlow", "$1M", Auction.Status.LEADING);
+        pays("Quill_7", "$1.1M", Auction.Status.UNDER);
+        pays("Quill_7", "$2.5M", Auction.Status.LEADING);
+        check(auctionNow().bids.get(1).status == Auction.Status.OUTBID, "The earlier leader is outbid");
+        pays("Tamsin", "$12M", Auction.Status.OVER);
+        check(auctionNow().leader().player.equals("Quill_7"), "A bid over the maximum does not lead");
+        int n = auctionNow().bids.size();
+        sp.getServer().runOnServer(s -> {
+            ServerPlayerEntity me = s.getPlayerManager().getPlayerList().get(0);
+            s.getPlayerManager().broadcast(SignedMessage.ofUnsigned(me.getUuid(), "Oakley paid you $9M"), me, MessageType.params(MessageType.CHAT, me));
+        });
+        system("Eve: Oakley paid you $9M");
+        check(auctionNow().bids.size() == n, "Player chat that imitates a payment is never a bid");
+        system("Oakley: bid 3m");
+        check(lastBid().player.equals("Oakley") && lastBid().source == Auction.Source.CHAT && lastBid().held == 0 && lastBid().status == Auction.Status.LEADING, "A chat bid leads but holds no money");
+        check(auctionNow().next() == 3_250_000, "The next bid includes the step");
+        ticks(10);
+        shot("money_auction_page");
+
+        // Refunds: one press each, one command each.
+        List<Auction.Refund> due = context.computeOnClient(mc -> auctionNowRaw().refunds());
+        check(due.size() == 4 && due.stream().mapToLong(Auction.Refund::amount).sum() == 600_000 + 1_000_000 + 3_600_000 + 12_000_000, "Everyone who is not leading can be refunded: " + due.size());
+        check(PAID.size() == chat, "No refund is paid by itself");
+        click("au.refund.Quill_7");
+        ticks(12);
+        check(PAID.equals(List.of("Quill_7 3600000")), "One press refunds one player with one /pay: " + PAID);
+        check(context.computeOnClient(mc -> auctionNowRaw().refunds().size()) == 3, "A confirmed refund leaves the list");
+
+        type("au.name", "BramBee");
+        type("au.amount", "4.5m");
+        click("au.add");
+        check(lastBid().player.equals("BramBee") && lastBid().source == Auction.Source.MANUAL && lastBid().amount == 4_500_000, "A bid can be added by hand");
+        pays("Marlow", "$5.75M", Auction.Status.LEADING);
+        click("au.pause");
+        long left = auctionNow().left;
+        ticks(30);
+        check(auctionNow().state == Auction.State.PAUSED && auctionNow().remaining(System.currentTimeMillis()) == left, "Pause stops the clock");
+        pays("Eve", "$8M", Auction.Status.LATE);
+        click("au.pause");
+        check(auctionNow().state == Auction.State.RUNNING, "Resume carries on");
+        context.setScreen(() -> null);
+        left(83_000);
+        ticks(14);
+        shot("money_auction_display");
+        left(6_000);
+        pays("Tamsin", "$6.5M", Auction.Status.LEADING);
+        check(auctionNow().remaining(System.currentTimeMillis()) > 12_000 && auctionNow().extended == 1, "A late bid extends the clock");
+        left(4_800);
+        ticks(2);
+        shot("money_auction_going_twice");
+        size(854, 480, 2);
+        left(65_000);
+        ticks(5);
+        shot("money_auction_480");
+        open(MoneyScreen.Tab.AUCTION);
+        shot("money_auction_page_480");
+        context.setScreen(() -> null);
+        size(1280, 720, 2);
+
+        // Leaving and coming back: what is on disk brings it back, paused for the time away, then carries on.
+        com.google.gson.JsonObject disk = context.computeOnClient(mc -> Aqua.module(AuctionHost.class).saved());
+        context.runOnClient(mc -> Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString(disk.toString())));
+        check(context.computeOnClient(mc -> auctionNowRaw().away && auctionNowRaw().bids.size() == 11), "A restart finds the auction paused with all its bids");
+        ticks(3);
+        check(auctionNow().state == Auction.State.RUNNING && auctionNow().leader().player.equals("Tamsin") && auctionNow().remaining(System.currentTimeMillis()) > 50_000
+                && context.computeOnClient(mc -> Aqua.module(AuctionHost.class).stack().isOf(net.minecraft.item.Items.NETHERITE_SWORD)), "Back on the server it carries on with leader, time and item");
+        // The buy-out ends it at once.
+        pays("Oakley", "$10M", Auction.Status.LEADING);
+        check(auctionNow().state == Auction.State.SOLD && auctionNow().leader().player.equals("Oakley"), "A bid of exactly the maximum wins at once");
+        context.waitFor(mc -> Aqua.module(AuctionHost.class).finale() > 1.7f, 200);
+        shot("money_auction_sold");
+        pays("Eve", "$11M", Auction.Status.LATE);
+        check(PAID.size() == 1, "Nothing was paid by itself during the auction");
+        open(MoneyScreen.Tab.AUCTION);
+        shot("money_auction_over");
+        click("au.done");
+        check(auctionNow() != null, "Finish asks first while refunds are open");
+        click("au.done");
+        check(auctionNow() == null && context.computeOnClient(mc -> Aqua.module(AuctionHost.class).history().size()) == 1, "The finished auction is in the history");
+
+        // A whole short auction, on its own clock.
+        set("auction_host", "seconds", "10");
+        set("auction_host", "anti_snipe", "0");
+        open(MoneyScreen.Tab.AUCTION);
+        click("au.start");
+        pays("Eve", "$2M", Auction.Status.LEADING);
+        context.waitFor(mc -> auctionNowRaw() != null && auctionNowRaw().state == Auction.State.SOLD, 1200);
+        check(auctionNow().leader().player.equals("Eve") && auctionNow().refunds().isEmpty(), "A ten second auction ends on its own and is sold to the leader");
+        context.runOnClient(mc -> Aqua.module(AuctionHost.class).done());
+        context.setScreen(() -> null);
+        for (String id : new String[]{"min", "max", "step", "seconds", "anti_snipe", "chat_bids"}) {
+            context.runOnClient(mc -> setting("auction_host", id).reset());
+        }
+        enable("auction_host", false);
+    }
+
+    private static Auction auctionNowRaw() {
+        return Aqua.module(AuctionHost.class).auction();
     }
 }

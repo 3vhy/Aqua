@@ -43,13 +43,13 @@ public final class MoneyMeshes {
     }
 
     private static void face(Mesh m, float side, int rim, int field, int seg) {
-        // A raised rim, a sunken field and a raised dollar sign.
+        // A raised rim, a sunken field and a raised dollar sign, which reads the right way round on both faces.
         m.lathe(0, 0, new float[][]{{0, 0.42f * side}, {3.7f, 0.42f * side}, {3.95f, 0.72f * side}, {4.65f, 0.72f * side}, {5f, 0.45f * side}}, seg,
                 i -> i < 2 ? field : rim);
         float y = 0.5f * side, r = 0.34f;
         int along = seg > 30 ? 30 : 10, around = seg > 30 ? 10 : 4;
-        m.tube(new float[][]{{1.15f, y, -1.35f, r}, {0.55f, y, -1.95f, r}, {-0.5f, y, -1.95f, r}, {-1.15f, y, -1.3f, r}, {-0.85f, y, -0.5f, r}, {0, y, 0, r},
-                {0.85f, y, 0.5f, r}, {1.15f, y, 1.3f, r}, {0.5f, y, 1.95f, r}, {-0.55f, y, 1.95f, r}, {-1.15f, y, 1.35f, r}}, along, around, rim);
+        m.tube(new float[][]{{1.15f * side, y, -1.35f, r}, {0.55f * side, y, -1.95f, r}, {-0.5f * side, y, -1.95f, r}, {-1.15f * side, y, -1.3f, r}, {-0.85f * side, y, -0.5f, r}, {0 * side, y, 0, r},
+                {0.85f * side, y, 0.5f, r}, {1.15f * side, y, 1.3f, r}, {0.5f * side, y, 1.95f, r}, {-0.55f * side, y, 1.95f, r}, {-1.15f * side, y, 1.35f, r}}, along, around, rim);
         m.capsule(0, y, -2.75f, 0, y, 2.75f, r * 0.85f, around, rim);
     }
 
