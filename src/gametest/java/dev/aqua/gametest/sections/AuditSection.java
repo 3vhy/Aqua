@@ -301,7 +301,7 @@ public final class AuditSection extends Section {
         enable("attack_indicator", false);
         command("gamemode creative @a");
 
-        command("tp @a 0.5 -60 0.5 0 35");
+        command("tp @a 0.5 -60 0.5 0 28");
         ticks(10);
         check(context.computeOnClient(mc -> mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult h && h.getBlockPos().getZ() == 3), "Looking at the stairs");
         visible("block_outline", "Block Overlay restyles the outline", 8, 0.2, 0.3, 0.8, 1, 0.01);
