@@ -506,6 +506,8 @@ public final class AuditSection extends Section {
 
     private void world() {
         tiles.clear();
+        // Aqua's sky moves by itself, which would count as a change.
+        enable("custom_sky", false);
         command("fill -2 -61 4 2 -61 7 minecraft:water");
         look(0, 18);
         ticks(20);
