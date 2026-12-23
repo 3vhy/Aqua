@@ -106,7 +106,7 @@ public final class AuditSection extends Section {
         for (String c : new String[]{"gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false", "time set 6000",
                 "weather clear", "gamemode creative @a", "kill @e[type=!player]", "tp @a 0.5 -60 0.5 0 12", "fill -6 -61 3 6 -61 14 minecraft:grass_block",
                 "fill -6 -60 3 6 -50 14 minecraft:air", "fill 3 -60 9 4 -57 10 minecraft:amethyst_block", "setblock 0 -60 3 minecraft:stone_stairs[facing=south]",
-                "setblock 1 -60 3 minecraft:oak_planks", "fill -5 -60 8 -3 -58 9 minecraft:cherry_leaves",
+                "setblock 1 -60 3 minecraft:oak_planks", "fill -5 -60 8 -3 -58 9 minecraft:cherry_leaves[persistent=true]",
                 "summon minecraft:zombie -1.5 -60 7.5 {NoAI:1b,Rotation:[180f,0f],Silent:1b,PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\"}}}"}) {
             command(c);
         }
@@ -732,7 +732,10 @@ public final class AuditSection extends Section {
         look(0, 0);
         context.getInput().holdKey(o -> Aqua.keybinds().freelook);
         ticks(4);
-        context.getInput().moveCursor(400, 0);
+        for (int i = 0; i < 8; i++) {
+            context.getInput().moveCursor(50, 0);
+            ticks(1);
+        }
         if (!context.computeOnClient(mc -> mc.mouse.isCursorLocked())) {
             // Without a captured cursor the virtual display sends no mouse movement; turn the camera directly.
             context.runOnClient(mc -> dev.aqua.client.module.qol.Freelook.get().turn(400, 0));

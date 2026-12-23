@@ -12,6 +12,8 @@ import net.minecraft.client.texture.SpriteContents;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Direction;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import java.util.HashMap;
@@ -160,22 +162,40 @@ public final class HandAuraRenderer {
         vc.vertex(entry, a, b, z).texture(0f, 0f).color(c);
     }
 
-    /** Soft glow shell for 3D item models. */
+    private static final int SHELLS = 7;
+
+    /**
+     * The same soft light around a 3D item: a few slightly larger copies of it, of which only the sides facing
+     * away are drawn. Those lie behind the item, so its own faces stay as they are.
+     */
     private static void shell(OrderedRenderCommandQueue queue, MatrixStack matrices, List<BakedQuad> quads, int c) {
-        for (float[] pass : new float[][]{{1.05f, 0.35f}, {1.1f, 0.15f}}) {
+        for (int i = 0; i < SHELLS; i++) {
+            float far = (i + 1f) / SHELLS, size = 1f + far * 0.3f, near = 1f - i / (float) SHELLS;
             matrices.push();
             matrices.translate(0.5f, 0.5f, 0.5f);
-            matrices.scale(pass[0], pass[0], pass[0]);
+            matrices.scale(size, size, size);
             matrices.translate(-0.5f, -0.5f, -0.5f);
-            int col = Colors.fade(c, pass[1]);
-            queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> {
-                Mesh mesh = Mesh.flat(entry, vc, 1f).overrideColor(col);
-                for (BakedQuad q : quads) {
-                    Vector3fc a = q.position0(), b = q.position1(), d = q.position2(), e = q.position3();
-                    mesh.quad(a.x(), a.y(), a.z(), b.x(), b.y(), b.z(), d.x(), d.y(), d.z(), e.x(), e.y(), e.z(), col, 1f);
-                }
-            });
+            int colour = Colors.fade(c, 0.08f + 0.2f * near), light = Colors.fade(c, 0.03f + 0.09f * near);
+            queue.submitCustom(matrices, FxLayers.COLOR, (entry, vc) -> away(entry, Mesh.flat(entry, vc, 1f), quads, colour));
+            queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> away(entry, Mesh.flat(entry, vc, 1f), quads, light));
             matrices.pop();
+        }
+    }
+
+    /** Draws the faces turned away from the eye, which is at the origin when hands are drawn. */
+    private static void away(MatrixStack.Entry entry, Mesh mesh, List<BakedQuad> quads, int c) {
+        Matrix4f m = entry.getPositionMatrix();
+        Vector3f p0 = new Vector3f(), p1 = new Vector3f(), p2 = new Vector3f(), n = new Vector3f();
+        for (BakedQuad q : quads) {
+            Vector3fc a = q.position0(), b = q.position1(), d = q.position2(), e = q.position3();
+            m.transformPosition(a, p0);
+            m.transformPosition(b, p1);
+            m.transformPosition(d, p2);
+            p1.sub(p0);
+            p2.sub(p0);
+            if (p1.cross(p2, n).dot(p0) > 0) {
+                mesh.quad(a.x(), a.y(), a.z(), b.x(), b.y(), b.z(), d.x(), d.y(), d.z(), e.x(), e.y(), e.z(), c, 1f);
+            }
         }
     }
 }
