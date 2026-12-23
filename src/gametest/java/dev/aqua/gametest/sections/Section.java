@@ -69,6 +69,11 @@ public abstract class Section {
 
     private static volatile int frames = -1;
 
+    /** Frames of the world drawn since the first {@link #ticks}. */
+    protected final int frames() {
+        return frames;
+    }
+
     /** Waits; on a crowded processor also until the world was drawn once more, so there is something to look at. */
     protected final void ticks(int n) {
         if (frames < 0) {

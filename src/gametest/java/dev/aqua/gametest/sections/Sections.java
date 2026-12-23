@@ -28,6 +28,7 @@ public final class Sections {
         ALL.put("materials", MaterialsSection::new);
         ALL.put("audit", AuditSection::new);
         ALL.put("money", MoneySection::new);
+        ALL.put("memory", MemorySection::new);
     }
 
     private Sections() {}
