@@ -68,6 +68,34 @@ public final class SkyLyricsWorldSection extends Section {
         }
     }
 
+    /** Which pixels are the text (green), as [x][y]. */
+    private static boolean[][] mask(Path shot) {
+        try {
+            var img = javax.imageio.ImageIO.read(shot.toFile());
+            boolean[][] m = new boolean[img.getWidth()][img.getHeight()];
+            for (int x = 0; x < m.length; x++) {
+                for (int y = 0; y < m[x].length; y++) {
+                    int c = img.getRGB(x, y);
+                    m[x][y] = ((c >> 16) & 255) < 60 && ((c >> 8) & 255) > 215 && (c & 255) < 60;
+                }
+            }
+            return m;
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static boolean near(boolean[][] m, int x, int y, int r) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -r; dy <= r; dy++) {
+                if (m[x + dx][y + dy]) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private void look(double x, double z, float yaw, float pitch) {
         command(String.format(Locale.ROOT, "tp @a %.2f -60 %.2f %.1f %.1f", x, z, yaw, pitch));
         ticks(6);
@@ -101,30 +129,43 @@ public final class SkyLyricsWorldSection extends Section {
         ticks(12);
         Vec3d fixed = context.computeOnClient(mc -> Aqua.modules().get(SkyLyrics.class).anchor());
         double[][] views = {{0.5, 0.5, 30, -26}, {0.5, 0.5, 10, -26}, {0.5, 0.5, 55, -10}, {0.5, 0.5, 30, -50}, {24.5, 0.5, 40, -22}, {-20.5, 30.5, 20, -24}, {0.5, -40.5, 25, -18}};
-        double worst = 0, moved = 0;
-        Vec3d left = null, right = null;
+        double moved = 0;
+        List<Vec3d> points = new java.util.ArrayList<>();
         for (int i = 0; i < views.length; i++) {
             double[] v = views[i];
             look(v[0], v[1], (float) v[2], (float) v[3]);
-            double[] got = found(context.takeScreenshot("sky_fixed_" + i));
-            int w = (int) got[5], h = (int) got[6];
+            boolean[][] text = mask(context.takeScreenshot("sky_fixed_" + i));
+            int w = text.length, h = text[0].length;
             Vec3d now = context.computeOnClient(mc -> Aqua.modules().get(SkyLyrics.class).anchor());
             moved = Math.max(moved, now.distanceTo(fixed));
             if (i == 0) {
-                // Both ends of the text as points of the world, taken from this first picture alone.
+                // Every third pixel of the text as a point of the world, taken from this first picture alone.
                 double far = context.computeOnClient(mc -> now.distanceTo(mc.gameRenderer.getCamera().getCameraPos()));
-                left = unproject(got[0], got[1], w, h, far);
-                right = unproject(got[2], got[3], w, h, far);
                 double[] mid = project(now, w, h);
-                check(Math.abs((got[0] + got[2]) / 2 - mid[0]) < w * 0.01, "The text is centred where you looked when placing it");
+                double x0 = 1e9, x1 = -1;
+                for (int x = 0; x < w; x += 3) {
+                    for (int y = 0; y < h; y += 3) {
+                        if (text[x][y]) {
+                            points.add(unproject(x, y, w, h, far));
+                            x0 = Math.min(x0, x);
+                            x1 = Math.max(x1, x);
+                        }
+                    }
+                }
+                check(Math.abs((x0 + x1) / 2 - mid[0]) < w * 0.01, "The text is centred where you looked when placing it");
             }
-            double[] l0 = project(left, w, h), r0 = project(right, w, h);
-            // An end past the edge of the picture cannot be measured; the other one can.
-            boolean lIn = l0 != null && l0[0] > 6 && l0[0] < w - 6, rIn = r0 != null && r0[0] > 6 && r0[0] < w - 6;
-            double off = !lIn && !rIn ? 999 : Math.max(lIn ? Math.hypot(got[0] - l0[0], got[1] - l0[1]) : 0, rIn ? Math.hypot(got[2] - r0[0], got[3] - r0[1]) : 0);
-            dev.aqua.client.AquaClient.LOGGER.info(String.format(Locale.ROOT, "[sky] view %d ends seen at %.0f,%.0f and %.0f,%.0f, fixed points at %.0f,%.0f and %.0f,%.0f, %.0f pixels", i, got[0], got[1], got[2], got[3], l0 == null ? -1 : l0[0], l0 == null ? -1 : l0[1], r0 == null ? -1 : r0[0], r0 == null ? -1 : r0[1], got[4]));
-            check(got[4] > 300 && off < w * 0.02, String.format(Locale.ROOT, "Sky Lyrics, view %d (yaw %.0f, pitch %.0f, at %.0f %.0f): an end of the text is %.0f px from where a fixed object would be", i, v[2], v[3], v[0], v[1], off));
-            worst = Math.max(worst, off);
+            // Each of those points must be text in this picture too, wherever the player stands and looks.
+            int seen = 0, there = 0;
+            for (Vec3d q : points) {
+                double[] at = project(q, w, h);
+                if (at == null || at[0] < 6 || at[1] < 6 || at[0] > w - 7 || at[1] > h - 7) {
+                    continue;
+                }
+                seen++;
+                there += near(text, (int) at[0], (int) at[1], 4) ? 1 : 0;
+            }
+            check(seen > 200 && there > seen * 0.9, String.format(Locale.ROOT,
+                    "Sky Lyrics, view %d (yaw %.0f, pitch %.0f, at %.0f %.0f): %d of %d points of the text are where a fixed object would be", i, v[2], v[3], v[0], v[1], there, seen));
         }
         check(moved < 0.01, String.format(Locale.ROOT, "Turning and walking never moves the text in the world (%.4f blocks)", moved));
         look(0.5, 0.5, 210, -26);
