@@ -285,11 +285,22 @@ public final class ModelsSection extends Section {
         command("ride @p dismount");
         command("kill @e[tag=seat]");
         command("item replace entity @a armor.chest with minecraft:elytra");
-        command("execute at @a run tp @a ~ ~40 ~ 180 20");
-        ticks(12);
-        context.getInput().pressKey(o -> o.jumpKey);
-        ticks(12);
-        boolean glide = context.computeOnClient(mc -> mc.player.isGliding());
+        command("execute at @a run tp @a ~ ~80 ~ 180 20");
+        boolean glide = false;
+        for (int i = 0; i < 20 && !glide; i++) {
+            ticks(3);
+            // As a player would: only once falling, with the elytra on.
+            if (context.computeOnClient(mc -> !mc.player.isOnGround() && mc.player.getVelocity().y < -0.2
+                    && mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST).isOf(net.minecraft.item.Items.ELYTRA))) {
+                context.getInput().pressKey(o -> o.jumpKey);
+                ticks(4);
+                glide = context.computeOnClient(mc -> mc.player.isGliding());
+            }
+        }
+        if (!glide) {
+            System.out.println("[models] not gliding: " + context.computeOnClient(mc -> mc.player.getEntityPos() + " " + mc.player.getVelocity() + " ground "
+                    + mc.player.isOnGround() + " flying " + mc.player.getAbilities().flying + " " + mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST)));
+        }
         long a = figures();
         ticks(3);
         check(glide && figures() > a, "Gliding on an elytra while the 3D character is on");
