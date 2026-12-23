@@ -698,6 +698,13 @@ public final class PhoneOs {
         }
     }
 
+    /** Middle of a button on the screen (system or front app) in points, or null if it is not there. */
+    @Nullable
+    public float[] find(String id) {
+        float[] r = ui.find(id);
+        return r == null && app instanceof dev.aqua.client.phone.ui.UiApp a ? a.ui().find(id) : r;
+    }
+
     public boolean isDown() {
         return down;
     }
@@ -772,8 +779,8 @@ public final class PhoneOs {
         if (app == null && home.stopEditing()) {
             return true;
         }
-        if (app != null && app.typing()) {
-            return app.back();
+        if (app instanceof dev.aqua.client.phone.ui.UiApp a && (a.ui().focused() != null || a.ui().asking())) {
+            return a.ui().back();
         }
         return false;
     }

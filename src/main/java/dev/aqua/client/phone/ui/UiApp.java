@@ -17,6 +17,10 @@ public abstract class UiApp extends PhoneApp {
 
     protected abstract void draw(Ui u);
 
+    public final Ui ui() {
+        return ui;
+    }
+
     @Override
     public boolean fullScreen() {
         return true;

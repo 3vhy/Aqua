@@ -102,6 +102,16 @@ public final class PhoneScreen extends Screen {
         return new float[]{(float) (x - r[0]) / r[2] * os.width(), (float) (y - r[1]) / r[3] * os.height()};
     }
 
+    /** Where a point of the phone's screen is in the window (GUI units). */
+    public double[] toScreen(float x, float y) {
+        float[] r = picture();
+        return new double[]{r[0] + x / os.width() * r[2], r[1] + y / os.height() * r[3]};
+    }
+
+    public boolean isSettled() {
+        return settled();
+    }
+
     private boolean onPicture(double x, double y) {
         float[] r = picture();
         return x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3];

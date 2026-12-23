@@ -60,6 +60,8 @@ public final class Ui {
     private List<Zone> next = new ArrayList<>();
     private final Map<String, Anim> anims = new HashMap<>();
     private final Map<String, Scroll> scrolls = new HashMap<>();
+    /** Scratch values for custom controls, by id. */
+    public final Map<String, float[]> wheels = new HashMap<>();
     private final Map<String, List<String>> wraps = new HashMap<>();
     private float ox, oy;
     private float cx0, cy0, cx1, cy1;
@@ -350,6 +352,19 @@ public final class Ui {
     public boolean over(float x, float y, float zw, float zh) {
         float px = mx - ox, py = my - oy;
         return px >= x && py >= y && px < x + zw && py < y + zh && mx >= cx0 && my >= cy0 && mx < cx1 && my < cy1 && dialog == null;
+    }
+
+    /** Middle of a tappable area drawn last frame, or null. */
+    @Nullable
+    public float[] find(String id) {
+        for (int i = zones.size() - 1; i >= 0; i--) {
+            Zone z = zones.get(i);
+            if (z.id.equals(id)) {
+                float x = z.x + z.w / 2, y = z.y + z.h / 2;
+                return y < z.cy0 || y > z.cy1 ? null : new float[]{x, y};
+            }
+        }
+        return null;
     }
 
     public float anim(String id, float target, float ms) {
