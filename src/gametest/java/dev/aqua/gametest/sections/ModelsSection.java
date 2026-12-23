@@ -59,6 +59,7 @@ public final class ModelsSection extends Section {
     }
 
     private void knives() {
+        String onlyKnife = System.getenv("AQUA_KNIFE");
         command("item replace entity @a hotbar.0 with minecraft:diamond_sword");
         command("item replace entity @a hotbar.1 with minecraft:stick");
         context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
@@ -67,6 +68,9 @@ public final class ModelsSection extends Section {
         set("knives", "finish", "\"SILVER\"");
         Knives.Finish[] fins = Knives.Finish.values();
         for (Knives.Type t : Knives.Type.values()) {
+            if (onlyKnife != null && !onlyKnife.equals(t.name())) {
+                continue;
+            }
             String n = t.name().toLowerCase(Locale.ROOT);
             context.runOnClient(mc -> Aqua.modules().get(Knives.class).select(t));
             set("knives", "finish", "\"" + fins[(t.ordinal() * 5 + 2) % fins.length] + "\"");
@@ -91,6 +95,7 @@ public final class ModelsSection extends Section {
         }
         // Left-handed: mirrored, hand included.
         context.runOnClient(mc -> mc.options.getMainArm().setValue(net.minecraft.util.Arm.LEFT));
+        context.waitFor(mc -> mc.player.getMainArm() == net.minecraft.util.Arm.LEFT, 200);
         ticks(20);
         shot("m_knife_left_handed");
         context.runOnClient(mc -> mc.options.getMainArm().setValue(net.minecraft.util.Arm.RIGHT));

@@ -464,7 +464,7 @@ public final class Knives extends Module {
         }
         if (ty == Type.SCYTHE) {
             // Carried upright, the blade above the head.
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(45f));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-65f));
         }
         s *= switch (ty) {
             case KARAMBIT -> 1.12f;
