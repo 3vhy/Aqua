@@ -356,6 +356,17 @@ public final class SpatialSection extends Section {
         facing(-62, 4);
         shot("vr_apps_left");
         // Browser without an engine explains itself.
+        context.runOnClient(mc -> dev.aqua.client.spatial.vr.app.WebContent.source(new dev.aqua.client.spatial.vr.app.WebContent.Source() {
+            @Override
+            public boolean available() {
+                return false;
+            }
+
+            @Override
+            public dev.aqua.client.web.WebView open(String url, int w, int h, float scale) {
+                throw new IllegalStateException("not available");
+            }
+        }));
         click(bar, left + gap / 2, 42);
         ticks(25);
         AirWindow web = app("web");
