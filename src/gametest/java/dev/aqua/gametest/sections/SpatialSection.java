@@ -487,6 +487,11 @@ public final class SpatialSection extends Section {
 
     private static final class FakePage implements dev.aqua.client.web.WebView {
         @Override
+        public boolean stopped() {
+            return false;
+        }
+
+        @Override
         public boolean canGoBack() {
             return false;
         }

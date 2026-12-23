@@ -321,6 +321,20 @@ public final class BrowserSection extends Section {
         ticks(5);
         shot("browser_refused");
 
+        // A player that gives up, as YouTube's does: the page is left alone, and the game offers to carry on.
+        dev.aqua.client.web.cdp.PageScripts.testHost = "127.0.0.1";
+        context.setScreen(() -> null);
+        context.runOnClient(mc -> WebScreen.open());
+        open(server.url("/watch?v=abc&t=1s"));
+        expect(until(10, () -> server.logged("watch ?v=abc&t=1s native true")), "Web Browser: a page of a player that checks is left untouched");
+        expect(until(12, () -> page(WebView::stopped)), "Web Browser: a video player that gave up is noticed");
+        ticks(6);
+        shot("browser_stopped");
+        int seen = server.log.size();
+        context.runOnClient(mc -> dev.aqua.client.web.WebRescue.carryOn(screen().page()));
+        expect(until(8, () -> server.log.size() > seen && !page(WebView::stopped)), "Web Browser: one press loads it again " + server.log.get(server.log.size() - 1));
+        dev.aqua.client.web.cdp.PageScripts.testHost = "";
+
         // Video, then the mini player while walking.
         open(server.url("/video"));
         until(8, () -> page(v -> v.title().equals("Video") && !v.loading()));

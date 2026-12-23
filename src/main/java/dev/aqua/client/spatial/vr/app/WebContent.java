@@ -239,6 +239,7 @@ public final class WebContent extends UiContent {
         } else {
             R2D.rect(ctx, 0, BAR, w, ph, cinema ? 0xFF000000 : 0xFFFFFFFF);
             R2D.textureRegion(ctx, view.texture(), 0, BAR, w, ph, 0, 0, 1, 1, 0xFFFFFFFF);
+            dev.aqua.client.web.WebRescue.draw(ctx, view, 0, BAR, w, ph, 1);
         }
         if (view.loading()) {
             float t = (System.currentTimeMillis() % 1400) / 1400f;

@@ -484,6 +484,8 @@ public final class WebEngine {
                     return;
                 }
                 signIn = BrowserProcess.openWindow(browser, BrowserProcess.profileFor(browser, profileDir()), url, testSwitches());
+                say("Web Browser", "Sign in in the window that opened, then close it. Your page comes back by itself");
+                signIn.onExit().thenRun(() -> later(() -> VIEWS.forEach(BrowserView::wake)));
             } catch (IOException e) {
                 LOG.warn("The sign-in window could not be opened", e);
                 say("Web Browser", "The window could not be opened");

@@ -175,6 +175,13 @@ final class BrowserView implements WebView {
         pages.clear();
     }
 
+    /** Loads a page in view again after the sign-in window was closed. */
+    void wake() {
+        if (asleep && visible && !closed) {
+            start();
+        }
+    }
+
     void maybeSleep(long ms) {
         WebMedia m = media();
         if (!visible && !asleep && !starting && (m == null || !m.playing()) && System.nanoTime() - hiddenSince > ms * 1_000_000L) {
@@ -248,6 +255,11 @@ final class BrowserView implements WebView {
         private volatile boolean shown = true;
         private volatile String loadError;
         @Nullable private volatile String soundScript;
+        @Nullable private volatile String reportScript;
+        /** Aqua's isolated worlds by session: a page and the frames in it. */
+        private final Map<String, java.util.Set<Integer>> worlds = new ConcurrentHashMap<>();
+        /** Second at which the page's video player gave up, or -1. */
+        private volatile double stoppedAt = -1;
 
         Page(Link l, String target, String session) {
             this.l = l;
@@ -296,8 +308,11 @@ final class BrowserView implements WebView {
                 sound.thenAccept(r -> soundScript = r.get("identifier").getAsString());
             }
             l.cdp.send(s, "Runtime.addBinding", Cdp.params("name", PageScripts.BINDING, "executionContextName", PageScripts.WORLD));
-            l.cdp.send(s, "Page.addScriptToEvaluateOnNewDocument",
-                    Cdp.params("source", PageScripts.REPORTER, "worldName", PageScripts.WORLD, "runImmediately", true));
+            var reporter = l.cdp.send(s, "Page.addScriptToEvaluateOnNewDocument",
+                    Cdp.params("source", PageScripts.reporter(loudness(), muted), "worldName", PageScripts.WORLD, "runImmediately", true));
+            if (s.equals(session)) {
+                reporter.thenAccept(r -> reportScript = r.get("identifier").getAsString());
+            }
             JsonArray patterns = new JsonArray();
             patterns.add(Cdp.params("urlPattern", "*", "resourceType", "Document", "requestStage", "Request"));
             l.cdp.send(s, "Fetch.enable", Cdp.params("patterns", patterns));
@@ -472,6 +487,7 @@ final class BrowserView implements WebView {
                         return;
                     }
                     mainFrame = f.get("id").getAsString();
+                    stoppedAt = -1;
                     media.clear();
                     edits.clear();
                     cursor = "default";
@@ -496,7 +512,9 @@ final class BrowserView implements WebView {
                 case "Page.javascriptDialogOpening" -> dialog(p);
                 case "Page.javascriptDialogClosed" -> dialog = null;
                 case "Page.fileChooserOpened" -> say("Choosing files is not available in game");
+                case "Runtime.executionContextsCleared" -> worlds.remove(session);
                 case "Runtime.executionContextCreated" -> {
+                    world(session, p);
                     JsonObject c = p.getAsJsonObject("context");
                     JsonObject aux = c.has("auxData") ? c.getAsJsonObject("auxData") : new JsonObject();
                     if (c.get("name").getAsString().equals(PageScripts.WORLD) && main(aux, "frameId")) {
@@ -522,6 +540,8 @@ final class BrowserView implements WebView {
                 switch (m) {
                     case "Fetch.requestPaused" -> check(s, q);
                     case "Runtime.bindingCalled" -> report(q);
+                    case "Runtime.executionContextsCleared" -> worlds.remove(s);
+                    case "Runtime.executionContextCreated" -> world(s, q);
                     case "Target.attachedToTarget" -> frameAttached(q);
                     default -> {
                     }
@@ -535,6 +555,28 @@ final class BrowserView implements WebView {
         }
 
         private final List<String> children = new CopyOnWriteArrayList<>();
+
+        private void world(String s, JsonObject p) {
+            JsonObject c = p.getAsJsonObject("context");
+            if (c.get("name").getAsString().equals(PageScripts.WORLD)) {
+                var ids = worlds.computeIfAbsent(s, k -> ConcurrentHashMap.newKeySet());
+                if (ids.size() < 64) {
+                    ids.add(c.get("id").getAsInt());
+                }
+            }
+        }
+
+        /** The volume for pages that are not touched otherwise. */
+        private void level() {
+            String now = PageScripts.level(loudness(), muted);
+            worlds.forEach((s, ids) -> ids.forEach(i -> l.cdp.send(s, "Runtime.evaluate", Cdp.params("expression", now, "contextId", i))));
+            String old = reportScript;
+            if (old != null) {
+                send("Page.removeScriptToEvaluateOnNewDocument", "identifier", old);
+            }
+            send("Page.addScriptToEvaluateOnNewDocument", "source", PageScripts.reporter(loudness(), muted), "worldName", PageScripts.WORLD)
+                    .thenAccept(r -> reportScript = r.get("identifier").getAsString());
+        }
 
         /** Holds every document request for a moment to refuse addresses that are not the public web. */
         private void check(String s, JsonObject p) {
@@ -561,6 +603,8 @@ final class BrowserView implements WebView {
             JsonObject o = JsonParser.parseString(p.get("payload").getAsString()).getAsJsonObject();
             if (o.has("title")) {
                 title = o.get("title").getAsString();
+            } else if (o.has("stopped")) {
+                stoppedAt = o.get("stopped").getAsBoolean() ? Math.max(0, o.get("t").getAsDouble()) : -1;
             } else if (o.has("cursor")) {
                 cursor = o.get("cursor").getAsString();
             } else if (o.has("edit")) {
@@ -847,6 +891,7 @@ final class BrowserView implements WebView {
                 p.l.cdp.send(t, "Runtime.evaluate", Cdp.params("expression", s));
             }
             p.send("Runtime.evaluate", "expression", s);
+            p.level();
             // The pages that follow in this tab start with the new volume.
             String old = p.soundScript;
             if (old != null) {
@@ -1074,6 +1119,48 @@ final class BrowserView implements WebView {
         return Math.max(0, Math.min(height - 1, y));
     }
 
+    /** Second at which the page's video player gave up, or -1. */
+    double stoppedAt() {
+        Page p = top();
+        return p != null ? p.stoppedAt : -1;
+    }
+
+    @Override
+    public boolean stopped() {
+        return stoppedAt() >= 0;
+    }
+
+    double pointerX() {
+        return moveX;
+    }
+
+    double pointerY() {
+        return moveY;
+    }
+
+    void rescue(@Nullable WebRescue.Act act) {
+        Page p = top();
+        if (p == null || act == null) {
+            return;
+        }
+        String at = WebRescue.continueAt(p.url, p.stoppedAt);
+        p.stoppedAt = -1;
+        switch (act) {
+            case CONTINUE -> p.load(at);
+            case SIGN_IN -> {
+                p.url = at;
+                WebEngine.openSignInWindow("https://www.youtube.com/");
+            }
+            case OUTSIDE -> {
+                if (at.startsWith("https://") || at.startsWith("http://")) {
+                    net.minecraft.util.Util.getOperatingSystem().open(java.net.URI.create(at));
+                }
+            }
+            case CLOSE -> {
+            }
+        }
+    }
+
     @Override
     public void mouseMove(double x, double y) {
         x = clampX(x);
@@ -1117,6 +1204,12 @@ final class BrowserView implements WebView {
         moveX = x;
         moveY = y;
         movePending = false;
+        if (WebRescue.covers(this, x, y)) {
+            if (button == 0) {
+                rescue(WebRescue.at(this, x, y));
+            }
+            return;
+        }
         if (mobile) {
             if (button == 0) {
                 finger = true;

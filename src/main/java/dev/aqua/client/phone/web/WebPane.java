@@ -211,6 +211,7 @@ public final class WebPane {
             float k = Math.max(w / view.width(), h / view.height());
             float uw = w / (view.width() * k), uh = h / (view.height() * k);
             RoundTex.region(u.ctx, view.texture(), false, x, y, w, h, 0, 0, 0, uw, uh, 1, 0xFFFFFF);
+            dev.aqua.client.web.WebRescue.draw(u.ctx, view, x, y, w, h, 1);
         } else {
             R2D.rect(u.ctx, x, y, w, h, u.bg);
             spinner(u, x + w / 2, y + h / 2, 15, u.text2);

@@ -48,6 +48,11 @@ final class WebTestServer implements AutoCloseable {
                 b.onclick=()=>{v.srcObject=c.captureStream(30);v.volume=.8;v.play();setTimeout(()=>say('page volume '+v.volume+' muted '+v.muted),300)};
                 f.onclick=()=>v.requestFullscreen().then(()=>setTimeout(()=>say('full '+innerWidth+'x'+innerHeight),500));
                 document.onvisibilitychange=()=>say('visibility '+document.visibilityState)</script>""");
+        page("/watch", "Stops", """
+                <div id=p style="width:390px;height:220px;background:#000"><video id=v muted playsinline style="width:390px;height:220px"></video></div>
+                <script>const c=document.createElement('canvas'),x=c.getContext('2d');setInterval(()=>x.fillRect(0,0,Math.random()*99,99),40);
+                say('watch '+location.search+' native '+/native code/.test(Function.prototype.toString.call(HTMLMediaElement.prototype.play)));
+                v.srcObject=c.captureStream(25);v.play();setTimeout(()=>{p.innerHTML='<div class=ytp-error style="height:220px;color:#fff">Something went wrong. Refresh or try again later.</div>'},3500)</script>""");
         page("/escape", "Escape", "<p>Tries addresses it must not reach</p><script>location.href=decodeURIComponent(location.search.slice(1))</script>");
         server.createContext("/file", e -> {
             e.getResponseHeaders().set("Content-Disposition", "attachment; filename=secret.zip");

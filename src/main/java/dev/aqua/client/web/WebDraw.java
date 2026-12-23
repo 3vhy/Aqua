@@ -62,6 +62,7 @@ public final class WebDraw {
         } else {
             picture(ctx, id, x, y, w, h, top, bottom, 0, 0, 1, 1, alpha);
         }
+        WebRescue.draw(ctx, v, x, y, w, h, alpha);
         String notice = v.notice();
         if (notice != null) {
             notice(ctx, notice, x + w / 2f, y + h - text * 3.2f, w - text * 3, text, alpha);

@@ -3129,9 +3129,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         progress[0], progress[1]));
         boolean done = context.computeOnClient(mc -> !Aqua.modules().get(A).inspecting());
         check(done, "The inspect ends by itself");
+        context.runOnClient(mc -> Aqua.modules().get(K).select(dev.aqua.client.module.cosmetic.Knives.Type.BUTTERFLY));
+        context.waitTicks(40);
         org.joml.Vector3f off0 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(false));
         org.joml.Vector3f main0 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(true));
-        context.runOnClient(mc -> Aqua.modules().get(K).select(dev.aqua.client.module.cosmetic.Knives.Type.BUTTERFLY));
         context.getInput().pressKey(o -> Aqua.keybinds().inspect);
         context.waitTicks(12);
         float open = context.computeOnClient(mc -> dev.aqua.client.module.visual.Animations.butterflyOpen());

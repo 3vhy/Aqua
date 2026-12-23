@@ -28,6 +28,12 @@ final class Sway {
     void step(PlayerEntityRenderState s, RigPose p) {
         long now = System.nanoTime();
         float dt = at == 0 ? 1f : (now - at) / 1e9f;
+        if (dt < 0.0025f) {
+            // Drawn again in the same frame (a menu's preview, a shader's shadows): measuring speed over
+            // almost no time would jerk the loose parts, so they stay where they are.
+            write(p);
+            return;
+        }
         float turn = net.minecraft.util.math.MathHelper.wrapDegrees(s.bodyYaw - yaw);
         double dx = s.x - x, dy = s.y - y, dz = s.z - z;
         boolean jump = dt > 0.5f || Math.abs(turn) > 60f || dx * dx + dy * dy + dz * dz > 16;
@@ -59,6 +65,10 @@ final class Sway {
         z = s.z;
         yaw = s.bodyYaw;
         at = now;
+        write(p);
+    }
+
+    private void write(RigPose p) {
         p.dragBack = value[0];
         p.dragSide = value[1];
         p.dragUp = value[2];

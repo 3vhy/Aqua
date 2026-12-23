@@ -123,6 +123,9 @@ public interface WebView extends AutoCloseable {
     /** Receives pages that open in a new tab. Without a handler they open in this view, and Back returns. */
     void onNewPage(@Nullable Consumer<WebView> handler);
 
+    /** True while the page's video player has given up; {@link WebRescue} offers a way on. */
+    boolean stopped();
+
     /** Uses the clipboard's text as typed text. */
     void paste();
 
