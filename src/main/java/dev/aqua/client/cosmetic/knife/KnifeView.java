@@ -273,7 +273,6 @@ public final class KnifeView {
                 (Object) MinecraftClient.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
         matrices.push();
         matrices.multiplyPositionMatrix(at);
-        matrices.peek().getNormalMatrix().mul(at.normal(new org.joml.Matrix3f()));
         if (right) {
             renderer.renderRightArm(matrices, queue, light, skin.body().texturePath(), player.isModelPartVisible(net.minecraft.entity.player.PlayerModelPart.RIGHT_SLEEVE));
         } else {
