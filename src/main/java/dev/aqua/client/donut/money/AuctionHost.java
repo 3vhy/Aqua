@@ -98,6 +98,12 @@ public final class AuctionHost extends MoneyModule {
         return auction;
     }
 
+    /** Whether an auction is taking bids here, so payments are bids and nothing else. */
+    public static boolean live() {
+        AuctionHost h = Aqua.module(AuctionHost.class);
+        return h != null && h.here() && h.auction.open();
+    }
+
     /** The item being auctioned; empty until the world it was saved in is loaded. */
     public ItemStack stack() {
         if (stack == null && auction != null && auction.item != null && mc.world != null) {

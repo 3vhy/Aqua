@@ -30,12 +30,7 @@ public abstract class MoneyModule extends Module {
 
     public final void open() {
         opened = true;
-        // Next tick: the click that led here may still belong to the menu.
-        mc.send(() -> {
-            if (mc.world != null && !(mc.currentScreen instanceof MoneyScreen)) {
-                mc.setScreen(new MoneyScreen(mc.currentScreen, tab));
-            }
-        });
+        MoneyScreen.openSoon(tab);
     }
 
     @Override
