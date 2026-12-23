@@ -140,9 +140,10 @@ public final class SpatialSection extends Section {
         float[] card = on(mc -> {
             for (dev.aqua.client.module.Module m : Aqua.modules().all()) {
                 double[] c = MenuScreen.cardCenter(m.id());
-                if (c != null && c[1] / 2 > 60 && c[1] / 2 < 300) {
+                double k = 2 * dev.aqua.client.design.Logical.pixelRatio();
+                // One that is on the window, not scrolled out of it.
+                if (c != null && c[1] / k > 60 && c[1] / k < 300) {
                     target = m.id();
-                    double k = 2 * dev.aqua.client.design.Logical.pixelRatio();
                     return new float[]{(float) (c[0] / k), (float) (c[1] / k)};
                 }
             }

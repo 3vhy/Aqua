@@ -277,7 +277,8 @@ Everything is stored under `config/aqua/`:
 | `lyrics/` | lyrics found online, cached per song |
 | `cache/media/` | cover art of songs playing in Spotify, and the Windows media reader script |
 | `social/` | your Aqua number, keys, friends and messages (not in configs or share codes) |
-| `private/` | your API keys for Donut SMP and YouTube (not in configs or share codes) |
+| `donut/` | your Donut SMP API key, prices and watch list (not in configs or share codes) |
+| `private/` | your YouTube API key for live chat (not in configs or share codes) |
 | `stream/` | giveaways and their history |
 | `browser/` | the in-game browser's own profile |
 | `spatial.json`, `stats.json`, `last_played.json` | windows in the air, play time, the last world or server |
