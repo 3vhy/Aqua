@@ -150,15 +150,19 @@ public abstract class GameApp extends UiApp {
     }
 
     private void card(Ui u, String title, String text, String button) {
-        float w = Math.min(290, u.w - 50), h = button == null ? 112 : 172, x = (u.w - w) / 2, y = u.h * 0.46f - h / 2;
+        float w = Math.min(290, u.w - 50);
+        java.util.List<String> lines = u.wrap(text, w - 36, 15, Ui.M);
+        float h = button == null ? 94 + lines.size() * 20 : 152 + lines.size() * 20, x = (u.w - w) / 2, y = u.h * 0.46f - h / 2;
         float a = u.anim("gcard" + state, 1, 200);
         R2D.shadow(u.ctx, x, y + 8, w, h, 26, 30, 0x66000000);
         u.round(x, y, w, h, 26, Colors.withAlpha(0x17181D, 0.90f * a));
         R2D.outlineGradientV(u.ctx, x, y, w, h, 26, 1, R2D.ALL, 0x55FFFFFF, 0x14FFFFFF);
         u.centerFit(title, u.w / 2, y + 42, w - 30, 25, Ui.B, 0xFFFFFFFF);
-        u.centerFit(text, u.w / 2, y + 76, w - 30, 15, Ui.M, 0xC8FFFFFF);
+        for (int i = 0; i < lines.size(); i++) {
+            u.center(lines.get(i), u.w / 2, y + 76 + i * 20, 15, Ui.M, 0xC8FFFFFF);
+        }
         if (button != null) {
-            u.button("gagain", button, null, x + 22, y + 106, w - 44, 46, 0xFFFFFFFF, 0xFF17181D, this::restart);
+            u.button("gagain", button, null, x + 22, y + h - 66, w - 44, 46, 0xFFFFFFFF, 0xFF17181D, this::restart);
         }
     }
 

@@ -67,8 +67,8 @@ public final class SettingsApp extends UiApp {
         y = u.row("shand", Icon.HAND, 0xFFFF9F0A, "In your hand", "", "", true, x, y, cw, false, () -> page = Page.HAND);
         y = u.row("skeys", Icon.KEYBOARD, 0xFF34C759, "Keys", "", "", true, x, y, cw, true, () -> page = Page.KEYS) + 22;
         u.group(x, y, cw, 48 * 2);
-        y = toggle(u, m.awayBanners, "Show notifications while put away", x, y, cw, false);
-        y = toggle(u, m.keepPlaying, "Keep videos playing while put away", x, y, cw, true);
+        y = toggle(u, m.awayBanners, "Banners while put away", x, y, cw, false);
+        y = toggle(u, m.keepPlaying, "Play on while put away", x, y, cw, true);
         y += u.paragraph("Notes, scores, bookmarks and history are kept in config/aqua/phone on this computer.", x + 16, y + 10, cw - 32, 13, Ui.R, u.text2, false) + 30;
         u.endScroll(s, y + u.bottom);
     }
