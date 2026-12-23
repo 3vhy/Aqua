@@ -62,6 +62,7 @@ sha256sum aqua-client-2.0.0+mc1.21.11.jar
 | VR mode | O |
 | Phone: take out / open in front of you | H / N |
 | Phone: touch the screen (hold), next, previous | V, J, U |
+| Phone in hand: scroll it; hotbar with the wheel (hold) | Mouse wheel; Left Alt |
 | Donut SMP window | I |
 | Giveaway window | G |
 | Call: answer, hang up, mute | `=`, `-`, M |
@@ -277,7 +278,7 @@ Everything is stored under `config/aqua/`:
 | `lyrics/` | lyrics found online, cached per song |
 | `cache/media/` | cover art of songs playing in Spotify, and the Windows media reader script |
 | `social/` | your Aqua number, keys, friends and messages (not in configs or share codes) |
-| `donut/` | your Donut SMP API key, prices and watch list (not in configs or share codes) |
+| `donut/` | the Donut SMP auctions, prices and stats you have seen, and your watch list (not in configs or share codes) |
 | `private/` | your YouTube API key for live chat (not in configs or share codes) |
 | `stream/` | giveaways and their history |
 | `browser/` | the in-game browser's own profile |
@@ -382,7 +383,6 @@ Aqua makes no network requests unless you use one of these features:
 | Verified names in Friends (can be turned off) | a one-time code, the same way joining a server does it | Mojang (`sessionserver.mojang.com`) |
 | Web Browser, web apps on the phone, Cinema in VR mode | what the page you open loads and sends, like any browser | the pages you open |
 | Phone's app store, when you open it | nothing (downloads the list and the apps you pick) | `raw.githubusercontent.com` |
-| Donut SMP window and Price Watch (only with your own API key) | your key, item and player names you look up | `api.donutsmp.net` |
 | Live Chat for giveaways (only for the chats you switch on) | the channel name; for YouTube your own API key | `irc-ws.chat.twitch.tv`, `www.googleapis.com`, or the public chat page in the in-game browser |
 | Pay, auctions and Donut SMP buttons | one command or chat line for each click | only the server you are connected to |
 

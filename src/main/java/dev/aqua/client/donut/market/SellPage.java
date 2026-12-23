@@ -14,7 +14,6 @@ import java.util.Map;
 /** What the things in your inventory usually sell for, and a quick way to list the one in your hand. */
 final class SellPage extends Page {
     private String price = "";
-    private int salesPages = 3;
 
     private record Row(ItemStack icon, Market.Goods goods, int count, Prices.Typical typical) {}
 
@@ -27,7 +26,7 @@ final class SellPage extends Page {
 
     @Override
     String tagline() {
-        return "Usual auction prices, from " + Prices.size() + " sales seen";
+        return "Usual asking prices, from " + Amount.full(Prices.size()) + " auctions seen";
     }
 
     @Override
@@ -64,11 +63,6 @@ final class SellPage extends Page {
     @Override
     void draw(Kit k, float x, float y, float w, float h) {
         count();
-        if (ApiKey.present()) {
-            for (int i = 1; i <= salesPages; i++) {
-                DonutApi.get().sales(i);
-            }
-        }
         float side = Math.min(270, w * 0.38f);
         float lw = w - side - 14;
         double total = rows.stream().filter(r -> r.typical != null).mapToDouble(r -> r.typical.each() * r.count).sum();
@@ -90,14 +84,14 @@ final class SellPage extends Page {
                 k.itemTip(r.icon, 6, ry + 5, 32, 32);
                 k.label(r.icon.getName().getString(), 46, ry + 15, 12.5f, Weight.SEMIBOLD, k.text(), rw - 170);
                 k.label(r.count + (r.typical == null ? "" : " at " + Amount.money(r.typical.each())), 46, ry + 30, 11, Weight.REGULAR, k.soft(), rw - 170);
-                k.right(r.typical == null ? "No sales seen" : Amount.money(r.typical.each() * r.count), rw - 12, ry + 21, r.typical == null ? 11.5f : 14, r.typical == null ? Weight.MEDIUM : Weight.BOLD,
+                k.right(r.typical == null ? "Not seen yet" : Amount.money(r.typical.each() * r.count), rw - 12, ry + 21, r.typical == null ? 11.5f : 14, r.typical == null ? Weight.MEDIUM : Weight.BOLD,
                         r.typical == null ? k.faint() : k.text());
             }
             k.endScroll(ry - 6);
         }
         float sx = x + w - side;
         k.pane(sx, y, side, 74, 16);
-        k.stat(sx + 16, y + 14, side - 32, "Your inventory, about", ApiKey.present() || total > 0 ? Amount.money(total) : "Needs your API key", k.text());
+        k.stat(sx + 16, y + 14, side - 32, "Your inventory, about", total > 0 ? Amount.money(total) : "No prices seen yet", k.text());
         float py = y + 86;
         ItemStack hand = mc.player == null ? ItemStack.EMPTY : mc.player.getMainHandStack();
         float ph = 232;

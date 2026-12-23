@@ -18,7 +18,8 @@ import java.util.Locale;
  */
 public final class ServerMenus extends Module {
     public final BoolSetting prices = add(new BoolSetting("prices", "Prices under items", true));
-    private final StringSetting words = add(new StringSetting("words", "Menu titles", "auction, order, shop, sell, listing, bid, confirm, purchase", 200));
+    public final BoolSetting cheap = add(new BoolSetting("cheap", "Mark prices under usual", true));
+    private final StringSetting words = add(new StringSetting("words", "Menu titles", "auction, order, shop, sell, listing, bid, confirm, purchase, stats, leaderboard, baltop", 200));
 
     static String query = "";
     private static long queryUntil;

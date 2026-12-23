@@ -1,5 +1,7 @@
 package dev.aqua.client.mixin;
 
+import dev.aqua.client.Aqua;
+import dev.aqua.client.module.qol.Zoom;
 import dev.aqua.client.phone.PhoneModule;
 import dev.aqua.client.phone.os.PhoneOs;
 import net.minecraft.client.MinecraftClient;
@@ -11,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** While the phone's touch key is held, the mouse moves a finger on the phone instead of the view. */
+/** While the phone's touch key is held, the mouse moves a finger on the phone instead of the view. The wheel scrolls the phone in the hand. */
 @Mixin(value = Mouse.class, priority = 900)
 public abstract class PhoneMouseMixin {
     @Shadow
@@ -53,6 +55,14 @@ public abstract class PhoneMouseMixin {
         if (aqua$touching(window)) {
             PhoneOs os = PhoneOs.get();
             os.scroll(os.fingerX(), os.fingerY(), (float) -horizontal * 60, (float) -vertical * 60);
+            ci.cancel();
+            return;
+        }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        PhoneModule m = PhoneModule.get();
+        Zoom zoom = Aqua.module(Zoom.class);
+        if (m != null && window == mc.getWindow().getHandle() && m.wheelScrolls() && (zoom == null || !zoom.zooming())) {
+            PhoneOs.get().scrollInHand((float) -horizontal * 60, (float) -vertical * 60);
             ci.cancel();
         }
     }

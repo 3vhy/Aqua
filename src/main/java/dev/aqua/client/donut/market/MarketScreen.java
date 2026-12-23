@@ -29,7 +29,7 @@ public final class MarketScreen extends GlassScreen {
             new Place("y", "You", null),
             new Place("money", "Money", Icon.PULSE),
             new Place("pad", "Quick Commands", Icon.COMMAND),
-            new Place("connect", "Connect", Icon.LOCK));
+            new Place("about", "How it works", Icon.INFO));
 
     private final Map<String, Page> pages = new LinkedHashMap<>();
     private String place;
@@ -48,7 +48,7 @@ public final class MarketScreen extends GlassScreen {
         pages.put("baltop", new BoardsPage(this, true));
         pages.put("money", new MoneyPage(this));
         pages.put("pad", new TilesPage(this, true));
-        pages.put("connect", new ConnectPage(this));
+        pages.put("about", new AboutPage(this));
     }
 
     public void show(String to) {
@@ -110,14 +110,13 @@ public final class MarketScreen extends GlassScreen {
     @Override
     protected void foot(Kit k, float x, float y, float w, float h) {
         boolean here = DonutLink.here();
-        boolean key = ApiKey.present();
         if (k.card("foot", x, y, w, h, 13, false)) {
-            show("connect");
+            show("about");
         }
         dev.aqua.client.render.R2D.circle(k.ctx, x + 16, y + 18, 3.5f, k.fade(here ? Kit.GOOD : Kit.WARN));
         k.label(DonutLink.onDonut() ? "On Donut SMP" : here ? "Allowed here" : "Not on Donut SMP", x + 27, y + 18, 11.5f, Weight.MEDIUM, k.text(), w - 34);
-        dev.aqua.client.render.R2D.circle(k.ctx, x + 16, y + 36, 3.5f, k.fade(key ? Kit.GOOD : Kit.WARN));
-        k.label(key ? "API key saved" : "No API key yet", x + 27, y + 36, 11.5f, Weight.MEDIUM, k.text(), w - 34);
+        dev.aqua.client.render.R2D.circle(k.ctx, x + 16, y + 36, 3.5f, k.fade(Prices.size() > 0 ? Kit.GOOD : Kit.WARN));
+        k.label(Prices.size() == 0 ? "No prices seen yet" : Amount.full(Prices.size()) + (Prices.size() == 1 ? " price seen" : " prices seen"), x + 27, y + 36, 11.5f, Weight.MEDIUM, k.text(), w - 34);
     }
 
     @Override
@@ -133,6 +132,7 @@ public final class MarketScreen extends GlassScreen {
     @Override
     public void removed() {
         Prices.save();
+        Seen.save();
         super.removed();
     }
 }

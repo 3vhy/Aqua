@@ -406,6 +406,11 @@ public final class Ui {
         ctx.disableScissor();
     }
 
+    /** How far everything in this app is scrolled, together (for the tests). */
+    public float scrolled() {
+        return (float) scrolls.values().stream().mapToDouble(Scroll::offset).sum();
+    }
+
     public Scroll scroller(String id) {
         return scrolls.computeIfAbsent(id, k -> new Scroll());
     }

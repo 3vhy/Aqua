@@ -1,21 +1,16 @@
 package dev.aqua.client.donut.market;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
 
-/** What the Donut SMP API sends, read into plain records (see https://api.donutsmp.net/doc.json). */
+/** Auctions, items and leaderboards as plain records. */
 public final class Market {
     private Market() {}
 
-    /** An item as the API describes it. */
+    /** An item and what decides its price. */
     public record Goods(String id, int count, String name, List<String> lore, Map<String, Integer> enchants,
                         @Nullable String trimMaterial, @Nullable String trimPattern, List<Goods> contents) {
         /** "Diamond Sword" from "minecraft:diamond_sword", or the name the item carries. */
@@ -65,8 +60,8 @@ public final class Market {
         }
     }
 
-    /** One auction. {@code endsAt} is on this computer's clock. */
-    public record Listing(Goods goods, double price, String seller, String sellerId, long endsAt) {
+    /** One auction as a menu showed it. {@code endsAt} is on this computer's clock, 0 when the menu did not say. */
+    public record Listing(Goods goods, double price, String seller, long endsAt, long seenAt) {
         public double each() {
             return price / Math.max(1, goods.count());
         }
@@ -77,158 +72,53 @@ public final class Market {
         }
     }
 
-    public record Sale(Goods goods, double price, String seller, long at) {}
+    public record Leader(String name, double value) {}
 
-    public record Stats(Map<String, Double> values) {
-        public double get(String key) {
-            return values.getOrDefault(key, 0.0);
+    /** How auctions can be ordered. */
+    public enum Sort {
+        LOWEST("Cheapest"), HIGHEST("Priciest"), RECENT("Newest"), ENDING("Ending");
+
+        public final String label;
+
+        Sort(String label) {
+            this.label = label;
         }
     }
 
-    public record Leader(String name, String uuid, double value) {}
+    /** The server's leaderboards. */
+    public enum Board {
+        MONEY("Money", "money", true), SHARDS("Shards", "shards", false), KILLS("Kills", "kills", false), DEATHS("Deaths", "deaths", false),
+        PLAYTIME("Playtime", "playtime", false), SELL("Made on /sell", "sell", true), SHOP("Spent in /shop", "shop", true),
+        BROKEN("Blocks broken", "brokenblocks", false), PLACED("Blocks placed", "placedblocks", false), MOBS("Mobs killed", "mobskilled", false);
 
-    public record Lookup(String name, String rank, String location) {}
+        public final String label;
+        public final String path;
+        public final boolean money;
 
-    // ------------------------------------------------------------------ reading
+        Board(String label, String path, boolean money) {
+            this.label = label;
+            this.path = path;
+            this.money = money;
+        }
 
-    static List<Listing> listings(JsonObject root, long now) {
-        List<Listing> out = new ArrayList<>();
-        JsonArray rows = array(root, "result");
-        long unit = 1;
-        List<Long> left = new ArrayList<>();
-        for (JsonElement e : rows) {
-            left.add((long) number(object(e), "time_left"));
+        public String format(double v) {
+            return this == PLAYTIME ? playtime(v) : money ? Amount.money(v) : v >= 100_000 ? Amount.compact(v) : Amount.full(v);
         }
-        for (long l : left) {
-            // The documentation does not say which unit it is; no auction runs for 23 days in seconds.
-            if (l > 2_000_000L) {
-                millis = true;
-            }
+
+        /** The leaderboard some lower-case text is about, or null. */
+        @Nullable
+        static Board named(String s) {
+            return s.contains("mob") ? MOBS : s.contains("kill") ? KILLS : s.contains("death") ? DEATHS : s.contains("playtime") || s.contains("play time") ? PLAYTIME
+                    : s.contains("broken") || s.contains("mined") ? BROKEN : s.contains("placed") ? PLACED : s.contains("shop") || s.contains("spent") ? SHOP
+                    : s.contains("sell") || s.contains("sold") ? SELL : s.contains("shard") ? SHARDS
+                    : s.contains("money") || s.contains("baltop") || s.contains("balance") || s.contains("rich") ? MONEY : null;
         }
-        if (!millis) {
-            unit = 1000;
-        }
-        int i = 0;
-        for (JsonElement e : rows) {
-            JsonObject o = object(e);
-            Goods g = goods(object(o.get("item")));
-            long t = left.get(i++);
-            if (g == null) {
-                continue;
-            }
-            JsonObject s = object(o.get("seller"));
-            out.add(new Listing(g, number(o, "price"), text(s, "name"), text(s, "uuid"), now + Math.max(0, t) * unit));
-        }
-        return out;
     }
 
-    private static volatile boolean millis;
-
-    static List<Sale> sales(JsonObject root) {
-        List<Sale> out = new ArrayList<>();
-        for (JsonElement e : array(root, "result")) {
-            JsonObject o = object(e);
-            Goods g = goods(object(o.get("item")));
-            if (g != null) {
-                out.add(new Sale(g, number(o, "price"), text(object(o.get("seller")), "name"), (long) number(o, "unixMillisDateSold")));
-            }
-        }
-        return out;
-    }
-
-    static List<Leader> leaders(JsonObject root) {
-        List<Leader> out = new ArrayList<>();
-        for (JsonElement e : array(root, "result")) {
-            JsonObject o = object(e);
-            out.add(new Leader(text(o, "username"), text(o, "uuid"), number(o, "value")));
-        }
-        return out;
-    }
-
-    static Stats stats(JsonObject root) {
-        Map<String, Double> m = new TreeMap<>();
-        for (Map.Entry<String, JsonElement> e : object(root.get("result")).entrySet()) {
-            m.put(e.getKey(), number(object(root.get("result")), e.getKey()));
-        }
-        return new Stats(m);
-    }
-
-    static Lookup lookup(JsonObject root) {
-        JsonObject o = object(root.get("result"));
-        return new Lookup(text(o, "username"), text(o, "rank"), text(o, "location"));
-    }
-
-    @Nullable
-    private static Goods goods(JsonObject o) {
-        String id = text(o, "id").toLowerCase(Locale.ROOT);
-        if (id.isEmpty()) {
-            return null;
-        }
-        if (id.indexOf(':') < 0) {
-            id = "minecraft:" + id;
-        }
-        List<String> lore = new ArrayList<>();
-        for (JsonElement l : array(o, "lore")) {
-            if (l.isJsonPrimitive() && lore.size() < 40) {
-                lore.add(clip(l.getAsString(), 200));
-            }
-        }
-        JsonObject data = object(o.get("enchants"));
-        Map<String, Integer> ench = new TreeMap<>();
-        for (Map.Entry<String, JsonElement> e : object(object(data.get("enchantments")).get("levels")).entrySet()) {
-            int lvl = (int) number(object(object(data.get("enchantments")).get("levels")), e.getKey());
-            if (lvl > 0 && ench.size() < 40) {
-                ench.put(e.getKey(), lvl);
-            }
-        }
-        JsonObject trim = object(data.get("trim"));
-        List<Goods> contents = new ArrayList<>();
-        for (JsonElement c : array(o, "contents")) {
-            Goods g = goods(object(c));
-            if (g != null && contents.size() < 54) {
-                contents.add(g);
-            }
-        }
-        return new Goods(id, Math.max(1, (int) number(o, "count")), clip(text(o, "display_name"), 120), List.copyOf(lore), ench,
-                blank(text(trim, "material")), blank(text(trim, "pattern")), List.copyOf(contents));
-    }
-
-    @Nullable
-    private static String blank(String s) {
-        return s.isBlank() ? null : s;
-    }
-
-    private static String clip(String s, int max) {
-        return s.length() > max ? s.substring(0, max) : s;
-    }
-
-    static JsonObject object(@Nullable JsonElement e) {
-        return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
-    }
-
-    static JsonArray array(JsonObject o, String key) {
-        JsonElement e = o.get(key);
-        return e != null && e.isJsonArray() ? e.getAsJsonArray() : new JsonArray();
-    }
-
-    static String text(JsonObject o, String key) {
-        JsonElement e = o.get(key);
-        return e != null && e.isJsonPrimitive() ? e.getAsString() : "";
-    }
-
-    /** A number, also when the API sends it as text (statistics are strings). */
-    static double number(JsonObject o, String key) {
-        String s = text(o, key);
-        if (s.isEmpty()) {
-            return 0;
-        }
-        try {
-            double v = Double.parseDouble(s);
-            return Double.isFinite(v) ? v : 0;
-        } catch (NumberFormatException e) {
-            double v = Amount.find(s);
-            return Double.isFinite(v) ? v : 0;
-        }
+    /** Playtime, from milliseconds. */
+    public static String playtime(double ms) {
+        long h = (long) (ms / 3_600_000.0);
+        return h >= 24 ? h / 24 + "d " + h % 24 + "h" : h + "h " + (long) (ms / 60_000.0) % 60 + "m";
     }
 
     /** "diamond_sword" as "Diamond Sword". */

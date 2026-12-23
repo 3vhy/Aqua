@@ -17,14 +17,15 @@ import java.util.StringJoiner;
 /** Everything listed on the auction house, with what each item usually sells for. */
 final class AuctionPage extends Page {
     private static String query = "";
-    private static DonutApi.Sort sort = DonutApi.Sort.RECENT;
+    private static Market.Sort sort = Market.Sort.RECENT;
     private static Items.Group group = Items.Group.ALL;
     private static String under = "";
 
     private String typed = query;
     private long typedAt;
-    private int page = 1;
-    private int salesPages = 1;
+    private List<Market.Listing> found = List.of();
+    private String foundFor = "";
+    private long foundAt;
     @Nullable private Market.Listing chosen;
     private String watchPrice = "";
 
@@ -36,25 +37,43 @@ final class AuctionPage extends Page {
         typed = query = q.strip();
         group = Items.Group.ALL;
         under = "";
-        page = 1;
         chosen = null;
     }
 
     @Override
     String tagline() {
-        DonutApi.Slot<?> s = ApiKey.present() ? DonutApi.get().auctions(query, sort, page) : null;
-        return s == null || s.value() == null ? "Everything on sale, with usual prices" : freshness(s) + ". You buy in the server's own menu.";
+        return "The auctions you have looked at. You buy in the server's own menu.";
+    }
+
+    @Override
+    boolean returns() {
+        return true;
+    }
+
+    private static String line() {
+        return query.isBlank() ? DonutHub.get().auction.get() : DonutLink.fill(DonutHub.get().auctionSearch.get(), query);
+    }
+
+    /** What was seen for this search; looked up again when something changes, and once a second. */
+    private List<Market.Listing> rows() {
+        String now = query + "\n" + sort + "\n" + group + "\n" + under + "\n" + Prices.version();
+        if (!now.equals(foundFor) || System.currentTimeMillis() - foundAt > 1000) {
+            foundFor = now;
+            foundAt = System.currentTimeMillis();
+            double max = Amount.parse(under);
+            List<Market.Listing> out = Seen.listings(query, sort);
+            out.removeIf(l -> !group.has(l.goods()) || !Double.isNaN(max) && l.each() > max);
+            found = out;
+        }
+        return found;
     }
 
     @Override
     float tools(Kit k, float right, float cy) {
-        String line = query.isBlank() ? DonutHub.get().auction.get() : DonutLink.fill(DonutHub.get().auctionSearch.get(), query);
-        float w = Kit.buttonWidth("Open on server", Icon.SERVER);
-        command(k, "auction.open", right - w, cy - 17, w, "Open on server", Icon.SERVER, Kit.Style.ACCENT, line);
-        if (k.round("auction.refresh", right - w - 44, cy - 17, 34, Icon.RESET, "Refresh")) {
-            DonutApi.get().auctions(query, sort, page).refresh();
-        }
-        return right - w - 44;
+        String label = query.isBlank() ? "Open on server" : "Search on server";
+        float w = Kit.buttonWidth(label, Icon.SERVER);
+        command(k, "auction.open", right - w, cy - 17, w, label, Icon.SERVER, Kit.Style.ACCENT, line());
+        return right - w;
     }
 
     @Override
@@ -70,7 +89,6 @@ final class AuctionPage extends Page {
         String s = q.strip();
         if (!s.equalsIgnoreCase(query)) {
             query = s;
-            page = 1;
             chosen = null;
         }
         MarketStore.recent(MarketStore.searches(), s);
@@ -91,9 +109,8 @@ final class AuctionPage extends Page {
         if (typedAt != 0 && System.currentTimeMillis() - typedAt > 700) {
             typedAt = 0;
             query = typed.strip();
-            page = 1;
         }
-        DonutApi.Sort[] all = DonutApi.Sort.values();
+        Market.Sort[] all = Market.Sort.values();
         String[] names = new String[all.length];
         for (int i = 0; i < all.length; i++) {
             names[i] = all[i].label;
@@ -101,7 +118,6 @@ final class AuctionPage extends Page {
         int now = k.segments("auction.sort", x + w - seg, y, seg, 34, names, sort.ordinal());
         if (now != sort.ordinal()) {
             sort = all[now];
-            page = 1;
             k.scrollTop("auction.list");
         }
         float cx = x;
@@ -122,41 +138,17 @@ final class AuctionPage extends Page {
         float ly = cy + 36;
         float lh = h - (ly - y);
         float lw = chosen != null ? w - 306 : w;
-        DonutApi.Slot<List<Market.Listing>> s = DonutApi.get().auctions(query, sort, page);
-        if (ApiKey.present()) {
-            // What things usually cost comes from the list of recent sales.
-            DonutApi.get().sales(1);
-        }
-        if (waiting(k, s, x, ly, lw, lh)) {
-            return;
-        }
-        double max = Amount.parse(under);
-        List<Market.Listing> rows = new ArrayList<>();
-        for (Market.Listing l : s.value()) {
-            if (group.has(l.goods()) && (Double.isNaN(max) || l.each() <= max)) {
-                rows.add(l);
-            }
-        }
-        float foot = 40;
+        List<Market.Listing> rows = rows();
+        float foot = 30;
         if (rows.isEmpty()) {
-            boolean filtered = !s.value().isEmpty();
-            k.message(x, ly, lw, lh - foot, Icon.SEARCH, "Nothing here", filtered ? "The filters hide everything on this page." : "No auctions match this search.");
+            boolean any = !Seen.all().isEmpty();
+            boolean words = !query.isBlank();
+            nothing(k, x, ly, lw, lh, words ? Icon.SEARCH : Icon.BOX, words ? "Not seen yet" : any ? "Nothing here" : "Open the auction house once",
+                    any && !words ? "The filters hide everything you have seen." : "Every page you look at on the server is remembered here, with its prices.",
+                    words ? "Search on server" : "Open on server", line());
         } else {
             list(k, x, ly, lw - 8, lh - foot, rows, lw);
-        }
-        float fy = y + h - 30;
-        k.label(rows.size() == s.value().size() ? rows.size() + " on this page" : rows.size() + " of " + s.value().size() + " on this page", x + 4, fy + 15, 11.5f, Weight.MEDIUM, k.soft());
-        String p = "Page " + page;
-        float pw = Kit.width(p, 12, Weight.SEMIBOLD);
-        float mid = x + lw - 48 - pw / 2f;
-        k.middle(p, mid, fy + 15, 12, Weight.SEMIBOLD, k.text());
-        if (page > 1 && k.round("auction.prev", mid - pw / 2f - 40, fy, 30, Icon.CHEVRON_LEFT, "Previous page")) {
-            page--;
-            k.scrollTop("auction.list");
-        }
-        if (!s.value().isEmpty() && k.round("auction.next", mid + pw / 2f + 10, fy, 30, Icon.CHEVRON_RIGHT, "Next page")) {
-            page++;
-            k.scrollTop("auction.list");
+            k.label(rows.size() == 1 ? "1 auction seen" : Amount.full(rows.size()) + " auctions seen. Some may be sold by now.", x + 4, y + h - 12, 11.5f, Weight.MEDIUM, k.soft(), lw - 8);
         }
         if (chosen != null) {
             detail(k, x + w - 294, ly, 294, lh, false);
@@ -178,7 +170,6 @@ final class AuctionPage extends Page {
             if (k.card("auction.row." + i, 0, ry, w, 50, 13, on)) {
                 chosen = on ? null : l;
                 watchPrice = "";
-                salesPages = 1;
             }
             ItemStack st = Items.stack(g);
             k.item(st, 10, ry + 9, 32, true);
@@ -190,9 +181,9 @@ final class AuctionPage extends Page {
             if (roomy) {
                 k.label(sub.isEmpty() ? g.count() > 1 ? g.count() + " pieces" : "Single" : sub, 54, ry + 34, 11, Weight.REGULAR, k.soft(), name);
                 float hx = w - priceW - 200;
-                k.head(l.sellerId(), l.seller(), hx, ry + 15, 20);
+                k.head(null, l.seller(), hx, ry + 15, 20);
                 k.label(l.seller(), hx + 28, ry + 18, 11.5f, Weight.MEDIUM, k.soft(), 150);
-                k.label(Amount.duration(l.endsAt() - now) + " left", hx + 28, ry + 34, 11, Weight.REGULAR, k.faint(), 150);
+                k.label(l.endsAt() == 0 ? seen(l.seenAt()) : Amount.duration(l.endsAt() - now) + " left", hx + 28, ry + 34, 11, Weight.REGULAR, k.faint(), 150);
             } else {
                 k.label(sub.isEmpty() ? l.seller() : sub, 54, ry + 34, 11, Weight.REGULAR, k.soft(), name);
             }
@@ -238,8 +229,8 @@ final class AuctionPage extends Page {
             return;
         }
         k.label(Items.name(g), px + 64, y + 28, 14.5f, Weight.SEMIBOLD, k.text(), pw - 64 - 32);
-        k.head(l.sellerId(), l.seller(), px + 64, y + 42, 16);
-        k.label(l.seller() + ", " + Amount.duration(l.endsAt() - System.currentTimeMillis()) + " left", px + 86, y + 50, 11.5f, Weight.MEDIUM, k.soft(), pw - 90);
+        k.head(null, l.seller(), px + 64, y + 42, 16);
+        k.label(l.seller() + (l.endsAt() == 0 ? "" : ", " + Amount.duration(l.endsAt() - System.currentTimeMillis()) + " left"), px + 86, y + 50, 11.5f, Weight.MEDIUM, k.soft(), pw - 90);
 
         Prices.Typical t = Prices.typical(g);
         float half = pw / 2f;
@@ -251,29 +242,18 @@ final class AuctionPage extends Page {
         float ky = y + 126;
         if (sold.isEmpty()) {
             k.pane(px, ky, pw, chartH, 14);
-            boolean busy = DonutApi.get().sales(salesPages).loading();
-            if (busy) {
-                k.spinner(px + pw / 2f, ky + chartH / 2f, 11);
-            } else {
-                k.middle("No recent sales seen", px + pw / 2f, ky + chartH / 2f, 12.5f, Weight.MEDIUM, k.soft());
-            }
+            k.middle("No prices seen yet", px + pw / 2f, ky + chartH / 2f, 12.5f, Weight.MEDIUM, k.soft());
         } else {
             List<Chart.Dot> dots = new ArrayList<>();
             for (Prices.Point p : sold.subList(Math.max(0, sold.size() - 160), sold.size())) {
-                dots.add(new Chart.Dot(p.at(), p.each(), p.count() > 1 ? "each, " + p.count() + " sold" : "each"));
+                dots.add(new Chart.Dot(p.at(), p.each(), p.count() > 1 ? "each, for " + p.count() : "each"));
             }
             Chart.draw(k, px, ky, pw, chartH, dots, false, t == null ? Double.NaN : t.each(), t == null ? null : "usual " + Amount.money(t.each()), Amount::money);
         }
         float ty = ky + chartH + 14;
         boolean exact = sold.size() >= 3 && sold.get(0).key().equals(g.key());
-        String note = sold.isEmpty() ? "" : sold.size() + (sold.size() == 1 ? " sale" : " sales") + (exact || g.enchants().isEmpty() ? "" : ", other enchantments too");
-        k.label(note, px, ty, 11, Weight.MEDIUM, k.soft(), pw - 96);
-        DonutApi.Slot<?> older = salesPages > 1 && ApiKey.present() ? DonutApi.get().sales(salesPages) : null;
-        if (salesPages < 10) {
-            if (k.button("auction.older", px + pw - 92, ty - 12, 92, 24, older != null && older.loading() ? "Loading" : "Older sales", null, Kit.Style.QUIET)) {
-                salesPages++;
-            }
-        }
+        String note = sold.isEmpty() ? "" : sold.size() + (sold.size() == 1 ? " price seen" : " prices seen") + (exact || g.enchants().isEmpty() ? "" : ", other enchantments too");
+        k.label(note, px, ty, 11, Weight.MEDIUM, k.soft(), pw);
         float by = y + h - 122;
         k.section("Tell me when one is listed for less", px, by - 6 + 6);
         watchPrice = k.field("auction.watch.price", px, by + 12, pw - 96, 32, watchPrice, t != null ? Amount.compact(t.each() * 0.85) : "Price each", 14, null, v -> watchPrice = v, null);

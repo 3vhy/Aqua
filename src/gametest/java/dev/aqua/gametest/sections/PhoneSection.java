@@ -196,6 +196,7 @@ public final class PhoneSection extends Section {
             model(m[0], m[1]);
             ticks(10);
             shot("phone_hand_" + m[0].toLowerCase());
+            whole(m[0]);
             for (Perspective p : new Perspective[]{Perspective.THIRD_PERSON_FRONT, Perspective.THIRD_PERSON_BACK}) {
                 context.runOnClient(mc -> mc.options.setPerspective(p));
                 ticks(6);
@@ -204,9 +205,85 @@ public final class PhoneSection extends Section {
             context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
         }
         model("EIGHTEEN_PRO", "ORANGE");
+        handSizes();
+        wheel();
         key(GLFW.GLFW_KEY_H);
         ticks(25);
         check(context.computeOnClient(mc -> !PhoneModule.get().isOut() && PhoneState.held() < 0.05f), "H puts the phone away");
+    }
+
+    /** The whole phone, its lower end too, is on the screen. */
+    private void whole(String when) {
+        float[] e = context.computeOnClient(mc -> dev.aqua.client.phone.hand.PhoneHand.ends());
+        check(e[0] > -1 && e[1] < 1 && e[1] - e[0] > 0.7f, "The whole phone is on the screen, " + when + ": from " + e[0] + " to " + e[1]);
+    }
+
+    private void handSizes() {
+        int fov = context.computeOnClient(mc -> mc.options.getFov().getValue());
+        for (int f : new int[]{30, 95, 110}) {
+            context.runOnClient(mc -> mc.options.getFov().setValue(f));
+            ticks(5);
+            whole("field of view " + f);
+            if (f > 30) {
+                shot("phone_hand_fov_" + f);
+            }
+        }
+        context.runOnClient(mc -> mc.options.getFov().setValue(fov));
+        int[] was = context.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight()});
+        for (int[] s : new int[][]{{1920, 1080}, {2100, 900}, {900, 900}, {640, 960}}) {
+            context.getInput().resizeWindow(s[0], s[1]);
+            ticks(8);
+            whole(s[0] + "x" + s[1]);
+            shot("phone_hand_" + s[0] + "x" + s[1]);
+        }
+        context.getInput().resizeWindow(was[0], was[1]);
+        ticks(5);
+        set("phone", "hand_size", "1.5");
+        ticks(5);
+        whole("largest size");
+        shot("phone_hand_large");
+        set("phone", "hand_size", "1.0");
+    }
+
+    private float scrolled() {
+        return context.computeOnClient(mc -> ((dev.aqua.client.phone.ui.UiApp) PhoneOs.get().front()).ui().scrolled());
+    }
+
+    /** The wheel scrolls the phone in the hand; with the hotbar key held it changes the slot as usual. */
+    private void wheel() {
+        context.runOnClient(mc -> {
+            PhoneOs.get().unlock();
+            PhoneOs.get().open("store");
+            mc.player.getInventory().setSelectedSlot(3);
+        });
+        ticks(20);
+        shot("phone_hand_scroll_before");
+        float before = scrolled();
+        for (int i = 0; i < 5; i++) {
+            context.getInput().scroll(-1);
+            ticks(2);
+        }
+        ticks(10);
+        shot("phone_hand_scroll_after");
+        int[] slot = {context.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot())};
+        check(slot[0] == 3, "The wheel leaves the hotbar alone while the phone is out");
+        check(scrolled() > before + 100, "The wheel scrolls the phone in the hand");
+        context.getInput().holdKey(GLFW.GLFW_KEY_LEFT_ALT);
+        ticks(2);
+        context.getInput().scroll(-1);
+        ticks(2);
+        context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_ALT);
+        check(context.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()) == 4, "With Left Alt held the wheel changes the slot");
+        set("phone", "hand_wheel", "false");
+        context.getInput().scroll(-1);
+        ticks(2);
+        check(context.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()) == 5, "Switched off, the wheel is the hotbar's again");
+        set("phone", "hand_wheel", "true");
+        context.runOnClient(mc -> {
+            PhoneOs.get().goHome();
+            mc.player.getInventory().setSelectedSlot(0);
+        });
+        ticks(5);
     }
 
     private void shell() {

@@ -14,12 +14,12 @@ The largest update so far. Settings, configs, themes and keys from 1.4 carry ove
   the phone.
 - **VR mode.** A home around you with apps, a cinema and surroundings, on a normal monitor. With the Vivecraft mod it
   points with your controllers (not tried with a real headset).
-- **Aqua Phone.** A 3D phone in your left hand that works while you walk: web, Shorts, Instagram, TikTok, music, camera,
+- **Aqua Phone.** A 3D phone in your left hand that works while you walk, scrolled with the mouse wheel: web, Shorts, Instagram, TikTok, music, camera,
   games and an app store. Other mods can add apps.
 - **Web Browser** with real pages, and a mini player for videos while you play.
 - **Friends, messages, voice and video calls** across servers, encrypted, through a relay you or a friend runs.
 - **Donut SMP**: auctions, orders, shop, prices, stats and quick commands in one window; glass versions of the server's
-  menus; price alerts; money made this session.
+  menus; price alerts; money made this session. No API key: prices, stats and leaderboards come from the server menus you open.
 - **Payments, Pay and Pay Effects**: a log with a minimum and maximum, one-click pay, and effects that grow with the
   amount. **Auction Host**: a floating, spinning item with a big countdown; payments become bids.
   **Gambling Table**: coin flip, dice and a wheel with results players can check, play chips by default.

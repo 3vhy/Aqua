@@ -5,23 +5,31 @@ Players, Leaderboards, Baltop, your money and your watch list.
 
 - **One click sends one command.** Aqua never buys, bids, sells or pays by itself. Commands work only on donutsmp.net
   unless you allow other servers.
-- **Buying**: search the auction house in Aqua, click an item, and its button opens the same search in the server's own
-  menu. You confirm the purchase there.
+- **Buying**: open the auction house from Aqua. Every auction page you look at is remembered, so you can search and sort
+  what you have seen, with usual prices and a price history. An item's button opens the same search in the server's own
+  menu. You confirm the purchase there. Close the menu and you are back in Aqua's window (can be switched off).
 - **Shop**: buttons for the shop's categories. A click opens the shop and marks the category for you.
 - **Quick commands**: tiles you can change; keys 1 to 9 work too.
-- **Glass Menus** shows the server's auction, order and shop menus bigger, on glass, with search and usual prices under
-  the items. One click stays one click.
-- **Price Watch** tells you when an item is listed under your price. It never buys.
-- **Sell** lists what you carry with its usual auction price.
+- **Glass Menus** shows the server's auction, order and shop menus bigger, on glass, with search and prices under the
+  items; green prices are clearly under the usual one. One click stays one click.
+- **Price Watch** tells you when an item on a page you open is under your price. **Check now** searches for
+  it with one command. It never buys and never opens pages by itself.
+- **Sell** lists what you carry with its usual asking price.
 - **Money Tracker** shows the money you made this session, read from the sidebar, with a graph.
 
-## Your key
+## Where the numbers come from
 
-Auctions, prices, stats and leaderboards come from Donut SMP's public API, which gives every player their own free key.
-Open **Connect** and press the button that asks the server for one (`/api`). The key is kept in a file of its own on this
-computer, goes only to `api.donutsmp.net`, and is never part of an export, a share code or a log.
+There is no key and nothing to set up. Aqua reads what the server shows you:
+
+- **Prices**: the auction pages you open. The more you look at, the better the usual prices. They are asking prices, not
+  what things finally sold for.
+- **Player stats**: `/stats`, sent once when you press Look up. Your own numbers come from the sidebar.
+- **Leaderboards**: `/baltop` and the server's leaderboard menu, once you open them.
+
+It is all kept in `config/aqua/donut` on this computer.
 
 ## Limits
 
-- The API is Donut SMP's own: when it is slow or changes, those pages say so.
-- The parts that talk to the server were tested against a stand-in for its menus, messages and API, not on the live server.
+- An auction you saw a while ago may be sold by now.
+- The parts that read the server were tested against a stand-in for its menus and messages, not on the live server. If a
+  menu there is written differently, that page stays empty and the menu itself still works. Command names can be changed in the Donut SMP module.

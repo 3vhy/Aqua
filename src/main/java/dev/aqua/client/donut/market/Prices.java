@@ -15,9 +15,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Sales your game has seen in the API's transaction list, kept on this computer so a price history
- * grows over time (the API itself only lists the latest 1000 sales of the whole server). Client
- * thread only; the file is read and written in the background.
+ * Asking prices of the auctions you have looked at, kept on this computer so a price history grows
+ * over time. Each auction counts once. Client thread only; the file is read and written in the
+ * background.
  */
 public final class Prices {
     private Prices() {}
@@ -25,17 +25,17 @@ public final class Prices {
     private static final int KEEP = 12_000;
     private static final long KEEP_MS = 21L * 24 * 3600 * 1000;
 
-    /** One sale: the price of a single item, when, and of what. */
+    /** One auction seen: the price of a single item, when, and of what. */
     public record Point(String id, String key, double each, int count, long at) {}
 
-    /** What an item usually costs. {@code exact} is false when only other versions of the item were sold. */
+    /** What an item is usually listed for. {@code exact} is false when only other versions of the item were seen. */
     public record Typical(double each, double low, double high, int sales, boolean exact) {}
 
     private static final List<Point> POINTS = new ArrayList<>();
     private static final Set<Long> SEEN = new HashSet<>();
     private static boolean loaded;
     private static boolean dirty;
-    /** Changes whenever new sales arrive (for caches). */
+    /** Changes whenever new prices arrive (for caches). */
     private static int version;
 
     public static int version() {
@@ -48,7 +48,7 @@ public final class Prices {
     }
 
     private static Path file() {
-        return Aqua.config().dir().resolve("donut").resolve("sales.tsv");
+        return Aqua.config().dir().resolve("donut").resolve("prices.tsv");
     }
 
     private static void load() {
@@ -91,13 +91,12 @@ public final class Prices {
         return true;
     }
 
-    static void learn(List<Market.Sale> sales) {
+    static void learn(List<Market.Listing> fresh) {
         load();
         boolean any = false;
-        for (Market.Sale s : sales) {
-            int n = Math.max(1, s.goods().count());
-            if (s.price() > 0 && s.at() > 0) {
-                any |= add(new Point(s.goods().id(), s.goods().key().replace('\t', ' ').replace('\n', ' '), s.price() / n, n, s.at()));
+        for (Market.Listing l : fresh) {
+            if (l.price() > 0) {
+                any |= add(new Point(l.goods().id(), l.goods().key().replace('\t', ' ').replace('\n', ' '), l.each(), Math.max(1, l.goods().count()), l.seenAt()));
             }
         }
         if (any) {
@@ -110,7 +109,7 @@ public final class Prices {
         }
     }
 
-    /** Writes new sales to disk in the background (called when a Donut screen closes). */
+    /** Writes new prices to disk in the background (called when a Donut screen closes). */
     public static void save() {
         if (!dirty) {
             return;
@@ -125,7 +124,7 @@ public final class Prices {
             }
             try {
                 Files.createDirectories(f.getParent());
-                Path tmp = f.resolveSibling("sales.tmp");
+                Path tmp = f.resolveSibling("prices.tmp");
                 Files.writeString(tmp, b, StandardCharsets.UTF_8);
                 Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException ignored) {
@@ -136,7 +135,7 @@ public final class Prices {
         t.start();
     }
 
-    /** For the tests: forgets every sale in memory. */
+    /** For the tests: forgets every price in memory. */
     public static void clear() {
         POINTS.clear();
         SEEN.clear();
@@ -145,7 +144,7 @@ public final class Prices {
         version++;
     }
 
-    /** Sales of exactly this kind of item, oldest first; of any version of it when there are fewer than three. */
+    /** Prices of exactly this kind of item, oldest first; of any version of it when there are fewer than three. */
     public static List<Point> history(Market.Goods g) {
         load();
         List<Point> exact = pick(g, true);
@@ -164,7 +163,7 @@ public final class Prices {
         return out;
     }
 
-    /** The middle price of recent sales (the median, so one silly sale does not move it), or null. */
+    /** The middle of recent prices (the median, so one silly price does not move it), or null. */
     @Nullable
     public static Typical typical(Market.Goods g) {
         load();

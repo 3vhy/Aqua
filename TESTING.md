@@ -32,7 +32,7 @@ hud, sky_lyrics_world, materials, audit, tp_macro, module_matrix, memory (nothin
 
 | Feature | In the tests |
 |---|---|
-| Donut SMP | A local server with menus, chat lines and a web interface built after the server's public ones. No test ever joined donutsmp.net |
+| Donut SMP | A local server with menus, chat lines built after the server's public ones. No test ever joined donutsmp.net |
 | Calls, messages, video, friends | Aqua's real relay program on this computer, with two sides talking through it. No microphone or camera |
 | Browser | A real Chromium with local pages; Google, YouTube, TikTok and Instagram were also opened by hand once, without signing in |
 | Giveaways | Local pages and interfaces shaped like Twitch, YouTube and TikTok chat |

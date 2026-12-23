@@ -78,15 +78,20 @@ public final class MoneyTracker extends HudWidget {
         gained = lost = 0;
     }
 
-    /** Small capitals and other look-alike letters servers use in sidebars, as plain ones. */
-    static String plain(String s) {
+    /** Small capitals and other look-alike letters servers use in sidebars and menus, as plain ones, without colour codes. */
+    static String clean(String s) {
         String small = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
         StringBuilder b = new StringBuilder(s.length());
         for (char c : s.toCharArray()) {
             int i = small.indexOf(c);
             b.append(i >= 0 ? (char) ('a' + i) : c);
         }
-        return b.toString().replaceAll("§.", "").toLowerCase(Locale.ROOT);
+        return b.toString().replaceAll("§.", "");
+    }
+
+    /** {@link #clean} in lower case. */
+    static String plain(String s) {
+        return clean(s).toLowerCase(Locale.ROOT);
     }
 
     /** The balance in one sidebar line, or NaN. */
@@ -103,25 +108,27 @@ public final class MoneyTracker extends HudWidget {
         return Double.isNaN(v) ? Amount.find(s) : v;
     }
 
-    /** The balance the sidebar shows now, or NaN when it has none. */
-    public double sidebar() {
-        if (mc.world == null) {
-            return Double.NaN;
+    /** The lines of the sidebar in no particular order; empty without one. */
+    static java.util.List<String> lines() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        ScoreboardObjective o = mc.world == null ? null : mc.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
+        if (o == null) {
+            return out;
         }
         Scoreboard sb = mc.world.getScoreboard();
-        ScoreboardObjective o = sb.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
-        if (o == null) {
-            return Double.NaN;
-        }
         for (ScoreboardEntry e : sb.getScoreboardEntries(o)) {
-            if (e.hidden()) {
-                continue;
+            if (!e.hidden()) {
+                String name = Team.decorateName(sb.getScoreHolderTeam(e.owner()), e.name()).getString();
+                out.add(clean(e.numberFormatOverride() == null ? name : name + " " + e.formatted(e.numberFormatOverride()).getString()));
             }
-            String name = Team.decorateName(sb.getScoreHolderTeam(e.owner()), e.name()).getString();
-            double v = read(name);
-            if (Double.isNaN(v) && e.numberFormatOverride() != null) {
-                v = read(name + " " + e.formatted(e.numberFormatOverride()).getString());
-            }
+        }
+        return out;
+    }
+
+    /** The balance the sidebar shows now, or NaN when it has none. */
+    public double sidebar() {
+        for (String line : lines()) {
+            double v = read(line);
             if (!Double.isNaN(v)) {
                 return v;
             }

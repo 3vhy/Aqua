@@ -1,19 +1,17 @@
 package dev.aqua.gametest.sections;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
 import dev.aqua.client.Aqua;
 import dev.aqua.client.donut.kit.Kit;
 import dev.aqua.client.donut.market.Amount;
-import dev.aqua.client.donut.market.ApiKey;
-import dev.aqua.client.donut.market.DonutApi;
 import dev.aqua.client.donut.market.DonutLink;
 import dev.aqua.client.donut.market.GlassMenuScreen;
+import dev.aqua.client.donut.market.Market;
 import dev.aqua.client.donut.market.MarketScreen;
 import dev.aqua.client.donut.market.MarketStore;
 import dev.aqua.client.donut.market.MoneyTracker;
 import dev.aqua.client.donut.market.Prices;
+import dev.aqua.client.donut.market.Seen;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
@@ -32,36 +30,22 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Function;
 
-/** Donut SMP tools against a stand-in API on this computer and server menus of the test world. */
+/** Donut SMP tools with the server menus, chat replies and sidebar of a stand-in server: the test world. */
 @SuppressWarnings("UnstableApiUsage")
 public final class DonutSection extends Section {
-    private static final String KEY = "test0123456789abcdefKEYzz9k";
     private static final List<String> COMMANDS = new CopyOnWriteArrayList<>();
     private static final List<String> SLOT_CLICKS = new CopyOnWriteArrayList<>();
-    private static final List<String> REQUESTS = new CopyOnWriteArrayList<>();
-    private static volatile String mood = "ok";
 
     @Override
     protected void run() {
         int before = problems();
-        HttpServer api = null;
         int[] size = context.computeOnClient(mc -> new int[]{mc.getWindow().getWidth(), mc.getWindow().getHeight(), mc.options.getGuiScale().getValue()});
         try {
-            api = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            api.createContext("/", DonutSection::answer);
-            api.start();
-            int port = api.getAddress().getPort();
             context.runOnClient(mc -> {
-                DonutApi.useLocal("http://127.0.0.1:" + port);
-                ApiKey.remove();
+                Seen.clear();
                 MarketStore.fresh();
                 Prices.clear();
             });
@@ -70,7 +54,7 @@ public final class DonutSection extends Section {
             command("time set 1000");
             amounts();
             home();
-            connect();
+            empty();
             auction();
             watch();
             orders();
@@ -80,15 +64,12 @@ public final class DonutSection extends Section {
             players();
             boards();
             money();
-            limits();
+            files();
             sizes();
-        } catch (IOException e) {
-            check(false, "The stand-in API starts: " + e);
         } finally {
             context.runOnClient(mc -> {
                 mc.setScreen(null);
-                DonutApi.useLocal(null);
-                ApiKey.remove();
+                Seen.clear();
                 Prices.clear();
                 MarketStore.fresh();
                 for (String id : List.of("price_watch", "money_tracker")) {
@@ -97,9 +78,6 @@ public final class DonutSection extends Section {
             });
             set("donut_hub", "any_server", "false");
             size(size[0], size[1], size[2]);
-            if (api != null) {
-                api.stop(0);
-            }
         }
         noProblemsSince(before, "Donut SMP");
     }
@@ -163,7 +141,7 @@ public final class DonutSection extends Section {
     private void commands() {
         sp.getServer().runOnServer(s -> {
             var d = s.getCommandManager().getDispatcher();
-            for (String c : new String[]{"ah", "order", "shop", "sell", "spawn", "home", "rtp", "bal", "baltop", "stats", "api"}) {
+            for (String c : new String[]{"ah", "order", "shop", "sell", "spawn", "home", "rtp", "bal", "baltop", "stats", "leaderboards"}) {
                 if (d.getRoot().getChild(c) != null) {
                     continue;
                 }
@@ -180,12 +158,79 @@ public final class DonutSection extends Section {
 
     private static int run(ServerPlayerEntity p, String line) {
         COMMANDS.add(line);
-        if (line.equals("api")) {
-            p.sendMessage(Text.literal("Your API key: " + KEY));
-        } else if (line.startsWith("shop") || line.startsWith("ah") && !line.startsWith("ah sell")) {
-            menu(p, line.startsWith("shop") ? "ꜱʜᴏᴘ" : "Auction House");
+        String rest = line.contains(" ") ? line.substring(line.indexOf(' ') + 1) : "";
+        if (line.startsWith("shop")) {
+            menu(p, "ꜱʜᴏᴘ");
+        } else if (line.startsWith("ah") && !line.startsWith("ah sell")) {
+            show(p, "ᴀᴜᴄᴛɪᴏɴ (Page 1)", auctions(rest));
+        } else if (line.equals("stats Steve")) {
+            // This server answers in chat for one player, and with a menu for the others.
+            for (String l : new String[]{"Steve's stats", "§aᴍᴏɴᴇʏ: §f$8.1M", "Shards: 95", "Kills: 512", "Deaths: 120", "Playtime: 10d 18h"}) {
+                p.sendMessage(Text.literal(l));
+            }
+        } else if (line.startsWith("stats")) {
+            show(p, "ꜱᴛᴀᴛꜱ", List.of(info(Items.EMERALD, "§aᴍᴏɴᴇʏ", "$12.45M"), info(Items.AMETHYST_SHARD, "Shards", "812"), info(Items.DIAMOND_SWORD, "Kills: 341", "Kill streak: 9"),
+                    info(Items.SKELETON_SKULL, "Deaths", "120"), info(Items.CLOCK, "ᴘʟᴀʏᴛɪᴍᴇ", "§710d 18h 36m"), info(Items.ZOMBIE_HEAD, "Mobs Killed", "9,120"),
+                    info(Items.IRON_PICKAXE, "Blocks Broken", "190,233"), info(Items.BRICKS, "Blocks Placed", "48,211"), info(Items.HOPPER, "Made from /sell", "$6.1M"),
+                    info(Items.GOLD_INGOT, "Spent in /shop", "$2.3M")));
+        } else if (line.equals("baltop")) {
+            List<ItemStack> l = new java.util.ArrayList<>();
+            for (int i = 0; i < 40; i++) {
+                l.add(info(Items.PLAYER_HEAD, "#" + (i + 1) + " " + NAMES[i % NAMES.length] + (i < 12 ? "" : i), "ʙᴀʟᴀɴᴄᴇ: $" + String.format(java.util.Locale.ROOT, "%.2f", 9800.0 / (i + 1)) + "M"));
+            }
+            show(p, "Baltop", l);
+        } else if (line.equals("leaderboards")) {
+            List<ItemStack> l = new java.util.ArrayList<>();
+            for (String b : new String[]{"Kills", "Playtime"}) {
+                String[] rows = new String[10];
+                for (int i = 0; i < 10; i++) {
+                    rows[i] = "§e" + (i + 1) + ". §f" + NAMES[i] + " §7- §a" + (b.equals("Kills") ? String.valueOf(5000 - i * 311) : 200 - i * 7 + "d 4h");
+                }
+                l.add(info(Items.PAPER, b, rows));
+            }
+            show(p, "Leaderboards", l);
         }
         return 1;
+    }
+
+    private static final String[] NAMES = {"Alex", "Steve", "Mumbo", "Grian", "Pearl", "Etho", "Bdubs", "Impulse", "Scar", "Cleo", "Joel", "Gem"};
+
+    private static ItemStack info(Item item, String name, String... lore) {
+        ItemStack st = new ItemStack(item);
+        st.set(DataComponentTypes.CUSTOM_NAME, Text.literal(name));
+        st.set(DataComponentTypes.LORE, new LoreComponent(java.util.Arrays.stream(lore).map(l -> (Text) Text.literal(l)).toList()));
+        return st;
+    }
+
+    private record Fake(Item item, int count, double price) {}
+
+    private static final Fake[] FAKES = {new Fake(Items.DIAMOND_SWORD, 1, 180), new Fake(Items.NETHERITE_INGOT, 4, 1400), new Fake(Items.ELYTRA, 1, 3900), new Fake(Items.TOTEM_OF_UNDYING, 1, 9.5),
+            new Fake(Items.GOLDEN_APPLE, 64, 128), new Fake(Items.TNT, 64, 64), new Fake(Items.DIAMOND, 32, 48), new Fake(Items.SHULKER_BOX, 1, 750)};
+
+    /** A page of auctions, some of them cheap. */
+    private static List<ItemStack> auctions(String search) {
+        List<ItemStack> out = new java.util.ArrayList<>();
+        for (int i = 0; out.size() < 45 && i < 200; i++) {
+            Fake f = FAKES[i % FAKES.length];
+            if (!f.item.getName().getString().toLowerCase(java.util.Locale.ROOT).contains(search.toLowerCase(java.util.Locale.ROOT))) {
+                continue;
+            }
+            ItemStack st = new ItemStack(f.item, f.count);
+            double price = f.price * (i % 11 == 6 ? 0.6 : 1 + (i % 7) * 0.03);
+            st.set(DataComponentTypes.LORE, new LoreComponent(List.of(Text.literal("§7ᴘʀɪᴄᴇ: §a$" + String.format(java.util.Locale.ROOT, "%.2fK", price)),
+                    Text.literal("§7ꜱᴇʟʟᴇʀ: §f" + NAMES[i % NAMES.length]), Text.literal("§7ᴛɪᴍᴇ ʟᴇꜰᴛ: §f" + (i % 40 + 2) + "h 12m"), Text.literal("§eClick to buy"))));
+            out.add(st);
+        }
+        return out;
+    }
+
+    private static void show(ServerPlayerEntity p, String title, List<ItemStack> items) {
+        SimpleInventory inv = new SimpleInventory(54);
+        for (int i = 0; i < Math.min(45, items.size()); i++) {
+            inv.setStack(i, items.get(i));
+        }
+        inv.setStack(53, info(Items.ARROW, "Next page"));
+        p.openHandledScreen(new SimpleNamedScreenHandlerFactory((id, pi, pl) -> new Menu(id, pi, inv), Text.literal(title)));
     }
 
     private static ItemStack goods(Item item, String price) {
@@ -224,98 +269,6 @@ public final class DonutSection extends Section {
         }
     }
 
-    // ------------------------------------------------------------------ the stand-in API
-
-    private static final String[] NAMES = {"Alex", "Steve", "Mumbo", "Grian", "Pearl", "Etho", "Bdubs", "Impulse", "Scar", "Cleo", "Joel", "Gem"};
-
-    private static void answer(HttpExchange x) throws IOException {
-        String path = x.getRequestURI().getPath();
-        String body = new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        REQUESTS.add(path + " " + body);
-        int code = 200;
-        String out;
-        String auth = x.getRequestHeaders().getFirst("Authorization");
-        if (!("Bearer " + KEY).equals(auth)) {
-            code = 401;
-            out = "{\"status\":401,\"reason\":\"Unauthorized\",\"message\":\"Please generate an API Key in game with /api\"}";
-        } else if (mood.equals("busy")) {
-            code = 429;
-            x.getResponseHeaders().add("Retry-After", "20");
-            out = "{}";
-        } else if (mood.equals("broken")) {
-            out = "not json";
-        } else if (path.startsWith("/v1/auction/list/")) {
-            out = auctions(body);
-        } else if (path.startsWith("/v1/auction/transactions/")) {
-            out = sales(Integer.parseInt(path.substring(path.lastIndexOf('/') + 1)));
-        } else if (path.startsWith("/v1/leaderboards/")) {
-            StringBuilder b = new StringBuilder();
-            for (int i = 0; i < 40; i++) {
-                b.append(i > 0 ? "," : "").append("{\"username\":\"").append(NAMES[i % NAMES.length]).append(i < 12 ? "" : i).append("\",\"uuid\":\"\",\"value\":\"")
-                        .append(9_800_000_000L / (i + 1)).append("\"}");
-            }
-            out = "{\"status\":200,\"result\":[" + b + "]}";
-        } else if (path.startsWith("/v1/stats/") && !path.endsWith("Nobody")) {
-            boolean a = path.endsWith("Alex");
-            out = "{\"status\":200,\"result\":{\"money\":\"" + (a ? 12_450_000 : 8_100_000) + "\",\"shards\":\"812\",\"kills\":\"" + (a ? 341 : 512)
-                    + "\",\"deaths\":\"120\",\"playtime\":\"931000000\",\"placed_blocks\":\"48211\",\"broken_blocks\":\"190233\",\"mobs_killed\":\"9120\",\"money_spent_on_shop\":\"2300000\",\"money_made_from_sell\":\"6100000\"}}";
-        } else if (path.startsWith("/v1/lookup/") && !path.endsWith("Nobody")) {
-            out = "{\"status\":200,\"result\":{\"location\":\"Overworld\",\"rank\":\"Media\",\"username\":\"" + path.substring(path.lastIndexOf('/') + 1) + "\"}}";
-        } else {
-            code = 500;
-            out = "{\"status\":500,\"message\":\"Could not handle your request. This may be because the specified user/page/item does not exist.\"}";
-        }
-        byte[] b = out.getBytes(StandardCharsets.UTF_8);
-        x.sendResponseHeaders(code, b.length);
-        x.getResponseBody().write(b);
-        x.close();
-    }
-
-    private record Fake(String id, String name, int count, long price, String ench) {}
-
-    private static final Fake[] FAKES = {
-            new Fake("diamond_sword", "", 1, 180_000, "\"minecraft:sharpness\":5,\"minecraft:unbreaking\":3,\"minecraft:looting\":3"),
-            new Fake("netherite_ingot", "", 4, 1_400_000, ""), new Fake("elytra", "", 1, 3_900_000, "\"minecraft:mending\":1,\"minecraft:unbreaking\":3"),
-            new Fake("totem_of_undying", "", 1, 9_500, ""), new Fake("golden_apple", "", 64, 128_000, ""),
-            new Fake("diamond_chestplate", "Wall of Alex", 1, 260_000, "\"minecraft:protection\":4,\"minecraft:mending\":1"),
-            new Fake("shulker_box", "", 1, 750_000, ""), new Fake("enchanted_book", "", 1, 95_000, "\"minecraft:mending\":1"),
-            new Fake("tnt", "", 64, 64_000, ""), new Fake("diamond_pickaxe", "", 1, 210_000, "\"minecraft:efficiency\":5,\"minecraft:silk_touch\":1"),
-            new Fake("diamond", "", 32, 48_000, ""), new Fake("made_up_item", "Odd Thing", 1, 5, "")};
-
-    private static String item(Fake f) {
-        return "{\"id\":\"minecraft:" + f.id + "\",\"count\":" + f.count + ",\"display_name\":\"" + f.name + "\",\"lore\":[],\"enchants\":{\"enchantments\":{\"levels\":{"
-                + f.ench + "}},\"trim\":{\"material\":\"\",\"pattern\":\"\"}}" + (f.id.equals("shulker_box") ? ",\"contents\":[{\"id\":\"minecraft:diamond\",\"count\":64,\"display_name\":\"\"}]" : "") + "}";
-    }
-
-    private static String auctions(String body) {
-        StringBuilder b = new StringBuilder();
-        String search = body.contains("\"search\":\"") ? body.replaceAll(".*\"search\":\"([^\"]*)\".*", "$1").toLowerCase().replace(' ', '_') : "";
-        int n = 0;
-        for (int i = 0; i < 36; i++) {
-            Fake f = FAKES[i % FAKES.length];
-            if (!f.id.contains(search)) {
-                continue;
-            }
-            long price = f.id.equals("diamond") && i < 12 ? 30_000 : f.price + f.price / 40 * (i / FAKES.length);
-            b.append(n++ > 0 ? "," : "").append("{\"item\":").append(item(f)).append(",\"price\":").append(price).append(",\"seller\":{\"name\":\"").append(NAMES[i % NAMES.length])
-                    .append("\",\"uuid\":\"\"},\"time_left\":").append(3_600_000L * (i + 2)).append("}");
-        }
-        return "{\"status\":200,\"result\":[" + b + "]}";
-    }
-
-    private static String sales(int page) {
-        StringBuilder b = new StringBuilder();
-        long now = System.currentTimeMillis();
-        for (int i = 0; i < 100; i++) {
-            Fake f = FAKES[i % FAKES.length];
-            int k = (page - 1) * 100 + i;
-            double wave = 1 + 0.12 * Math.sin(k / 17.0) + 0.05 * Math.cos(k * 1.7);
-            b.append(i > 0 ? "," : "").append("{\"item\":").append(item(f)).append(",\"price\":").append((long) (f.price * wave)).append(",\"seller\":{\"name\":\"Alex\",\"uuid\":\"\"},\"unixMillisDateSold\":")
-                    .append(now - k * 61_000L).append("}");
-        }
-        return "{\"status\":200,\"result\":[" + b + "]}";
-    }
-
     // ------------------------------------------------------------------ parts
 
     private void amounts() {
@@ -346,72 +299,75 @@ public final class DonutSection extends Section {
         set("donut_hub", "any_server", "true");
     }
 
-    private void connect() {
+    /** Closes the server's menu; Aqua's window comes back by itself. */
+    private void back(String place) {
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ticks(24);
+        String at = context.computeOnClient(mc -> mc.currentScreen instanceof MarketScreen m ? m.place() : String.valueOf(mc.currentScreen));
+        check(at.equals(place), "Closing the server's menu leads back to '" + place + "': " + at);
+    }
+
+    /** Nothing has to be set up: every page says what to do instead of asking for a key. */
+    private void empty() {
         open("auction_house");
-        check(REQUESTS.isEmpty(), "Without a key nothing is requested");
-        press("problem.fix");
         settled();
-        check(context.computeOnClient(mc -> ((MarketScreen) mc.currentScreen).place().equals("connect")), "The missing key leads to Connect");
-        type("connect.key", "short");
-        context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
-        ticks(3);
-        check(!context.computeOnClient(mc -> ApiKey.present()), "Something that is no key is refused");
-        COMMANDS.clear();
-        press("connect.get");
-        ticks(12);
-        check(COMMANDS.equals(List.of("api")), "Get key sends /api once: " + COMMANDS);
-        check(!context.computeOnClient(mc -> ApiKey.present()), "A key in chat is only offered, never used by itself");
         away();
-        shot("donut_connect");
-        press("connect.use");
-        ticks(12);
-        check(context.computeOnClient(mc -> ApiKey.present()), "Use this key saves it");
-        String masked = context.computeOnClient(mc -> ApiKey.masked());
-        check(!masked.contains(KEY.substring(0, 12)) && masked.endsWith(KEY.substring(KEY.length() - 4)), "The key is masked");
-        boolean leaked = context.computeOnClient(mc -> {
-            for (var m : Aqua.modules().all()) {
-                if (m.exportConfig().contains(KEY)) {
-                    return true;
-                }
+        shot("donut_auction_empty");
+        press("side.players");
+        settled();
+        press("side.boards");
+        settled();
+        away();
+        shot("donut_boards_empty");
+        press("side.about");
+        settled();
+        away();
+        shot("donut_about");
+        String text = context.computeOnClient(mc -> {
+            StringBuilder b = new StringBuilder();
+            for (var m : Aqua.modules().inCategory(dev.aqua.client.module.Category.DONUT)) {
+                b.append(m.description()).append(m.exportConfig());
             }
-            return false;
+            return b.toString().toLowerCase();
         });
-        check(!leaked, "The key is in no module's exported config");
-        boolean[] alone = context.computeOnClient(mc -> {
-            try (var f = Files.walk(Aqua.config().dir())) {
-                int n = 0;
-                for (var p : f.filter(Files::isRegularFile).filter(q -> q.toString().endsWith(".json") || q.toString().endsWith(".txt")).toList()) {
-                    n += Files.readString(p).contains(KEY) && !p.equals(ApiKey.file()) ? 1 : 0;
-                }
-                return new boolean[]{n == 0, Files.exists(ApiKey.file())};
-            } catch (IOException e) {
-                return new boolean[]{false, false};
-            }
-        });
-        check(alone[0] && alone[1], "The key is only in its own file");
+        check(!text.contains("your key") && !text.contains("api.donutsmp") && !text.contains("cmd_api"), "No Donut SMP module speaks of an API key");
     }
 
     private void auction() {
         open("auction_house");
         settled();
+        waitCommand();
+        press("nothing.open");
+        ticks(16);
+        check(COMMANDS.equals(List.of("ah")), "Open on server sends one /ah: " + COMMANDS);
+        check(context.computeOnClient(mc -> mc.currentScreen instanceof GlassMenuScreen), "The auction house opens on glass");
+        away();
+        shot("donut_auction_menu");
+        List<Market.Listing> seen = context.computeOnClient(mc -> List.copyOf(Seen.all()));
+        check(seen.size() == 45, "Every auction on the page is remembered: " + seen.size());
+        Market.Listing d = seen.stream().filter(l -> l.goods().id().equals("minecraft:diamond")).findFirst().orElse(null);
+        check(d != null && Math.abs(d.price() - 28_800) < 1 && d.goods().count() == 32 && d.seller().equals("Bdubs") && Math.abs(d.endsAt() - d.seenAt() - 8 * 3_600_000L - 12 * 60_000L) < 1000,
+                "Price, count, seller and time left are read: " + d);
+        check(SLOT_CLICKS.isEmpty(), "Reading the menu clicks nothing: " + SLOT_CLICKS);
+        int n = context.computeOnClient(mc -> Prices.size());
+        back("auction");
         away();
         shot("donut_auction");
-        check(REQUESTS.stream().anyMatch(r -> r.startsWith("/v1/auction/list/1") && r.contains("recently_listed")), "The auction list is asked for with its order");
-        int n = REQUESTS.size();
-        ticks(20);
-        check(REQUESTS.size() == n, "The same page is not asked for again and again");
         type("auction.search", "diamond");
         context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
         settled();
-        check(REQUESTS.stream().anyMatch(r -> r.contains("\"search\":\"diamond\"")), "Searching asks the API for the words");
         press("auction.sort.0");
         settled();
-        check(REQUESTS.stream().anyMatch(r -> r.contains("lowest_price")), "Cheapest first is asked of the API");
+        waitCommand();
+        press("auction.open");
+        ticks(16);
+        check(COMMANDS.equals(List.of("ah diamond")), "Search on server sends one /ah search: " + COMMANDS);
+        back("auction");
+        check(context.computeOnClient(mc -> Prices.size()) > n && context.computeOnClient(mc -> Seen.listings("diamond", Market.Sort.LOWEST)).size() > 12, "A second page adds to what is known");
+        List<Market.Listing> cheap = context.computeOnClient(mc -> Seen.listings("diamond", Market.Sort.LOWEST));
+        check(cheap.get(0).each() <= cheap.get(1).each() && cheap.stream().allMatch(l -> l.goods().id().contains("diamond")), "Search and Cheapest work on what was seen");
         press("auction.row.3");
         settled();
-        press("auction.older");
-        settled();
-        check(REQUESTS.stream().anyMatch(r -> r.startsWith("/v1/auction/transactions/2")), "Older sales come from the next page of sales");
         double[] row = context.computeOnClient(mc -> Kit.center("auction.watch"));
         context.getInput().setCursorPos(row[0], row[1] - context.computeOnClient(mc -> mc.getWindow().getHeight()) * 0.25);
         ticks(4);
@@ -422,6 +378,7 @@ public final class DonutSection extends Section {
         press("auction.server");
         ticks(12);
         check(COMMANDS.size() == 1 && COMMANDS.get(0).startsWith("ah "), "Find on server sends one /ah search: " + COMMANDS);
+        back("auction");
     }
 
     private void watch() {
@@ -430,18 +387,27 @@ public final class DonutSection extends Section {
         context.runOnClient(mc -> {
             MarketStore.watches().clear();
             Aqua.modules().byId("price_watch").setEnabled(false, false);
+            Seen.clear();
         });
-        int sent = context.computeOnClient(mc -> DonutLink.log().size());
         open("donut_hub");
         press("side.watch");
         settled();
         type("watch.search", "diamond");
         type("watch.price", "1k");
         press("watch.add");
-        ticks(30);
+        settled();
+        int sent = context.computeOnClient(mc -> DonutLink.log().size());
+        ticks(40);
+        check(context.computeOnClient(mc -> DonutLink.log().size()) == sent, "Price Watch sends no command by itself");
+        waitCommand();
+        press("watch.server.0");
+        ticks(16);
+        check(COMMANDS.equals(List.of("ah diamond")), "Check now sends one /ah search: " + COMMANDS);
+        shot("donut_watch_told");
+        back("watch");
+        away();
         shot("donut_watch");
-        check(context.computeOnClient(mc -> MarketStore.watches().get(0).lowest > 0 && MarketStore.watches().get(0).hits > 0), "Price Watch sees the cheap diamond");
-        check(context.computeOnClient(mc -> DonutLink.log().size()) == sent, "Price Watch sends no command");
+        check(context.computeOnClient(mc -> MarketStore.watches().get(0).lowest > 0 && MarketStore.watches().get(0).hits > 0), "Price Watch sees the cheap diamond on the page you opened");
         context.runOnClient(mc -> Aqua.modules().byId("price_watch").setEnabled(false, false));
     }
 
@@ -565,27 +531,57 @@ public final class DonutSection extends Section {
 
     private void players() {
         open("player_stats");
+        waitCommand();
         type("players.search", "Alex");
         context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
-        settled();
+        ticks(16);
+        check(COMMANDS.equals(List.of("stats Alex")), "Looking someone up sends one /stats: " + COMMANDS);
+        shot("donut_stats_menu");
+        back("players");
+        Seen.Player a = context.computeOnClient(mc -> Seen.player("Alex"));
+        check(a != null && a.get("money") == 12_450_000 && a.get("kills") == 341 && a.get("deaths") == 120 && a.get("shards") == 812 && a.get("mobs_killed") == 9120
+                && a.get("broken_blocks") == 190_233 && a.get("placed_blocks") == 48_211 && a.get("money_made_from_sell") == 6_100_000 && a.get("money_spent_on_shop") == 2_300_000
+                && a.get("playtime") == (10 * 24 + 18) * 3_600_000.0 + 36 * 60_000.0, "All ten numbers are read from the server's menu: " + a);
+        away();
         shot("donut_player");
+        waitCommand();
         type("players.compare", "Steve");
         context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
-        settled();
+        ticks(45);
+        check(COMMANDS.equals(List.of("stats Steve")), "Comparing sends one /stats: " + COMMANDS);
+        Seen.Player b = context.computeOnClient(mc -> Seen.player("Steve"));
+        check(b != null && b.get("money") == 8_100_000 && b.get("kills") == 512 && b.get("playtime") == 258 * 3_600_000.0, "A reply in chat is read too: " + b);
+        check(context.computeOnClient(mc -> mc.currentScreen instanceof MarketScreen m && m.place().equals("players")), "After a reply in chat the page is back");
         shot("donut_compare");
-        check(REQUESTS.stream().anyMatch(r -> r.startsWith("/v1/stats/Alex")) && REQUESTS.stream().anyMatch(r -> r.startsWith("/v1/stats/Steve")), "Both players are looked up");
     }
 
     private void boards() {
         open("baltop");
         settled();
+        waitCommand();
+        press("nothing.open");
+        ticks(16);
+        check(COMMANDS.equals(List.of("baltop")), "Baltop sends one /baltop: " + COMMANDS);
+        back("baltop");
+        Seen.Ranking r = context.computeOnClient(mc -> Seen.board(Market.Board.MONEY));
+        check(r != null && r.rows().size() == 40 && r.rows().get(1).name().equals("Alex") && r.rows().get(1).value() == 9.8e9 && r.rows().get(2).name().equals("Steve"), "The richest players are read: " + (r == null ? null : r.rows().size()));
         away();
         shot("donut_baltop");
         press("side.boards");
         settled();
         press("boards.kills");
         settled();
-        check(REQUESTS.stream().anyMatch(r -> r.startsWith("/v1/leaderboards/kills/1")), "Each leaderboard has its own page");
+        waitCommand();
+        press("nothing.open");
+        ticks(16);
+        check(COMMANDS.equals(List.of("leaderboards")), "A leaderboard sends one /leaderboards: " + COMMANDS);
+        back("boards");
+        Seen.Ranking k = context.computeOnClient(mc -> Seen.board(Market.Board.KILLS));
+        Seen.Ranking t = context.computeOnClient(mc -> Seen.board(Market.Board.PLAYTIME));
+        check(k != null && k.rows().size() == 10 && k.rows().get(3).name().equals("Mumbo") && k.rows().get(3).value() == 4378, "The kills list is read: " + k);
+        check(t != null && t.rows().get(1).value() == (200 * 24 + 4) * 3_600_000.0, "Playtime is read as time: " + t);
+        away();
+        shot("donut_boards");
         press("boards.row.5");
         settled();
         check(context.computeOnClient(mc -> ((MarketScreen) mc.currentScreen).place().equals("players")), "A name on a leaderboard opens that player");
@@ -608,6 +604,9 @@ public final class DonutSection extends Section {
         }
         double by = context.computeOnClient(mc -> Aqua.modules().get(MoneyTracker.class).profit());
         check(Math.abs(by - 220_000) < 1, "The session's profit follows: " + by);
+        ticks(40);
+        String me = context.computeOnClient(mc -> mc.getSession().getUsername());
+        check(context.computeOnClient(mc -> Seen.player(me) != null && Seen.player(me).get("money") == 1_420_000), "Your own numbers come from the sidebar");
         shot("donut_money_hud");
         open("donut_hub");
         press("side.money");
@@ -618,38 +617,25 @@ public final class DonutSection extends Section {
         command("scoreboard objectives remove side");
     }
 
-    private void limits() {
-        Function<String, DonutApi.Problem> ask = who -> {
-            context.runOnClient(mc -> DonutApi.get().stats(who));
-            ticks(12);
-            return context.computeOnClient(mc -> DonutApi.get().stats(who).problem());
-        };
-        check(ask.apply("Nobody") == DonutApi.Problem.NOT_FOUND, "An unknown player is said to be unknown");
-        mood = "broken";
-        check(ask.apply("Broken") == DonutApi.Problem.BAD_ANSWER, "A broken answer is caught");
-        mood = "busy";
-        check(ask.apply("Busy") == DonutApi.Problem.BUSY, "The server's limit is respected");
-        int n = REQUESTS.size();
-        ask.apply("Busy2");
-        check(REQUESTS.size() == n, "While it is busy nothing more is asked");
-        mood = "ok";
-        context.runOnClient(mc -> {
-            DonutApi.get().forgetAll();
-            int start = DonutApi.get().requests();
-            for (int i = 0; i < 400; i++) {
-                DonutApi.get().stats("p" + i);
-            }
-            int asked = DonutApi.get().requests() - start;
-            if (asked > DonutApi.PER_MINUTE) {
-                throw new AssertionError("Too many requests: " + asked);
-            }
-        });
+    /** What was seen is still there after a restart, and "come back" can be switched off. */
+    private void files() {
+        int n = context.computeOnClient(mc -> Seen.all().size());
+        context.runOnClient(mc -> Seen.save());
         ticks(20);
-        pass("No more than " + DonutApi.PER_MINUTE + " requests leave in a minute");
-        context.runOnClient(mc -> ApiKey.set("wrongwrongwrong1234"));
-        // The limit counts across keys; what matters is that no answer from the old key is kept.
-        check(context.computeOnClient(mc -> DonutApi.get().stats("Alex").value() == null), "A new key starts clean");
-        context.runOnClient(mc -> ApiKey.set(KEY));
+        boolean same = context.computeOnClient(mc -> {
+            Seen.reload();
+            return Seen.all().size() == n && Seen.player("Alex") != null && Seen.board(Market.Board.KILLS) != null && Seen.board(Market.Board.KILLS).rows().get(3).name().equals("Mumbo");
+        });
+        check(n > 0 && same, "What was seen is kept in a file: " + n);
+        set("donut_hub", "come_back", "false");
+        open("auction_house");
+        settled();
+        press("auction.open");
+        ticks(16);
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ticks(24);
+        check(context.computeOnClient(mc -> mc.currentScreen == null), "Coming back can be switched off");
+        set("donut_hub", "come_back", "true");
     }
 
     private void sizes() {
@@ -659,7 +645,7 @@ public final class DonutSection extends Section {
             open("quick_commands");
             away();
             boolean fits = context.computeOnClient(mc -> {
-                double[] c = Kit.center("side.connect");
+                double[] c = Kit.center("side.about");
                 double[] d = Kit.center("window.close");
                 return c != null && d != null && c[1] < mc.getWindow().getHeight() && d[0] > 0 && d[1] > 0;
             });

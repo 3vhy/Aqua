@@ -159,7 +159,7 @@ public final class SettingsApp extends UiApp {
         float y = 0;
         NumberSetting[] ns = {m.size, m.handX, m.handY, m.tilt};
         String[] names = {"Size", "Left or right", "Down or up", "Turn"};
-        u.group(x, y, cw, 74 * ns.length + 48);
+        u.group(x, y, cw, 74 * ns.length + 48 * 2);
         for (int i = 0; i < ns.length; i++) {
             NumberSetting n = ns[i];
             u.text(names[i], x + 16, y + 20, 15.5f, Ui.R, u.text);
@@ -168,15 +168,17 @@ public final class SettingsApp extends UiApp {
             y += 74;
             u.line(x + 16, y - 0.6f, cw - 16);
         }
-        y = toggle(u, m.showHand, null, x, y, cw, true) + 16;
+        y = toggle(u, m.showHand, null, x, y, cw, false);
+        y = toggle(u, m.wheel, null, x, y, cw, true) + 16;
         u.button("hreset", "Reset", Icon.RESET, x, y, cw, 46, u.card, u.accent, () -> {
             for (NumberSetting n : ns) {
                 n.reset();
             }
             m.showHand.reset();
+            m.wheel.reset();
         });
         y += 60;
-        y += u.paragraph("The phone is held in the hand without your sword. Your real off-hand item stays where it is and works as always; while you use it the phone steps aside.",
+        y += u.paragraph("The wheel scrolls the phone while it is in your hand. Hold " + (m.hotbar.keybind().isBound() ? m.hotbar.display() : "the hotbar key") + " to change your hotbar slot with it, or use the number keys.\n\nThe phone is held in the hand without your sword. Your real off-hand item stays where it is and works as always; while you use it the phone steps aside.",
                 x + 16, y, cw - 32, 13.5f, Ui.R, u.text2, false);
         u.endScroll(s, y + u.bottom + 16);
     }
@@ -187,7 +189,7 @@ public final class SettingsApp extends UiApp {
             waiting = null;
         }) + 6;
         Scroll s = u.beginScroll("keys", 0, top, u.w, u.h - top);
-        KeySetting[] ks = {m.takeOut, m.open, m.next, m.previous, m.touch};
+        KeySetting[] ks = {m.takeOut, m.open, m.next, m.previous, m.touch, m.hotbar};
         u.group(x, 0, cw, 48 * ks.length);
         float y = 0;
         for (int i = 0; i < ks.length; i++) {

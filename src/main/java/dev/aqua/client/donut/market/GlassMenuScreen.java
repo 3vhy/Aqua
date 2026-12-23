@@ -192,11 +192,27 @@ public final class GlassMenuScreen extends GenericContainerScreen {
         float iy = y + (size - is) / 2f - (price != null ? 6 : 0);
         kit.item(st, x + (size - is) / 2f, iy, is, true);
         if (price != null) {
-            kit.middle(AquaFont.ellipsize(price, size - 2, 10.5f, Weight.SEMIBOLD), x + size / 2f, y + size - 8, 10.5f, Weight.SEMIBOLD, kit.text());
+            kit.middle(AquaFont.ellipsize(price, size - 2, 10.5f, Weight.SEMIBOLD), x + size / 2f, y + size - 8, 10.5f, Weight.SEMIBOLD, module.cheap.on() && cheap(st) ? kit.fade(Kit.GOOD) : kit.text());
         }
         if (dim) {
             R2D.round(ctx, x, y, size, size, r, Colors.withAlpha(Tokens.bgBase(), 0.62f * kit.a));
         }
+    }
+
+    private final java.util.Map<ItemStack, Boolean> cheap = new java.util.IdentityHashMap<>();
+    private int cheapFor = -1;
+
+    /** An auction clearly under the usual asking price of its item. */
+    private boolean cheap(ItemStack st) {
+        if (cheapFor != Prices.version() || cheap.size() > 300) {
+            cheap.clear();
+            cheapFor = Prices.version();
+        }
+        return cheap.computeIfAbsent(st, x -> {
+            Market.Listing l = MenuReader.listing(x, System.currentTimeMillis());
+            Prices.Typical t = l == null || l.seller().isEmpty() ? null : Prices.typical(l.goods());
+            return t != null && t.sales() >= 5 && l.each() < t.each() * 0.85;
+        });
     }
 
     /** Panes with an empty name only fill the gaps between a menu's buttons. */

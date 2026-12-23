@@ -31,12 +31,18 @@ final class WatchPage extends Page {
         l.add(0, w);
         MarketStore.save();
         Aqua.modules().byId("price_watch").setEnabled(true, false);
-        Aqua.notifications().success("Watching " + search, "You are told when one is listed under " + Amount.money(under));
+        Aqua.modules().get(PriceWatch.class).seen();
+        Aqua.notifications().success("Watching " + search, "You are told when you come across one under " + Amount.money(under));
+    }
+
+    @Override
+    boolean returns() {
+        return true;
     }
 
     @Override
     String tagline() {
-        return "Alerts only: nothing is ever bought for you";
+        return "Checks every auction page you open; nothing is ever bought for you";
     }
 
     @Override
@@ -78,15 +84,20 @@ final class WatchPage extends Page {
             float rw = w - 8;
             k.pane(0, ry, rw, 56, 14);
             k.item(Items.icon(it.icon), 14, ry + 12, 32, false);
-            k.label(it.search, 60, ry + 21, 13.5f, Weight.SEMIBOLD, k.text(), rw - 60 - 330);
-            k.label("Under " + Amount.money(it.under) + " each", 60, ry + 38, 11.5f, Weight.MEDIUM, k.soft(), rw - 60 - 330);
-            String state = it.checked == 0 ? "Not checked yet" : it.lowest <= 0 ? "None listed" : "Cheapest " + Amount.money(it.lowest);
-            k.right(state, rw - 178, ry + 21, 12.5f, Weight.SEMIBOLD, it.lowest > 0 && it.lowest <= it.under ? k.fade(Kit.GOOD) : k.text());
+            k.label(it.search, 60, ry + 21, 13.5f, Weight.SEMIBOLD, k.text(), rw - 60 - 370);
+            k.label("Under " + Amount.money(it.under) + " each", 60, ry + 38, 11.5f, Weight.MEDIUM, k.soft(), rw - 60 - 370);
+            String state = it.checked == 0 ? "Not seen yet" : it.lowest <= 0 ? "None now" : "Cheapest " + Amount.money(it.lowest);
+            k.right(state, rw - 218, ry + 21, 12.5f, Weight.SEMIBOLD, it.lowest > 0 && it.lowest <= it.under ? k.fade(Kit.GOOD) : k.text());
             if (it.checked != 0) {
-                k.right(Amount.ago(System.currentTimeMillis() - it.checked), rw - 178, ry + 38, 11, Weight.MEDIUM, k.faint());
+                k.right(Amount.ago(System.currentTimeMillis() - it.checked), rw - 218, ry + 38, 11, Weight.MEDIUM, k.faint());
             }
-            if (k.round("watch.show." + i, rw - 164, ry + 12, 32, Icon.SEARCH, "Show auctions")) {
+            if (k.round("watch.show." + i, rw - 164, ry + 12, 32, Icon.LIST, "Auctions seen")) {
                 screen.showAuctions(it.search);
+            }
+            String line = DonutLink.fill(DonutHub.get().auctionSearch.get(), it.search);
+            DonutLink.Refusal no = DonutLink.refusal(line);
+            if (k.round("watch.server." + i, rw - 204, ry + 12, 32, Icon.SERVER, no == null || no.text.isEmpty() ? "Check now: sends /" + line + " once" : no.text)) {
+                send(line);
             }
             boolean on = k.toggle("watch.on." + i, rw - 116, ry + 16, it.on);
             if (on != it.on) {

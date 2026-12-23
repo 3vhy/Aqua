@@ -109,6 +109,11 @@ public final class Zoom extends Module {
         return f < 0.999f ? Math.max(0.1f, f) : 1f;
     }
 
+    /** True while the wheel changes the zoom. */
+    public boolean zooming() {
+        return held() && scroll.on();
+    }
+
     public boolean onScroll(double amount) {
         if (!held() || !scroll.on() || amount == 0) {
             return false;

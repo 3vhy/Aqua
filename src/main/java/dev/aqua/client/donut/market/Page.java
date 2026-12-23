@@ -25,6 +25,11 @@ abstract class Page {
         return right;
     }
 
+    /** True for pages that show what the server's menu told: they open again when that menu is closed. */
+    boolean returns() {
+        return false;
+    }
+
     boolean key(KeyInput in) {
         return false;
     }
@@ -40,42 +45,22 @@ abstract class Page {
 
     protected void send(String line) {
         if (DonutLink.send(line) && mc.currentScreen == screen) {
+            if (returns()) {
+                MenuReader.comeBackTo(screen.place());
+            }
             mc.setScreen(null);
         }
     }
 
-    /** Draws why there is nothing to show. True when the page should stop there. */
-    protected boolean waiting(Kit k, DonutApi.Slot<?> s, float x, float y, float w, float h) {
-        if (s.value() != null) {
-            return false;
-        }
-        if (s.problem() != null && !s.loading()) {
-            DonutApi.Problem p = s.problem();
-            boolean key = p == DonutApi.Problem.NO_KEY || p == DonutApi.Problem.BAD_KEY;
-            k.message(x, y, w, h - 30, key ? Icon.LOCK : p == DonutApi.Problem.NOT_FOUND ? Icon.SEARCH : p == DonutApi.Problem.BUSY ? Icon.TIMER : Icon.CLOUD, p.title, p.help);
-            String label = key ? "Connect" : "Try again";
-            float bw = Kit.buttonWidth(label, null) + 16;
-            if (p != DonutApi.Problem.BUSY && k.button("problem.fix", x + (w - bw) / 2f, y + h / 2f + 50, bw, 34, label, null, Kit.Style.ACCENT)) {
-                if (key) {
-                    screen.show("connect");
-                } else {
-                    s.refresh();
-                }
-            }
-        } else {
-            k.spinner(x + w / 2f, y + h / 2f, 13);
-        }
-        return true;
+    /** Says why there is nothing to show yet, with the one button that changes it. */
+    protected void nothing(Kit k, float x, float y, float w, float h, Icon icon, String title, String help, String label, String line) {
+        k.message(x, y, w, h - 30, icon, title, help);
+        float bw = Kit.buttonWidth(label, Icon.SERVER) + 12;
+        command(k, "nothing.open", x + (w - bw) / 2f, y + h / 2f + 50, bw, label, Icon.SERVER, Kit.Style.ACCENT, line);
     }
 
-    /** "Updated 12 s ago", or what is wrong with the newest try. */
-    protected static String freshness(DonutApi.Slot<?> s) {
-        if (s.value() == null) {
-            return "";
-        }
-        if (s.problem() != null) {
-            return s.problem().title + ", shown from " + Amount.ago(System.currentTimeMillis() - s.at());
-        }
-        return s.loading() ? "Updating" : "Updated " + Amount.ago(System.currentTimeMillis() - s.at());
+    /** "Seen 4m ago". */
+    protected static String seen(long at) {
+        return "Seen " + Amount.ago(System.currentTimeMillis() - at);
     }
 }

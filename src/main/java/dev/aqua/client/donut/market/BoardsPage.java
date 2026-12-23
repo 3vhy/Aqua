@@ -11,29 +11,40 @@ import java.util.Locale;
 /** The server's leaderboards; as Baltop, the richest players. */
 final class BoardsPage extends Page {
     private final boolean richest;
-    private DonutApi.Board board = DonutApi.Board.MONEY;
-    private int page = 1;
+    private static Market.Board picked = Market.Board.MONEY;
+    private Market.Board board;
     private String find = "";
 
     BoardsPage(MarketScreen s, boolean richest) {
         super(s, richest ? "Baltop" : "Leaderboards");
         this.richest = richest;
+        board = richest ? Market.Board.MONEY : picked;
     }
 
     @Override
     String tagline() {
-        DonutApi.Slot<?> s = ApiKey.present() ? DonutApi.get().board(board, page) : null;
-        return s == null || s.value() == null ? richest ? "The richest players" : "Who leads, in ten things" : freshness(s);
+        Seen.Ranking r = Seen.board(board);
+        return r == null ? richest ? "The richest players" : "Who leads, in ten things" : seen(r.at());
+    }
+
+    @Override
+    boolean returns() {
+        MenuReader.about(board);
+        return true;
+    }
+
+    private String line() {
+        return board == Market.Board.MONEY ? DonutHub.get().baltop.get() : DonutHub.get().boards();
     }
 
     @Override
     float tools(Kit k, float right, float cy) {
-        if (!richest) {
-            find = k.field("boards.find", right - 180, cy - 17, 180, 34, find, "Find on this page", 17, Icon.SEARCH, t -> find = t, null);
-            return right - 180;
-        }
         float w = Kit.buttonWidth("Open on server", Icon.SERVER);
-        command(k, "baltop.open", right - w, cy - 17, w, "Open on server", Icon.SERVER, Kit.Style.ACCENT, DonutHub.get().baltop.get());
+        command(k, "baltop.open", right - w, cy - 17, w, "Open on server", Icon.SERVER, Kit.Style.ACCENT, line());
+        if (!richest) {
+            find = k.field("boards.find", right - w - 160, cy - 17, 150, 34, find, "Find a player", 17, Icon.SEARCH, t -> find = t, null);
+            return right - w - 160;
+        }
         return right - w;
     }
 
@@ -42,15 +53,14 @@ final class BoardsPage extends Page {
         float cy = y;
         if (!richest) {
             float cx = x;
-            for (DonutApi.Board b : DonutApi.Board.values()) {
+            for (Market.Board b : Market.Board.values()) {
                 float cw = Kit.chipWidth(b.label);
                 if (cx + cw > x + w) {
                     cx = x;
                     cy += 32;
                 }
                 if (k.chip("boards." + b.path, cx, cy, b.label, board == b)) {
-                    board = b;
-                    page = 1;
+                    board = picked = b;
                     k.scrollTop("boards.list");
                 }
                 cx += cw + 6;
@@ -58,26 +68,21 @@ final class BoardsPage extends Page {
             cy += 38;
         }
         float lh = h - (cy - y);
-        DonutApi.Slot<List<Market.Leader>> s = DonutApi.get().board(board, page);
-        if (waiting(k, s, x, cy, w, lh)) {
+        Seen.Ranking r = Seen.board(board);
+        if (r == null) {
+            nothing(k, x, cy, w, lh, Icon.STAR, "Not seen yet", "Open " + (richest ? "it" : "this leaderboard") + " on the server once: its places are kept here.", "Open on server", line());
             return;
         }
-        List<Market.Leader> l = s.value();
-        int per = 0;
-        if (page > 1) {
-            DonutApi.Slot<List<Market.Leader>> first = DonutApi.get().board(board, 1);
-            per = first.value() == null ? l.size() : first.value().size();
-        }
-        int from = (page - 1) * per;
+        List<Integer> places = List.copyOf(r.rows().keySet());
+        List<Market.Leader> l = List.copyOf(r.rows().values());
         float ly = cy;
         int skip = 0;
-        if (page == 1 && l.size() >= 3 && lh > 330 && find.isBlank()) {
+        if (l.size() >= 3 && places.get(2) == 3 && lh > 330 && find.isBlank()) {
             podium(k, x, cy, w, 138, l);
             ly += 150;
             skip = 3;
         }
-        float foot = 40;
-        k.beginScroll("boards.list", x, ly, w - 8, y + h - foot - ly);
+        k.beginScroll("boards.list", x, ly, w - 8, y + h - ly);
         String me = mc.getSession().getUsername();
         String q = find.strip().toLowerCase(Locale.ROOT);
         float ry = 0;
@@ -91,8 +96,8 @@ final class BoardsPage extends Page {
                 if (k.card("boards.row." + i, 0, ry, rw, 38, 12, p.name().equalsIgnoreCase(me))) {
                     screen.showPlayer(p.name());
                 }
-                k.right(String.valueOf(from + i + 1), 38, ry + 19, 12.5f, Weight.SEMIBOLD, k.soft());
-                k.head(p.uuid(), p.name(), 52, ry + 8, 22);
+                k.right(String.valueOf(places.get(i)), 38, ry + 19, 12.5f, Weight.SEMIBOLD, k.soft());
+                k.head(null, p.name(), 52, ry + 8, 22);
                 k.label(p.name(), 84, ry + 19, 13, Weight.SEMIBOLD, k.text(), rw - 230);
                 k.right(board.format(p.value()), rw - 14, ry + 19, 13.5f, Weight.SEMIBOLD, k.text());
             }
@@ -100,20 +105,7 @@ final class BoardsPage extends Page {
         }
         k.endScroll(Math.max(0, ry - 5));
         if (ry == 0 && skip == 0) {
-            k.message(x, ly, w, y + h - foot - ly, Icon.SEARCH, "Nobody here", l.isEmpty() ? "This page is empty." : "No player on this page has that name.");
-        }
-        float fy = y + h - 30;
-        String t = "Page " + page;
-        float tw = Kit.width(t, 12, Weight.SEMIBOLD);
-        float mid = x + w / 2f;
-        k.middle(t, mid, fy + 15, 12, Weight.SEMIBOLD, k.text());
-        if (page > 1 && k.round("boards.prev", mid - tw / 2f - 40, fy, 30, Icon.CHEVRON_LEFT, "Previous page")) {
-            page--;
-            k.scrollTop("boards.list");
-        }
-        if (!l.isEmpty() && k.round("boards.next", mid + tw / 2f + 10, fy, 30, Icon.CHEVRON_RIGHT, "Next page")) {
-            page++;
-            k.scrollTop("boards.list");
+            k.message(x, ly, w, y + h - ly, Icon.SEARCH, "Nobody here", "No player seen here has that name.");
         }
     }
 
@@ -131,7 +123,7 @@ final class BoardsPage extends Page {
             }
             float mid = cx + cw / 2f;
             float hs = i == 0 ? 48 : 40;
-            k.head(p.uuid(), p.name(), mid - hs / 2f, y + top + 16, hs);
+            k.head(null, p.name(), mid - hs / 2f, y + top + 16, hs);
             R2D.circle(k.ctx, mid + hs / 2f, y + top + 16, 10, k.fade(tone[i]));
             k.middle(String.valueOf(i + 1), mid + hs / 2f, y + top + 16, 11.5f, Weight.BOLD, k.black(0.8f));
             k.middle(dev.aqua.client.render.font.AquaFont.ellipsize(p.name(), cw - 20, 13.5f, Weight.SEMIBOLD), mid, y + h - 44, 13.5f, Weight.SEMIBOLD, k.text());

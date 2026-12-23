@@ -24,6 +24,8 @@ import net.minecraft.util.Arm;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Draws the phone in your hand in first person, with the arm that holds it. */
 public final class PhoneHand {
@@ -61,10 +63,13 @@ public final class PhoneHand {
         float reach = Math.min(1, aspect / 1.7f);
         ms.push();
         float hidden = 1 - in;
-        float x = side * ((0.55f + 0.10f * open) * reach - 0.16f * near) + m.handX.get().floatValue() * 0.4f;
-        float y = -0.25f + 0.10f * near + m.handY.get().floatValue() * 0.3f - hidden * 0.95f;
-        float z = -0.82f + 0.10f * near;
-        ms.translate(x, y, z);
+        float turn = PhoneState.turn();
+        float halfW = MathHelper.lerp(turn, model.deviceWidth(open > 0.5f), model.height) / 2, halfH = MathHelper.lerp(turn, model.height, model.deviceWidth(open > 0.5f)) / 2;
+        // The place that looks natural, then moved and if need be shrunk until the whole phone is on the screen.
+        float[] at = {side * ((0.55f + 0.10f * open) * reach - 0.16f * near), -0.25f + 0.10f * near, 1};
+        fit(at, -0.82f + 0.10f * near, side, near, m.tilt.get().floatValue(), size, halfW, halfH, aspect);
+        size *= at[2];
+        ms.translate(at[0] + m.handX.get().floatValue() * 0.4f, at[1] + m.handY.get().floatValue() * 0.3f - hidden * 1.35f, -0.82f + 0.10f * near);
         ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-side * (19f - 9f * near) + m.tilt.get().floatValue() - side * hidden * 35));
         ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-13f + 7f * near - hidden * 40));
         ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-side * (-3.5f + 2f * near) + hidden * side * 20));
@@ -86,6 +91,46 @@ public final class PhoneHand {
             hand(ms, queue, player, light, side, model, open);
         }
         ms.pop();
+    }
+
+    /** Half the height seen one block away. Minecraft draws hands at 70 degrees, whatever the FOV setting is. */
+    private static final float SEEN = (float) Math.tan(Math.toRadians(35));
+
+    /**
+     * Moves the phone ({@code at}: x, y, size) so that all four corners are on the screen with a small margin,
+     * and makes it smaller only when it would not fit otherwise.
+     */
+    private static void fit(float[] at, float z, float side, float near, float tilt, float size, float halfW, float halfH, float aspect) {
+        Quaternionf q = new Quaternionf().rotateY((float) Math.toRadians(-side * (19f - 9f * near) + tilt))
+                .rotateX((float) Math.toRadians(-13f + 7f * near)).rotateZ((float) Math.toRadians(-side * (-3.5f + 2f * near)));
+        float bottom = -0.93f, top = 0.93f, edge = 0.97f;
+        Vector3f p = new Vector3f();
+        for (int round = 0; round < 6; round++) {
+            float x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+            for (int i = 0; i < 4; i++) {
+                p.set((i % 2 == 0 ? -halfW : halfW) * size * at[2], (i < 2 ? -halfH : halfH) * size * at[2], 0).rotate(q).add(at[0], at[1], z);
+                float d = Math.max(0.05f, -p.z) * SEEN;
+                x0 = Math.min(x0, p.x / d / aspect);
+                x1 = Math.max(x1, p.x / d / aspect);
+                y0 = Math.min(y0, p.y / d);
+                y1 = Math.max(y1, p.y / d);
+            }
+            float fits = Math.min(1, Math.min((top - bottom) / (y1 - y0), 2 * edge / (x1 - x0)));
+            at[2] *= fits;
+            float d = -z * SEEN;
+            at[1] += (y0 < bottom ? bottom - y0 : y1 > top ? top - y1 : 0) * d;
+            at[0] += (x0 < -edge ? -edge - x0 : x1 > edge ? edge - x1 : 0) * d * aspect;
+            lowest = y0;
+            highest = y1;
+        }
+    }
+
+    private static float lowest;
+    private static float highest;
+
+    /** Where the lower and the upper end of the phone are on the screen, -1 (bottom) to 1 (top); for the tests. */
+    public static float[] ends() {
+        return new float[] {lowest, highest};
     }
 
     /** The forearm behind the phone, a thumb on the near edge and three fingers round the far edge. */

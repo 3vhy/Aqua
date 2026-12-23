@@ -62,6 +62,8 @@ public final class PhoneModule extends Module {
     public final NumberSetting handY = add(new NumberSetting("hand_y", "Hand: down / up", 0, -1, 1, 0.05));
     public final NumberSetting tilt = add(new NumberSetting("hand_tilt", "Hand: turn", 0, -30, 30, 1).unit("°"));
     public final BoolSetting showHand = add(new BoolSetting("show_hand", "Show your hand", true));
+    public final BoolSetting wheel = add(new BoolSetting("hand_wheel", "Mouse wheel scrolls it", true)
+            .describe("While the phone is in your hand the wheel scrolls it. Number keys, or the wheel with the hotbar key held, still change your slot."));
     public final BoolSetting lock = add(new BoolSetting("lock", "Lock screen", true)
             .describe("Shows the clock and notifications when you take the phone out after a while"));
     public final BoolSetting awayBanners = add(new BoolSetting("away_banners", "Notifications while put away", true));
@@ -72,6 +74,8 @@ public final class PhoneModule extends Module {
     public final KeySetting previous = add(key("key_previous", "Previous video / page up", GLFW.GLFW_KEY_U));
     public final KeySetting touch = add(key("key_touch", "Touch the screen (hold)", GLFW.GLFW_KEY_V)
             .describe("While held: the mouse moves a finger on the phone, click taps, the wheel scrolls. You can keep walking."));
+    public final KeySetting hotbar = add(key("key_hotbar", "Wheel for the hotbar (hold)", GLFW.GLFW_KEY_LEFT_ALT)
+            .describe("While held, the wheel changes your hotbar slot instead of scrolling the phone in your hand"));
     public final StringSetting wallpaper = add(new StringSetting("wallpaper", "Wallpaper", Wallpapers.Design.TIDE.name(), 400)).visibleWhen(() -> false);
 
     @Nullable private static PhoneModule instance;
@@ -112,6 +116,11 @@ public final class PhoneModule extends Module {
 
     public boolean touching() {
         return isOut() && mc.currentScreen == null && isHeld(touch);
+    }
+
+    /** True when the wheel scrolls the phone in the hand without the touch key. */
+    public boolean wheelScrolls() {
+        return isOut() && wheel.on() && mc.currentScreen == null && !isHeld(hotbar);
     }
 
     private static boolean isHeld(KeySetting k) {

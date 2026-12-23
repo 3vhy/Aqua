@@ -716,6 +716,11 @@ public final class PhoneOs {
     }
 
     /** Positive dy scrolls towards the end. */
+    /** The wheel while the phone is in the hand and nothing touches it: scrolls what is in the middle. */
+    public void scrollInHand(float dx, float dy) {
+        scroll(w / 2f, h * 0.55f, dx, dy);
+    }
+
     public void scroll(float x, float y, float dx, float dy) {
         if (overApp(x, y)) {
             PhoneApp a = app;
