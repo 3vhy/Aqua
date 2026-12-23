@@ -53,6 +53,11 @@ public abstract class AirContent {
         return true;
     }
 
+    /** Colour over the blurred world behind it; alpha is how much of it covers. */
+    public int tint() {
+        return SpatialStyle.windowTint();
+    }
+
     /** What to write down so a pinned window can come back next time, or null if it cannot. */
     @Nullable
     public String saveKey() {

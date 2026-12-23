@@ -34,6 +34,8 @@ public final class AirWindow {
     private final GuiSurface surface;
     private final GuiSurface chrome;
 
+    /** Id of the home's app shown here, or null. */
+    @org.jetbrains.annotations.Nullable public String app;
     boolean pinned;
     /** Part of the VR home: hidden with it (unless pinned). */
     boolean home;
@@ -41,6 +43,8 @@ public final class AirWindow {
     boolean fixed;
     /** Not shown for now (kept in Recents). */
     boolean minimised;
+    /** Put away together with the VR home; comes back with it. */
+    private boolean stowed;
     private boolean closing;
     private boolean gone;
     private boolean broken;
@@ -99,10 +103,49 @@ public final class AirWindow {
 
     public void minimise(boolean on) {
         minimised = on;
-        shown.target(on ? 0 : 1);
+        shown.target(minimised || stowed ? 0 : 1);
         if (!on) {
             lastUsed = System.nanoTime();
         }
+    }
+
+    public boolean stowed() {
+        return stowed;
+    }
+
+    public void stow(boolean on) {
+        stowed = on;
+        shown.target(minimised || stowed ? 0 : 1);
+    }
+
+    /** The show / hide animation. */
+    public Spring shown() {
+        return shown;
+    }
+
+    /** A small bounce that says "here I am". */
+    public void nudge() {
+        open.impulse(1.6f);
+    }
+
+    /** Marks a window as furniture of the home: always there, without a bar under it. */
+    public AirWindow furniture() {
+        fixed = true;
+        home = true;
+        return this;
+    }
+
+    public AirWindow inHome() {
+        home = true;
+        return this;
+    }
+
+    public boolean isHome() {
+        return home;
+    }
+
+    public boolean isFixed() {
+        return fixed;
     }
 
     public boolean closing() {
@@ -148,7 +191,7 @@ public final class AirWindow {
 
     /** Can be pointed at and clicked. */
     boolean usable() {
-        return !closing && !minimised && !broken && open.peek() > 0.5f;
+        return !closing && !minimised && !stowed && !broken && open.peek() > 0.5f;
     }
 
     /** Changes the size in units (the screen lays itself out again). */
@@ -362,7 +405,7 @@ public final class AirWindow {
             p.glow(0, 4, w, h, r, 18, -hair * 2, Colors.withAlpha(0, 0.30f * o));
             p.flush();
         }
-        p.pane(surface.texture(), r, o, Math.max(hover.peek() * 0.35f, focus.peek()), content.glass() ? 1 : 0, SpatialStyle.windowTint(), blur);
+        p.pane(surface.texture(), r, o, Math.max(hover.peek() * 0.35f, focus.peek()), content.glass() ? 1 : 0, content.tint(), blur);
         p.flush();
         if (p.front) {
             content.renderWorld(p, o);

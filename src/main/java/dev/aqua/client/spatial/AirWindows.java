@@ -63,6 +63,7 @@ public final class AirWindows extends Module {
     /** Hooks the windows into the game (called while it starts). */
     public static void init() {
         Windows.init();
+        dev.aqua.client.spatial.vr.VrHome.init();
     }
 
     static AirWindows get() {

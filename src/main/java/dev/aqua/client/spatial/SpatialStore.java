@@ -74,7 +74,7 @@ public final class SpatialStore {
         return data;
     }
 
-    static void markDirty() {
+    public static void markDirty() {
         if (!dirty) {
             dirty = true;
             dirtySince = System.nanoTime();

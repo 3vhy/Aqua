@@ -7,6 +7,7 @@ import dev.aqua.client.gui.UiSounds;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.world.FxBuffers;
 import dev.aqua.client.render.surface.SurfaceQueue;
+import dev.aqua.client.spatial.vr.VrHome;
 import dev.aqua.client.util.Problems;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -121,7 +122,7 @@ public final class Windows {
     public static long drawn;
 
     /** Adds a window at its panel's current place. */
-    static AirWindow add(AirContent content) {
+    public static AirWindow add(AirContent content) {
         AirWindow w = new AirWindow(content);
         OPEN.add(w);
         return w;
@@ -136,6 +137,7 @@ public final class Windows {
             OPEN.stream().filter(o -> !o.fixed && !o.pinned && !o.closing()).min(java.util.Comparator.comparingLong(o -> o.lastUsed)).ifPresent(AirWindow::close);
         }
         AirWindow w = add(content);
+        w.home = VrHome.active();
         placeInFront(w);
         pointerOn = true;
         return w;
@@ -155,7 +157,7 @@ public final class Windows {
     private static final List<Runnable> LATER = new ArrayList<>();
 
     /** Runs at the start of the next frame, outside of any screen's code. */
-    static void later(Runnable r) {
+    public static void later(Runnable r) {
         LATER.add(r);
     }
 
@@ -181,9 +183,13 @@ public final class Windows {
         return mc.player == null ? Vec3d.ZERO : mc.player.getEyePos();
     }
 
-    static void placeInFront(AirWindow w) {
+    public static void placeInFront(AirWindow w) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null) {
+            return;
+        }
+        if (VrHome.open(w)) {
+            VrHome.place(w);
             return;
         }
         float pitch = mc.player.getPitch();
@@ -194,7 +200,7 @@ public final class Windows {
      * Puts a window on an arc around {@code eye}: straight ahead if that is free, else to the right
      * or left of what is there.
      */
-    static void place(AirWindow w, Vec3d eye, float yaw, float pitch, boolean straight) {
+    public static void place(AirWindow w, Vec3d eye, float yaw, float pitch, boolean straight) {
         AirWindows m = AirWindows.get();
         float distance = m == null ? NATURAL : m.distance.f();
         float half = (float) Math.toDegrees(Math.atan2(w.content.metres() / 2, NATURAL)) + 2.5f;
@@ -231,7 +237,7 @@ public final class Windows {
         SpatialStore.markDirty();
     }
 
-    static void putAt(AirWindow w, Vec3d eye, float yaw, float pitch, float d) {
+    public static void putAt(AirWindow w, Vec3d eye, float yaw, float pitch, float d) {
         AirWindows m = AirWindows.get();
         w.panel.unit = w.content.metres() / w.content.size()[0] * d / NATURAL;
         w.panel.bend = m == null ? 0 : m.curve.f() / Math.max(0.8f, d);
@@ -241,7 +247,7 @@ public final class Windows {
     }
 
     private static boolean counts(AirWindow o, Vec3d eye) {
-        return !o.closing() && !o.minimised && !o.fixed && o.panel.pos.distanceTo(eye) < 8;
+        return !o.closing() && !o.minimised && !o.stowed() && !o.fixed && o.panel.pos.distanceTo(eye) < 8;
     }
 
     private static float bearing(AirWindow o, Vec3d eye) {
@@ -291,11 +297,11 @@ public final class Windows {
         }
         List<AirWindow> move = new ArrayList<>();
         for (AirWindow w : OPEN) {
-            if (!w.pinned && !w.fixed && !w.closing()) {
+            if (!w.pinned && !w.home && !w.closing()) {
                 move.add(w);
             }
         }
-        dev.aqua.client.spatial.vr.VrHome.recentre();
+        VrHome.recentre();
         move.sort(java.util.Comparator.comparingLong((AirWindow w) -> w.lastUsed).reversed());
         // Out of the way first, so they do not dodge their old places.
         for (AirWindow w : move) {
@@ -358,7 +364,7 @@ public final class Windows {
 
     /** True while looking at a window that takes clicks: the world must not get any. */
     public static boolean pointing() {
-        return pointed != null || button >= 0;
+        return pointed != null || button >= 0 || VrHome.enclosed();
     }
 
     static boolean dragging(AirWindow w) {
@@ -376,7 +382,7 @@ public final class Windows {
 
     private static boolean onTop() {
         AirWindows m = AirWindows.get();
-        return m != null && m.onTop.on() || dev.aqua.client.spatial.vr.VrHome.enclosed();
+        return m != null && m.onTop.on() || VrHome.enclosed();
     }
 
     /** Finds what the player points at now. */
@@ -464,7 +470,8 @@ public final class Windows {
         }
         look();
         if (pointed == null) {
-            return false;
+            // Nothing may be hit or used in a world that cannot be seen.
+            return VrHome.enclosed();
         }
         // A button that was already held when the view moved onto a window is stopped, not clicked.
         if (!HELD[b]) {
@@ -877,7 +884,7 @@ public final class Windows {
         MatrixStack ms = ctx.matrices() != null ? ctx.matrices() : new MatrixStack();
         Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
         try {
-            dev.aqua.client.spatial.vr.VrHome.renderBehind(ms, cam);
+            VrHome.renderBehind(ms, cam);
             if (!OPEN.isEmpty()) {
                 boolean top = onTop();
                 List<AirWindow> order = new ArrayList<>(OPEN);
@@ -900,7 +907,7 @@ public final class Windows {
                 }
                 cursor(ms, cam, top);
             }
-            dev.aqua.client.spatial.vr.VrHome.renderFront(ms, cam);
+            VrHome.renderFront(ms, cam);
             FxBuffers.flush();
         } catch (Throwable t) {
             if (REPORTED.add(String.valueOf(t))) {
@@ -927,6 +934,18 @@ public final class Windows {
             }
         }
         return false;
+    }
+
+    /** Where the beam of a controller ends: on the window pointed at, or null. */
+    @Nullable
+    public static Vec3d target() {
+        Pointed p = pointed;
+        return p == null ? null : p.window.panel.world(p.x, p.y, 0.01f);
+    }
+
+    /** 0-1 while a button is pressed on a window. */
+    public static float pressing() {
+        return press.peek();
     }
 
     /** The round pointer on the window looked at. */
@@ -982,7 +1001,7 @@ public final class Windows {
                 pausedUntil = System.nanoTime() + 4_000_000_000L;
                 stopTyping(null);
             }
-            dev.aqua.client.spatial.vr.VrHome.onHurt();
+            VrHome.onHurt();
         }
         lastHurt = player.hurtTime;
         for (AirWindow o : List.copyOf(OPEN)) {
@@ -1030,7 +1049,7 @@ public final class Windows {
     /** The world was left: write down the pinned windows and close everything. */
     private static void left() {
         SpatialStore.saveNow(OPEN, world, dimension, AWAY);
-        dev.aqua.client.spatial.vr.VrHome.leave();
+        VrHome.leave();
         typing = null;
         button = -1;
         grab = Grab.NONE;
