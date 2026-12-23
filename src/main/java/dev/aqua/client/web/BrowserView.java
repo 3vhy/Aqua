@@ -55,6 +55,7 @@ final class BrowserView implements WebView {
     private volatile String notice;
     private volatile long noticeAt;
     private volatile long hiddenSince;
+    private volatile boolean askedAgain;
     private volatile long usedAt = System.nanoTime();
     private volatile long dialogsRead;
     @Nullable private volatile Consumer<WebView> newPages;
@@ -176,6 +177,14 @@ final class BrowserView implements WebView {
     }
 
     void maybeSleep(long ms) {
+        // A page that was just leaving full screen ignores the first request to rest: ask once more.
+        if (!visible && !askedAgain && System.nanoTime() - hiddenSince > 1_000_000_000L) {
+            askedAgain = true;
+            Page p = top();
+            if (p != null) {
+                p.rest();
+            }
+        }
         WebMedia m = media();
         if (!visible && !asleep && !starting && (m == null || !m.playing()) && System.nanoTime() - hiddenSince > ms * 1_000_000L) {
             sleep();
@@ -367,11 +376,15 @@ final class BrowserView implements WebView {
                     casting = false;
                     send("Page.stopScreencast");
                 }
-                if (window >= 0) {
-                    // A page in full screen has to leave it before its window can rest.
-                    l.send("Browser.setWindowBounds", "windowId", window, "bounds", Cdp.params("windowState", "normal"));
-                    l.send("Browser.setWindowBounds", "windowId", window, "bounds", Cdp.params("windowState", "minimized"));
-                }
+                rest();
+            }
+        }
+
+        void rest() {
+            if (window >= 0) {
+                // A page in full screen has to leave it before its window can rest.
+                l.send("Browser.setWindowBounds", "windowId", window, "bounds", Cdp.params("windowState", "normal"));
+                l.send("Browser.setWindowBounds", "windowId", window, "bounds", Cdp.params("windowState", "minimized"));
             }
         }
 
@@ -890,6 +903,7 @@ final class BrowserView implements WebView {
             }
         } else {
             hiddenSince = System.nanoTime();
+            askedAgain = false;
             release();
         }
         Page p = top();
