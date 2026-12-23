@@ -357,6 +357,11 @@ public final class CustomHotbar extends Module {
         return Math.max(0f, top(p) + 3f + CHIP_H * k(guiW()) + 3f - 62f);
     }
 
+    /** How far chat moves up when its lines are wide enough to run into the bars. */
+    public int chatLift(PlayerEntity p, float chatWidth) {
+        return all[2] > 0 && chatWidth > all[0] ? (int) Math.ceil(Math.max(0f, top(p) + 2f - 40f)) : 0;
+    }
+
     /** Sideways shift of the composition, for the vanilla parts drawn with it. */
     public float shift() {
         return sideways();

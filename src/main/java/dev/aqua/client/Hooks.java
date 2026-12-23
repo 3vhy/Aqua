@@ -46,6 +46,12 @@ public final class Hooks {
     private Hooks() {}
 
     /** The custom hotbar while it is drawn for this player, or null. */
+    /** How far chat moves up to stay clear of the custom hotbar. */
+    public static int chatLift(float chatWidth) {
+        dev.aqua.client.hud.hotbar.CustomHotbar h = hotbar();
+        return h == null ? 0 : h.chatLift(MinecraftClient.getInstance().player, chatWidth);
+    }
+
     private static dev.aqua.client.hud.hotbar.CustomHotbar hotbar() {
         dev.aqua.client.hud.hotbar.CustomHotbar h = Aqua.modules() == null ? null
                 : Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
