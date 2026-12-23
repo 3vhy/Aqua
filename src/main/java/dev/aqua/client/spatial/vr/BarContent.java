@@ -115,8 +115,10 @@ final class BarContent extends UiContent {
             R2D.textMid(ctx, p + "%", x + 21, cy - 9, 10, MEDIUM, SOFT);
         }
         // Apps.
-        float gap = 58, n = apps.size();
-        float left = w / 2 + 12 - (n * gap) / 2;
+        // They stay between the status and the buttons on the right, closer together when there are many.
+        float from = 170, to = w - 40 - 96 - 20 - 10, n = Math.max(1, apps.size());
+        float gap = Math.min(58, (to - from) / n), size = Math.min(42, gap - 7);
+        float left = (from + to - n * gap) / 2;
         float[][] s = new float[apps.size()][];
         for (int i = 0; i < apps.size(); i++) {
             VrApp a = apps.get(i);
@@ -126,7 +128,7 @@ final class BarContent extends UiContent {
             if (o != null) {
                 R2D.round(ctx, cx - (o.minimised() ? 2.5f : 6), h - 10, o.minimised() ? 5 : 12, 4, 2, o.minimised() ? SOFT : SpatialStyle.accent());
             }
-            s[i] = new float[]{cx, cy - 2, 42, hv};
+            s[i] = new float[]{cx, cy - 2, size, hv};
         }
         spots = s;
         // Home, open windows, leave.
