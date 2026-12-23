@@ -292,7 +292,7 @@ public final class ModelsSection extends Section {
             // As a player would: only once falling, with the elytra on.
             if (context.computeOnClient(mc -> !mc.player.isOnGround() && mc.player.getVelocity().y < -0.2
                     && mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST).isOf(net.minecraft.item.Items.ELYTRA))) {
-                context.getInput().pressKey(o -> o.jumpKey);
+                context.getInput().holdKeyFor(o -> o.jumpKey, 2);
                 ticks(4);
                 glide = context.computeOnClient(mc -> mc.player.isGliding());
             }
