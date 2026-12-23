@@ -16,11 +16,16 @@ public final class PhoneNotifications {
     private PhoneNotifications() {}
 
     public static void post(String appId, String title, String text, @Nullable Runnable onTap) {
+        post(appId, title, text, onTap, true);
+    }
+
+    /** {@code away}: may also be shown over the game while the phone is put away. */
+    public static void post(String appId, String title, String text, @Nullable Runnable onTap, boolean away) {
         RECENT.addFirst(new Entry(appId, title, text, System.currentTimeMillis(), onTap));
         while (RECENT.size() > KEEP) {
             RECENT.removeLast();
         }
-        dev.aqua.client.phone.os.PhoneOs.get().onNotification(RECENT.peekFirst());
+        dev.aqua.client.phone.os.PhoneOs.get().onNotification(RECENT.peekFirst(), away);
     }
 
     /** Removes one notification from the list. */

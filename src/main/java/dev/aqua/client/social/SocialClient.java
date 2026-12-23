@@ -3,6 +3,7 @@ package dev.aqua.client.social;
 import dev.aqua.client.Aqua;
 import dev.aqua.client.phone.PhoneApp;
 import dev.aqua.client.phone.PhoneApps;
+import dev.aqua.client.phone.PhoneModule;
 import dev.aqua.client.phone.PhoneNotifications;
 import dev.aqua.client.social.audio.Voice;
 import dev.aqua.client.social.core.Call;
@@ -162,8 +163,10 @@ public final class SocialClient {
         if (now != null && now.phase() == Call.Phase.INCOMING && !now.id().equals(rang)) {
             rang = now.id();
             Call in = now;
+            // The call card already rings in the corner.
+            CallWidget card = Aqua.module(CallWidget.class);
             notify(in.video() ? "facetime" : "phone", in.name(), in.video() ? "Incoming video call" : "Incoming call",
-                    () -> open(in.video() ? "facetime" : "phone"));
+                    () -> open(in.video() ? "facetime" : "phone"), card == null || !card.isEnabled());
         }
         if (++ticks % 20 == 0) {
             Where w = where(mc);
@@ -272,8 +275,14 @@ public final class SocialClient {
 
     /** A notification on the phone and, unless it is in the player's hand, a card on the screen. */
     static void notify(String app, String title, String text, @Nullable Runnable tap) {
-        PhoneNotifications.post(app, title, text, tap);
-        if (!(MinecraftClient.getInstance().currentScreen instanceof AppScreen)) {
+        notify(app, title, text, tap, true);
+    }
+
+    private static void notify(String app, String title, String text, @Nullable Runnable tap, boolean away) {
+        PhoneNotifications.post(app, title, text, tap, away);
+        // The phone shows its own banners; without it this does.
+        PhoneModule phone = PhoneModule.get();
+        if (away && (phone == null || !phone.isEnabled()) && !(MinecraftClient.getInstance().currentScreen instanceof AppScreen)) {
             Aqua.notifications().info(title, text);
         }
     }

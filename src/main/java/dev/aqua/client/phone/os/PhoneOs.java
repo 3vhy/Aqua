@@ -631,14 +631,14 @@ public final class PhoneOs {
         });
     }
 
-    public void onNotification(PhoneNotifications.Entry e) {
+    public void onNotification(PhoneNotifications.Entry e, boolean away) {
         if (quiet) {
             return;
         }
         banner = e;
         bannerAt = System.currentTimeMillis();
         PhoneModule m = PhoneModule.get();
-        if (!visible && m != null && m.isEnabled() && m.awayBanners.on() && Aqua.notifications() != null) {
+        if (away && !visible && m != null && m.isEnabled() && m.awayBanners.on() && Aqua.notifications() != null) {
             Aqua.notifications().info(e.title(), e.text());
         }
     }

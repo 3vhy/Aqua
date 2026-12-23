@@ -18,13 +18,14 @@ import java.util.List;
 import java.util.UUID;
 
 /** The screen of a call, from ringing to hanging up. The Phone and the Video app both show it. */
-final class CallView {
+public final class CallView {
     private static final long GOODBYE_MS = 1600;
 
     private boolean choosing;
     private String chosenFor = "";
     private String endedId = "";
     private long endedAt;
+    private static long drawnAt;
     private final Spring picture = new Spring(0f, Motion.STANDARD);
 
     /** True while there is a call, and for a moment after it ended. */
@@ -48,6 +49,11 @@ final class CallView {
         return System.currentTimeMillis() - endedAt < GOODBYE_MS;
     }
 
+    /** True while a call is on screen in one of the apps, so nothing else has to show it too. */
+    public static boolean onScreen() {
+        return System.currentTimeMillis() - drawnAt < 250;
+    }
+
     static String line(Call c) {
         return switch (c.phase()) {
             case CALLING -> "Calling";
@@ -64,6 +70,7 @@ final class CallView {
         if (c == null) {
             return;
         }
+        drawnAt = System.currentTimeMillis();
         if (!chosenFor.equals(c.id())) {
             chosenFor = c.id();
             choosing = false;

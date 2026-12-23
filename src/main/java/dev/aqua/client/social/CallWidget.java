@@ -54,7 +54,7 @@ public final class CallWidget extends HudWidget {
 
     @Override
     public boolean hasContent() {
-        return SocialClient.call() != null;
+        return SocialClient.call() != null && !dev.aqua.client.social.ui.CallView.onScreen();
     }
 
     private String hint(Call c, boolean preview) {
