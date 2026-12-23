@@ -128,12 +128,13 @@ final class ModuleMatrix {
                 }
             }
             if (n == null) {
-                return m.importConfig(original) ? "ok" : "import failed";
+                return !m.importConfig(original) ? "import failed" : m.exportConfig().equals(original) ? "ok" : "not restored";
             }
             double before = n.get();
             n.set(before == n.max() ? n.min() : n.max());
             boolean imported = m.importConfig(original);
-            return !imported ? "import failed" : Math.abs(n.get() - before) < 1e-6 ? "ok" : "not restored";
+            // Every setting is back, not only this one (a preset may have changed several).
+            return !imported ? "import failed" : m.exportConfig().equals(original) ? "ok" : "not restored";
         });
         if (!restored.equals("ok")) {
             notes.add("config " + restored);
