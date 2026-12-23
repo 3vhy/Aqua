@@ -185,6 +185,11 @@ public final class VrHome {
         });
     }
 
+    /** The launcher is open in the glass look, where its icons float without a panel behind them. */
+    public static boolean floatingIcons() {
+        return active && launcherShown() && VrMode.get() != null && VrMode.get().look.get() == dev.aqua.client.spatial.SpatialStyle.Look.GLASS;
+    }
+
     static boolean launcherShown() {
         return launcher != null && !launcher.minimised();
     }

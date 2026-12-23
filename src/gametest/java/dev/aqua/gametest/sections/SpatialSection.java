@@ -419,7 +419,9 @@ public final class SpatialSection extends Section {
         shot("vr_stars_glass");
         command("gamemode survival @a");
         ticks(3);
-        check(on(mc -> Windows.pointed() != null), "Before it the VR home is pointed at");
+        facing(0, 26.5f);
+        ticks(4);
+        check(on(mc -> Windows.pointed() != null), "Before it the bar of the VR home is pointed at");
         command("damage @p 1 minecraft:generic");
         // Windows let go for four real seconds, which are few ticks on a slow computer.
         boolean free = false;

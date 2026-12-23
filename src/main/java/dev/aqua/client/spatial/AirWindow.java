@@ -51,6 +51,8 @@ public final class AirWindow {
 
     final Spring open = new Spring(0, Motion.STANDARD);
     final Spring shown = new Spring(1, Motion.STANDARD);
+    /** Steps back while the glass look's free-floating app icons are shown in front of it. */
+    private final Spring forward = new Spring(1, Motion.STANDARD);
     final Spring hover = new Spring(0, Motion.FADE);
     final Spring focus = new Spring(0, Motion.FADE);
     private final Spring barHover = new Spring(0, Motion.SNAPPY);
@@ -189,9 +191,13 @@ public final class AirWindow {
         return !gone && shown.peek() > 0.02f;
     }
 
+    private boolean behindLauncher() {
+        return home && !fixed && dev.aqua.client.spatial.vr.VrHome.floatingIcons();
+    }
+
     /** Can be pointed at and clicked. */
     boolean usable() {
-        return !closing && !minimised && !stowed && !broken && open.peek() > 0.5f;
+        return !closing && !minimised && !stowed && !broken && open.peek() > 0.5f && !behindLauncher();
     }
 
     /** Changes the size in units (the screen lays itself out again). */
@@ -268,6 +274,7 @@ public final class AirWindow {
         cornerR.target(part == Part.CORNER_RIGHT || Windows.resizing(this, Part.CORNER_RIGHT));
         open.get();
         shown.get();
+        forward.target(behindLauncher() ? 0 : 1).get();
         hover.get();
         focus.get();
         cornerL.get();
@@ -385,7 +392,7 @@ public final class AirWindow {
         if (!surface.ready() || gone) {
             return;
         }
-        float o = Math.max(0, Math.min(1, open.peek())) * Math.max(0, Math.min(1, shown.peek())) * dim;
+        float o = Math.max(0, Math.min(1, open.peek())) * Math.max(0, Math.min(1, shown.peek())) * dim * (0.12f + 0.88f * Math.max(0, Math.min(1, forward.peek())));
         if (o < 0.01f) {
             return;
         }
