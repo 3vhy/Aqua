@@ -29,8 +29,32 @@ public final class Occlusion {
         return d;
     }
 
+    /** Results by shape: another finish on the same model has the same shade. */
+    private static final Map<Long, float[]> KNOWN = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, float[]> e) {
+            return size() > 64;
+        }
+    });
+
     /** Light per vertex, 0 (buried) to 1 (open). */
     public static float[] bake(BakedMesh mesh) {
+        long k = 1125899906842597L * mesh.quads();
+        for (float f : mesh.data()) {
+            k = k * 1_000_003L + Float.floatToIntBits(f);
+        }
+        for (int q = 0; q < mesh.quads(); q++) {
+            k = k * 31 + (casts(mesh, q) ? 1 : 0);
+        }
+        float[] known = KNOWN.get(k);
+        if (known == null) {
+            known = work(mesh);
+            KNOWN.put(k, known);
+        }
+        return known;
+    }
+
+    private static float[] work(BakedMesh mesh) {
         int n = mesh.quads() * 4;
         float[] out = new float[n];
         Arrays.fill(out, 1f);
@@ -142,13 +166,23 @@ public final class Occlusion {
         }
         System.arraycopy(b, 0, box, at * 6, 6);
         int count = to - from;
+        // Split where the triangles are, not where their boxes reach: flat plates are made of long
+        // slivers whose boxes all overlap.
+        float[] c = {1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f};
+        for (int i = from; i < to; i++) {
+            for (int k = 0; k < 3; k++) {
+                float p = centre(order[i], k);
+                c[k] = Math.min(c[k], p);
+                c[k + 3] = Math.max(c[k + 3], p);
+            }
+        }
         int axis = 0;
         for (int k = 1; k < 3; k++) {
-            if (b[k + 3] - b[k] > b[axis + 3] - b[axis]) {
+            if (c[k + 3] - c[k] > c[axis + 3] - c[axis]) {
                 axis = k;
             }
         }
-        float split = (b[axis] + b[axis + 3]) / 2f;
+        float split = (c[axis] + c[axis + 3]) / 2f;
         int m = from;
         for (int i = from; i < to; i++) {
             if (centre(order[i], axis) < split) {
@@ -157,7 +191,10 @@ public final class Occlusion {
                 order[m++] = s;
             }
         }
-        if (count <= 4 || depth > 40 || m == from || m == to) {
+        if (m == from || m == to) {
+            m = from + count / 2;
+        }
+        if (count <= 4 || depth > 40) {
             node[at * 2] = from;
             node[at * 2 + 1] = count;
             return;

@@ -35,6 +35,19 @@ public abstract class HeldItemRendererMixin {
         return a != null && a.isEnabled() ? a.equipProgress(equipProgress) : equipProgress;
     }
 
+    /** Knives have their own hand and animations in first person. */
+    @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), cancellable = true)
+    private void aqua$knife(AbstractClientPlayerEntity player, float tickProgress, float pitch, Hand hand, float swingProgress, ItemStack item,
+                            float equipProgress, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, CallbackInfo ci) {
+        if (hand == Hand.OFF_HAND && dev.aqua.client.phone.hand.PhoneHand.shown() > 0.25f) {
+            return;
+        }
+        boolean switching = hand == Hand.MAIN_HAND && dev.aqua.client.module.cosmetic.Knives.shownMainSlot() != player.getInventory().getSelectedSlot();
+        if (dev.aqua.client.cosmetic.knife.KnifeView.render(player, tickProgress, hand, item, switching ? equipProgress : 0f, matrices, queue, light)) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "renderFirstPersonItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/util/math/MatrixStack;push()V",
             shift = At.Shift.AFTER, ordinal = 0))
     private void aqua$transform(AbstractClientPlayerEntity player, float tickProgress, float pitch, Hand hand, float swingProgress,
@@ -85,8 +98,11 @@ public abstract class HeldItemRendererMixin {
     @Inject(method = "updateHeldItems", at = @At("TAIL"))
     private void aqua$shownSlot(CallbackInfo ci) {
         net.minecraft.client.network.ClientPlayerEntity p = net.minecraft.client.MinecraftClient.getInstance().player;
-        if (p != null && this.mainHand == p.getMainHandStack()) {
-            dev.aqua.client.module.cosmetic.Knives.setShownMainSlot(p.getInventory().getSelectedSlot());
+        if (p != null) {
+            if (this.mainHand == p.getMainHandStack()) {
+                dev.aqua.client.module.cosmetic.Knives.setShownMainSlot(p.getInventory().getSelectedSlot());
+            }
+            dev.aqua.client.cosmetic.knife.KnifeView.tick(p);
         }
     }
 

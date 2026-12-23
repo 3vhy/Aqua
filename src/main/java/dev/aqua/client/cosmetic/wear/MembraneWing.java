@@ -21,9 +21,9 @@ final class MembraneWing {
         this.pose = pose;
         float f = pose.fold();
         float k = dragon ? 1.12f : 1f;
-        float a1 = mix(42, 66, f), a2 = mix(58, 92, f);
+        float a1 = mix(12, 26, f), a2 = mix(48, 80, f);
         joints[0] = new float[]{0, 0};
-        joints[1] = new float[]{cos(a1) * 5f * k, sin(a1) * 5f * k};
+        joints[1] = new float[]{cos(a1) * 5.4f * k, sin(a1) * 5.4f * k};
         joints[2] = new float[]{joints[1][0] + cos(a2) * 6.6f * k, joints[1][1] + sin(a2) * 6.6f * k};
         float[] spread = dragon ? new float[]{16, -12, -38, -64, -90} : new float[]{8, -26, -58, -90};
         float[] folded = dragon ? new float[]{-68, -76, -83, -90, -97} : new float[]{-70, -79, -88, -97};
@@ -42,7 +42,7 @@ final class MembraneWing {
             }
             fingers[i] = p;
         }
-        fingers[len.length] = new float[][]{{0, 0, 0.1f, 0.3f}, {0.1f, -3.2f, 0.2f, 0.3f}, {0.5f, -6.2f - 1.5f * k, 0.5f, 0.3f}};
+        fingers[len.length] = new float[][]{{0, 0, 0.1f, 0.3f}, {0.1f, -2.6f, 0.2f, 0.3f}, {0.5f, -4.8f - 1.5f * k, 0.5f, 0.3f}};
     }
 
     private static float mix(float a, float b, float t) {

@@ -821,6 +821,7 @@ public final class AuditSection extends Section {
         enable("weather_notifier", false);
 
         // Creamy Keys sounds for each typed letter.
+        breakDing();
         enable("creamy_keys", true);
         context.setScreen(() -> new net.minecraft.client.gui.screen.ChatScreen("", false));
         int k0 = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.module.qol.CreamyKeys.class).presses());
@@ -966,5 +967,33 @@ public final class AuditSection extends Section {
                 throw new java.io.UncheckedIOException(e);
             }
         }
+    }
+
+    /** A ding for each block you break, climbing while you are quick. */
+    private void breakDing() {
+        var ding = dev.aqua.client.module.qol.BreakDing.class;
+        command("gamemode creative @a");
+        command("fill ~2 ~ ~-1 ~2 ~4 ~1 minecraft:stone");
+        ticks(5);
+        enable("break_ding", true);
+        int before = context.computeOnClient(mc -> Aqua.modules().get(ding).dings());
+        float[] pitch = new float[3];
+        for (int i = 0; i < 3; i++) {
+            int k = i;
+            context.runOnClient(mc -> mc.interactionManager.breakBlock(mc.player.getBlockPos().add(2, k, 0)));
+            pitch[i] = context.computeOnClient(mc -> Aqua.modules().get(ding).lastPitch());
+            ticks(3);
+        }
+        int played = context.computeOnClient(mc -> Aqua.modules().get(ding).dings()) - before;
+        check(played == 3, "Break Ding: one ding for each of 3 broken blocks (" + played + ")");
+        check(pitch[1] > pitch[0] && pitch[2] > pitch[1] && pitch[2] <= 2f, "Break Ding: quick breaks climb (" + pitch[0] + ", " + pitch[1] + ", " + pitch[2] + ")");
+        set("break_ding", "blocks", "\"ORES\"");
+        context.runOnClient(mc -> mc.interactionManager.breakBlock(mc.player.getBlockPos().add(2, 3, 0)));
+        check(context.computeOnClient(mc -> Aqua.modules().get(ding).dings()) - before == 3, "Break Ding: 'Ores only' stays quiet for stone");
+        set("break_ding", "blocks", "\"ALL\"");
+        enable("break_ding", false);
+        context.runOnClient(mc -> mc.interactionManager.breakBlock(mc.player.getBlockPos().add(2, 4, 0)));
+        check(context.computeOnClient(mc -> Aqua.modules().get(ding).dings()) - before == 3, "Break Ding: silent while off");
+        command("fill ~2 ~ ~-1 ~2 ~4 ~1 minecraft:air");
     }
 }

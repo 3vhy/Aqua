@@ -79,12 +79,29 @@ public final class ModelsSection extends Section {
             context.getInput().pressKey(o -> Aqua.keybinds().inspect);
             ticks(18);
             shot("m_knife_" + n + "_2_inspect");
-            ticks(45);
+            ticks(55);
             perspective(Perspective.THIRD_PERSON_FRONT);
             ticks(3);
             shot("m_knife_" + n + "_3_third");
             perspective(Perspective.FIRST_PERSON);
         }
+        // Left-handed: mirrored, hand included.
+        context.runOnClient(mc -> mc.options.getMainArm().setValue(net.minecraft.util.Arm.LEFT));
+        ticks(20);
+        shot("m_knife_left_handed");
+        context.runOnClient(mc -> mc.options.getMainArm().setValue(net.minecraft.util.Arm.RIGHT));
+        // The menu: an item from the hotbar, its knife and its finish.
+        context.runOnClient(mc -> Aqua.modules().get(Knives.class).setLook("minecraft:stick", Knives.Type.BUTTERFLY, Knives.Finish.GALAXY));
+        context.setScreen(() -> new dev.aqua.client.design.menu.MenuScreen(null));
+        ticks(5);
+        context.runOnClient(mc -> ((dev.aqua.client.design.menu.MenuScreen) mc.currentScreen).openSettings(Aqua.modules().get(Knives.class), "type"));
+        ticks(40);
+        shot("m_knife_menu");
+        context.runOnClient(mc -> ((dev.aqua.client.design.menu.MenuScreen) mc.currentScreen).openSettings(Aqua.modules().get(Knives.class), "finish"));
+        ticks(30);
+        shot("m_knife_menu_finishes");
+        context.setScreen(() -> null);
+        ticks(10);
         // Swing.
         context.getInput().pressMouse(0);
         ticks(3);

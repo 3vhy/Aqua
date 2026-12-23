@@ -1,5 +1,6 @@
 package dev.aqua.client.cosmetic;
 
+import dev.aqua.client.cosmetic.knife.KnifeMotion;
 import dev.aqua.client.cosmetic.model.Finish;
 import dev.aqua.client.cosmetic.model.KnifeModels;
 import dev.aqua.client.cosmetic.model.WeaponModels;
@@ -29,7 +30,10 @@ final class Scenes {
     }
 
     static List<ModelViewer.Part> knife(String id, String fin) {
-        Finish f = finish(fin);
+        return knife(id, finish(fin));
+    }
+
+    static List<ModelViewer.Part> knife(String id, Finish f) {
         List<ModelViewer.Part> l = new ArrayList<>();
         switch (id) {
             case "KARAMBIT" -> l.add(part(m -> KnifeModels.karambit(m, f)));
@@ -104,6 +108,33 @@ final class Scenes {
                     List<ModelViewer.Part> k = knife(id, fin);
                     out.add(shot(id, k, 0, 0, -45));
                     out.add(shot(id + " 3/4", k, 48, 18, -30));
+                }
+            }
+            case "hand" -> {
+                for (float o : new float[]{0, 0.5f, 1}) {
+                    for (float y : new float[]{-25, 60, 150}) {
+                        out.add(shot("open " + o, List.of(part(m -> dev.aqua.client.cosmetic.model.GloveModel.hand(m, o, 0xFF3D8BFF))), y, 10, 0));
+                    }
+                }
+            }
+            case "clip" -> { // clip:KNIFE,..:draw|a|b|stab|inspect|hold:frames[:finish]
+                int n = Integer.parseInt(a[3]);
+                for (String id : a[1].isEmpty() ? KNIVES : a[1].split(",")) {
+                    KnifeMotion.Hold h = KnifeMotion.of(id);
+                    KnifeMotion.Clip c = switch (a[2]) {
+                        case "draw" -> h.draw();
+                        case "a" -> h.slashA();
+                        case "b" -> h.slashB();
+                        case "stab" -> h.stab();
+                        default -> h.inspect();
+                    };
+                    for (int i = 0; i < n; i++) {
+                        float[] p = new float[KnifeMotion.CHANNELS];
+                        if (!a[2].equals("hold")) {
+                            c.at((i + 0.5f) / n, p);
+                        }
+                        out.add(new ModelViewer.Shot(id + " " + a[2] + " " + i, KnifeScene.parts(id, finish(a.length > 4 ? a[4] : "FADE"), h, p), 0, 0, 0, 0, false, null));
+                    }
                 }
             }
             case "finishes" -> {

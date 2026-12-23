@@ -32,14 +32,19 @@ final class Looks {
     private Looks() {}
 
     record Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select,
-                         @Nullable CustomSky.Mode sky, @Nullable SkyTextures.Kind skyKind, int skyTint) {
+                         @Nullable CustomSky.Mode sky, @Nullable SkyTextures.Kind skyKind, int skyTint, @Nullable Knives.Held knife) {
         Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select) {
-            this(label, desc, selected, look, icon, yaw, select, null, null, 0xFFFFFFFF);
+            this(label, desc, selected, look, icon, yaw, select, null, null, 0xFFFFFFFF, null);
         }
 
         Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select,
               @Nullable CustomSky.Mode sky) {
-            this(label, desc, selected, look, icon, yaw, select, sky, null, 0xFFFFFFFF);
+            this(label, desc, selected, look, icon, yaw, select, sky, null, 0xFFFFFFFF, null);
+        }
+
+        /** A knife as a real 3D picture. */
+        Thumb(String label, String desc, boolean selected, Knives.Held knife, Runnable select) {
+            this(label, desc, selected, null, null, 0, select, null, null, 0xFFFFFFFF, knife);
         }
 
         boolean isSky() {
@@ -91,25 +96,7 @@ final class Looks {
                     }));
                 }
             }
-            case "knives" -> {
-                Knives km = (Knives) module;
-                for (Knives.Type k : Knives.Type.values()) {
-                    Icon icon = switch (k) {
-                        case KARAMBIT -> Icon.KNIFE_KARAMBIT;
-                        case BUTTERFLY -> Icon.KNIFE_BUTTERFLY;
-                        case BAYONET -> Icon.KNIFE_BAYONET;
-                        case STILETTO -> Icon.KNIFE_DAGGER;
-                        case KATANA -> Icon.KNIFE_KATANA;
-                        default -> Icon.SWORD;
-                    };
-                    String desc = k.sword ? "A fantasy sword in place of your sword; press Y to inspect"
-                            : "Changes how swords look in your hands; press Y to inspect";
-                    out.add(new Thumb(k.displayName(), desc, km.type() == k, null, icon, 0, () -> {
-                        km.select(k);
-                        km.setEnabled(true, false);
-                    }));
-                }
-            }
+            case "knives" -> out.addAll(knives((Knives) module, null, false));
             case "custom_sky" -> {
                 EnumSetting<CustomSky.Mode> st = (EnumSetting<CustomSky.Mode>) find(module, "mode");
                 EnumSetting<CustomSky.Nebula> pal = (EnumSetting<CustomSky.Nebula>) find(module, "nebula");
@@ -121,7 +108,7 @@ final class Looks {
                         st.set(CustomSky.Mode.NEBULA);
                         pal.set(n);
                         module.setEnabled(true, false);
-                    }, null, n.kind(), n == CustomSky.Nebula.AETHER ? cs.aetherColour() : 0xFFFFFFFF));
+                    }, null, n.kind(), n == CustomSky.Nebula.AETHER ? cs.aetherColour() : 0xFFFFFFFF, null));
                 }
                 for (CustomSky.Mode m : CustomSky.Mode.values()) {
                     if (m == CustomSky.Mode.NEBULA) {
@@ -155,6 +142,41 @@ final class Looks {
             }
         }
         return out;
+    }
+
+    /**
+     * The knives, or the finishes of the chosen knife.
+     *
+     * @param item the item to choose for, or null for the general knife
+     */
+    @SuppressWarnings("unchecked")
+    static List<Thumb> knives(Knives km, @Nullable String item, boolean finishes) {
+        List<Thumb> out = new ArrayList<>();
+        Knives.Held now = item == null ? new Knives.Held(km.type(), km.finish()) : km.lookOf(item);
+        Knives.Held base = now != null ? now : new Knives.Held(km.type(), km.finish());
+        EnumSetting<Knives.Finish> fin = (EnumSetting<Knives.Finish>) find(km, "finish");
+        if (finishes) {
+            for (Knives.Finish f : Knives.Finish.values()) {
+                Knives.Held h = new Knives.Held(base.type(), f);
+                out.add(new Thumb(f.displayName(), "", now != null && now.finish() == f, h, () -> choose(km, item, h, fin)));
+            }
+            return out;
+        }
+        for (Knives.Type k : Knives.Type.values()) {
+            Knives.Held h = new Knives.Held(k, base.finish());
+            out.add(new Thumb(k.displayName(), "", now != null && now.type() == k, h, () -> choose(km, item, h, fin)));
+        }
+        return out;
+    }
+
+    private static void choose(Knives km, @Nullable String item, Knives.Held h, EnumSetting<Knives.Finish> fin) {
+        if (item == null) {
+            km.select(h.type());
+            fin.set(h.finish());
+        } else {
+            km.setLook(item, h.type(), h.finish());
+        }
+        km.setEnabled(true, false);
     }
 
     private static Setting<?> find(Module module, String id) {
@@ -202,6 +224,12 @@ final class Looks {
             g.pushClip(ix, iy, iw, ih);
             skyArt(ctx, t.sky(), ix, iy, iw, ih, r - 3, a);
             g.popClip();
+        } else if (t.knife() != null) {
+            studio(ctx, ix, iy, iw, ih, r - 3, Tokens.accent(), a);
+            if (a > 0.6f) {
+                float turn = over && !Motion.reduced() ? (System.currentTimeMillis() % 3600L) / 10f : 0f;
+                dev.aqua.client.cosmetic.knife.KnifeSkins.picture(ctx, t.knife().type(), t.knife().finish().name(), ix + iw / 2f, iy + ih / 2f, iw - 10, ih - 8, turn);
+            }
         } else if (t.icon() != null) {
             studio(ctx, ix, iy, iw, ih, r - 3, Tokens.accent(), a);
             float is = Math.min(28, ih - 14);

@@ -35,8 +35,9 @@ final class FeatherWing {
         this.c = colours;
         this.pose = pose;
         float f = pose.fold();
-        float a1 = mix(38, 70, f), a2 = mix(60, 88, f), a3 = mix(6, -66, f);
-        float[] len = {4.2f, 6.2f, 5.2f};
+        // Out from the back first, then up: seen from any side the wing leaves the shoulder blade, not the neck.
+        float a1 = mix(10, 26, f), a2 = mix(44, 74, f), a3 = mix(4, -62, f);
+        float[] len = {5.0f, 6.4f, 5.2f};
         float[] ang = {a1, a2, a3};
         for (int i = 0; i < 3; i++) {
             ju[i + 1] = ju[i] + (float) Math.cos(ang[i] * RAD) * len[i];

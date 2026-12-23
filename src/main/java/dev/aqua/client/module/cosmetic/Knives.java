@@ -3,9 +3,7 @@ package dev.aqua.client.module.cosmetic;
 import dev.aqua.client.Aqua;
 import dev.aqua.client.cosmetic.Mesh;
 import dev.aqua.client.cosmetic.ModelBatch;
-import dev.aqua.client.cosmetic.knife.KnifeMotion;
 import dev.aqua.client.cosmetic.knife.KnifeSkins;
-import dev.aqua.client.module.visual.Animations;
 import dev.aqua.client.module.visual.HandAura;
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
@@ -27,9 +25,10 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Quaternionf;
 
 /**
- * Knife and sword skins: draws a karambit, butterfly knife, bayonet, stiletto or fantasy sword in place of your sword in your own
- * hands (first and third person). Only the picture changes - the item, its damage, reach, cooldown and
- * hit detection are exactly the vanilla sword's, and other players still see a sword.
+ * Knife and sword skins: draws a knife in place of any item you choose, in your own hands. In first person it
+ * comes with a gloved hand and its own animations (see {@link dev.aqua.client.cosmetic.knife.KnifeView}). Only
+ * the picture changes - the item, its damage, reach, cooldown and hit detection stay exactly vanilla, and other
+ * players still see the real item.
  */
 public final class Knives extends Module {
     public enum Type implements EnumSetting.Displayable {
@@ -105,8 +104,10 @@ public final class Knives extends Module {
     private final EnumSetting<Type> type = add(new EnumSetting<>("type", "Knife", Type.KARAMBIT));
     private final EnumSetting<Finish> finish = add(new EnumSetting<>("finish", "Finish", Finish.EMERALD));
     private final NumberSetting size = add(new NumberSetting("size", "Size", 1.0, 0.7, 1.3, 0.05).unit("x"));
-    private final BoolSetting flourish = add(new BoolSetting("draw_flourish", "Open when drawn", true)
-            .describe("Butterfly knives and switchblades swing open as you switch to them"));
+    private final BoolSetting flourish = add(new BoolSetting("draw_flourish", "Pull-out animation", true)
+            .describe("Every knife has its own way of coming out when you switch to it"));
+    private final BoolSetting glove = add(new BoolSetting("glove", "Gloved hand", true).describe("Show the hand that holds the knife in first person"));
+    private final BoolSetting drawSound = add(new BoolSetting("draw_sound", "Pull-out sound", true).describe("A quiet click of metal as the knife comes out. Only you hear it"));
     private final BoolSetting shine = add(new BoolSetting("shine", "Enchanted shine", false)
             .describe("Show the enchantment shine on the knife when the item is enchanted"));
     private final EnumSetting<Mode> mode = add(new EnumSetting<>("mode", "Knife is", Mode.ITEMS)
@@ -127,14 +128,143 @@ public final class Knives extends Module {
             .visibleWhen(() -> mode.get() != Mode.SLOTS));
     private final ActionSetting addHeld = add(new ActionSetting("add_held", "Add held item", "Add held item", this::addHeldItem)
             .visibleWhen(() -> mode.get() != Mode.SLOTS));
+    /** Items with a knife of their own: {@code minecraft:stick=TANTO/FADE}, or {@code minecraft:iron_sword=NONE} to leave one alone. */
+    private final ListSetting looks = add(new ListSetting("looks", "Knives per item", List.of(), 256, 160)
+            .normalizer(Knives::normalizeLook).visibleWhen(() -> false));
     private final EnumSetting<Applies> applies = add(new EnumSetting<>("applies", "Replace", Applies.SWORDS)
             .visibleWhen(() -> false).onChange(this::migrateApplies));
 
     public Knives() {
-        super("knives", "CS Knife", "Detailed 3D knives and fantasy swords instead of your sword (looks only).",
+        super("knives", "CS Knife", "Turn any item in your hotbar into a detailed 3D knife with its own animations (looks only).",
                 Category.PLAYER, false, "knife", "karambit", "butterfly", "balisong", "bayonet", "stiletto", "sword skin", "3d swords",
                 "cs:go", "csgo", "knife skins", "knife slots", "knife items", "kukri", "kunai",
                 "tanto", "switchblade", "bowie");
+    }
+
+    /** The knife an item is shown as. */
+    public record Held(Type type, Finish finish) {}
+
+    @Nullable
+    private static String normalizeLook(String raw) {
+        int eq = raw.indexOf('=');
+        String id = eq < 0 ? null : normalizeItemId(raw.substring(0, eq));
+        if (id == null) {
+            return null;
+        }
+        String v = raw.substring(eq + 1).strip().toUpperCase(Locale.ROOT);
+        Held h = parse(v);
+        return v.equals("NONE") ? id + "=NONE" : h == null ? null : id + "=" + h.type.name() + "/" + h.finish.name();
+    }
+
+    @Nullable
+    private static Held parse(String v) {
+        int slash = v.indexOf('/');
+        try {
+            return slash < 0 ? null : new Held(Type.valueOf(v.substring(0, slash)), Finish.valueOf(v.substring(slash + 1)));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private List<String> looksSource;
+    private java.util.Map<String, java.util.Optional<Held>> looksMap = java.util.Map.of();
+
+    /** Every item with its own choice; empty means "never a knife". */
+    private java.util.Map<String, java.util.Optional<Held>> own() {
+        if (looksSource != looks.get()) {
+            looksSource = looks.get();
+            java.util.Map<String, java.util.Optional<Held>> m = new java.util.HashMap<>();
+            for (String s : looksSource) {
+                int eq = s.indexOf('=');
+                m.put(s.substring(0, eq), java.util.Optional.ofNullable(parse(s.substring(eq + 1))));
+            }
+            looksMap = m;
+        }
+        return looksMap;
+    }
+
+    /** Gives one item its own knife. */
+    public void setLook(String itemId, Type t, Finish f) {
+        putLook(itemId, t.name() + "/" + f.name());
+    }
+
+    /** This item is never shown as a knife. */
+    public void setNoKnife(String itemId) {
+        putLook(itemId, "NONE");
+    }
+
+    /** Back to the general rule for this item. */
+    public void clearLook(String itemId) {
+        putLook(itemId, null);
+    }
+
+    private void putLook(String itemId, @Nullable String value) {
+        List<String> l = new java.util.ArrayList<>(looks.get());
+        l.removeIf(s -> s.startsWith(itemId + "="));
+        if (value != null) {
+            l.add(itemId + "=" + value);
+        }
+        looks.set(l);
+        Aqua.config().markDirty();
+    }
+
+    public boolean hasOwnLook(String itemId) {
+        return own().containsKey(itemId);
+    }
+
+    /** What an item is shown as by its own choice or the item list, not looking at hotbar slots. Null: not a knife. */
+    @Nullable
+    public Held lookOf(String itemId) {
+        java.util.Optional<Held> o = own().get(itemId);
+        if (o != null) {
+            return o.orElse(null);
+        }
+        return mode.get() != Mode.SLOTS && items.contains(itemId) ? new Held(type.get(), finish.get()) : null;
+    }
+
+    @Nullable private String picked;
+
+    /** The item the menu is choosing a knife for, or null for the general one. */
+    @Nullable
+    public String picked() {
+        return picked;
+    }
+
+    public void pick(@Nullable String itemId) {
+        picked = itemId;
+    }
+
+    public boolean pullOut() {
+        return flourish.on();
+    }
+
+    public boolean drawSound() {
+        return drawSound.on();
+    }
+
+    public boolean glove() {
+        return glove.on();
+    }
+
+    public float sizeOf() {
+        return size.f();
+    }
+
+    /** Whether the enchantment shine shows on the knife. */
+    public boolean shines(ItemStack stack, boolean main) {
+        dev.aqua.client.module.visual.ItemGlow glow = Aqua.module(dev.aqua.client.module.visual.ItemGlow.class);
+        return shine.on() && (stack.hasGlint() || glow != null && glow.isEnabled() && (main || glow.offhand()));
+    }
+
+    public static int shownMainSlot() {
+        return shownMainSlot;
+    }
+
+    public static void countDrawn(boolean main) {
+        drawn++;
+        if (main) {
+            drawnMain++;
+        }
     }
 
     /** Configs from before the item list: "Swords and axes" becomes the axes added to the list. */
@@ -179,7 +309,7 @@ public final class Knives extends Module {
         return id.toString();
     }
 
-    private static String itemName(String id) {
+    public static String itemName(String id) {
         Identifier i = Identifier.tryParse(id);
         if (i == null || !Registries.ITEM.containsId(i)) {
             return id;
@@ -209,47 +339,57 @@ public final class Knives extends Module {
      * @param hotbarSlot the hotbar slot (0-8) the item is held from, or -1 for the off hand
      */
     public boolean countsAsKnife(ItemStack stack, int hotbarSlot) {
+        return look(stack, hotbarSlot) != null;
+    }
+
+    /** The knife a held item is shown as, or null. An item's own choice comes before the general rule. */
+    @Nullable
+    public Held look(ItemStack stack, int hotbarSlot) {
         if (!isEnabled() || stack.isEmpty()) {
-            return false;
+            return null;
+        }
+        String id = Registries.ITEM.getId(stack.getItem()).toString();
+        java.util.Optional<Held> chosen = own().get(id);
+        if (chosen != null) {
+            return chosen.orElse(null);
         }
         boolean bySlot = hotbarSlot >= 0 && hotbarSlot < 9 && slots[hotbarSlot].on();
-        boolean byItem = items.contains(Registries.ITEM.getId(stack.getItem()).toString());
-        return switch (mode.get()) {
+        boolean byItem = items.contains(id);
+        boolean knife = switch (mode.get()) {
             case SLOTS -> bySlot;
             case ITEMS -> byItem;
             case EITHER -> bySlot || byItem;
         };
+        return knife ? new Held(type.get(), finish.get()) : null;
     }
 
     private static int shownMainSlot = -1;
-    private static long drawnAt;
 
     /** Called when the first-person main hand catches up with the selected slot. */
     public static void setShownMainSlot(int slot) {
-        if (slot != shownMainSlot) {
-            drawnAt = System.nanoTime();
-        }
         shownMainSlot = slot;
     }
 
     /**
-     * Whether a stack your own player is drawn holding in this hand context counts as a knife. The
+     * The knife a stack your own player is drawn holding in this hand context is shown as, or null. The
      * main hand is judged by its hotbar slot (in first person, the slot the hand is still showing while
      * you switch); the off hand has no hotbar slot.
      */
-    public boolean isKnife(ItemStack stack, ItemDisplayContext ctx, net.minecraft.entity.player.PlayerEntity player) {
+    @Nullable
+    public Held look(ItemStack stack, ItemDisplayContext ctx, net.minecraft.entity.player.PlayerEntity player) {
         boolean right = ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         boolean main = right == (player.getMainArm() == net.minecraft.util.Arm.RIGHT);
         int slot = -1;
         if (main) {
             slot = ctx.isFirstPerson() && shownMainSlot >= 0 ? shownMainSlot : player.getInventory().getSelectedSlot();
         }
-        return countsAsKnife(stack, slot);
+        return look(stack, slot);
     }
 
-    /** Whether the item in your main hand counts as a knife right now. */
-    public boolean mainHandIsKnife() {
-        return mc.player != null && countsAsKnife(mc.player.getMainHandStack(), mc.player.getInventory().getSelectedSlot());
+    /** The knife in your main hand right now, or null. */
+    @Nullable
+    public Held mainHand() {
+        return mc.player == null ? null : look(mc.player.getMainHandStack(), mc.player.getInventory().getSelectedSlot());
     }
 
     public Finish finish() {
@@ -292,19 +432,16 @@ public final class Knives extends Module {
      * @param glint whether the item is enchanted
      * @return false while the model is still being built: the normal item is drawn for that moment
      */
-    public boolean render(MatrixStack matrices, OrderedRenderCommandQueue queue, ItemDisplayContext ctx, int light, boolean glint) {
-        Type ty = type.get();
+    public boolean render(MatrixStack matrices, OrderedRenderCommandQueue queue, ItemDisplayContext ctx, Held held, int light, boolean glint) {
+        Type ty = held.type;
         boolean left = ctx.isLeftHand();
         boolean mainSide = mc.player == null || left == (mc.player.getMainArm() == net.minecraft.util.Arm.LEFT);
         boolean thirdPerson = thirdPersonContext(ctx);
         ModelBatch batch = new ModelBatch().light(Mesh.lightFactor(light, 0f)).glint(glint && shine.on() ? 1f : 0f);
-        if (!KnifeSkins.add(batch, ty, finish.get().name(), Aqua.theme().accent(), Aqua.theme().accent2(), 1f, pose(ty, mainSide && !thirdPerson))) {
+        if (!KnifeSkins.add(batch, ty, held.finish.name(), Aqua.theme().accent(), Aqua.theme().accent2(), 1f, new org.joml.Matrix4f(), 0f, 0f)) {
             return false;
         }
-        drawn++;
-        if (mc.player != null && mainSide) {
-            drawnMain++;
-        }
+        countDrawn(mc.player != null && mainSide);
         float[] t = transform(ctx);
         matrices.push();
         matrices.translate((left ? -t[0] : t[0]) / 16f, t[1] / 16f, t[2] / 16f);
@@ -332,7 +469,7 @@ public final class Knives extends Module {
             case FROST, SUN, VOID, THORN, FANG -> 0.74f;
             case KATANA -> 0.7f;
             case GREATSWORD -> 0.62f;
-            case SCYTHE -> 0.58f;
+            case SCYTHE -> 0.46f;
             default -> 1f;
         };
         matrices.scale(s, s, s);
@@ -344,20 +481,5 @@ public final class Knives extends Module {
         batch.submit(matrices, queue);
         matrices.pop();
         return true;
-    }
-
-    /** Where the moving parts of folding knives are: swinging open as you draw it, or following the inspect. */
-    private float[] pose(Type ty, boolean moving) {
-        if (!moving) {
-            return new float[2];
-        }
-        float inspect = Animations.knifeInspectProgress();
-        if (inspect >= 0f) {
-            return KnifeMotion.inspect(ty, inspect);
-        }
-        if (!flourish.on() || Aqua.ui().reducedMotion.on()) {
-            return new float[2];
-        }
-        return KnifeMotion.draw(ty, (System.nanoTime() - drawnAt) / 0.55e9f);
     }
 }

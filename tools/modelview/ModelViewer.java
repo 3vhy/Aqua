@@ -177,6 +177,11 @@ public final class ModelViewer {
         float fov = (float) Math.toRadians(26), dist = ext / (float) Math.tan(fov / 2) + (hi.z - lo.z) / 2;
         Matrix4f cam = new Matrix4f().translate(-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -(lo.z + hi.z) / 2 - dist).mul(view);
         Matrix4f proj = new Matrix4f().perspective(fov, aspect, dist * 0.05f, dist * 4);
+        if (s.zoom == 0) {
+            // First person: the parts are placed in blocks in front of the game's own hand camera.
+            cam = new Matrix4f();
+            proj = new Matrix4f().perspective((float) Math.toRadians(70), aspect, 0.05f, 20f);
+        }
         ubo(1, proj.get(BufferUtils.createFloatBuffer(16)));
         Vector3f l0 = new Vector3f(0.2f, 1f, 0.7f).normalize(), l1 = new Vector3f(-0.2f, 1f, -0.7f).normalize();
         FloatBuffer l = BufferUtils.createFloatBuffer(8);

@@ -13,6 +13,6 @@ S=src/main/java/dev/aqua/client
 rm -rf $OUT/c; mkdir -p $OUT/c
 unset JAVA_TOOL_OPTIONS
 javac -nowarn -proc:none -d $OUT/c -cp "$CP$MC$LIBS" $S/cosmetic/{Mesh,BakedMesh,Material,Grain,MeshPacker,Occlusion}.java $S/render/Colors.java \
-  $(ls $S/cosmetic/model/*.java) $S/cosmetic/character/{Rig,RigPose,Figures,Creatures,Folk,Characters}.java tools/modelview/*.java 2>&1 | grep -v '^Note' || true
+  $(ls $S/cosmetic/model/*.java) $S/cosmetic/knife/KnifeMotion.java $S/cosmetic/character/{Rig,RigPose,Figures,Creatures,Folk,Characters}.java tools/modelview/*.java 2>&1 | grep -v '^Note' || true
 xvfb-run -a -s "-screen 0 320x240x24" java -Xmx1500m $VIEW_OPTS -Dcell=${3:-420} -Dcols=${4:-4} -Dshaders=src/main/resources/assets/aqua/shaders/core \
   -cp "$OUT/c:$CP$MC$LIBS" dev.aqua.client.cosmetic.ModelViewer "$1" "$2"

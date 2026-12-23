@@ -58,7 +58,7 @@ public final class Finish {
     private static final Material POLISHED = Material.STEEL.withGloss(0.86f);
     private static final Material RUBBER = Material.RUBBER.grain(Grain.KNURL);
     private static final Material G10 = new Material(0f, 0.34f, 0f, 0.15f, Grain.CLOTH, 0.55f);
-    private static final Material CARBON = new Material(0.15f, 0.82f, 0f, 0.15f, Grain.CARBON, 1f);
+    private static final Material CARBON = new Material(0.15f, 0.82f, 0f, 0.15f, Grain.CARBON, 0.5f);
     private static final Material WOOD = new Material(0f, 0.55f, 0f, 0.12f, Grain.WOOD, 1f);
     private static final Material LEATHER = new Material(0f, 0.38f, 0f, 0.15f, Grain.LEATHER, 1f);
     private static final Material BRUSHED = Material.STEEL.withGloss(0.66f).grain(Grain.BRUSHED);
@@ -81,16 +81,18 @@ public final class Finish {
                 return t < 0.36f ? Colors.lerp(0xFFFFC04A, 0xFFFF5C93, t / 0.36f) : t < 0.68f ? Colors.lerp(0xFFFF5C93, 0xFF8C5CFF, (t - 0.36f) / 0.32f)
                         : Colors.lerp(0xFF8C5CFF, 0xFF35D6FF, (t - 0.68f) / 0.32f);
             }, new Material(0.88f, 0.92f, 0f, 0.2f), 0xFFFFFFFF, 0xFF1D2127, CARBON, 0xFF55DDF5, PAINTED, 0xFFC9D0DA, Material.CHROME);
-            case "GOLD" -> new Finish(ramp(0xFFE2A32B, 0xFFFFCB55, 0xFFFFE08A), Material.GOLD.grain(Grain.HAMMERED, 0.9f), 0xFFFFF3CF,
+            case "GOLD" -> new Finish(ramp(0xFFE2A32B, 0xFFFFCB55, 0xFFFFE08A), Material.GOLD.withGloss(0.80f).grain(Grain.BRUSHED), 0xFFFFF3CF,
                     0xFF2B1A12, LEATHER, 0xFFFFCB55, Material.GOLD, 0xFFF0B63E, Material.GOLD);
             case "THEME" -> new Finish((u, v) -> Colors.lerp(theme1, theme2, v), new Material(0.80f, 0.86f, 0f, 0.2f), 0xFFFFFFFF,
                     Colors.lerp(0xFF15181E, theme1, 0.18f), G10, theme1, PAINTED, 0xFFC4CBD6, POLISHED);
             case "FOLDED" -> new Finish(ramp(0xFFC9CDD3, 0xFFDDE1E6), Material.STEEL.withGloss(0.80f).grain(Grain.DAMASCUS), 0xFFFFFFFF,
                     0xFF5A3420, WOOD, 0xFFC99A5B, Material.GOLD.withGloss(0.6f), 0xFFB08A55, Material.GOLD.withGloss(0.65f));
             case "MARBLE" -> new Finish((u, v) -> {
-                float t = 0.5f + 0.5f * (float) Math.sin(v * 7.0f + u * 1.4f);
-                return v < 0.5f ? Colors.lerp(0xFFE0263C, 0xFFFFB321, t) : Colors.lerp(0xFF1C5BE8, 0xFFE0263C, t * 0.6f);
-            }, new Material(0.62f, 0.92f, 0f, 0.2f, Grain.MARBLE, 0.7f), 0xFFFFFFFF, 0xFF23262C, G10, 0xFF2F74FF, PAINTED, 0xFFCDD3DB, Material.CHROME);
+                // Red, yellow and blue running into each other in long swirls.
+                float t = 0.5f + 0.5f * (float) Math.sin(v * 8.5f + 2.1f * Math.sin(v * 5.3f + u * 1.9f) + u * 1.6f);
+                return t < 0.38f ? Colors.lerp(0xFFFFC23A, 0xFFF0463A, t / 0.38f) : t < 0.60f ? Colors.lerp(0xFFF0463A, 0xFFB5205E, (t - 0.38f) / 0.22f)
+                        : Colors.lerp(0xFFB5205E, 0xFF2360F0, Math.min(1f, (t - 0.60f) / 0.22f));
+            }, new Material(0.62f, 0.92f, 0f, 0.2f, Grain.SMOKE, 1.4f), 0xFFFFFFFF, 0xFF23262C, G10, 0xFF2F74FF, PAINTED, 0xFFCDD3DB, Material.CHROME);
             case "WIDOW" -> new Finish(ramp(0xFFA5122A, 0xFFC41834, 0xFFD62A44), new Material(0.45f, 0.80f, 0f, 0.15f, Grain.WEB, 0.62f), 0xFFE9EDF2,
                     0xFF1A1214, LEATHER, 0xFFB01A30, Material.LACQUER, 0xFF8D939C, POLISHED);
             case "AURORA" -> new Finish((u, v) -> v < 0.5f ? Colors.lerp(0xFF2D55FF, 0xFFB02BFF, v * 2f) : Colors.lerp(0xFFB02BFF, 0xFFFF3E9A, v * 2f - 1f),

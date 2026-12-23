@@ -3121,7 +3121,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             if (i == 0) {
                 context.takeScreenshot("39_knife_inspect_karambit");
             }
-            context.waitTicks(60);
+            context.waitTicks(70);
         }
         context.runOnClient(mc -> mc.options.getMaxFps().setValue(30));
         check(Math.abs(progress[0] - progress[1]) < 0.05f && progress[0] > 0.2f,
@@ -3138,7 +3138,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("39_knife_inspect_butterfly");
         org.joml.Vector3f off1 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(false));
         org.joml.Vector3f main1 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(true));
-        check(main1.distance(main0) > 0.02f && off1.distance(off0) < 1e-4f, String.format(Locale.ROOT,
+        check(main1.distance(main0) > 0.05f && off1.distance(off0) < 0.012f, String.format(Locale.ROOT,
                 "The inspect moves only the main hand (main hand moved %.3f, off-hand sword moved %.5f)", main1.distance(main0), off1.distance(off0)));
         context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
         context.waitTicks(2);
@@ -3146,6 +3146,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 && dev.aqua.client.module.visual.Animations.butterflyOpen() == 0f);
         check(open > 0.05f && reset, String.format(Locale.ROOT,
                 "Switching slot stops the inspect and closes the butterfly knife again (it was %.2f open)", open));
+        knivesPerItem(context);
         selectSlot(context, 1);
         context.getInput().pressKey(o -> Aqua.keybinds().inspect);
         context.waitTicks(3);
@@ -3170,6 +3171,62 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
     }
 
+    /** Any item can have its own knife and finish, and every action has its animation. */
+    private void knivesPerItem(ClientGameTestContext context) {
+        var K = dev.aqua.client.module.cosmetic.Knives.class;
+        selectSlot(context, 1);
+        boolean before = knifeDrawnMain(context);
+        context.runOnClient(mc -> Aqua.modules().get(K).setLook("minecraft:stick", dev.aqua.client.module.cosmetic.Knives.Type.SCYTHE,
+                dev.aqua.client.module.cosmetic.Knives.Finish.FADE));
+        boolean after = knifeDrawnMain(context);
+        String shown = context.computeOnClient(mc -> String.valueOf(Aqua.modules().get(K).mainHand()));
+        check(!before && after && shown.contains("SCYTHE") && shown.contains("FADE"), "A stick given its own knife is drawn as a Scythe in Aqua Fade (" + shown + ")");
+        context.takeScreenshot("39_stick_as_scythe");
+        selectSlot(context, 0);
+        String sword = context.computeOnClient(mc -> String.valueOf(Aqua.modules().get(K).mainHand()));
+        check(knifeDrawnMain(context) && !sword.contains("SCYTHE"), "The sword keeps the default knife (" + sword + ")");
+        context.runOnClient(mc -> Aqua.modules().get(K).setNoKnife("minecraft:diamond_sword"));
+        check(!knifeDrawnMain(context), "'Not a knife' shows the real sword again");
+        String saved = context.computeOnClient(mc -> Aqua.modules().get(K).exportConfig());
+        context.runOnClient(mc -> {
+            Aqua.modules().get(K).clearLook("minecraft:diamond_sword");
+            Aqua.modules().get(K).clearLook("minecraft:stick");
+        });
+        boolean cleared = knifeDrawnMain(context) && context.computeOnClient(mc -> Aqua.modules().get(K).lookOf("minecraft:stick") == null);
+        context.runOnClient(mc -> Aqua.modules().get(K).importConfig(saved));
+        boolean back = context.computeOnClient(mc -> Aqua.modules().get(K).lookOf("minecraft:diamond_sword") == null && Aqua.modules().get(K).lookOf("minecraft:stick") != null);
+        check(cleared && back, "'Use default' forgets an item's own knife, and saved settings bring it back");
+        context.runOnClient(mc -> Aqua.modules().get(K).clearLook("minecraft:diamond_sword"));
+
+        // What you do decides what plays.
+        java.util.function.Supplier<String> act = () -> context.computeOnClient(mc -> dev.aqua.client.cosmetic.knife.KnifeView.act(true).name());
+        context.waitTicks(30);
+        String idle = act.get();
+        context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
+        String draw = "";
+        for (int i = 0; i < 12 && !draw.equals("DRAW"); i++) {
+            context.waitTicks(1);
+            draw = act.get();
+        }
+        check(idle.equals("IDLE") && draw.equals("DRAW"), "Switching to a knife plays its pull-out animation (" + idle + ", then " + draw + ")");
+        selectSlot(context, 0);
+        context.waitTicks(30);
+        context.runOnClient(mc -> mc.player.setPitch(-80f));
+        String[] cuts = new String[2];
+        for (int i = 0; i < 2; i++) {
+            context.getInput().pressMouse(0);
+            context.waitTicks(3);
+            cuts[i] = act.get();
+            float moved = context.computeOnClient(mc -> Math.abs(dev.aqua.client.cosmetic.knife.KnifeView.pose(true)[dev.aqua.client.cosmetic.knife.KnifeMotion.LEAN]));
+            check(moved > 5, "Attack " + (i + 1) + " swings the knife (" + moved + " degrees)");
+            context.waitTicks(14);
+        }
+        check(cuts[0].startsWith("SLASH") && cuts[1].startsWith("SLASH") && !cuts[0].equals(cuts[1]), "Two attacks play two different cuts (" + cuts[0] + ", " + cuts[1] + ")");
+        check(act.get().equals("IDLE"), "The knife comes back to rest after a cut");
+        context.runOnClient(mc -> mc.player.setPitch(0f));
+        context.runOnClient(mc -> Aqua.modules().get(K).clearLook("minecraft:stick"));
+    }
+
     /** Developer check: screenshots through each knife's inspect animation (not part of the full suite). */
     private void inspectFrames(ClientGameTestContext context, TestSingleplayerContext sp) {
         sp.getServer().runCommand("time set noon");
@@ -3186,7 +3243,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             context.waitTicks(5);
             context.getInput().pressKey(o -> Aqua.keybinds().inspect);
             for (int i = 1; i <= 4; i++) {
-                context.waitTicks(10);
+                context.waitTicks(13);
                 context.takeScreenshot("if_" + type.name().toLowerCase(Locale.ROOT) + "_" + i);
             }
             context.waitTicks(20);

@@ -9,9 +9,12 @@ public final class WingModels {
     /** Designs, independent of the module's setting. */
     public enum Design { ANGEL, DEVIL, BUTTERFLY, CRYSTAL, AQUA, DRAGON, MECHANICAL, FAIRY, PHOENIX, RAVEN, STAINED_GLASS, SPIRIT }
 
+    /** Between the shoulder blades: well below the neck, which is at 0. */
+    static final float ROOT_Y = 5.1f;
+
     /** Moves from body space into a wing's own space (u outwards, v up, w back). */
     private static void place(Matrix4f m, int side, WingPose p, float size, float root) {
-        m.translate(side * root, 3.2f, 2.5f).rotateY((float) Math.toRadians(-side * p.open())).scale(side * size, -size, size)
+        m.translate(side * (root + 0.7f), ROOT_Y, 2.35f).rotateY((float) Math.toRadians(-side * p.open())).scale(side * size, -size, size)
                 .rotateZ((float) Math.toRadians(p.raise()));
     }
 

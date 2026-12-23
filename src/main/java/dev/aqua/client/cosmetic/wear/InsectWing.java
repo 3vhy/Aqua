@@ -34,7 +34,7 @@ final class InsectWing {
             boolean h = hind == 1;
             float size = h ? 14.5f : 17f, y0 = h ? -0.95f : -0.42f;
             // At rest the fore wing slides down over the hind wing.
-            float turn = (float) Math.toRadians(h ? 10 - 8 * f : 4 - 14 * f);
+            float turn = (float) Math.toRadians(h ? 8 - 8 * f : -4 - 10 * f);
             float ct = (float) Math.cos(turn), st = (float) Math.sin(turn);
             float z = (h ? 0.35f : 0f) + lift;
             m.sheet(10, 10, h ? 0.5f : 0f, 0, h ? 1f : 0.5f, 1, (u, v) -> {
@@ -72,7 +72,7 @@ final class InsectWing {
         float f = pose.fold();
         for (int k = 0; k < 2; k++) {
             boolean hind = k == 1;
-            float ang = (float) Math.toRadians(hind ? mix(-26, -58, f) : mix(38, 12, f));
+            float ang = (float) Math.toRadians(hind ? mix(-26, -54, f) : mix(30, 8, f));
             float len = hind ? 15.5f : 19f, half = hind ? 5.2f : 5.0f;
             float ca = (float) Math.cos(ang), sa = (float) Math.sin(ang);
             float beat = 0.35f * (float) Math.sin(pose.time() * 9 + k * 1.3f) * (0.4f + pose.power());

@@ -24,6 +24,9 @@ public abstract class ItemRenderStateMixin implements GlintAccess {
     @Unique
     @Nullable
     private ItemDisplayContext aqua$knifeContext;
+    @Unique
+    @Nullable
+    private Knives.Held aqua$knifeLook;
 
     @Override
     public void aqua$forceGlint() {
@@ -33,7 +36,8 @@ public abstract class ItemRenderStateMixin implements GlintAccess {
     }
 
     @Override
-    public void aqua$setKnife(@Nullable ItemDisplayContext context) {
+    public void aqua$setKnife(@Nullable ItemDisplayContext context, @Nullable Knives.Held look) {
+        this.aqua$knifeLook = look;
         this.aqua$knifeContext = context;
     }
 
@@ -51,12 +55,12 @@ public abstract class ItemRenderStateMixin implements GlintAccess {
     /** Knife skins replace the drawn model; the item itself is untouched. */
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void aqua$knife(MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, int outline, CallbackInfo ci) {
-        if (aqua$knifeContext == null || Aqua.modules() == null) {
+        if (aqua$knifeContext == null || aqua$knifeLook == null || Aqua.modules() == null) {
             return;
         }
         Knives k = Aqua.module(Knives.class);
         boolean glint = layerCount > 0 && ((ItemLayerAccessor) layers[0]).aqua$glint() != ItemRenderState.Glint.NONE;
-        if (k != null && k.isEnabled() && k.render(matrices, queue, aqua$knifeContext, light, glint)) {
+        if (k != null && k.isEnabled() && k.render(matrices, queue, aqua$knifeContext, aqua$knifeLook, light, glint)) {
             ci.cancel();
         }
     }

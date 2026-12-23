@@ -97,6 +97,7 @@ public final class Catalog {
         put("tp_macro", Icon.COMPASS, "Teleport requests on a timer, for players who agreed");
         put("chat_style", Icon.LIST, "Chat on frosted glass");
         put("coord_snapper", Icon.PIN, "Your coordinates, copied in one press");
+        put("break_ding", Icon.BELL, "A ding for every block you break");
         put("creamy_keys", Icon.KEYBOARD, "Every key press, soft and creamy");
         put("waypoints", Icon.PIN, "Places worth coming back to");
         put("death_waypoints", Icon.SKULL, "A light where you last fell");

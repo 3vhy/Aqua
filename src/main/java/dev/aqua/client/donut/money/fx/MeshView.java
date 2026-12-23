@@ -1,6 +1,7 @@
 package dev.aqua.client.donut.money.fx;
 
 import dev.aqua.client.cosmetic.Mesh;
+import dev.aqua.client.cosmetic.ModelBatch;
 import dev.aqua.client.render.world.FxLayers;
 import net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry;
 import net.minecraft.client.MinecraftClient;
@@ -31,7 +32,7 @@ public final class MeshView {
 
     /** @param span how many model pixels fit from the centre to the nearer edge */
     private record State(int x1, int y1, int x2, int y2, float unit, Consumer<MatrixStack> turn, @Nullable Consumer<Mesh> mesh, @Nullable ItemRenderState item,
-                         @Nullable ScreenRect scissorArea) implements SpecialGuiElementRenderState {
+                         @Nullable ModelBatch batch, @Nullable ScreenRect scissorArea) implements SpecialGuiElementRenderState {
         @Override
         public float scale() {
             return 1f;
@@ -74,6 +75,11 @@ public final class MeshView {
                 s.mesh.accept(new Mesh(ms.peek(), vertexConsumers.getBuffer(FxLayers.SOLID), 1f));
                 vertexConsumers.draw();
             }
+            if (s.batch != null) {
+                game.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.ENTITY_IN_UI);
+                s.batch.drawNow(ms.peek(), vertexConsumers.getBuffer(FxLayers.SOLID));
+                vertexConsumers.draw();
+            }
             if (s.item != null) {
                 ms.scale(1f, -1f, -1f);
                 game.getDiffuseLighting().setShaderLights(s.item.isSideLit() ? DiffuseLighting.Type.ITEMS_3D : DiffuseLighting.Type.ITEMS_FLAT);
@@ -96,7 +102,14 @@ public final class MeshView {
      * @param scale interface units per model pixel
      */
     public static void mesh(DrawContext ctx, float cx, float cy, float half, float scale, Consumer<MatrixStack> pose, Consumer<Mesh> mesh) {
-        add(ctx, cx, cy, half, scale, pose, mesh, null);
+        add(ctx, cx, cy, half, scale, pose, mesh, null, null);
+    }
+
+    /** Draws ready-made model pieces centred at (cx, cy); see {@link #mesh}. */
+    public static void batch(DrawContext ctx, float cx, float cy, float half, float scale, Consumer<MatrixStack> pose, ModelBatch batch) {
+        if (!batch.isEmpty()) {
+            add(ctx, cx, cy, half, scale, pose, null, null, batch);
+        }
     }
 
     /** Draws an item as a real 3D model, {@code size} units tall. */
@@ -107,11 +120,11 @@ public final class MeshView {
         }
         ItemRenderState st = new ItemRenderState();
         mc.getItemModelManager().clearAndUpdate(st, stack, ItemDisplayContext.GUI, mc.world, mc.player, 0);
-        add(ctx, cx, cy, size * 0.75f, size, pose, null, st);
+        add(ctx, cx, cy, size * 0.75f, size, pose, null, st, null);
     }
 
     private static void add(DrawContext ctx, float cx, float cy, float half, float scale, Consumer<MatrixStack> pose, @Nullable Consumer<Mesh> mesh,
-                            @Nullable ItemRenderState item) {
+                            @Nullable ItemRenderState item, @Nullable ModelBatch batch) {
         Matrix3x2f m = ctx.getMatrices();
         float k = (float) Math.sqrt(m.m00 * m.m00 + m.m01 * m.m01);
         Vector2f c = m.transformPosition(cx, cy, new Vector2f());
@@ -122,6 +135,6 @@ public final class MeshView {
         if (clip != null && clip.intersection(new ScreenRect(x - h, y - h, h * 2, h * 2)) == null) {
             return;
         }
-        ctx.state.addSpecialElement(new State(x - h, y - h, x + h, y + h, scale * k, pose, mesh, item, clip));
+        ctx.state.addSpecialElement(new State(x - h, y - h, x + h, y + h, scale * k, pose, mesh, item, batch, clip));
     }
 }

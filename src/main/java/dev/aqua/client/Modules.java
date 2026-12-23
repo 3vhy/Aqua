@@ -92,6 +92,7 @@ final class Modules {
         m.add(new dev.aqua.client.module.qol.Freelook());
         m.add(new dev.aqua.client.module.qol.MediaHider());
         m.add(new dev.aqua.client.module.qol.CreamyKeys());
+        m.add(new dev.aqua.client.module.qol.BreakDing());
         m.add(new dev.aqua.client.module.visual.SmoothCamera());
         m.add(new dev.aqua.client.module.visual.RainSplashes());
         m.add(new dev.aqua.client.module.visual.LowOverlays());

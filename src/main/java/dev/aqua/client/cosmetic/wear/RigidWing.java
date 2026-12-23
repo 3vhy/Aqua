@@ -63,13 +63,13 @@ final class RigidWing {
             int n = row == 0 ? SHARDS : 6;
             for (int i = 0; i < n; i++) {
                 float t = i / (float) (n - 1);
-                float ang = mix(mix(46, 30, f), mix(-78, -92, f), (float) Math.pow(t, 0.85));
+                float ang = mix(mix(40, 22, f), mix(-74, -86, f), (float) Math.pow(t, 0.85));
                 float len = (row == 0 ? 12.5f + 6f * (float) Math.sin(0.7f + t * 1.7f) - 6.5f * t : 7.6f - 3.0f * t);
                 float hover = 0.35f * (float) Math.sin(pose.time() * 1.6f + i * 1.1f + row * 2);
                 float gap = (row == 0 ? 3.2f + 0.8f * pose.power() : 1.9f) + hover;
                 float a = ang * RAD;
                 // The shards float in an arc around a point just off the shoulder.
-                float x = 1.6f + (float) Math.cos(a) * gap, y = 2.2f + (float) Math.sin(a) * gap * 1.15f;
+                float x = 2.4f + (float) Math.cos(a) * gap, y = 1.0f + (float) Math.sin(a) * gap * 1.15f;
                 float z = (row == 0 ? 0 : 0.9f) + 0.08f * i + bend(x + (float) Math.cos(a) * len * 0.6f);
                 float w = (row == 0 ? 1.55f : 1.05f) * grow;
                 int base = Colors.lerp(c[2], c[0], 0.35f + 0.5f * t), tip = Colors.lerp(c[0], c[1], 0.45f + 0.5f * (float) Math.sin(t * 3));
@@ -89,13 +89,13 @@ final class RigidWing {
         // The heart they hang from.
         m.mat(new Material(0.2f, 1f, 0.45f, 0.8f));
         float s = 1 + 0.06f * (float) Math.sin(pose.time() * 3);
-        Mesh h = m.transformed(x -> x.translate(1.2f, 1.6f, 0.2f).rotateY(pose.time() * 0.9f).scale(s));
+        Mesh h = m.transformed(x -> x.translate(1.6f, 0.6f, 0.2f).rotateY(pose.time() * 0.9f).scale(s));
         shard(h, 0, -1.9f, 0, 90 * RAD, 3.8f, 1.15f, 1.15f, c[0], c[1]);
     }
 
     void crystalLight(Mesh m) {
         eachShard(m, 1f, 1);
-        m.mat(new Material(0, 0.3f, 0, 0)).sphere(1.2f, 1.6f, 0.2f, 3.4f, 14, Colors.fade(c[0], 0.3f));
+        m.mat(new Material(0, 0.3f, 0, 0)).sphere(1.6f, 0.6f, 0.2f, 3.4f, 14, Colors.fade(c[0], 0.3f));
     }
 
     // ------------------------------------------------------------------ machine
@@ -125,7 +125,7 @@ final class RigidWing {
     private void bladePlace(org.joml.Matrix4f x, int i) {
         float t = i / (float) (BLADES - 1), f = pose.fold();
         float s = 1 - t;
-        float px = mix(1.2f, mix(10.5f, 4.2f, f), s), py = mix(1.4f, mix(8.4f, 8.6f, f), (float) Math.pow(s, 0.8)) + 0.4f * (float) Math.sin(s * Math.PI);
+        float px = mix(1.2f, mix(11.2f, 6.6f, f), s), py = mix(0.4f, mix(6.0f, 6.6f, f), (float) Math.pow(s, 0.8)) + 0.4f * (float) Math.sin(s * Math.PI);
         float ang = mix(mix(-102, -8, s), mix(-100, -80, s), f) + 1.2f * (float) Math.sin(pose.time() * 2 + i) * (0.3f + pose.power());
         x.translate(px, py, bend(px) + 0.5f * (i % 2) - 0.1f + 0.05f * i).rotateZ(ang * RAD);
     }
@@ -142,15 +142,15 @@ final class RigidWing {
         }
         // Arm: two spars, a joint, a piston beside them.
         float f = pose.fold();
-        float wx = mix(10.5f, 4.2f, f), wy = mix(8.4f, 8.6f, f), ex = mix(4.6f, 1.9f, f), ey = mix(5.8f, 5.2f, f), bz = bend(wx);
+        float wx = mix(11.2f, 6.6f, f), wy = mix(6.0f, 6.6f, f), ex = mix(5.6f, 4.4f, f), ey = mix(1.9f, 1.8f, f), bz = bend(wx);
         m.mat(Material.BRUSHED);
         for (int face = -1; face <= 1; face += 2) {
-            m.capsule(0.4f, 0.8f, face * 0.62f, ex, ey, face * 0.62f, 0.5f, 8, dark);
+            m.capsule(0.4f, 0.2f, face * 0.62f, ex, ey, face * 0.62f, 0.5f, 8, dark);
             m.capsule(ex, ey, face * 0.62f, wx, wy, bz + face * 0.62f, 0.42f, 8, dark);
         }
-        m.mat(Material.CHROME).capsule(0.9f, 0.2f, 0.9f, ex + 0.8f, ey - 0.8f, 0.9f, 0.24f, 8, 0xFFE4EAF2);
+        m.mat(Material.CHROME).capsule(0.9f, -0.5f, 0.9f, ex + 0.6f, ey - 0.9f, 0.9f, 0.24f, 8, 0xFFE4EAF2);
         m.mat(Material.STEEL);
-        for (float[] j : new float[][]{{0.4f, 0.8f, 1.35f, 0}, {ex, ey, 1.05f, 0}, {wx, wy, 0.9f, bz}}) {
+        for (float[] j : new float[][]{{0.4f, 0.2f, 1.35f, 0}, {ex, ey, 1.05f, 0}, {wx, wy, 0.9f, bz}}) {
             m.cylinderZ(j[0], j[1], j[3] - 1.15f, j[3] + 1.15f, j[2], 18, steel);
             m.cylinderZ(j[0], j[1], j[3] - 1.3f, j[3] + 1.3f, j[2] * 0.6f, 14, dark);
             m.mat(Material.CHROME).cylinderZ(j[0], j[1], j[3] - 1.42f, j[3] + 1.42f, j[2] * 0.28f, 10, 0xFFE8EEF6);
@@ -196,7 +196,7 @@ final class RigidWing {
         int n = 11;
         for (int i = 0; i < n; i++) {
             float s = i / (float) (n - 1);
-            float ang = mix(mix(58, 66, f), mix(-62, -30, f), (float) Math.pow(s, 0.85));
+            float ang = mix(mix(46, 48, f), mix(-62, -34, f), (float) Math.pow(s, 0.85));
             float len = 20.5f - 9.5f * s + 0.8f * (float) Math.sin(t * 1.3f + i);
             float fall = mix(4f, 13f, f) + 5f * (1 - s);
             float a = ang * RAD;
@@ -207,14 +207,14 @@ final class RigidWing {
             float w = 1.35f - 0.5f * s;
             int id = i;
             m.mat(new Material(0, 0.35f, 0, 0));
-            m.tube(new float[][]{{0.2f, 0.8f, 0, 0.35f}, {x1, y1, bend(x1), w}, {x2, y2, bend(x2) + 0.2f, w * 0.92f}, {x3, y3, bend(x3) + 0.6f + sway * 0.3f, 0.04f}}, 14, 7, (u, v) -> {
+            m.tube(new float[][]{{0.2f, 0.2f, 0, 0.35f}, {x1, y1, bend(x1), w}, {x2, y2, bend(x2) + 0.2f, w * 0.92f}, {x3, y3, bend(x3) + 0.6f + sway * 0.3f, 0.04f}}, 14, 7, (u, v) -> {
                 float run = 0.5f + 0.5f * (float) Math.sin(v * 7 - t * 4.2f + id * 0.9f);
                 return Colors.fade(Colors.lerp(c[1], c[0], Math.min(1, v * 1.3f)), (0.10f + 0.16f * run) * (1 - v * 0.7f) * Math.min(1, v * 4));
             });
             m.mat(new Material(0, 0.05f, 0, 0));
-            m.tube(new float[][]{{0.2f, 0.8f, 0, 0.12f}, {x1, y1, bend(x1), w * 0.24f}, {x2, y2, bend(x2) + 0.2f, w * 0.20f}, {x3, y3, bend(x3) + 0.6f + sway * 0.3f, 0.02f}}, 12, 5,
+            m.tube(new float[][]{{0.2f, 0.2f, 0, 0.12f}, {x1, y1, bend(x1), w * 0.24f}, {x2, y2, bend(x2) + 0.2f, w * 0.20f}, {x3, y3, bend(x3) + 0.6f + sway * 0.3f, 0.02f}}, 12, 5,
                     (u, v) -> Colors.fade(Colors.lerp(0xFFFFFFFF, c[1], v), 0.55f * (1 - v * 0.75f) * Math.min(1, 0.15f + v * 2.6f)));
         }
-        m.mat(new Material(0, 0.35f, 0, 0)).sphere(0.4f, 0.8f, 0.2f, 2.6f, 12, Colors.fade(c[0], 0.35f));
+        m.mat(new Material(0, 0.35f, 0, 0)).sphere(0.4f, 0.2f, 0.2f, 2.6f, 12, Colors.fade(c[0], 0.35f));
     }
 }

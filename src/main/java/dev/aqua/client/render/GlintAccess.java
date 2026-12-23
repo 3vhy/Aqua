@@ -8,7 +8,7 @@ public interface GlintAccess {
     void aqua$forceGlint();
 
     /** Marks this state to be drawn as an Aqua knife (null clears). */
-    void aqua$setKnife(@Nullable ItemDisplayContext context);
+    void aqua$setKnife(@Nullable ItemDisplayContext context, @Nullable dev.aqua.client.module.cosmetic.Knives.Held look);
 
     @Nullable
     ItemDisplayContext aqua$knife();

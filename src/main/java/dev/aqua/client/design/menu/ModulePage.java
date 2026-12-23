@@ -11,12 +11,15 @@ import dev.aqua.client.design.Type;
 import dev.aqua.client.gui.UiSounds;
 import dev.aqua.client.hud.HudWidget;
 import dev.aqua.client.module.Module;
+import dev.aqua.client.module.cosmetic.Knives;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.Icon;
 import dev.aqua.client.setting.ColorSetting;
 import dev.aqua.client.setting.Setting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -33,7 +36,7 @@ import java.util.Set;
  */
 final class ModulePage implements Page {
     /** Settings shown as a picture grid instead of a row. */
-    private static final Set<String> GRID_SETTINGS = Set.of("character_skin/character", "knives/type", "wings/style", "hats/style",
+    private static final Set<String> GRID_SETTINGS = Set.of("character_skin/character", "knives/type", "knives/finish", "wings/style", "hats/style",
             "cape/style", "kill_effects/effect", "custom_sky/mode");
     /** Modules whose look shows on the player model in the preview. */
     private static final Set<String> PREVIEW = Set.of("character_skin", "wings", "hats", "cape", "halo", "glass", "pharaoh_headdress");
@@ -56,6 +59,11 @@ final class ModulePage implements Page {
         this.pre = prefix(module);
         this.focusSetting = focusSetting;
         this.rows = new Rows(pre);
+        if (module instanceof Knives k) {
+            // Start with the item in your hand: that is usually the one you want a knife for.
+            var p = MinecraftClient.getInstance().player;
+            k.pick(p == null || p.getMainHandStack().isEmpty() ? null : idOf(p.getMainHandStack()));
+        }
         // Wings and capes are worn on the back: their preview starts from behind.
         this.table = new Turntable(module.id().equals("wings") || module.id().equals("cape") ? 155f : 24f);
     }
@@ -113,7 +121,11 @@ final class ModulePage implements Page {
             y = preview(g, x, y, cw, a) + 18;
         }
         y = extras(g, x, y, cw, a);
-        y = grid(g, x, y, cw, a);
+        if (module instanceof Knives k) {
+            y = knives(g, k, x, y, cw, a);
+        } else {
+            y = grid(g, x, y, cw, a);
+        }
 
         // The module's own settings first, then any named groups (a HUD element's "Look").
         Map<String, List<Setting<?>>> sets = new LinkedHashMap<>();
@@ -299,6 +311,85 @@ final class ModulePage implements Page {
 
     // ------------------------------------------------------------------ style grid
 
+    private static String idOf(ItemStack s) {
+        return Registries.ITEM.getId(s.getItem()).toString();
+    }
+
+    /** Pick an item from your hotbar, then the knife and finish it is shown as. */
+    private float knives(Gui g, Knives k, float x, float y, float w, float a) {
+        DrawContext ctx = g.ctx;
+        var player = MinecraftClient.getInstance().player;
+        Skin.heading(ctx, "Choose an item", x + 4, y, a);
+        Type.HINT.drawRight(ctx, "Your hotbar", x + w - 4, y + 8, Colors.withAlpha(Tokens.textMuted(), a));
+        y += 24;
+        float gap = 6, cw = (w - gap * 9) / 10f, ch = Math.min(64, cw + 8);
+        for (int i = -1; i < 9; i++) {
+            ItemStack stack = i < 0 || player == null ? ItemStack.EMPTY : player.getInventory().getStack(i);
+            String item = i < 0 || stack.isEmpty() ? null : idOf(stack);
+            float cx = x + (i + 1) * (cw + gap);
+            String id = pre + "item." + i;
+            boolean empty = i >= 0 && item == null;
+            boolean on = !empty && java.util.Objects.equals(item, k.picked());
+            float hov = g.hoverFade(id, !empty && g.hover(cx, y, cw, ch));
+            Skin.card(ctx, cx, y, cw, ch, 12, hov, on ? 1f : 0f, Tokens.accent(), empty ? a * 0.45f : a);
+            float s = Math.min(28, cw - 14);
+            if (i < 0) {
+                Paint.icon(ctx, Icon.SWORD, cx + (cw - s * 0.8f) / 2, y + 9, s * 0.8f, Colors.withAlpha(Tokens.textPrimary(), a));
+                Type.HINT.drawCentered(ctx, Type.HINT.fit("Default", cw - 4), cx + cw / 2, y + ch - 11, Colors.withAlpha(Tokens.textSecondary(), a));
+            } else if (!empty) {
+                ctx.getMatrices().pushMatrix();
+                ctx.getMatrices().translate(cx + (cw - s) / 2, y + (ch - s) / 2);
+                ctx.getMatrices().scale(s / 16f, s / 16f);
+                ctx.drawItem(stack, 0, 0);
+                ctx.getMatrices().popMatrix();
+                if (k.lookOf(item) != null) {
+                    Paint.circle(ctx, cx + cw - 9, y + 9, 3f, Colors.withAlpha(Tokens.accent(), a));
+                }
+            }
+            if (on) {
+                Paint.border(ctx, cx, y, cw, ch, 12, 2f, Colors.withAlpha(Tokens.accent(), a));
+            }
+            if (!empty && g.hover(cx, y, cw, ch)) {
+                g.tooltip(i < 0 ? "The knife for every item in the list below" : stack.getName().getString());
+            }
+            if (!empty && g.click(cx, y, cw, ch)) {
+                UiSounds.click(1.1f);
+                k.pick(item);
+            }
+        }
+        y += ch + 12;
+        String item = k.picked();
+        Knives.Held now = item == null ? new Knives.Held(k.type(), k.finish()) : k.lookOf(item);
+        String name = item == null ? "Default" : Knives.itemName(item);
+        String line = item == null ? "The knife for every sword, and everything else in the list below"
+                : now == null ? name + " is not a knife. Pick one below" : name + " is a " + now.type().displayName() + (now.type().sword ? "" : " in " + now.finish().displayName());
+        float bw = 112, room = w - 8;
+        if (item != null && now != null) {
+            room -= bw + 10;
+            if (Controls.button(g, pre + "item.none", x + w - bw, y, bw, 30, "Not a knife", Icon.CLOSE, Controls.Style.GLASS)) {
+                k.setNoKnife(item);
+            }
+        }
+        if (item != null && k.hasOwnLook(item)) {
+            room -= bw + 10;
+            if (Controls.button(g, pre + "item.default", x + w - bw - (now != null ? bw + 8 : 0), y, bw, 30, "Use default", Icon.RESET, Controls.Style.GLASS)) {
+                k.clearLook(item);
+            }
+        }
+        Type.BODY_MEDIUM.drawMid(ctx, Type.BODY_MEDIUM.fit(line, room), x + 4, y + 15, Colors.withAlpha(Tokens.textPrimary(), a));
+        y += 46;
+        Skin.heading(ctx, "Knife", x + 4, y, a);
+        rows.rowY.put("type", y);
+        y = thumbs(g, pre + "thumb.", Looks.knives(k, item, false), x, y + 24, w, a) + Groups.GAP;
+        Skin.heading(ctx, "Finish", x + 4, y, a);
+        rows.rowY.put("finish", y);
+        if (now != null && now.type().sword) {
+            Type.BODY.draw(ctx, Type.BODY.fit(now.type().displayName() + " keeps its own colours", w - 8), x + 4, y + 26, Colors.withAlpha(Tokens.textSecondary(), a));
+            return y + 46 + Groups.GAP;
+        }
+        return thumbs(g, pre + "finish.", Looks.knives(k, item, true), x, y + 24, w, a) + Groups.GAP;
+    }
+
     static int columns(float w) {
         return w >= 620 ? 5 : w >= 480 ? 4 : 3;
     }
@@ -311,7 +402,6 @@ final class ModulePage implements Page {
         DrawContext ctx = g.ctx;
         String title = switch (module.id()) {
             case "character_skin" -> "Character";
-            case "knives" -> "Knife";
             case "kill_effects" -> "Effect";
             case "custom_sky" -> "Sky style";
             default -> "Style";
@@ -342,7 +432,7 @@ final class ModulePage implements Page {
         float gap = 10;
         float cw = (w - gap * (cols - 1)) / cols;
         boolean looks = thumbs.get(0).look() != null;
-        float ch = looks ? Math.min(150, cw * 1.12f) : thumbs.get(0).isSky() ? 92 : 80;
+        float ch = looks ? Math.min(150, cw * 1.12f) : thumbs.get(0).knife() != null ? Math.min(118, cw * 0.86f) : thumbs.get(0).isSky() ? 92 : 80;
         for (int i = 0; i < thumbs.size(); i++) {
             Looks.Thumb t = thumbs.get(i);
             float cx = x + (i % cols) * (cw + gap);
