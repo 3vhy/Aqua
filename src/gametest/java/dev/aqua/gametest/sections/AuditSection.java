@@ -521,7 +521,8 @@ public final class AuditSection extends Section {
         context.runOnClient(mc -> Aqua.modules().byId("time_changer").resetToDefaults());
         set("time_changer", "time", "18000");
         look(0, -10);
-        visible("time_changer", "Time Changer shows night at noon", 70, 0, 0, 1, 0.4, 0.5);
+        // Minecraft darkens the corners at night and lets go of that slowly.
+        visible("time_changer", "Time Changer shows night at noon", 350, 0.3, 0.1, 0.7, 0.4, 0.5);
         long server = context.computeOnClient(mc -> mc.world.getLevelProperties().getTimeOfDay() % 24000);
         check(server == 6000, "Time Changer leaves the world's real time alone (" + server + ")");
         command("weather rain");

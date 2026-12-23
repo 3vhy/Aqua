@@ -3809,9 +3809,17 @@ public final class AquaClientGameTest implements FabricClientGameTest {
 
     private static TestSingleplayerContext createWorld(ClientGameTestContext context) {
         int blur = context.computeOnClient(mc -> mc.options.getMenuBackgroundBlurriness().getValue());
-        context.runOnClient(mc -> mc.options.getMenuBackgroundBlurriness().setValue(0));
+        int fps = context.computeOnClient(mc -> mc.options.getMaxFps().getValue());
+        // Drawing as fast as possible on the processor would leave nothing for the world being made.
+        context.runOnClient(mc -> {
+            mc.options.getMenuBackgroundBlurriness().setValue(0);
+            mc.options.getMaxFps().setValue(10);
+        });
         TestSingleplayerContext sp = context.worldBuilder().adjustSettings(AquaClientGameTest::flat).create();
-        context.runOnClient(mc -> mc.options.getMenuBackgroundBlurriness().setValue(blur));
+        context.runOnClient(mc -> {
+            mc.options.getMenuBackgroundBlurriness().setValue(blur);
+            mc.options.getMaxFps().setValue(fps);
+        });
         return sp;
     }
 
