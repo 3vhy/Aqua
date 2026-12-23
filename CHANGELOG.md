@@ -2,6 +2,43 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
+## 2.0.0: glass everywhere, a phone, VR mode and Donut SMP
+
+The largest update so far. Settings, configs, themes and keys from 1.4 carry over.
+
+### New
+- **A new menu.** Glass windows with a sidebar and a dock instead of the panels: move, resize, minimise, several side by
+  side. Search finds modules, single settings and actions. New pages for the profile, wardrobe, themes, configs, keyboard
+  and friends. The glass bends and blurs what is behind it.
+- **Windows in the air.** Press K and the menu stands in the world and stays where you leave it. So can the browser and
+  the phone.
+- **VR mode.** A home around you with apps, a cinema and surroundings, on a normal monitor. With the Vivecraft mod it
+  points with your controllers (not tried with a real headset).
+- **Aqua Phone.** A 3D phone in your left hand that works while you walk: web, Shorts, Instagram, TikTok, music, camera,
+  games and an app store. Other mods can add apps.
+- **Web Browser** with real pages, and a mini player for videos while you play.
+- **Friends, messages, voice and video calls** across servers, encrypted, through a relay you or a friend runs.
+- **Donut SMP**: auctions, orders, shop, prices, stats and quick commands in one window; glass versions of the server's
+  menus; price alerts; money made this session.
+- **Payments, Pay and Pay Effects**: a log with a minimum and maximum, one-click pay, and effects that grow with the
+  amount. **Auction Host**: a floating, spinning item with a big countdown; payments become bids.
+- **Giveaways** with Twitch, YouTube, TikTok and Minecraft chat, a countdown at the top of the screen, and animated draws.
+- **Trapping**: timers, counters, zones and alerts that show things and never act.
+- **Christmas, Halloween and New Year.**
+- **3D Weapons**, new knives and finishes, Pickup Log, Block Info, Cooldowns, Food Preview, Armour Alert.
+
+### Rebuilt
+- **Title screen**: your character walks over a moving wallpaper, with a dock and a menu bar. **Pause menu** to match.
+- **Every 3D model**: characters, knives, wings, hats, capes, pets, relics. They are lit and shaded by Aqua and kept in
+  the graphics card's memory, which is also faster.
+- **Custom Hotbar** with even spacing, and every HUD element.
+- **Sky Lyrics** stand in the sky instead of moving with your view.
+- Every existing module was checked in a running game, and those that did nothing or did it wrong were fixed.
+
+### Good to know
+- Default keys were chosen so that none does two things. The new ones are listed in the README.
+- Calls and messages need a relay (`relay/README.md`). Web pages need Chrome, Edge, Brave or Chromium on the computer.
+
 ## 1.4.2: TP Macro fixes
 
 Reported with a screenshot: TP Macro sent a few requests, then seemed to stop, and its countdown

@@ -5,8 +5,9 @@ A cosmetic, HUD and quality-of-life mod for **Minecraft Java Edition 1.21.11** o
 Aqua is a regular Fabric mod `.jar`: it goes in your `mods` folder and runs inside a normal Fabric
 installation. **It is not a standalone launcher.**
 
-Aqua contains **no cheats or gameplay automation**: no combat or movement modules, no ESP, x-ray,
-tracers, freecam, fullbright or reach. (Freelook was added on request; it is a camera-only feature
+Aqua contains **no cheats**: no combat or movement modules, no ESP, x-ray, tracers, freecam, fullbright or reach. It
+never buys, bids, pays, aims or places for you: one click sends one command. (TP Macro, made on request, repeats teleport
+requests to players who agreed; see *Quality of life*.) (Freelook was added on request; it is a camera-only feature
 that some servers still forbid, see *Quality of life*.) `REFERENCE_FEATURES.md` lists every feature from the reference
 videos, including everything that was excluded and why. Server rules still apply. Check the rules of
 each server before you play, because no client mod is approved everywhere.
@@ -32,7 +33,7 @@ each server before you play, because no client mod is approved everywhere.
    In the official launcher this creates a profile called `fabric-loader-1.21.11`.
 2. Start that profile once and then close the game. This creates the `mods` folder.
 3. Download **Fabric API** for 1.21.11 (from Modrinth or CurseForge) and put its `.jar` in your `mods` folder.
-4. Put `aqua-client-1.4.2+mc1.21.11.jar` in the same `mods` folder:
+4. Put `aqua-client-2.0.0+mc1.21.11.jar` in the same `mods` folder:
    * Windows: `%APPDATA%\.minecraft\mods`
    * macOS: `~/Library/Application Support/minecraft/mods`
    * Linux: `~/.minecraft/mods`
@@ -43,177 +44,59 @@ each server before you play, because no client mod is approved everywhere.
 wherever it is opened or hosted. It checks the jar's SHA-256 before the download starts. After
 rebuilding the jar, regenerate it with `python3 tools/make_download_page.py`.
 
-To check the download, compare its SHA-256 checksum with `aqua-client-1.4.2+mc1.21.11.jar.sha256`:
+To check the download, compare its SHA-256 checksum with `aqua-client-2.0.0+mc1.21.11.jar.sha256`:
 
 ```bash
-sha256sum aqua-client-1.4.2+mc1.21.11.jar
+sha256sum aqua-client-2.0.0+mc1.21.11.jar
 ```
 
 ---
 
 ## Controls
 
-| Action | Default key | Rebind in |
-|---|---|---|
-| Open / close the Aqua menu | Right Shift | Aqua > Config (Key bindings), or Options > Controls |
-| Zoom (hold, scroll to adjust) | C | same |
-| Freelook (hold) | Left Alt | same |
-| Emote wheel | B | same |
-| Inspect held item | Y | same |
-| HUD editor | unbound | same |
-| Music play/pause, next | unbound | same |
-| Toggle any module | unbound | the **Bind** badge on its row (right-click to clear) |
+| Action | Default key |
+|---|---|
+| Open / close the Aqua menu | Right Shift |
+| Search in the menu | Ctrl + Space, `/`, or just type |
+| The menu as a window in the air | K (`.` brings windows back in front of you, `,` turns pointing on or off) |
+| VR mode | O |
+| Phone: take out / open in front of you | H / N |
+| Phone: touch the screen (hold), next, previous | V, J, U |
+| Donut SMP window | I |
+| Giveaway window | G |
+| Call: answer, hang up, mute | `=`, `-`, M |
+| Zoom (hold, scroll to adjust) | C |
+| Freelook (hold) | Left Alt |
+| Emote wheel | B |
+| Inspect held item | Y |
 
-Pressing Escape closes popups first, then clears the search, then closes the menu. In the HUD editor,
-the arrow keys nudge the selected widget (hold Shift for bigger steps), **L** locks it, **R** resets it,
-**H** hides it, and holding **Alt** while dragging turns snapping off.
+Every key can be changed on the menu's **Keyboard** page, which also shows keys that are used twice. Any module can have
+its own key: middle-click it.
+
+In the HUD editor the arrow keys nudge an element (Shift for bigger steps), **L** locks it, **R** resets it, **H** hides
+it, and holding **Alt** while dragging turns snapping off.
 
 ---
 
 ## Features
 
-### Glass interface
-Every Aqua surface is **frosted glass**: the menu window, the sidebar, popups, tooltips, toasts, the
-HUD editor, the emote wheel, the title screen card and (optionally) every HUD element. Glass blurs
-whatever is behind it, the world, the title background or the HUD under a menu. It also adds a
-theme tint, a soft sheen across the top and a lit rim along the edges. Bright backdrops are toned
-down so text stays readable in daylight or snow.
+| Guide | What is in it |
+|---|---|
+| [The menu](docs/guide/menu.md) | Glass windows, dock, search, Control Centre, wardrobe, themes, configs, profile |
+| [Windows in the air and VR mode](docs/guide/spatial.md) | Leave the menu, browser or phone standing in the world; a home around you with apps |
+| [Phone](docs/guide/phone.md) | A 3D phone in your left hand with web, videos, music, camera, games and an app store |
+| [Web Browser](docs/guide/browser.md) | Real web pages in game, with a mini player |
+| [Friends, messages and calls](docs/guide/social.md) | Across servers, through a relay you or a friend runs |
+| [Donut SMP](docs/guide/donut.md) | Auctions, orders, prices, stats and one-click commands |
+| [Payments, auctions and games of chance](docs/guide/money.md) | Pay log and effects, hosting an auction, gambling profit |
+| [Giveaways and live chat](docs/guide/giveaway.md) | Twitch, YouTube, TikTok and Minecraft chat, `!join`, animated draws |
+| [Trapping](docs/guide/trapping.md) | Timers, counters and zones that show and never act |
+| [3D models](docs/guide/models.md) | Knives, weapons and characters |
+| [HUD, hotbar, sky lyrics and wardrobe](docs/guide/hud.md) | The rebuilt HUD, hotbar and cosmetics |
+| [Title screen and pause menu](docs/guide/title.md) | Your character on a moving wallpaper, a dock and a menu bar |
+| [Seasons](docs/guide/season.md) | Christmas, Halloween and New Year |
 
-Under **Settings → Interface** you can change:
-* **Interface style**: Glass (default) or Solid (the earlier opaque look).
-* **Glass frost**: 1 to 5, how strongly the glass blurs.
-* **Glass tint**: how dark and solid the glass is.
-* **Glass HUD**: whether HUD backgrounds are glass too.
-* **Blur whole background**: also blurs the area around the menu window.
-
-The blur runs on the GPU at a quarter of the screen size and only in frames that show glass. If the
-graphics driver cannot run it, Aqua switches to solid panels by itself and logs the reason.
-
-The rest of the game follows the same style:
-* **Pause menu**: Minecraft's pause menu on a glass card. It keeps the vanilla buttons (and any
-  that other mods add, such as Mod Menu's), with their actions and keyboard navigation. It adds
-  an **Aqua Settings** button, your **starred modules as quick toggles**, the session time and
-  the song that is playing. Turn it off with *Settings → Aqua pause menu*.
-* **Minecraft's own menus**: buttons, sliders and text boxes in every menu use Aqua's style, in
-  the options, world list, server list and other mods' screens. Labels, layout and behaviour stay
-  vanilla. Turn it off with *Settings → Aqua-style Minecraft menus*.
-* **Item tooltips**: a dark card with a lit, accent-tinted rim. Tooltips that bring their own
-  style from a resource or data pack keep it.
-* **Chat**: chat lines sit on frosted glass that forms one seamless pane (*Chat Style → Frosted
-  glass*; Chat Style is now on by default). This works with chat open and closed.
-
-### Menu
-**Right Shift** opens the panel menu, laid out like the reference video:
-* **Panels.** There is one floating panel per category: Render, Server, Misc, Movement, Combat,
-  Aqua Client, Cosmetics and Visuals. Each is dark with a faint grid and lists its modules
-  alphabetically. Enabled modules are highlighted in blue, and a module's key shows on the right.
-  Drag a panel by its header, fold it with the arrow, and scroll long panels.
-* **Clicks.** Left-click a module to switch it, right-click it for its settings, or middle-click
-  it to bind a key. Rest the mouse on a module to see what it does.
-* **Search and Macro panels.** The Search panel at the top finds modules by name, description,
-  keywords and setting names; typing anywhere starts a search. The Macro panel lists your chat
-  macros.
-* **Settings card.** Right-clicking a module opens a blue card with:
-  * its switch and description
-  * **Show in HUD** (whether it appears in the Module List) and **Toggle Message**
-  * all its settings, with a dot on the ones you changed, and **Reset all**
-  * its **Key**
-  * **Copy Config** and **Paste Config**, which share a module's settings as text
-  * **In pause menu**, which puts a quick on/off switch for the module on the pause menu
-  * modules with a page of their own also get **Open Wardrobe**, **Open Music page** (they switch
-    to those tabs) or **Edit HUD layout**
-* **Tab bar.** At the bottom: **Modules**; **HUD** (the drag-and-drop HUD editor); **Wardrobe**;
-  **Music**; **Friends** (friends get a green name in the tab list and on nametags); **Theme**
-  (colour themes and interface settings, plus Reset panel layout); and **Config** (profiles and
-  every key binding).
-
-### Added from the panel-menu video
-* **Render:** **Low Health Warning** (red pulsing screen edges and a heartbeat when your own
-  health is low), **Waypoints** (mark places with a key or a button; they show a light beam, name
-  and distance and are kept per world and dimension) and **Nametag Style** (bigger player
-  nametags with ping and distance and friends in green; no health or armour, and normal
-  visibility).
-* **Server:** **Auto Reconnect** adds a Reconnect button, with an optional countdown, after an
-  unexpected disconnect.
-* **Misc:**
-  * **Chat Macro:** up to six macros, each a message or command on its own key; one press sends
-    one message.
-  * **Coord Snapper:** copies your coordinates to the clipboard.
-  * **Slow Swing:** slows the swing animation only.
-  * **Weather Notifier:** a toast when rain or a storm starts or stops.
-* **Aqua Client:**
-  * **Discord Presence** shows Aqua Client, and optionally the server, in your Discord status. It
-    talks to the Discord app on your computer, and you paste your own Discord application ID once.
-  * **HUD** switches the whole Aqua HUD on or off.
-  * **Performance** makes the glass blur lighter (every other frame, at most two passes) and caps
-    Aqua's particles at 75%.
-* **Visuals:**
-  * **3D Hand:** your 3D Character's arm in first person.
-  * **Color Grading:** looks (Cinematic, Warm, Cool, Vivid, Noir) or custom saturation, contrast,
-    tint and vignette. Brightness only moves a little, so it cannot light up dark places.
-  * **Custom Fov:** 30–140°.
-  * **Custom Glint:** enchantment glint colour, speed and pattern size.
-  * **Floating Relics:** glowing orbs or gems that float around you and leave trails.
-  * **Hand Pose:** move, turn and resize the first-person hand.
-  * **Motion Blur:** only while you turn.
-  * **Particles:** rising streaks, motes or embers around you.
-  * **Pharaoh Headdress:** a hat on your own model.
-  * **Totem Spirit:** a glowing spirit rises when a totem saves someone.
-
-Several modules now use the video's names: 3D Character (was 3D Skin), Atmosphere (Custom Sky),
-Block Overlay (Block Outline), CS Knife (Knife & Sword Skins), Custom Crosshair (Crosshair), Swing
-Animation (Animations), Hotkeys (Key Binds widget), Spotify HUD (Music card), Performance HUD
-(Performance widget), Sprint (Toggle Sprint) and Skin Change (Skin Protect). Your settings carry
-over, because the stored ids did not change. Searching for an old name still finds them.
-
-### HUD (Fern-style)
-Dark translucent capsules with an icon, bright values and small muted units separated by dots.
-The widgets are:
-
-* Watermark
-* Account
-* Performance: FPS, frame time and memory
-* Position: coordinates, facing, biome, server and speed
-* Network: ping and TPS
-* Clock: local time and session length
-* Hotkeys panel (your module key binds)
-* Effects panel
-* Module List: enabled cosmetic modules only
-* Keystrokes: W A S D, LMB and RMB with a mouse-movement pad between them (as in the Fern
-  reference), a labelled SPACE bar, optional CPS
-* CPS
-* Armour and held-item durability
-* Inventory preview
-* Item counter
-* Compass: shows only your own heading
-* **Island**: brand, now playing and notifications
-* Music card with synced lyrics
-* Restyled scoreboard
-* Custom crosshair
-
-Values that aren't available show **N/A**. TPS is exact in singleplayer and shown as an estimate
-(`~`) on servers.
-
-**HUD editor** lets you drag widgets and snaps them to screen edges, centre lines, a grid and other
-widgets, with alignment guides. Each widget has its own scale, opacity, anchor (nine points),
-background, lock and reset. **Auto layout** arranges the Fern-style cluster. Widgets that have
-nothing to show display clearly marked **SAMPLE** data. Widgets stay on screen when you resize the
-window or change the GUI scale.
-
-### Night menus (1.4.0)
-* **Title screen**: a black-and-white Minecraft night with a square moon, big extruded AQUA letters in
-  the grass and a tiny you (in your own skin) running and hopping across them. Click a letter to flick
-  it away; *Recall letters* brings them back. Your face, a greeting, the clock and date, a settings
-  button, and a plain list: Singleplayer, Multiplayer, Accounts, Mods (with Mod Menu), Options, Quit.
-  Language, Accessibility and the vanilla menu are links in the bottom-left corner.
-  *Settings → Title background* still offers the panorama or flat dark.
-* **Pause menu**: the same style over the blurred game: Resume Game, Advancements, Statistics,
-  Options, Aqua Settings, HUD Editor, other mods' buttons, Open to LAN (when available), Disconnect or
-  Save & Quit. Each entry presses the game's own button. Escape resumes at once; starred modules show
-  as quick switches in the corner.
-* **Now Playing** has a new default *Island* style with a lyric line, and **Sky Lyrics**, **Nametags**
-  and **Place Animation** were rebuilt. See `CHANGELOG.md` for every change and `TESTING_REPORT.md`
-  for the per-module test results. Screenshots: `docs/screenshots/1.4/`.
+What follows are the features from earlier versions that are not in a guide.
 
 ### Visuals update (1.3.0, from the Purxiy videos)
 All of these are in the menu's **Render** page (Weather is in **HUD**) and change only your own view.
@@ -263,37 +146,14 @@ third-person", on by default, shows it too). The tag follows the game's nametag 
 through walls, and hidden behind walls and dimmed while the player sneaks; invisible players and F1
 hide it. While it is on it takes over from Nametag Style.
 
-### Wardrobe
-The **Wardrobe** tab of the menu has tabs for **3D Skins, Wings, Hats, Capes, Knives, Emotes and Kill FX**. A large
-preview of your player spins on the left; every card shows a live 3D preview of that item, and
-hovering a card shows it in the large preview. Click a card to wear it; **Show in game** turns the
-category on or off.
-
-* **3D Skins:** nine original 3D characters (Droplet, Robo, Penguin, Sea Dragon, Ghost, Knight,
-  Shark, Snowman, Blob). The player model poses them, so walking, swinging and emotes all animate.
-* **Knives & swords:** karambit (held reverse-grip), butterfly knife, M9-style bayonet and stiletto,
-  in Emerald, Crimson, Silver, Urban, Night, Aqua Fade, Gold or Theme finishes, plus four fantasy
-  swords (Frostbite, Sunforge, Voidrend, Thornheart). **Knife is** decides what counts as a knife:
-  *Items* (the **Knife items** list, every sword by default; type an item id or use **Add held
-  item**), *Slots* (a switch per hotbar slot) or *Slots or Items*. Press **Y** to inspect a knife:
-  the karambit spins on its ring, the butterfly knife flips open, the bayonet is tossed, the
-  stiletto twirls. The inspect plays in your main hand only, at the same speed at any frame rate
-  (**Inspect speed** in Swing Animation), and stops cleanly when you switch slot. Only the look
-  changes: the item, damage and reach are vanilla.
-* **Wings:** angel, devil, butterfly, crystal and feather, with custom colours, size and flap.
-* **Hats:** glow hat, top hat, crown, witch hat, horns and cat ears.
-* **Capes:** Aqua, Theme, Topographic, Galaxy and Flame, flowing with your movement.
-* **Kill FX:** lightning, soul, burst, blood, hearts or firework where something you hit within
-  the last six seconds dies, with an optional sound only you hear.
-
 ### Cosmetics (visible only to you; nothing is networked)
 Wings, Hats, Cape, Halo, Orbit, 3D Skins, **Glass** (your player as clear glass with glowing
 edges), Knife Skins, **Pet** (a floating companion), Kill Effects, **Hit FX**, **Damage FX**,
 **Swing Trails**, **Player Trail** (ice footprints, afterimages or sparkles), Jump Circles (classic,
 rune or electric) and landing shockwave, Jump Effects, Dash Trail, Projectile Trails (past path
 only, no prediction), Fireflies, **Ambience** (cherry petals, autumn leaves, snow or Halloween bats),
-Floating Cubes, Wind, **Sky Lyrics** (glowing 3D text from lyrics or your own text; it follows your
-view), Totem Pop Effect, Hit Particles, Crystal Pulse (depth tested), World Join Effect (typewriter
+Floating Cubes, Wind, **Sky Lyrics** (glowing 3D text from lyrics or your own text; it stands in the sky
+where you put it), Totem Pop Effect, Hit Particles, Crystal Pulse (depth tested), World Join Effect (typewriter
 title), Emotes (wheel plus wardrobe preview).
 
 * **Hit FX:** when you hit something: a hit marker on the crosshair, a slash, burst or star at the
@@ -310,8 +170,8 @@ Screenshot notifications with a thumbnail, Chat Style (frosted glass or a colour
 **Creamy Keys** (soft keyboard sounds while you type), **Media Hider** (covers your hotbar, and
 optionally inventory screens, with an Aqua banner for videos).
 
-In the menu, **star** a module to list it under **Starred**, **middle-click** a module to bind a key,
-and turn on **Settings › Colour Sync** to make every module colour follow your theme.
+**Star** a module on its page to put it in the Control Centre and the pause menu. *Colour Sync* in Settings makes every
+module colour follow your theme.
 
 * **TP Macro** (Utility): sends `/tp`, `/tpa` or `/tpahere` to one player, or to a list of players
   who agreed to it, every few seconds, for servers that allow automated teleport requests. Settings:
@@ -343,14 +203,6 @@ and turn on **Settings › Colour Sync** to make every module colour follow your
 Effect Budget, Background FPS Limit and Particle Limiter. Under Settings you can also set **Effects
 quality** (Low/Medium/High), **Cosmetic intensity**, **Reduced motion**, the **Interface style**
 (Glass or Solid) and **Soft shadows**.
-
-### Title screen
-A large **Aqua** wordmark at the top left; under it the menu as a plain list (Singleplayer,
-Multiplayer, Mods when Mod Menu is installed, Options, Aqua Settings, Quit Game) and a row of small
-links (Language, Accessibility, Vanilla title screen). The item under the mouse, or picked with the
-arrow keys, gets a thin accent bar and moves slightly. Behind it is Minecraft's panorama, darkened,
-or a flat dark background (*Settings → Title background*). The version and your name are in the
-bottom left corner. You can turn the Aqua title screen off in Settings.
 
 ---
 
@@ -424,12 +276,17 @@ Everything is stored under `config/aqua/`:
 | `music/` | your music, lyrics and cover art |
 | `lyrics/` | lyrics found online, cached per song |
 | `cache/media/` | cover art of songs playing in Spotify, and the Windows media reader script |
+| `social/` | your Aqua number, keys, friends and messages (not in configs or share codes) |
+| `private/` | your API keys for Donut SMP and YouTube (not in configs or share codes) |
+| `stream/` | giveaways and their history |
+| `browser/` | the in-game browser's own profile |
+| `spatial.json`, `stats.json`, `last_played.json` | windows in the air, play time, the last world or server |
 | `cache/covers/` | covers embedded in your songs and covers found online |
 
 Saves happen one second after a change and when the game closes. Each save goes to a temporary file
 first and is then moved into place. A damaged file is renamed to `*.corrupt-<time>`, defaults are
 restored, and an in-game notification tells you. Profiles can be shared as a text **share code**
-(`AQUA1:...`): use the copy and paste buttons on the Config tab (Profiles).
+(`AQUA1:...`): use the copy button on the Configs page, and Ctrl+V there to add one.
 
 ---
 
@@ -439,7 +296,7 @@ restored, and an in-game notification tells you. Profiles can be shared as a tex
 ./gradlew build
 ```
 
-The output is `build/libs/aqua-client-1.4.2+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
+The output is `build/libs/aqua-client-2.0.0+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
 file. Toolchain versions are pinned in `gradle.properties`: Minecraft 1.21.11, Yarn
 1.21.11+build.6, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, Loom 1.14.10, Gradle 9.2.1 and
 Java 21.
@@ -492,7 +349,7 @@ This regenerates the mod icon, the menu emblem, the small emblem and `branding/i
 **The Aqua HUD is not showing**
 
 1. Press **F1**: it hides the whole HUD, Aqua's included.
-2. Open Aqua > **HUD** and check that the widgets you want are switched on. Use **Edit layout >
+2. Open the menu's **HUD** page and check that the widgets you want are switched on. Use **Edit layout >
    Reset all** if they were moved off screen.
 3. **Hide while F3 is open** (on by default) hides the HUD only while the F3 debug screen is
    open. Single debug options such as hitboxes (F3+B) or chunk borders (F3+G) do not hide it.
@@ -505,8 +362,8 @@ This regenerates the mod icon, the menu emblem, the small emblem and `branding/i
 **A key does two things at once**
 
 Other mods bind keys too. With Essential's default keys, **C** is also Essential's zoom and **B**
-opens Essential's Cosmetic Studio, so pressing them works in both mods. Aqua > Config marks such
-clashes in its key bindings list; rebind one of the two (Aqua's in Aqua > Config or Options > Controls).
+opens Essential's Cosmetic Studio, so pressing them works in both mods. The menu's
+**Keyboard** page marks such clashes in amber; click the key there and change one of the two.
 
 ## Privacy and network use
 Aqua makes no network requests unless you use one of these features:
@@ -520,8 +377,16 @@ Aqua makes no network requests unless you use one of these features:
 | Discord Presence (only if you turn it on and enter an application ID) | "Aqua Client", play time, and the server address unless Streamer Mode hides it | Only the Discord app on your own computer, over its local IPC socket; Aqua sends nothing over the internet for this |
 | Aqua Badge hello | the Aqua version | only the server you are connected to |
 | TP Macro (only while it is on) | the `/tp`, `/tpa` or `/tpahere` commands you set up | only the server you are connected to |
+| Friends, messages and calls (only after you enter a relay address and press Connect) | your Aqua number and public keys, and encrypted envelopes; whatever you chose to share, encrypted for your friends | the relay you entered |
+| Verified names in Friends (can be turned off) | a one-time code, the same way joining a server does it | Mojang (`sessionserver.mojang.com`) |
+| Web Browser, web apps on the phone, Cinema in VR mode | what the page you open loads and sends, like any browser | the pages you open |
+| Phone's app store, when you open it | nothing (downloads the list and the apps you pick) | `raw.githubusercontent.com` |
+| Donut SMP window and Price Watch (only with your own API key) | your key, item and player names you look up | `api.donutsmp.net` |
+| Live Chat for giveaways (only for the chats you switch on) | the channel name; for YouTube your own API key | `irc-ws.chat.twitch.tv`, `www.googleapis.com`, or the public chat page in the in-game browser |
+| Pay, auctions and Donut SMP buttons | one command or chat line for each click | only the server you are connected to |
 
-Your own account details are never sent by Aqua.
+Your password and login are never read or sent by Aqua. When a friend checks your name, the game's own login confirms it with
+Mojang, as when you join a server.
 
 ## Compatibility
 Aqua's mixins only use hooks that chain with other mods' (`@Inject` and MixinExtras wraps; no
@@ -529,7 +394,8 @@ Aqua's mixins only use hooks that chain with other mods' (`@Inject` and MixinExt
 only that one Aqua feature switches off (it is listed in Aqua's problem list and the log), and the
 game keeps running. Where another installed mod already does the same job on the same code, Aqua
 leaves it to that mod and its module says so: Background FPS Limit with Dynamic FPS, Freelook with
-another freelook mod, No Block Rotation with NoTextureRotations. Aqua bundles no libraries.
+another freelook mod, No Block Rotation with NoTextureRotations. Aqua bundles one
+library, the Opus voice codec for calls.
 
 Aqua's whole test suite was also run next to a real player's mod list (about 65 mods, including
 Sodium, Lithium, ImmediatelyFast, Essential, Exordium, CookeyMod, TierTagger and Simple Voice Chat).
@@ -537,5 +403,6 @@ Sodium, Lithium, ImmediatelyFast, Essential, Exordium, CookeyMod, TierTagger and
 See `TESTING.md` for exactly what was tested and the versions involved.
 
 ## Licence
-Aqua Client is released under the MIT licence. The bundled Inter font is under the SIL OFL 1.1; see
+Aqua Client is released under the MIT licence. The bundled Inter font is under the SIL OFL 1.1 and the
+Concentus voice codec under a BSD licence; see
 `THIRD_PARTY_NOTICES.md`.

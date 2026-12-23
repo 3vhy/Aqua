@@ -49,7 +49,7 @@ Every result below comes from a real Minecraft 1.21.11 client, driven by the gam
 `module_matrix` (`src/gametest/java/dev/aqua/gametest/ModuleMatrix.java`). It was run twice:
 
 * **dev**: Loom's development client (Yarn names), Aqua and Fabric API.
-* **release jar + Sodium + Iris + Mod Menu**: the remapped release jar `aqua-client-1.4.2+mc1.21.11.jar` in the
+* **release jar + Sodium + Iris + Mod Menu**: the remapped release jar `aqua-client-2.0.0+mc1.21.11.jar` in the
   production game with Sodium 0.8.14, Iris 1.10.8 (no shader pack) and Mod Menu 17.0.1 (`runCompatGameTest`).
 
 Graphics are Mesa llvmpipe (software OpenGL, no GPU) under Xvfb; sound is OpenAL's null device.
