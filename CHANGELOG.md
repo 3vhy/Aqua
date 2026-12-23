@@ -2,6 +2,17 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
+## 2.0.1: Donut SMP without a key, and a phone you can see
+
+- **Donut SMP needs no API key any more.** Prices, stats and leaderboards are read from the server's own menus, chat
+  replies and sidebar while you use them, and kept on your computer. Every auction page you open is remembered, prices
+  clearly under the usual one are green, and after you close a menu you are back in Aqua's window.
+- **The phone in your hand is always fully on the screen**, at every field of view and window shape, and the fingers no
+  longer cover the apps.
+- **The mouse wheel scrolls the phone in your hand.** Hold Left Alt to change the hotbar slot with it (both can be
+  changed in the phone's settings).
+- The HUD is no longer drawn on top of chests, inventories and server menus.
+
 ## 2.0.0: glass everywhere, a phone, VR mode and Donut SMP
 
 The largest update so far. Settings, configs, themes and keys from 1.4 carry over.
@@ -14,12 +25,12 @@ The largest update so far. Settings, configs, themes and keys from 1.4 carry ove
   the phone.
 - **VR mode.** A home around you with apps, a cinema and surroundings, on a normal monitor. With the Vivecraft mod it
   points with your controllers (not tried with a real headset).
-- **Aqua Phone.** A 3D phone in your left hand that works while you walk, scrolled with the mouse wheel: web, Shorts, Instagram, TikTok, music, camera,
+- **Aqua Phone.** A 3D phone in your left hand that works while you walk: web, Shorts, Instagram, TikTok, music, camera,
   games and an app store. Other mods can add apps.
 - **Web Browser** with real pages, and a mini player for videos while you play.
 - **Friends, messages, voice and video calls** across servers, encrypted, through a relay you or a friend runs.
 - **Donut SMP**: auctions, orders, shop, prices, stats and quick commands in one window; glass versions of the server's
-  menus; price alerts; money made this session. No API key: prices, stats and leaderboards come from the server menus you open.
+  menus; price alerts; money made this session.
 - **Payments, Pay and Pay Effects**: a log with a minimum and maximum, one-click pay, and effects that grow with the
   amount. **Auction Host**: a floating, spinning item with a big countdown; payments become bids.
   **Gambling Table**: coin flip, dice and a wheel with results players can check, play chips by default.

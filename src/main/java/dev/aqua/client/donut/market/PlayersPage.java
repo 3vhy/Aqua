@@ -160,6 +160,12 @@ final class PlayersPage extends Page {
                 double bv = b.get(l.key());
                 k.label(l.label(), cx + 15, yy + 16, 11.5f, Weight.MEDIUM, k.soft(), cw - 24);
                 boolean less = l.key().equals("deaths");
+                if (!a.has(l.key()) || !b.has(l.key())) {
+                    // One of the two was shown without this number: nothing to compare.
+                    k.label(a.has(l.key()) ? l.format().apply(av) : "Not shown", cx + 15, yy + ch - 20, a.has(l.key()) ? 15 : 12, Weight.SEMIBOLD, a.has(l.key()) ? k.text() : k.faint());
+                    k.right(b.has(l.key()) ? l.format().apply(bv) : "Not shown", cx + cw - 15, yy + ch - 20, b.has(l.key()) ? 15 : 12, Weight.SEMIBOLD, b.has(l.key()) ? k.text() : k.faint());
+                    continue;
+                }
                 k.label(l.format().apply(av), cx + 15, yy + ch - 20, 15, Weight.SEMIBOLD, av == bv || av > bv != less ? k.text() : k.faint());
                 k.right(l.format().apply(bv), cx + cw - 15, yy + ch - 20, 15, Weight.SEMIBOLD, av == bv || bv > av != less ? k.text() : k.faint());
                 double sum = av + bv;

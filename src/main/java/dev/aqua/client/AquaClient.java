@@ -59,9 +59,9 @@ public final class AquaClient implements ClientModInitializer {
         dev.aqua.client.net.Presence.init();
         dev.aqua.client.util.Stats.init();
 
-        // Before the subtitles: behind a chest or inventory those are drawn after the screen, and everything
-        // added last with them, which would put the HUD on top of the slots.
-        HudElementRegistry.attachElementBefore(VanillaHudElements.SUBTITLES, Identifier.of(MOD_ID, "hud"), (ctx, tick) -> {
+        // Not next to the subtitles: behind a chest or inventory those are drawn after the screen, with everything
+        // attached to them, which would put the HUD on top of the slots.
+        HudElementRegistry.attachElementAfter(VanillaHudElements.PLAYER_LIST, Identifier.of(MOD_ID, "hud"), (ctx, tick) -> {
             dev.aqua.client.hud.HudFallback.layerRan();
             long t0 = System.nanoTime();
             Aqua.hud.render(ctx);
