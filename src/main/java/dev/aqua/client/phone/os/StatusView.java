@@ -71,8 +71,13 @@ final class StatusView {
         }
         float x = w - side;
         battery(ui, mc.player, x - 27, cy, ink);
-        wifi(ui, x - 45, cy, ink);
-        signal(ui, x - 71, cy, ink);
+        if (flat || x - 55 > w / 2 + iw.peek() / 2) {
+            wifi(ui, x - 45, cy, ink);
+        }
+        // A wide island needs the room.
+        if (flat || x - 77 > w / 2 + iw.peek() / 2) {
+            signal(ui, x - 71, cy, ink);
+        }
         island(ui, cy);
         banner(ui);
     }
@@ -144,6 +149,7 @@ final class StatusView {
             lens(ui, ui.w / 2 + (hole ? 0 : baseW / 2 - 17), cy, 1);
             return;
         }
+        R2D.outline(ui.ctx, ix, iy, w, h, r, 0.8f, 0x26FFFFFF);
         ui.hold("island", ix, iy, w, h, () -> {
             if (expanded) {
                 expanded = false;

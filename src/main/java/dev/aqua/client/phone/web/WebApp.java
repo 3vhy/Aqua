@@ -87,7 +87,7 @@ public class WebApp extends UiApp {
                 u.tap("menuoff", 0, 0, u.w, u.h, () -> menu = false);
             }
             boolean m = pane.muted(), site = site();
-            Icon sound = m ? Icon.PLAY : Icon.PAUSE;
+            Icon sound = m ? Icon.VOLUME : Icon.VOLUME_OFF;
             Icon[] icons = site ? new Icon[]{Icon.CHEVRON_LEFT, Icon.CHEVRON_RIGHT, Icon.RESET, sound, Icon.EXPORT, Icon.POWER} : new Icon[]{Icon.RESET, sound};
             String[] names = site ? new String[]{"Back", "Forward", "Reload", m ? "Sound on" : "Sound off", "Open outside", "Start page"} : new String[]{"Start again", m ? "Sound on" : "Sound off"};
             Runnable mute = () -> pane.mute(!m);

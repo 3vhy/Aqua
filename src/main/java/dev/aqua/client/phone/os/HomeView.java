@@ -247,6 +247,9 @@ final class HomeView {
         }
         if (label) {
             float ly = y + s + 11;
+            // Bright wallpapers need more than a thin shadow behind white letters.
+            float tw = Math.min(g.cw - 6, Ui.width(app.name(), 11.5f, Ui.M));
+            R2D.shadow(ui.ctx, x + (s - tw) / 2, ly - 4, tw, 8, 4, 9, Colors.withAlpha(0x001020, 0.42f * a));
             ui.centerFit(app.name(), x + s / 2 + 0.4f, ly + 0.8f, g.cw - 6, 11.5f, Ui.M, Colors.withAlpha(0, 0.35f * a));
             ui.centerFit(app.name(), x + s / 2, ly, g.cw - 6, 11.5f, Ui.M, Colors.withAlpha(0xFFFFFF, a));
         }
@@ -372,6 +375,8 @@ final class HomeView {
         }
         String[] names = {"Weather", n == 3 || m.current() != null ? "Music" : "Calendar", "Calendar"};
         for (int i = 0; i < n; i++) {
+            float tw = Ui.width(names[i], 11.5f, Ui.M);
+            R2D.shadow(ui.ctx, x0 + i * (cw + gap) + (cw - tw) / 2, y + hh + 7, tw, 8, 4, 9, Colors.withAlpha(0x001020, 0.42f * a));
             ui.center(names[i], x0 + i * (cw + gap) + cw / 2, y + hh + 11, 11.5f, Ui.M, Colors.withAlpha(0xFFFFFF, a));
         }
     }

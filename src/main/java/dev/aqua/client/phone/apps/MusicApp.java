@@ -191,7 +191,7 @@ public final class MusicApp extends UiApp {
             });
             if (!m.isExternal()) {
                 float vy = y + 198;
-                u.icon(Icon.BELL, x + 7, vy, 13, 0x99FFFFFF);
+                u.icon(Icon.VOLUME, x + 7, vy, 15, 0x99FFFFFF);
                 u.slider("vol", (float) (mm.volumeSetting().get() / mm.volumeSetting().max()), x + 28, vy, cw - 40, 0xE6FFFFFF, v -> mm.volumeSetting().set(v * mm.volumeSetting().max()));
             }
         }

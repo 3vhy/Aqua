@@ -34,7 +34,7 @@ public final class PhoneSection extends Section {
         command("tp @p ~ ~ ~ 20 8");
         ticks(30);
         // Every part runs, also after one that failed; the first failure is thrown at the end.
-        AssertionError failed = null;
+        Throwable failed = null;
         String[] names = {"hand", "shell", "apps", "games", "store", "web", "arcade", "sizes"};
         Runnable[] parts = {this::hand, this::shell, this::apps, this::games, this::store, this::web, this::arcade, this::sizes};
         for (int i = 0; i < parts.length; i++) {
@@ -43,7 +43,7 @@ public final class PhoneSection extends Section {
             }
             try {
                 parts[i].run();
-            } catch (AssertionError e) {
+            } catch (AssertionError | IllegalStateException e) {
                 shot("phone_failed_" + names[i]);
                 failed = failed == null ? e : failed;
                 context.runOnClient(mc -> {
@@ -56,7 +56,7 @@ public final class PhoneSection extends Section {
             }
         }
         if (failed != null) {
-            throw failed;
+            throw new AssertionError(failed.getMessage(), failed);
         }
         noProblemsSince(before, "Phone");
         context.runOnClient(mc -> {
@@ -367,8 +367,9 @@ public final class PhoneSection extends Section {
         context.waitFor(mc -> mc.currentScreen == null, 100);
     }
 
-    private GameApp game() {
-        return (GameApp) PhoneApps.byId(front());
+    /** The game in front; call on the client thread. */
+    private static GameApp game() {
+        return (GameApp) PhoneOs.get().front();
     }
 
     private void waitUntil(java.util.function.BooleanSupplier ok, int ticks, String what) {

@@ -68,7 +68,7 @@ final class ControlView {
         ui.iconButton("ccnext", Icon.NEXT, mx + big / 2 + sp, by, 21, white, mp::next);
         float ry = y + big + gap, rx = x;
         // Round switches
-        round(ui, "ccdark", Icon.GHOST, "Dark", m.dark(), rx, ry, cell, p, 0x5E5CE6, () -> m.look.set(m.dark() ? PhoneModule.Look.LIGHT : PhoneModule.Look.DARK));
+        round(ui, "ccdark", Icon.SUN, "Dark", m.dark(), rx, ry, cell, p, 0x5E5CE6, () -> m.look.set(m.dark() ? PhoneModule.Look.LIGHT : PhoneModule.Look.DARK));
         round(ui, "ccquiet", Icon.BELL, "Quiet", os.quiet, rx + cell + gap, ry, cell, p, 0xFF9F0A, () -> os.quiet = !os.quiet);
         if (m.model.get().folds()) {
             boolean open = os.inner();
@@ -106,7 +106,7 @@ final class ControlView {
             vy += 58 + gap;
         }
         var master = mc.options.getSoundVolumeOption(SoundCategory.MASTER);
-        bar(ui, "ccgame", Icon.BELL, "Minecraft", vx, vy, full, p, master.getValue().floatValue(), v -> master.setValue((double) Math.round(v * 100) / 100));
+        bar(ui, "ccgame", Icon.SPEAKER, "Minecraft", vx, vy, full, p, master.getValue().floatValue(), v -> master.setValue((double) Math.round(v * 100) / 100));
         vy += 58 + gap;
         bar(ui, "ccsize", Icon.HAND, "Size in hand", vx, vy, full, p, (float) ((m.size.get() - m.size.min()) / (m.size.max() - m.size.min())),
                 v -> m.size.set(m.size.min() + v * (m.size.max() - m.size.min())));
