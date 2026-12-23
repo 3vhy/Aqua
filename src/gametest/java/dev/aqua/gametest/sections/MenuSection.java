@@ -41,18 +41,21 @@ public final class MenuSection extends Section {
             Aqua.ui().menuWindows.set("");
         });
         size(1280, 720);
-        windows();
-        remembered();
-        dockOff();
-        spotlight();
-        controlCentre();
-        air();
-        themes();
-        keyboard();
-        configs();
-        friends();
-        profile();
-        looks();
+        AssertionError first = null;
+        for (Runnable part : new Runnable[]{this::windows, this::remembered, this::dockOff, this::spotlight, this::controlCentre, this::air, this::themes,
+                this::keyboard, this::configs, this::friends, this::profile, this::looks}) {
+            try {
+                part.run();
+            } catch (AssertionError e) {
+                // See every broken part in one run; the section still fails.
+                first = first == null ? e : first;
+                shot("menu_failed");
+                size(1280, 720);
+            }
+        }
+        if (first != null) {
+            throw first;
+        }
         context.setScreen(() -> null);
         size(1280, 720);
         noProblemsSince(before, "Menu");

@@ -81,7 +81,9 @@ final class Dock {
 
     /** Room the dock takes at the bottom of the screen. */
     float room(float sw) {
+        float keep = y;
         layout(sw, 0);
+        y = keep;
         return visible() ? h + 18 : 0;
     }
 

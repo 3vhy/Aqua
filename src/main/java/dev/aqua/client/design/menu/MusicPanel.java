@@ -148,7 +148,7 @@ final class MusicPanel {
         }
         float lh = 96;
         Skin.group(ctx, x, y, w, lh, a);
-        int idx = mp.lyricIndex();
+        int idx = Math.max(0, mp.lyricIndex());
         for (int k = -1; k <= 1; k++) {
             int li = idx + k;
             if (li < 0 || li >= lines.size()) {

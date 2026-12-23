@@ -100,48 +100,18 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             try (TestSingleplayerContext sp = createWorld(context)) {
                 sp.getClientWorld().waitForChunksRender();
                 context.waitTicks(20);
+                AssertionError first = null;
                 for (String section : only.split(",")) {
-                    if (dev.aqua.gametest.sections.Sections.ALL.containsKey(section.trim())) {
-                        newSection(section.trim(), context, sp);
-                        continue;
+                    try {
+                        runOnly(section, context, sp, stateDir);
+                    } catch (AssertionError e) {
+                        // Carry on with the other chosen sections; the run still fails at the end.
+                        first = first == null ? e : first;
+                        context.setScreen(() -> null);
                     }
-                    switch (section.trim()) {
-                        case "hud_fallback" -> hudFallback(context);
-                        case "debug_overlay" -> debugOverlay(context);
-                        case "external_media" -> externalMedia(context);
-                        case "media_pipeline" -> mediaPipeline(context);
-                        case "freelook" -> freelook(context);
-                        case "sky_lyrics" -> skyLyricsText(context);
-                        case "preview_new" -> previewNew(context, sp);
-                        case "video_modules" -> videoModules(context, sp);
-                        case "settings_sweep" -> settingsSweep(context, sp);
-                        case "menu_sweep" -> menuSweep(context);
-                        case "music" -> music(context);
-                        case "knife_gallery" -> knifeGallery(context, sp);
-                        case "knives" -> knifeRules(context, sp);
-                        case "title_sizes" -> titleSizes(context);
-                        case "hud_editor" -> hudEditor(context);
-                        case "hud_elements" -> hudElements(context, sp);
-                        case "event_features" -> eventFeatures(context, sp);
-                        case "menu_pages" -> menuPages(context);
-                        case "airborne_menu" -> airborneMenu(context);
-                        case "keybinds" -> keybindCapture(context);
-                        case "toggle_modules" -> toggleEveryModule(context);
-                        case "nametags" -> nametagsModule(context, sp);
-                        case "inspect_frames" -> inspectFrames(context, sp);
-                        case "identity" -> identity(context, sp);
-                        case "glass" -> glassTour(context, sp);
-                        case "restyle" -> restyle(context, sp);
-                        case "panels" -> panelMenu(context, sp);
-                        case "menu_layouts" -> menuLayouts(context, sp);
-                        case "anubis" -> anubisModules(context, sp);
-                        case "design_system" -> designSystem(context, sp);
-                        case "module_matrix" -> ModuleMatrix.run(context, sp);
-                        case "tp_macro" -> TpMacroTest.run(context, sp, stateDir);
-                        case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu", "visuals_home" ->
-                                VisualsShots.run(context, sp, section.trim());
-                        default -> throw new IllegalArgumentException("unknown section " + section);
-                    }
+                }
+                if (first != null) {
+                    throw first;
                 }
             }
             if (java.util.Arrays.stream(only.split(",")).anyMatch(x -> x.trim().equals("tp_macro"))) {
@@ -155,6 +125,50 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             runPhase2(context, marker);
         } else {
             runPhase1(context, marker);
+        }
+    }
+
+    private void runOnly(String section, ClientGameTestContext context, TestSingleplayerContext sp, Path stateDir) {
+        if (dev.aqua.gametest.sections.Sections.ALL.containsKey(section.trim())) {
+            newSection(section.trim(), context, sp);
+            return;
+        }
+        switch (section.trim()) {
+            case "hud_fallback" -> hudFallback(context);
+            case "debug_overlay" -> debugOverlay(context);
+            case "external_media" -> externalMedia(context);
+            case "media_pipeline" -> mediaPipeline(context);
+            case "freelook" -> freelook(context);
+            case "sky_lyrics" -> skyLyricsText(context);
+            case "preview_new" -> previewNew(context, sp);
+            case "video_modules" -> videoModules(context, sp);
+            case "settings_sweep" -> settingsSweep(context, sp);
+            case "menu_sweep" -> menuSweep(context);
+            case "music" -> music(context);
+            case "knife_gallery" -> knifeGallery(context, sp);
+            case "knives" -> knifeRules(context, sp);
+            case "title_sizes" -> titleSizes(context);
+            case "hud_editor" -> hudEditor(context);
+            case "hud_elements" -> hudElements(context, sp);
+            case "event_features" -> eventFeatures(context, sp);
+            case "menu_pages" -> menuPages(context);
+            case "airborne_menu" -> airborneMenu(context);
+            case "keybinds" -> keybindCapture(context);
+            case "toggle_modules" -> toggleEveryModule(context);
+            case "nametags" -> nametagsModule(context, sp);
+            case "inspect_frames" -> inspectFrames(context, sp);
+            case "identity" -> identity(context, sp);
+            case "glass" -> glassTour(context, sp);
+            case "restyle" -> restyle(context, sp);
+            case "panels" -> panelMenu(context, sp);
+            case "menu_layouts" -> menuLayouts(context, sp);
+            case "anubis" -> anubisModules(context, sp);
+            case "design_system" -> designSystem(context, sp);
+            case "module_matrix" -> ModuleMatrix.run(context, sp);
+            case "tp_macro" -> TpMacroTest.run(context, sp, stateDir);
+            case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu", "visuals_home" ->
+                    VisualsShots.run(context, sp, section.trim());
+            default -> throw new IllegalArgumentException("unknown section " + section);
         }
     }
 
