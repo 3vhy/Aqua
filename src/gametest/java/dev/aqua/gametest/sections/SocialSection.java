@@ -110,7 +110,7 @@ public final class SocialSection extends Section {
     // ------------------------------------------------------------------ friends
 
     private void friends(SocialPeer bo, SocialPeer kim) {
-        check(Social.state() == Social.State.OFF && SocialClient.core() == null, "Nothing of the network runs before it is used");
+        check(Social.state() == Social.State.OFF, "There is no connection before a relay is set up");
         open("friends");
         check(until(() -> SocialClient.core() != null, 100), "Opening Friends makes the keys");
         ticks(10);

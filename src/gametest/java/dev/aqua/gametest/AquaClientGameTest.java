@@ -236,6 +236,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(aquaTitle, "Aqua title screen replaces the vanilla title screen" + (aquaTitle ? "" : " (showing " + shown + ")"));
         context.waitTicks(40);
         context.takeScreenshot("01_title_screen");
+        check(context.computeOnClient(mc -> dev.aqua.client.social.SocialClient.core() == null), "Nothing of the network runs before it is used");
 
         // Static scan: no cheat modules exist anywhere.
         String[] banned = {"kill aura", "killaura", "aura", "triggerbot", "trigger bot", "aim assist", "aimassist", "aimbot", "reach",
