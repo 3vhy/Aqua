@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aqua Client download</title>
-<meta name="description" content="Download Aqua Client 2.0.0, a cosmetic, HUD and quality-of-life Fabric mod for Minecraft Java Edition 1.21.11. Screenshots of the orbit menu and HUD, what each page holds, install steps and the file's checksum.">
+<meta name="description" content="Download Aqua Client 2.0.0, a cosmetic, HUD and quality-of-life Fabric mod for Minecraft Java Edition 1.21.11. Screenshots of the glass menu, phone and VR mode, what each page holds, install steps and the file's checksum.">
 <link rel="icon" type="image/png" href="data:image/png;base64,@@FAVICON@@">
 <style>
 /* VOICE everyday: a release page for a game mod, calm and exact
-   IDEA the mod's own menu at night: deep violet sky, glass cards, the drop
-   PICTURE a wide gallery of real in-game screenshots, the menu and the HUD
-   COLOUR night violet ground, white ink, violet #880FF9 accent, drop aqua as support
+   IDEA the mod's own menu: a deep blue night, glass cards, the drop
+   PICTURE a wide gallery of real in-game screenshots
+   COLOUR blue-black ground, white ink, the menu's blue as accent, drop aqua as support
    TYPE Inter (the client's own UI face), bold titles, regular text
    LAYOUT title and download across the top, gallery full width beneath, then pages and setup; phones stack */
 @font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(data:font/ttf;base64,@@FONT_REGULAR@@) format("truetype")}
 @font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(data:font/ttf;base64,@@FONT_BOLD@@) format("truetype")}
-:root{color-scheme:dark;--bg:#0b0815;--panel:#151024;--panel-2:#1c1530;--ink:#f3effb;--muted:#a79fbd;--line:rgba(255,255,255,.08);--accent:#880ff9;--accent-ink:#c79bff;--aqua:#5ec8ef}
+:root{color-scheme:dark;--bg:#090d15;--panel:#111826;--panel-2:#182234;--ink:#f1f5fb;--muted:#9fabbd;--line:rgba(255,255,255,.08);--accent:#2f7bf6;--accent-ink:#8fbcff;--aqua:#5ec8ef}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg);scroll-padding-top:24px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto}
 .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
-.sky{background:radial-gradient(70% 90% at 50% 0%,rgba(136,15,249,.28),transparent 70%),var(--bg)}
+.sky{background:radial-gradient(70% 90% at 50% 0%,rgba(47,123,246,.26),transparent 70%),var(--bg)}
 a{color:var(--accent-ink)}
 :focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}
 h1{margin:0;font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:700}
@@ -62,7 +62,7 @@ header.band{padding-bottom:22px}
 .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .2s,width .2s}
 .dots i.on{width:22px;border-radius:4px;background:var(--accent)}
 
-.pages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:22px}
+.pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
 .page{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
 .page .n{font-size:30px;font-weight:700;color:var(--aqua);line-height:1;font-variant-numeric:tabular-nums}
 .page .t{color:var(--muted);font-size:14px;margin:4px 0 12px}
@@ -70,7 +70,7 @@ header.band{padding-bottom:22px}
 .page li{padding:5px 0;border-top:1px solid var(--line)}
 .honest{margin-top:18px;color:var(--muted);font-size:15px;max-width:80ch}
 
-.setup{background:#100b1d;border-top:1px solid var(--line)}
+.setup{background:#0c121d;border-top:1px solid var(--line)}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
 .card h3{margin-bottom:12px}
@@ -102,7 +102,7 @@ footer{padding:22px max(5vw,16px) 36px;color:var(--muted);font-size:14px;text-al
       <img src="data:image/png;base64,@@LOGO@@" alt="Aqua's mascot, a water drop">
       <div>
         <h1>Aqua Client</h1>
-        <p class="facts"><span>Version 2.0.0</span> · <span>Minecraft Java 1.21.11</span> · <span>Fabric</span> · <span>121 modules, no cheats</span></p>
+        <p class="facts"><span>Version 2.0.0</span> · <span>Minecraft Java 1.21.11</span> · <span>Fabric</span> · <span>@@MODULES@@ modules, no cheats</span></p>
       </div>
     </div>
     <div class="get">
@@ -118,11 +118,12 @@ footer{padding:22px max(5vw,16px) 36px;color:var(--muted);font-size:14px;text-al
   <section class="band gallery" aria-label="Screenshots"><div class="wrap">
     <div class="frame">
       <div class="strip" id="strip" tabindex="0" aria-label="Screenshots, use the arrow keys to move">
-        <figure><img src="data:image/jpeg;base64,@@SHOT1@@" alt="The Aqua orbit menu: a glowing water drop in a tilted ring of places, with Render selected and its module count." width="1280" height="720"></figure>
-        <figure><img src="data:image/jpeg;base64,@@SHOT2@@" alt="The Render page: a grid of module cards, each with an icon, a name, a short line and a switch." width="1280" height="720" loading="lazy"></figure>
-        <figure><img src="data:image/jpeg;base64,@@SHOT3@@" alt="The Wings settings sheet, with a 3D preview of the character wearing angel wings and a grid of wing styles." width="1280" height="720" loading="lazy"></figure>
-        <figure><img src="data:image/jpeg;base64,@@SHOT4@@" alt="In game with a red accent: a status bar, inline coordinates, a clean module list, keystrokes and the custom hotbar." width="1600" height="900" loading="lazy"></figure>
-        <figure><img src="data:image/jpeg;base64,@@SHOT5@@" alt="The HUD editor: a toolbar at the top, elements outlined on screen and the Watermark's settings in a side panel." width="1600" height="900" loading="lazy"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT1@@" alt="The Aqua menu: a glass window with a sidebar and module cards over the game, and a dock of colourful tiles below." width="1280" height="720"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT2@@" alt="The menu standing in the world as a curved glass window in front of a wooden wall." width="1280" height="720" loading="lazy"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT3@@" alt="VR mode: a home with app tiles floating in the world, held by two controllers." width="1280" height="720" loading="lazy"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT4@@" alt="The Aqua Phone in the player's left hand while walking." width="1280" height="720" loading="lazy"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT5@@" alt="The title screen: the player's character on a moving wallpaper with a dock." width="1280" height="720" loading="lazy"></figure>
+        <figure><img src="data:image/jpeg;base64,@@SHOT6@@" alt="The profile page with a 3D player, play time and the modules used most." width="1280" height="720" loading="lazy"></figure>
       </div>
     </div>
     <div class="bar">
@@ -137,21 +138,29 @@ footer{padding:22px max(5vw,16px) 36px;color:var(--muted);font-size:14px;text-al
 </div>
 
 <section class="band" aria-labelledby="inside"><div class="wrap">
-  <h2 id="inside">Five pages, 111 modules</h2>
-  <p class="lede">Press Right Shift in game and the menu opens on an orbit of pages. Type anywhere to search every module and setting.</p>
+  <h2 id="inside">Nine pages, @@MODULES@@ modules</h2>
+  <p class="lede">Press Right Shift in game and the menu opens as a glass window with a dock. Type anywhere to search every module and setting.</p>
   <div class="pages">
-    <article class="page"><h3>Render</h3><p class="n">35</p><p class="t">The world, painted your way</p>
-      <ul><li>Atmosphere skies</li><li>Ambience and Fireflies</li><li>Sky Lyrics</li><li>Motion Blur, Color Grading</li><li>Custom Crosshair</li><li>Time and Weather Changer</li></ul></article>
-    <article class="page"><h3>Player</h3><p class="n">12</p><p class="t">Your hands, your moves, your look</p>
-      <ul><li>3D Character skins</li><li>Swing Animation, Hand Pose</li><li>Emotes</li><li>Hit FX and Kill Effects</li><li>CS Knife</li><li>Name Protect, Skin Change</li></ul></article>
-    <article class="page"><h3>Cosmetics</h3><p class="n">15</p><p class="t">Wear a little light</p>
-      <ul><li>Wings, Halo, Cape</li><li>Hats</li><li>Pet</li><li>Jump Circles</li><li>Player and Dash Trails</li><li>Floating Relics</li></ul></article>
-    <article class="page"><h3>HUD</h3><p class="n">25</p><p class="t">Everything worth a glance</p>
-      <ul><li>Coordinates, Compass, FPS</li><li>Module List, Keystrokes</li><li>Status Bar, Target HUD</li><li>Potion Effects, Now Playing</li><li>Custom hotbar</li><li>Drag-and-drop editor</li></ul></article>
-    <article class="page"><h3>Utility</h3><p class="n">24</p><p class="t">Small comforts that stay out of the way</p>
-      <ul><li>Zoom and Freelook</li><li>Waypoints</li><li>Chat Macro</li><li>Discord status</li><li>Streamer Mode</li><li>Sprint, Sneak, Performance</li></ul></article>
+    <article class="page"><h3>Render</h3><p class="t">See the world in a different light</p>
+      <ul><li>Painted skies</li><li>Sky Lyrics</li><li>Glass Floor, Chroma</li><li>Motion Blur, Color Grading</li><li>Time and Weather Changer</li></ul></article>
+    <article class="page"><h3>Player</h3><p class="t">Your hands, your moves, your look</p>
+      <ul><li>3D Skins</li><li>3D Weapons</li><li>CS Knife</li><li>Emotes</li><li>Name Protect, Skin Change</li></ul></article>
+    <article class="page"><h3>Cosmetics</h3><p class="t">Wear a little light</p>
+      <ul><li>Wings, Hats, Capes</li><li>Pets and Relics</li><li>Hit FX and Kill FX</li><li>Trails</li><li>Christmas, Halloween, New Year</li></ul></article>
+    <article class="page"><h3>HUD</h3><p class="t">Everything worth a glance</p>
+      <ul><li>Custom Hotbar</li><li>Coordinates, Compass, FPS</li><li>Pickup Log, Cooldowns</li><li>Now Playing</li><li>Drag-and-drop editor</li></ul></article>
+    <article class="page"><h3>Utility</h3><p class="t">Small comforts</p>
+      <ul><li>Zoom and Freelook</li><li>Waypoints</li><li>Chat Macro</li><li>Streamer Mode</li><li>TP Macro</li></ul></article>
+    <article class="page"><h3>Phone &amp; VR</h3><p class="t">Apps, web and calls</p>
+      <ul><li>A 3D phone in your hand</li><li>Real web pages in game</li><li>Messages and calls across servers</li><li>Windows in the air</li><li>VR mode</li></ul></article>
+    <article class="page"><h3>Donut SMP</h3><p class="t">One click, one command</p>
+      <ul><li>Auctions, orders and shop</li><li>Price Watch</li><li>Pay and Pay Effects</li><li>Auction Host</li><li>Gambling Profit</li></ul></article>
+    <article class="page"><h3>Trapping</h3><p class="t">Shows, never acts</p>
+      <ul><li>TNT Timers</li><li>Trap Zone</li><li>Target Card</li><li>Minecart Counter</li><li>Rail Timer</li></ul></article>
+    <article class="page"><h3>Streaming</h3><p class="t">For you and your viewers</p>
+      <ul><li>Giveaways with !join</li><li>Twitch, YouTube, TikTok</li><li>Countdown at the top</li><li>Animated draws</li><li>Fair by design</li></ul></article>
   </div>
-  <p class="honest">No cheats: nothing that fights, moves or plays for you, and no x-ray, ESP or anything else that shows what Minecraft hides. Cosmetics are only visible to you. Some servers do not allow Freelook, so check each server&rsquo;s rules before you play.</p>
+  <p class="honest">No cheats: nothing that fights, moves or plays for you, and no x-ray, ESP or anything else that shows what Minecraft hides. Cosmetics are only visible to you. Web pages need Chrome, Edge, Brave or Chromium on the computer, and calls need a relay that you or a friend runs. Some servers do not allow Freelook, so check each server&rsquo;s rules before you play.</p>
 </div></section>
 
 <section class="band setup" aria-labelledby="setup-title">

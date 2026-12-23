@@ -13,13 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JAR_NAME = "aqua-client-2.0.0+mc1.21.11.jar"
 # Screenshots in the page's gallery, in order (from the in-game test run).
-SHOTS = [
-    "docs/screenshots/redesign/m2-wide-01-orbit.jpg",
-    "docs/screenshots/redesign/m2-wide-02-grid.jpg",
-    "docs/screenshots/redesign/m2-wide-06-sheet-preview.jpg",
-    "docs/screenshots/redesign/m3-03-hud-custom-red-accent.jpg",
-    "docs/screenshots/redesign/m3-10-editor-element-settings.jpg",
-]
+SHOTS = [f"docs/screenshots/2.0/{n}.jpg" for n in ("menu", "air", "vr", "phone", "title", "profile")]
+# Counted by the in-game test ("No excluded/cheat module names or ids among N modules").
+MODULES = 0
 # The client's own UI typeface (SIL Open Font License, see the fonts folder).
 FONTS = {"@@FONT_REGULAR@@": "Inter-Regular.ttf", "@@FONT_BOLD@@": "Inter-Bold.ttf"}
 
@@ -41,6 +37,7 @@ def main() -> None:
                 .replace("@@FAVICON@@", b64("branding/icons/aqua_32.png"))
                 .replace("@@SHA256@@", sha)
                 .replace("@@SIZE@@", f"{len(jar) / 1_000_000:.1f} MB")
+                .replace("@@MODULES@@", str(MODULES))
                 .replace("@@JAR@@", JAR_NAME))
     for i, shot in enumerate(SHOTS, 1):
         page = page.replace(f"@@SHOT{i}@@", b64(shot))
