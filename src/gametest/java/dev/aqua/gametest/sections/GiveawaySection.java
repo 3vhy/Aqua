@@ -410,6 +410,11 @@ public final class GiveawaySection extends Section {
         MOMENTS.put(ShowMode.WHEEL, new float[]{3f, 7.6f, 10.6f});
         MOMENTS.put(ShowMode.CARDS, new float[]{1.7f, 4.4f, 8.2f, 13f});
         MOMENTS.put(ShowMode.CASSEROLE, new float[]{2f, 4f, 5.9f, 9.4f, 12f, 13.5f});
+        MOMENTS.put(ShowMode.REEL, new float[]{4f, 10.5f});
+        MOMENTS.put(ShowMode.MARBLES, new float[]{1.2f, 6.2f, 14.5f});
+        MOMENTS.put(ShowMode.BATTLE, new float[]{3.2f, 13f});
+        MOMENTS.put(ShowMode.CHEST, new float[]{2.5f, 7f, 11.8f});
+        MOMENTS.put(ShowMode.FISHING, new float[]{2.2f, 4.7f, 12f});
     }
 
     private void shows() {
