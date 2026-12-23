@@ -34,6 +34,8 @@ final class GamesPage implements MoneyScreen.Page {
     @Nullable private Table.Bet chosen;
     private String name = "", amount = "";
     private boolean fair;
+    @Nullable private Fair checkedFor;
+    private int[] checked = {0, 0};
 
     private static String times(int hundredths) {
         return String.format(Locale.ROOT, "%d.%02dx", hundredths / 100, hundredths % 100);
@@ -277,7 +279,11 @@ final class GamesPage implements MoneyScreen.Page {
         }
         k.rule(x + 18, cy, in);
         cy += 10;
-        int[] c = Table.recheck(old);
+        if (checkedFor != old) {
+            checkedFor = old;
+            checked = Table.recheck(old);
+        }
+        int[] c = checked;
         boolean good = c[0] == c[1] && Fair.sha256(old.secret).equals(old.fingerprint);
         k.text(good ? "Checked: " + c[1] + " of " + c[0] + " rounds match" : "Does not match: " + c[1] + " of " + c[0], x + 18, cy + 12, 14, Weight.BOLD, good ? 0xFF8FF0BF : 0xFFFFB4A8);
         if (k.button("ga.copysecret", "Copy", Icon.COPY, x + w - 98, cy - 3, 80, 30, Kit.Style.QUIET, true)) {

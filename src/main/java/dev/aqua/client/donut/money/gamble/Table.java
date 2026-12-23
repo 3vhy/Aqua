@@ -75,6 +75,8 @@ public final class Table {
         }
         ready = true;
         Payments.listen(Table::onPayment);
+        // A payout on its way is still confirmed if the table is switched off meanwhile.
+        Payments.wantedWhile(() -> !OWED.isEmpty());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             long now = System.currentTimeMillis();
             if (!LEDGER.open().isEmpty() && LEDGER.settle(now)) {

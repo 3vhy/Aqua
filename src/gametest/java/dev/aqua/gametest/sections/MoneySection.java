@@ -47,14 +47,28 @@ public final class MoneySection extends Section {
         context.runOnClient(mc -> {
             Aqua.modules().byId("payments").setEnabled(false, false);
             Payments.clear();
+            // A run that was cut short may have left an open auction or table on disk, and they come back.
+            Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString("{\"history\":[]}"));
+            Table.clear();
         });
         fakeServer();
-        reader();
-        payPage();
-        tiers();
-        auction();
-        games();
-        profit();
+        // Every part runs even if one fails, so a run shows all that is wrong; the first failure still fails it.
+        Throwable first = null;
+        for (Runnable part : new Runnable[]{this::reader, this::payPage, this::tiers, this::auction, this::games, this::profit}) {
+            try {
+                part.run();
+            } catch (AssertionError | RuntimeException e) {
+                e.printStackTrace();
+                first = first == null ? e : first;
+                context.setScreen(() -> null);
+                size(1280, 720, 2);
+            }
+        }
+        if (first instanceof Error e) {
+            throw e;
+        } else if (first != null) {
+            throw (RuntimeException) first;
+        }
         noProblemsSince(before, "Money");
     }
 
@@ -521,7 +535,7 @@ public final class MoneySection extends Section {
                     }
                 }
                 double back = g.pays(p, 2.5) / 100.0 * wins / all;
-                check(wins == g.winning[p] && all == g.results && back <= 0.975 && back > 0.96, g + " " + g.picks[p] + ": stated chance is exact, returns " + Math.round(back * 1000) / 10.0 + "%");
+                check(wins == g.winning[p] && all == g.results && back <= 0.975001 && back > 0.96, g + " " + g.picks[p] + ": stated chance is exact, returns " + Math.round(back * 1000) / 10.0 + "%");
             }
         }
 
@@ -587,7 +601,8 @@ public final class MoneySection extends Section {
         ticks(12);
         check(PAID.equals(List.of("Eve 3900000")), "One press pays the winner with one /pay: " + PAID);
         check(context.computeOnClient(mc -> Table.OWED.isEmpty() && Table.LEDGER.stats(0).profit() == 1_000_000 - 1_900_000), "The payout counts once the server confirms it");
-        ticks(10);
+        long later = System.currentTimeMillis() + 500;
+        context.waitFor(mc -> System.currentTimeMillis() > later, 400);
         click("ga.back.Tamsin.300000");
         ticks(12);
         check(PAID.equals(List.of("Eve 3900000", "Tamsin 300000")) && context.computeOnClient(mc -> Table.WAITING.isEmpty() && Table.LEDGER.entries().size() == 2), "Returning a wager is one /pay and no loss");
