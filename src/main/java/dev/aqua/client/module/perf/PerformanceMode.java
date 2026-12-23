@@ -16,7 +16,7 @@ public final class PerformanceMode extends Module {
             .describe("Aqua's own particles are capped at 75%"));
 
     public PerformanceMode() {
-        super("performance_mode", "Performance", "Reduces background work and image memory while keeping effects and features. Disable to compare FPS.",
+        super("performance_mode", "Performance", "Lighter glass blur and fewer Aqua particles. Switch it off to compare FPS.",
                 Category.UTILITY, false, "performance", "fps", "optimise", "optimize", "boost");
     }
 
