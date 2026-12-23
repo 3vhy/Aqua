@@ -45,6 +45,10 @@ public final class WingModels {
                 canvas.aura(m -> both(side -> w.dust(m.transformed(x -> place(x, side, p, size, 0.8f)), 14)));
             }
             case STAINED_GLASS -> {
+                // Both pictures are painted in the background the first time: no hinges without wings meanwhile.
+                if (WearTex.GLASS_LEAD.id() == null | WearTex.GLASS_PANES.id() == null) {
+                    return;
+                }
                 InsectWing w = new InsectWing(c, p);
                 canvas.solid(m -> both(side -> w.hinge(m.transformed(x -> place(x, side, p, size, 0.7f)), c[2])));
                 canvas.cutout(WearTex.GLASS_LEAD, m -> both(side -> w.lead(m.transformed(x -> place(x, side, p, size, 0.7f)))));

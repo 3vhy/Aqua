@@ -174,7 +174,7 @@ public final class Seasons {
     }
 
     /** Puts the season's hat on your player. True: another hat should stay off. */
-    public static boolean hat(MatrixStack ms, OrderedRenderCommandQueue queue, ModelPart head, float light, float seconds) {
+    public static boolean hat(MatrixStack ms, OrderedRenderCommandQueue queue, ModelPart head, dev.aqua.client.cosmetic.wear.HeadFit fit, boolean helmet, float light, float seconds) {
         SeasonModule s = active();
         if (s == null || !s.wearsHat()) {
             return false;
@@ -183,6 +183,7 @@ public final class Seasons {
         ms.push();
         head.applyTransform(ms);
         ms.scale(1f / 16f, 1f / 16f, 1f / 16f);
+        fit.hat(ms, helmet);
         queue.submitCustom(ms, FxLayers.SOLID, (entry, vc) -> s.drawHat(new Mesh(entry, vc, light), seconds));
         ms.pop();
         return true;

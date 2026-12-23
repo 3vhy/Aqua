@@ -14,7 +14,7 @@ import org.joml.Matrix4fc;
 /** Draws a 3D character in place of the player model, posed by the player model's animation. */
 public final class CharacterRenderer {
     private static final int HURT = 0xFFFF8A80;
-    private static final double FAR = 24 * 24;
+    public static final double FAR = 24 * 24;
     private static long drawn;
 
     private CharacterRenderer() {}

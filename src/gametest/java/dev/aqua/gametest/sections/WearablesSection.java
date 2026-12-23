@@ -70,6 +70,16 @@ public final class WearablesSection extends Section {
             mc.options.getFov().setValue(40);
         });
         view(BACK);
+        // Pictures are painted in the background the first time they are needed.
+        for (int i = 0; i < 200 && !context.computeOnClient(mc -> {
+            boolean all = true;
+            for (var t : dev.aqua.client.cosmetic.wear.WearTex.values()) {
+                all &= t.id() != null;
+            }
+            return all;
+        }); i++) {
+            ticks(5);
+        }
         ticks(10);
         double base = cost(30);
 
@@ -112,7 +122,7 @@ public final class WearablesSection extends Section {
         perf("hat", base);
         command("item replace entity @a armor.head with minecraft:diamond_helmet");
         command("item replace entity @a armor.chest with minecraft:diamond_chestplate");
-        for (String h : new String[]{"WIZARD", "CROWN", "HEADPHONES"}) {
+        for (String h : new String[]{"WITCH", "CROWN", "HEADPHONES"}) {
             set("hats", "style", "\"" + h + "\"");
             picture("w_helmet_" + h.toLowerCase(Locale.ROOT), FRONT, 25);
         }
@@ -190,15 +200,26 @@ public final class WearablesSection extends Section {
         enable("wings", true);
         enable("cape", false);
         set("wings", "style", "\"ANGEL\"");
-        set("hats", "style", "\"WIZARD\"");
+        set("hats", "style", "\"WITCH\"");
         context.runOnClient(mc -> Aqua.modules().get(CharacterSkin.class).select(dev.aqua.client.cosmetic.character.Characters.PENGUIN));
         enable("character_skin", true);
+        built(dev.aqua.client.cosmetic.character.Characters.PENGUIN);
         picture("w_character_penguin", FRONT, 25);
         context.runOnClient(mc -> Aqua.modules().get(CharacterSkin.class).select(dev.aqua.client.cosmetic.character.Characters.ROBO));
+        built(dev.aqua.client.cosmetic.character.Characters.ROBO);
         picture("w_character_robo", FRONT, 25);
         enable("character_skin", false);
         enable("hats", false);
         enable("wings", false);
+    }
+
+    private void built(dev.aqua.client.cosmetic.character.Characters c) {
+        boolean ready = false;
+        for (int i = 0; i < 200 && !ready; i++) {
+            ticks(5);
+            ready = context.computeOnClient(mc -> c.rig().ready(true));
+        }
+        check(ready, "The figure " + c + " is built in the background");
     }
 
     private void pets(double base) {
