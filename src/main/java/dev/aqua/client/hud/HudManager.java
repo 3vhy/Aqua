@@ -29,6 +29,11 @@ public final class HudManager {
     public final BoolSetting snapping = add(new BoolSetting("snapping", "Editor snapping", true));
     public final NumberSetting grid = add(new NumberSetting("grid", "Editor grid size", 8, 4, 32, 1).unit(" px"));
 
+    public final BoolSetting keepApart = add(new BoolSetting("keep_apart", "Keep elements apart", true)
+            .describe("Elements that would overlap move aside, also for boss bars"));
+    public final BoolSetting evenColumns = add(new BoolSetting("even_columns", "Even columns", true)
+            .describe("Elements stacked under one another share one width"));
+
     private <S extends Setting<?>> S add(S s) {
         settings.add(s);
         s.setDirtyHook(() -> Aqua.config().markDirty());
@@ -60,11 +65,13 @@ public final class HudManager {
     /**
      * Physical pixels per HUD pixel. The HUD is laid out in pixels of a 1080-row screen and scales
      * with the window's height only, so it is the same size whatever Minecraft's GUI scale is, and a
-     * portrait window keeps the proportions of a landscape one.
+     * portrait window keeps the proportions of a landscape one. Smaller windows shrink it more
+     * slowly than their height (by its square root), so text stays readable at 720 and 480 rows.
      */
     public static float ratio() {
         Window w = MinecraftClient.getInstance().getWindow();
-        return Math.max(0.5f, Math.min(4f, Math.max(1, w.getFramebufferHeight()) / 1080f));
+        float r = Math.max(1, w.getFramebufferHeight()) / 1080f;
+        return Math.max(0.5f, Math.min(4f, r < 1f ? (float) Math.sqrt(r) : r));
     }
 
     /** GUI units per HUD pixel. */
@@ -125,8 +132,10 @@ public final class HudManager {
         } else {
             gui = 69;
         }
-        // The custom hotbar raises everything above it.
-        gui += dev.aqua.client.Hooks.hotbarLift();
+        dev.aqua.client.hud.hotbar.CustomHotbar custom = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
+        if (custom != null && custom.active(mc.player)) {
+            gui = custom.clearance(mc.player);
+        }
         return gui / unit();
     }
 
@@ -158,13 +167,19 @@ public final class HudManager {
         // The vanilla tab list is drawn at the top centre; widgets there step aside while it is open.
         boolean tab = mc.options.playerListKey.isPressed() && mc.currentScreen == null && mc.world != null;
         float tabFade = tabAnim.target(tab).get();
+        active.clear();
         for (HudWidget w : widgets) {
-            if (!w.isEnabled() || !w.hasContent() || suspended.contains(w)) {
-                continue;
+            if (w.isEnabled() && !suspended.contains(w) && w.hasContent()) {
+                active.add(w);
+            } else {
+                w.unpushed();
             }
+        }
+        columns(active, sw, sh, false);
+        arrange(sw, sh);
+        for (HudWidget w : active) {
             float a = 1f;
             if (tabFade > 0.001f) {
-                w.layout(sw, sh, false);
                 boolean topCentre = w.sy < sh * 0.25f && w.sx < sw / 2f + 40 && w.sx + w.sw > sw / 2f - 40;
                 if (topCentre) {
                     a = 1f - tabFade;
@@ -173,10 +188,149 @@ public final class HudManager {
                     }
                 }
             }
-            drawWidget(ctx, w, sw, sh, false, a);
+            paint(ctx, w, false, a);
         }
         pop(ctx);
     }
+
+    private final List<HudWidget> active = new ArrayList<>();
+    private final List<HudWidget> order = new ArrayList<>();
+
+    /**
+     * Lays every element out and gives those stacked in one column (same side, same edge, no more
+     * than a small gap between them) the width of the widest, so their edges line up.
+     */
+    public void columns(List<HudWidget> list, float sw, float sh, boolean preview) {
+        boolean even = evenColumns.on();
+        for (HudWidget w : list) {
+            w.layoutSafely(sw, sh, preview);
+        }
+        for (HudWidget w : list) {
+            float want = 0f;
+            if (even && w.stretches && w.anchor().fx != 0.5f) {
+                want = w.width(preview) * w.drawScale();
+                for (HudWidget o : list) {
+                    if (o != w && o.stretches && o.anchor().fx == w.anchor().fx && Math.abs(o.offX() - w.offX()) < 1f
+                            && connected(list, w, o)) {
+                        want = Math.max(want, o.width(preview) * o.drawScale());
+                    }
+                }
+                if (want > 420f) {
+                    want = 0f;
+                }
+            }
+            w.column(want);
+        }
+        for (HudWidget w : list) {
+            if (w.stretches) {
+                w.layoutSafely(sw, sh, preview);
+            }
+        }
+    }
+
+    /** Whether two elements of one edge belong to one stack: nothing wider than a gap between them. */
+    private static boolean connected(List<HudWidget> list, HudWidget a, HudWidget b) {
+        HudWidget top = a.sy <= b.sy ? a : b;
+        HudWidget low = top == a ? b : a;
+        float y = top.sy + top.sh;
+        for (int guard = 0; guard < list.size() + 1; guard++) {
+            if (low.sy - y <= HudKit.STACK * 2.5f) {
+                return true;
+            }
+            float next = y;
+            for (HudWidget o : list) {
+                if (o.anchor().fx == a.anchor().fx && Math.abs(o.offX() - a.offX()) < 1f && o.sy - y <= HudKit.STACK * 2.5f && o.sy + o.sh > next) {
+                    next = o.sy + o.sh;
+                }
+            }
+            if (next <= y) {
+                return false;
+            }
+            y = next;
+        }
+        return false;
+    }
+
+    /** Height of Minecraft's boss bars at the top centre, in HUD pixels (0 = none). */
+    private static float bossBars(float sh) {
+        var bars = ((dev.aqua.client.mixin.BossBarHudAccessor) MinecraftClient.getInstance().inGameHud.getBossBarHud()).aqua$bossBars();
+        int n = bars.size();
+        if (n == 0) {
+            return 0f;
+        }
+        int gui = 12;
+        int limit = MinecraftClient.getInstance().getWindow().getScaledHeight() / 3;
+        for (int i = 0; i < n; i++) {
+            gui += 19;
+            if (gui >= limit) {
+                break;
+            }
+        }
+        return Math.min(sh / 2f, (gui - 12) / unit());
+    }
+
+    /**
+     * Keeps elements apart: from the top down (or, along the bottom edge, from the bottom up), an
+     * element that would cover an earlier one moves just past it. The saved positions are untouched.
+     */
+    private void arrange(float sw, float sh) {
+        boolean on = keepApart.on();
+        order.clear();
+        for (HudWidget w : active) {
+            if (!on || !w.stacks()) {
+                w.pushBy(0f);
+            } else {
+                order.add(w);
+            }
+        }
+        if (order.isEmpty()) {
+            return;
+        }
+        float boss = bossBars(sh);
+        float bossHalf = 95f / unit();
+        order.sort(ORDER);
+        for (int i = 0; i < order.size(); i++) {
+            HudWidget w = order.get(i);
+            boolean up = w.anchor().fy == 1f;
+            float y = w.restY;
+            if (!up && boss > 0f && w.sx < sw / 2f + bossHalf && w.sx + w.sw > sw / 2f - bossHalf && y < boss) {
+                y = boss + 2f;
+            }
+            for (int guard = 0; guard <= i; guard++) {
+                boolean moved = false;
+                for (int j = 0; j < i; j++) {
+                    HudWidget o = order.get(j);
+                    float oy = o.restY + o.pushTarget();
+                    if (w.sx < o.sx + o.sw - 1.5f && w.sx + w.sw > o.sx + 1.5f && y < oy + o.sh - 1.5f && y + w.sh > oy + 1.5f) {
+                        y = up ? oy - HudKit.STACK - w.sh : oy + o.sh + HudKit.STACK;
+                        moved = true;
+                    }
+                }
+                if (!moved) {
+                    break;
+                }
+            }
+            // Out of room: better on top of a neighbour than off the screen.
+            if (y < 0f || y + w.sh > sh) {
+                y = w.restY;
+            }
+            w.pushBy(y - w.restY);
+        }
+        for (HudWidget w : active) {
+            w.place(sh);
+        }
+    }
+
+    /** Top and middle elements first, from the top down; then the bottom ones from the bottom up. */
+    private static final java.util.Comparator<HudWidget> ORDER = (a, b) -> {
+        boolean ua = a.anchor().fy == 1f;
+        boolean ub = b.anchor().fy == 1f;
+        if (ua != ub) {
+            return ua ? 1 : -1;
+        }
+        int c = ua ? Float.compare(b.restY + b.sh, a.restY + a.sh) : Float.compare(a.restY, b.restY);
+        return c != 0 ? c : a.id().compareTo(b.id());
+    };
 
     private final dev.aqua.client.render.Anim tabAnim = new dev.aqua.client.render.Anim(0f, 140f);
     private final java.util.Set<HudWidget> suspended = new java.util.HashSet<>();
@@ -188,22 +342,30 @@ public final class HudManager {
     }
 
     public void drawWidget(DrawContext ctx, HudWidget w, float sw, float sh, boolean preview, float alpha) {
+        w.layoutSafely(sw, sh, preview);
+        paint(ctx, w, preview, alpha);
+    }
+
+    /** Draws an element where the last layout put it. */
+    private void paint(DrawContext ctx, HudWidget w, boolean preview, float alpha) {
+        float measured = HudKit.measureIn(unit() * w.drawScale());
+        ctx.getMatrices().pushMatrix();
         try {
-            w.layout(sw, sh, preview);
-            ctx.getMatrices().pushMatrix();
+            w.rethrow();
             ctx.getMatrices().translate(w.sx, w.sy);
             float s = w.drawScale();
             ctx.getMatrices().scale(s, s);
             w.draw(ctx, preview, alpha * w.opacity());
-            ctx.getMatrices().popMatrix();
         } catch (Throwable t) {
-            ctx.getMatrices().popMatrix();
             // Skip the widget for this session only; its saved on/off state is left alone, so one
             // error never makes the HUD disappear permanently.
             if (suspended.add(w)) {
                 dev.aqua.client.util.Problems.report("HUD widget " + w.id() + " failed to render; skipping it until restart", t);
                 dev.aqua.client.Aqua.notifications().warn("HUD", w.name() + " hit an error and is hidden until restart");
             }
+        } finally {
+            ctx.getMatrices().popMatrix();
+            HudKit.measureIn(measured);
         }
     }
 

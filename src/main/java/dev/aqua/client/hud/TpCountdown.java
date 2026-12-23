@@ -82,9 +82,7 @@ public final class TpCountdown {
             lift = base + h + 8 - nw.sy;
         }
         float y = base - LIFT.target(lift).get() + (1f - a) * 8f;
-        Paint.shadow(ctx, x, y, w, h, h / 2f, 14, 4, 0.45f * a);
-        Paint.fill(ctx, x, y, w, h, h / 2f, Colors.withAlpha(0xFF0D0B14, 0.86f * a));
-        Paint.border(ctx, x, y, w, h, h / 2f, 1f, Colors.withAlpha(0xFFFFFFFF, 0.09f * a));
+        HudKit.glass(ctx, x, y, w, h, h / 2f, a, 0.65f, 1f);
         Paint.icon(ctx, Icon.COMMAND, x + 12, y + h / 2f - 7, 14, Colors.withAlpha(Tokens.accent(), a));
         Type.BODY_MEDIUM.drawMid(ctx, Type.BODY_MEDIUM.fit(text, w - 40), x + 32, y + h / 2f, Colors.withAlpha(Tokens.textPrimary(), a));
         float p = counting ? m.progress() : 0f;

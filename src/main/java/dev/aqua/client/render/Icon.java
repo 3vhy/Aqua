@@ -1154,6 +1154,121 @@ public enum Icon {
             p.lineTo(10.5, 13.5);
             g.draw(p);
         }
+    },
+    SHIELD_SOLID {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(12, 2);
+            p.curveTo(15, 4.4, 18, 5, 21, 5);
+            p.curveTo(21, 14, 18, 19.5, 12, 22);
+            p.curveTo(6, 19.5, 3, 14, 3, 5);
+            p.curveTo(6, 5, 9, 4.4, 12, 2);
+            p.closePath();
+            g.fill(p);
+        }
+    },
+    DRUMSTICK {
+        void draw(Graphics2D g) {
+            java.awt.geom.Area a = new java.awt.geom.Area(new java.awt.geom.Ellipse2D.Double(8.5, 1.5, 14, 14));
+            Path2D p = new Path2D.Double();
+            p.moveTo(9.2, 6);
+            p.lineTo(18, 14.8);
+            p.curveTo(14, 16.5, 11.5, 16, 9.4, 17);
+            p.lineTo(7, 14.6);
+            p.curveTo(8, 12, 7.8, 10, 9.2, 6);
+            p.closePath();
+            a.add(new java.awt.geom.Area(p));
+            Path2D bone = new Path2D.Double();
+            bone.moveTo(7.4, 13.2);
+            bone.lineTo(10.8, 16.6);
+            bone.lineTo(6.6, 20.8);
+            bone.lineTo(3.2, 17.4);
+            bone.closePath();
+            a.add(new java.awt.geom.Area(bone));
+            a.add(new java.awt.geom.Area(new java.awt.geom.Ellipse2D.Double(1.4, 15.6, 4.6, 4.6)));
+            a.add(new java.awt.geom.Area(new java.awt.geom.Ellipse2D.Double(3.8, 18, 4.6, 4.6)));
+            g.fill(a);
+        }
+    },
+    BUBBLES {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.Ellipse2D.Double(3, 7, 13, 13));
+            g.fill(new java.awt.geom.Ellipse2D.Double(16, 2.5, 6, 6));
+            g.draw(new java.awt.geom.Arc2D.Double(6, 10, 7, 7, 100, 70, java.awt.geom.Arc2D.OPEN));
+        }
+    },
+    HORSESHOE {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(6, 20.5);
+            p.curveTo(1.5, 12, 4, 4, 12, 4);
+            p.curveTo(20, 4, 22.5, 12, 18, 20.5);
+            java.awt.Stroke old = g.getStroke();
+            g.setStroke(new java.awt.BasicStroke(4f, java.awt.BasicStroke.CAP_BUTT, java.awt.BasicStroke.JOIN_ROUND));
+            g.draw(p);
+            g.setStroke(old);
+        }
+    },
+    UNDO {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(8, 4.5);
+            p.lineTo(3.5, 9);
+            p.lineTo(8, 13.5);
+            p.moveTo(3.5, 9);
+            p.lineTo(14.5, 9);
+            p.curveTo(18.5, 9, 20.5, 11.6, 20.5, 14.5);
+            p.curveTo(20.5, 17.4, 18.5, 20, 14.5, 20);
+            p.lineTo(9, 20);
+            g.draw(p);
+        }
+    },
+    REDO {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(16, 4.5);
+            p.lineTo(20.5, 9);
+            p.lineTo(16, 13.5);
+            p.moveTo(20.5, 9);
+            p.lineTo(9.5, 9);
+            p.curveTo(5.5, 9, 3.5, 11.6, 3.5, 14.5);
+            p.curveTo(3.5, 17.4, 5.5, 20, 9.5, 20);
+            p.lineTo(15, 20);
+            g.draw(p);
+        }
+    },
+    /** Two crossed blades (combo, fights). */
+    SWORDS {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(4, 3.5);
+            p.lineTo(16.5, 16);
+            p.moveTo(13.5, 18.5);
+            p.lineTo(19, 13);
+            p.moveTo(17, 17);
+            p.lineTo(20.5, 20.5);
+            p.moveTo(20, 3.5);
+            p.lineTo(7.5, 16);
+            p.moveTo(10.5, 18.5);
+            p.lineTo(5, 13);
+            p.moveTo(7, 17);
+            p.lineTo(3.5, 20.5);
+            g.draw(p);
+        }
+    },
+    CALENDAR {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(3, 4.5, 18, 16.5, 5, 5));
+            Path2D p = new Path2D.Double();
+            p.moveTo(3, 9.5);
+            p.lineTo(21, 9.5);
+            p.moveTo(8, 2.5);
+            p.lineTo(8, 6);
+            p.moveTo(16, 2.5);
+            p.lineTo(16, 6);
+            g.draw(p);
+            g.fill(new java.awt.geom.Ellipse2D.Double(6.8, 13, 3, 3));
+        }
     };
 
     abstract void draw(Graphics2D g);

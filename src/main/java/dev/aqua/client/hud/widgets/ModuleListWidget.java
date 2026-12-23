@@ -77,10 +77,10 @@ public final class ModuleListWidget extends HudWidget {
     private final BoolSetting includeQol = add(new BoolSetting("include_qol", "Include Utility modules", true));
 
     private final Map<Module, Anim> anims = new HashMap<>();
-    private static final float ROW = 20f;
-    private static final float H = 19f;
-    private static final float SIZE = 13f;
-    private static final float PAD = 8f;
+    private static final float ROW = 27f;
+    private static final float H = 25f;
+    private static final float SIZE = 14.5f;
+    private static final float PAD = 10f;
 
     public ModuleListWidget() {
         super("module_list", "Module List", "Your enabled Aqua cosmetic and visual modules.", Icon.LIST, true, Anchor.TOP_RIGHT, -10, 10,
@@ -191,13 +191,13 @@ public final class ModuleListWidget extends HudWidget {
             float t = list.size() > 1 ? i / (float) (list.size() - 1) : 0f;
             int c = accentText.on() && accent.on() ? Colors.lerp(acc, Tokens.textPrimary(), t * 0.75f) : Tokens.textPrimary();
             if (style.is(Style.PILLS)) {
-                HudKit.surface(ctx, this, x, y, rw, H, 6, ra);
+                HudKit.surface(ctx, this, x, y, rw, H, 8, ra);
                 boolean bar = accentBar.on();
                 float tx = x + PAD + (bar && !right ? 8 : 0);
                 HudKit.text(ctx, this, label(m), tx, cy, SIZE, Weight.SEMIBOLD, Colors.withAlpha(c, ra));
                 if (bar) {
-                    float bx = right ? x + rw - 6 : x + 4;
-                    Paint.fill(ctx, bx, y + 4.5f, 2, H - 9, 1, Colors.withAlpha(acc, ra));
+                    float bx = right ? x + rw - 7 : x + 4.5f;
+                    Paint.fill(ctx, bx, y + 6f, 2.5f, H - 12, 1.25f, Colors.withAlpha(acc, ra));
                 }
             } else {
                 HudKit.text(ctx, this, label(m), x, cy, SIZE, Weight.SEMIBOLD, Colors.withAlpha(c, ra));

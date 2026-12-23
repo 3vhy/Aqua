@@ -51,9 +51,12 @@ public final class ArmorWidget extends HudWidget {
     private final BoolSetting offhand = add(new BoolSetting("offhand", "Off-hand", false));
     private final BoolSetting hideEmpty = add(new BoolSetting("hide_empty", "Hide empty slots", true));
 
-    static final float ITEM = 22f;
-    private static final float SLOT = 30f;
-    private static final float PAD = 8f;
+    static final float ITEM = 26f;
+    private static final float SLOT = 38f;
+    private static final float SIZE = 15.5f;
+    /** Room for one piece in the row layout: its icon or "100%" under it. */
+    private static final float CELL = 36f;
+    private static final float PAD = 11f;
 
     public ArmorWidget() {
         super("armor", "Armour Status", "Your armour and how worn it is.", Icon.SHIELD, false, Anchor.MIDDLE_LEFT, 10, 0,
@@ -108,25 +111,25 @@ public final class ArmorWidget extends HudWidget {
     }
 
     private float textW() {
-        return textShown() ? 40 : 0;
+        return textShown() ? HudKit.width(durability.is(Durability.PERCENT) ? "100%" : "0000", SIZE, Weight.SEMIBOLD) : 0;
     }
 
     @Override
     public float width(boolean preview) {
         int n = Math.max(1, items(preview).size());
         if (layout.is(Layout.ROW)) {
-            return PAD * 2 + n * (ITEM + textW() * 0f) + (n - 1) * 8;
+            return PAD * 2 + n * CELL + (n - 1) * 6;
         }
-        return PAD * 2 + ITEM + (textShown() ? 8 + textW() : 0);
+        return PAD * 2 + ITEM + (textShown() ? 10 + textW() + 2 : 0);
     }
 
     @Override
     public float height(boolean preview) {
         int n = Math.max(1, items(preview).size());
         if (layout.is(Layout.ROW)) {
-            return PAD * 2 + ITEM + 6 + (textShown() ? 14 : 0);
+            return PAD * 2 + ITEM + 6 + (textShown() ? 16 : 0);
         }
-        return PAD * 2 + n * SLOT - (SLOT - ITEM - 6);
+        return PAD * 2 + n * SLOT - (SLOT - ITEM - 5);
     }
 
     static String durText(ItemStack st, boolean percent) {
@@ -140,11 +143,7 @@ public final class ArmorWidget extends HudWidget {
 
     /** Draws an item {@link #ITEM} pixels square with its top-left at (x, y). */
     static void item(DrawContext ctx, ItemStack st, float x, float y, float size) {
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(x, y);
-        ctx.getMatrices().scale(size / 16f, size / 16f);
-        ctx.drawItem(st, 0, 0);
-        ctx.getMatrices().popMatrix();
+        HudKit.item(ctx, st, x, y, size);
     }
 
     @Override
@@ -156,7 +155,7 @@ public final class ArmorWidget extends HudWidget {
         boolean row = layout.is(Layout.ROW);
         for (int i = 0; i < list.size(); i++) {
             ItemStack st = list.get(i);
-            float x = row ? PAD + i * (ITEM + 8) : PAD;
+            float x = row ? PAD + i * (CELL + 6) + (CELL - ITEM) / 2f : PAD;
             float y = row ? PAD : PAD + i * SLOT;
             if (st.isEmpty()) {
                 continue;
@@ -165,21 +164,21 @@ public final class ArmorWidget extends HudWidget {
             if (st.isDamageable() && !durability.is(Durability.NONE)) {
                 float frac = 1f - st.getDamage() / (float) st.getMaxDamage();
                 int col = HudKit.durabilityColor(frac);
-                HudKit.bar(ctx, x + 2, y + ITEM + 2, ITEM - 4, 2.5f, frac, col, alpha);
+                HudKit.bar(ctx, x + 2, y + ITEM + 2, ITEM - 4, 3f, frac, col, alpha);
                 if (textShown()) {
                     String t = durText(st, durability.is(Durability.PERCENT));
                     if (row) {
-                        HudKit.textCentered(ctx, this, t, x + ITEM / 2f, y + ITEM + 14, 11f, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
+                        HudKit.textCentered(ctx, this, t, x + ITEM / 2f, y + ITEM + 15, HudKit.SMALL, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
                     } else {
-                        HudKit.text(ctx, this, t, x + ITEM + 8, y + ITEM / 2f + 1, 13f, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
+                        HudKit.text(ctx, this, t, x + ITEM + 10, y + ITEM / 2f + 1.5f, SIZE, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
                     }
                 }
             } else if (st.getCount() > 1 && textShown()) {
                 String t = String.valueOf(st.getCount());
                 if (row) {
-                    HudKit.textCentered(ctx, this, t, x + ITEM / 2f, y + ITEM + 14, 11f, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
+                    HudKit.textCentered(ctx, this, t, x + ITEM / 2f, y + ITEM + 15, HudKit.SMALL, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
                 } else {
-                    HudKit.text(ctx, this, t, x + ITEM + 8, y + ITEM / 2f + 1, 13f, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
+                    HudKit.text(ctx, this, t, x + ITEM + 10, y + ITEM / 2f + 1.5f, SIZE, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
                 }
             }
         }

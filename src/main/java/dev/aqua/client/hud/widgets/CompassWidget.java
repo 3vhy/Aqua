@@ -36,10 +36,10 @@ public final class CompassWidget extends HudWidget {
     private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.STRIP));
     private final BoolSetting degrees = add(new BoolSetting("degrees", "Degrees", true).describe("Your bearing under the strip, like 37°"));
 
-    private static final float STRIP_W = 222f;
-    private static final float STRIP_H = 28f;
-    private static final float PX_PER_DEG = 1.27f;
-    private static final float DIAL = 72f;
+    private static final float STRIP_W = 272f;
+    private static final float STRIP_H = 32f;
+    private static final float PX_PER_DEG = 1.5f;
+    private static final float DIAL = 88f;
     private static final String[] NAMES = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
     public CompassWidget() {
@@ -105,7 +105,7 @@ public final class CompassWidget extends HudWidget {
                 String n = NAMES[idx / 3];
                 boolean cardinal = n.length() == 1;
                 int c = "N".equals(n) ? acc : text;
-                float size = cardinal ? 15f : 12.5f;
+                float size = cardinal ? 17f : 13.5f;
                 HudKit.textCentered(ctx, this, n, x, cy, size, cardinal ? Weight.BOLD : Weight.SEMIBOLD,
                         Colors.withAlpha(c, alpha * fade * (cardinal ? 1f : 0.82f)));
             } else {
@@ -116,8 +116,8 @@ public final class CompassWidget extends HudWidget {
         // Centre mark and the bearing.
         Paint.fill(ctx, w / 2f - 9, STRIP_H + 3, 18, 2.5f, 1.25f, Colors.withAlpha(acc, alpha));
         if (degrees.on()) {
-            HudKit.textCentered(ctx, this, Math.round(b) % 360 + "°", w / 2f, STRIP_H + 15.5f, 12f, Weight.SEMIBOLD,
-                    Colors.withAlpha(Tokens.textSecondary(), alpha));
+            HudKit.textCentered(ctx, this, Math.round(b) % 360 + "°", w / 2f, STRIP_H + 16f, 14f, Weight.SEMIBOLD,
+                    Colors.withAlpha(Tokens.textPrimary(), 0.92f * alpha));
         }
     }
 
@@ -129,20 +129,20 @@ public final class CompassWidget extends HudWidget {
         }
         int text = Tokens.textPrimary();
         int acc = accentColor();
-        R2D.ring(ctx, r, r, r - 12, 1f, Colors.withAlpha(text, 0.15f * alpha));
+        R2D.ring(ctx, r, r, r - 24, 1f, Colors.withAlpha(text, 0.15f * alpha));
         for (int i = 0; i < 4; i++) {
             String n = NAMES[i * 2];
             // Screen angle: the way you face points up.
             double a = Math.toRadians(i * 90 - b - 90);
-            float x = r + (float) Math.cos(a) * (r - 11);
-            float y = r + (float) Math.sin(a) * (r - 11);
-            HudKit.textCentered(ctx, this, n, x, y, 11.5f, Weight.BOLD, Colors.withAlpha("N".equals(n) ? acc : text, alpha));
+            float x = r + (float) Math.cos(a) * (r - 13);
+            float y = r + (float) Math.sin(a) * (r - 13);
+            HudKit.textCentered(ctx, this, n, x, y, 13.5f, Weight.BOLD, Colors.withAlpha("N".equals(n) ? acc : text, alpha));
         }
         Paint.fill(ctx, r - 1.25f, 9, 2.5f, 9, 1.25f, Colors.withAlpha(acc, alpha));
         Paint.circle(ctx, r, r, 2.5f, Colors.withAlpha(acc, alpha));
         if (degrees.on()) {
-            HudKit.textCentered(ctx, this, Math.round(b) % 360 + "°", r, DIAL + 10, 12f, Weight.SEMIBOLD,
-                    Colors.withAlpha(Tokens.textSecondary(), alpha));
+            HudKit.textCentered(ctx, this, Math.round(b) % 360 + "°", r, DIAL + 11, 14f, Weight.SEMIBOLD,
+                    Colors.withAlpha(Tokens.textPrimary(), 0.92f * alpha));
         }
     }
 }

@@ -98,7 +98,13 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             context.getInput().resizeWindow(Integer.getInteger("aqua.test.width", 1280), Integer.getInteger("aqua.test.height", 720));
             context.waitTicks(10);
             try (TestSingleplayerContext sp = createWorld(context)) {
-                sp.getClientWorld().waitForChunksRender();
+                try {
+                    sp.getClientWorld().waitForChunksRender(true, 500);
+                } catch (AssertionError slow) {
+                    // On a busy machine chunk building can lag behind for minutes; the sections do not need every chunk.
+                    System.out.println("AQUA chunks still building: " + context.computeOnClient(mc -> mc.currentScreen + " | " + mc.isPaused() + " | "
+                            + mc.worldRenderer.isTerrainRenderComplete() + " | " + mc.worldRenderer.getChunksDebugString()));
+                }
                 context.waitTicks(20);
                 AssertionError first = null;
                 for (String section : only.split(",")) {
@@ -841,12 +847,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("60_hud_default");
         String off = offscreen(context);
         check(off.isEmpty(), "Default HUD stays on screen at 1600x900" + (off.isEmpty() ? "" : " (" + off + ")"));
-        boolean squareHotbar = context.computeOnClient(mc -> {
+        boolean dockHotbar = context.computeOnClient(mc -> {
             var hb = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
-            return hb.isEnabled() && hb.slots.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Slots.SQUARE
-                    && hb.highlight.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Highlight.OUTLINE;
+            return hb.isEnabled() && hb.style.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Style.DOCK && hb.drawsBars()
+                    && hb.highlight.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Highlight.GLASS;
         });
-        check(squareHotbar, "The custom hotbar is on by default, with square slots and the outline highlight (since 1.3.1)");
+        check(dockHotbar, "The custom hotbar is on by default: the glass dock with glass bars and the lens highlight");
 
         // Portrait window, as in a phone recording: the HUD keeps its size relative to the height.
         context.getInput().resizeWindow(576, 1024);
@@ -929,10 +935,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         }
         context.waitTicks(60);
         context.takeScreenshot("62d_custom_hotbar_name_faded");
-        context.runOnClient(mc -> setEnum("hotbar", "slots", "CIRCLE"));
+        context.runOnClient(mc -> setEnum("hotbar", "style", "TILES"));
         context.waitTicks(3);
-        context.takeScreenshot("62f_custom_hotbar_circle_tiles");
-        context.runOnClient(mc -> setEnum("hotbar", "slots", "ROUNDED"));
+        context.takeScreenshot("62f_custom_hotbar_tiles");
+        context.runOnClient(mc -> setEnum("hotbar", "style", "DOCK"));
         context.runOnClient(mc -> {
             setEnum("hotbar", "highlight", "BOX");
             ((dev.aqua.client.setting.BoolSetting) find("hotbar", "xp_line")).set(false);

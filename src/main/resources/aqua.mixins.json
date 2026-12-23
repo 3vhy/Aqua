@@ -10,6 +10,7 @@
     "ChatHudBackendMixin",
     "ChatHudMixin",
     "ChunkRendererRegionMixin",
+    "BossBarHudAccessor",
     "ClickableWidgetAccessor",
     "ClientPlayNetworkHandlerMixin",
     "ClientWorldMixin",

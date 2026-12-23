@@ -131,7 +131,12 @@ public final class Catalog {
         put("inventory", Icon.BOX, "Your inventory, always in view");
         put("item_counter", Icon.BOX, "Counts the items you care about");
         put("compass", Icon.COMPASS, "North, always within reach");
-        put("island", Icon.BELL, "Brand, music and toggles in one capsule");
+        put("island", Icon.BELL, "One shape that grows for what matters");
+        put("pickup_log", Icon.IMPORT, "What just landed in your pockets");
+        put("block_info", Icon.BOX, "The block you look at, and the tool it needs");
+        put("cooldowns", Icon.TIMER, "Pearls and shields, counted down");
+        put("food_preview", Icon.DRUMSTICK, "What your food is worth, before you eat it");
+        put("armour_alert", Icon.SHIELD_SOLID, "A word before your armour breaks");
         put("music_card", Icon.NOTE, "The song in your ears, on your screen");
         put("scoreboard", Icon.LIST, "The server's sidebar, restyled");
         put("status_bar", Icon.LIST, "Ping, server, time and frames in one quiet line");

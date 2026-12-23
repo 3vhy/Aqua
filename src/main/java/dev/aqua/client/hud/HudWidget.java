@@ -53,10 +53,20 @@ public abstract class HudWidget extends Module {
 
     /** Screen rectangle from the last layout pass, in HUD pixels (scaled size). */
     public float sx, sy, sw, sh;
+    /** The top edge without any push. */
+    float restY;
+
+    /** Whether a column of elements may widen this one so their edges line up. */
+    protected boolean stretches;
+    /** Width shared by the column this element stands in, in HUD pixels (0 = its own width). */
+    float columnW;
+    /** How far neighbours or Minecraft's boss bars push the element away from its place, in HUD pixels. */
+    private final dev.aqua.client.render.Anim push = new dev.aqua.client.render.Anim(0f, 180f);
+    private boolean pushed;
 
     protected final NumberSetting scale;
     protected final BoolSetting background;
-    protected final NumberSetting bgOpacity;
+    final NumberSetting bgOpacity;
     protected final BoolSetting accent;
     protected final BoolSetting shadow;
     protected final EnumSetting<Align> align;
@@ -76,7 +86,7 @@ public abstract class HudWidget extends Module {
         scale = add(new NumberSetting("scale", "Scale", 1.0, 0.4, 3.0, 0.05).unit("x")
                 .describe("Size of this element on screen; scroll over it in the layout editor too"));
         background = add(new BoolSetting("background", "Background", true).describe("The dark glass behind it"));
-        bgOpacity = add(new NumberSetting("bg_opacity", "Background strength", 0.72, 0.0, 1.0, 0.02)
+        bgOpacity = add(new NumberSetting("bg_opacity", "Background strength", 0.55, 0.0, 1.0, 0.02)
                 .visibleWhen(background::on));
         accent = add(new BoolSetting("accent", "Accent colour", true).describe("Icons and highlights in your accent; off is plain white"));
         shadow = add(new BoolSetting("shadow", "Text shadow", false).describe("A soft shadow under the text, for bright skies"));
@@ -97,14 +107,46 @@ public abstract class HudWidget extends Module {
     /** Draws at local origin (0,0); the manager applies translation, scale and opacity. */
     public abstract void draw(DrawContext ctx, boolean preview, float alpha);
 
+    /** Called once before each layout, before the element is measured. */
+    protected void prepare(boolean preview) {}
+
+    /** The width to draw in: the element's own, or its column's when it is widened. */
+    protected final float boxW(boolean preview) {
+        float own = width(preview);
+        return stretches && columnW > 0 ? Math.max(own, columnW / drawScale()) : own;
+    }
+
+    /** Whether the element steps aside for others it would overlap (free-floating ones do not). */
+    public boolean stacks() {
+        return anchor.fx != 0.5f || anchor.fy != 0.5f;
+    }
+
+    /** Moves the element {@code dy} HUD pixels from its place until told otherwise. */
+    void pushBy(float dy) {
+        if (!pushed) {
+            pushed = true;
+            push.snap(dy);
+        }
+        push.target(dy);
+    }
+
+    float pushTarget() {
+        return pushed ? push.target() : 0f;
+    }
+
+    /** Forgets the push, so the element appears in the right place when it is next shown. */
+    void unpushed() {
+        pushed = false;
+        push.snap(0f);
+    }
+
     /** Whether the element currently has anything to show outside the editor. */
     public boolean hasContent() {
         return true;
     }
 
     /**
-     * HUD pixels per unit the element draws in. Elements built on the older GUI-unit capsules
-     * ({@link Pill}, {@link Panel}) return 2, which makes them the same size as the new ones.
+     * HUD pixels per unit the element draws in. 1 for nearly all of them.
      */
     public float unitScale() {
         return 1f;
@@ -236,16 +278,87 @@ public abstract class HudWidget extends Module {
     /** Computes the on-screen rectangle, clamped to stay visible. */
     public void layout(float screenW, float screenH, boolean preview) {
         float s = drawScale();
-        float w = width(preview) * s;
+        float old = HudKit.measureIn(HudManager.unit() * s);
+        prepare(preview);
+        s = drawScale();
+        float w = boxW(preview) * s;
         float h = height(preview) * s;
+        HudKit.measureIn(old);
         float x = anchor.fx * screenW + offX - anchor.fx * w;
         float y = anchor.fy * baseHeight(anchor, screenH) + offY - anchor.fy * h;
         x = Math.max(0, Math.min(screenW - w, x));
-        y = Math.max(0, Math.min(screenH - h, y));
-        sx = x;
-        sy = y;
+        restY = Math.max(0, Math.min(screenH - h, y));
+        y = preview ? restY : Math.max(0, Math.min(screenH - h, restY + push.get()));
+        // On whole pixels, so rims and vanilla's own font stay sharp.
+        float ratio = HudManager.ratio();
+        sx = Math.round(x * ratio) / ratio;
+        sy = Math.round(y * ratio) / ratio;
         sw = w;
         sh = h;
+    }
+
+    @org.jetbrains.annotations.Nullable private Throwable failure;
+
+    /** {@link #layout}, keeping an error for {@link #rethrow()} so one element cannot stop the others. */
+    void layoutSafely(float screenW, float screenH, boolean preview) {
+        try {
+            layout(screenW, screenH, preview);
+        } catch (Throwable t) {
+            failure = t;
+        }
+    }
+
+    void rethrow() throws Throwable {
+        Throwable t = failure;
+        failure = null;
+        if (t != null) {
+            throw t;
+        }
+    }
+
+    /** Sets the shared width of the column this element stands in; it widens and narrows smoothly. */
+    void column(float w) {
+        if (w <= 0f) {
+            columnW = 0f;
+            columnAnim.snap(0f);
+        } else if (columnW <= 0f) {
+            columnW = columnAnim.snap(w).get();
+        } else {
+            columnW = columnAnim.target(w).get();
+        }
+    }
+
+    private final dev.aqua.client.render.Anim columnAnim = new dev.aqua.client.render.Anim(0f, 160f);
+
+    /** Draws the element small enough to fit a box, centred in it (the editor's gallery); units are the caller's. */
+    public void drawFitted(DrawContext ctx, float x, float y, float boxW, float boxH, float most, float guiPerUnit, float alpha) {
+        float keep = columnW;
+        columnW = 0f;
+        float old = HudKit.measureIn(guiPerUnit);
+        ctx.getMatrices().pushMatrix();
+        try {
+            prepare(true);
+            float us = unitScale();
+            float w = Math.max(1f, width(true)) * us;
+            float h = Math.max(1f, height(true)) * us;
+            float s = Math.min(most, Math.min(boxW / w, boxH / h));
+            ctx.getMatrices().translate(x + (boxW - w * s) / 2f, y + (boxH - h * s) / 2f);
+            ctx.getMatrices().scale(s * us, s * us);
+            HudKit.measureIn(guiPerUnit * s * us);
+            draw(ctx, true, alpha);
+        } catch (Throwable t) {
+            dev.aqua.client.util.Problems.report("Preview of HUD element " + id(), t);
+        } finally {
+            ctx.getMatrices().popMatrix();
+            HudKit.measureIn(old);
+            columnW = keep;
+        }
+    }
+
+    /** Applies the push of this frame to the position the last layout gave. */
+    void place(float screenH) {
+        float ratio = HudManager.ratio();
+        sy = Math.round(Math.max(0, Math.min(screenH - sh, restY + push.get())) * ratio) / ratio;
     }
 
     /** Converts an absolute top-left position into anchor-relative offsets (choosing the nearest anchor). */

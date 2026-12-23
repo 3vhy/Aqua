@@ -2,6 +2,9 @@ package dev.aqua.client.hud.widgets;
 
 import dev.aqua.client.Aqua;
 import dev.aqua.client.hud.Anchor;
+import dev.aqua.client.design.Paint;
+import dev.aqua.client.hud.HudKit;
+import dev.aqua.client.hud.HudManager;
 import dev.aqua.client.hud.HudWidget;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.Glass;
@@ -22,6 +25,8 @@ import net.minecraft.scoreboard.number.StyledNumberFormat;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -31,10 +36,14 @@ import java.util.List;
  * Text keeps the server's formatting and is drawn with the vanilla text renderer.
  */
 public final class ScoreboardWidget extends HudWidget {
-    /** Built on the older capsule units; drawn at twice their size to match the other elements. */
+    /**
+     * The server's lines are drawn with Minecraft's own font, which is only sharp at whole pixels:
+     * each of its pixels covers a whole number of screen pixels, about 2 in HUD units.
+     */
     @Override
     public float unitScale() {
-        return 2f;
+        float per = HudManager.ratio() * totalScale();
+        return Math.max(1f, (float) Math.ceil(2f * per - 0.25f)) / per;
     }
 
     private final BoolSetting numbers = add(new BoolSetting("numbers", "Show score numbers", true));
@@ -84,60 +93,63 @@ public final class ScoreboardWidget extends HudWidget {
         return objective() != null;
     }
 
+    private static final float PAD = 7f;
+    private static final float TITLE = 17f;
+    private static final float ROW = 10f;
+
+    @Nullable private ScoreboardObjective shown;
+    private List<Row> lines = List.of();
+
+    @Override
+    protected void prepare(boolean preview) {
+        shown = objective();
+        lines = shown != null ? rows(shown, mc.textRenderer) : List.of();
+    }
+
     @Override
     public float width(boolean preview) {
         TextRenderer tr = mc.textRenderer;
-        ScoreboardObjective obj = objective();
-        if (obj == null) {
-            return 100;
+        if (shown == null) {
+            return 104;
         }
-        int w = tr.getWidth(obj.getDisplayName());
-        for (Row r : rows(obj, tr)) {
-            w = Math.max(w, tr.getWidth(r.name) + (numbers.on() ? r.scoreWidth + 8 : 0));
+        int w = tr.getWidth(shown.getDisplayName());
+        for (Row r : lines) {
+            w = Math.max(w, tr.getWidth(r.name) + (numbers.on() ? r.scoreWidth + 10 : 0));
         }
-        return w + 12;
+        return w + PAD * 2;
     }
 
     @Override
     public float height(boolean preview) {
-        ScoreboardObjective obj = objective();
-        if (obj == null) {
-            return 60;
-        }
-        return 14 + rows(obj, mc.textRenderer).size() * 9.5f + 4;
+        return TITLE + 4 + (shown == null ? 2 : lines.size()) * ROW + 4;
     }
 
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
-        Theme t = Aqua.theme();
         TextRenderer tr = mc.textRenderer;
-        ScoreboardObjective obj = objective();
         float w = width(preview);
         float h = height(preview);
-        if (showBackground()) {
-            Glass.hud(ctx, 0, 0, w, h, 5, bg(alpha));
+        float r = HudKit.CARD_R / unitScale();
+        HudKit.surface(ctx, this, 0, 0, w, h, r, alpha);
+        if (accentTitle.on()) {
+            R2D.roundCorners(ctx, 0, 0, w, TITLE, r, R2D.TOP, Colors.withAlpha(accentColor(), 0.20f * alpha));
         }
-        int a = Math.round(alpha * 255);
-        if (obj == null) {
-            R2D.textCentered(ctx, "Server scoreboard", w / 2f, 10, 6f, dev.aqua.client.render.font.AquaFont.Weight.SEMIBOLD,
-                    Colors.fade(t.text(), alpha));
-            R2D.textCentered(ctx, "appears here", w / 2f, 20, 5f, dev.aqua.client.render.font.AquaFont.Weight.MEDIUM,
-                    Colors.fade(t.muted(), alpha));
+        Paint.fill(ctx, 0, TITLE, w, 0.5f, 0, Colors.withAlpha(0xFFFFFFFF, 0.12f * alpha));
+        int white = Colors.withAlpha(0xFFFFFF, Math.round(alpha * 255));
+        Text title = shown != null ? shown.getDisplayName() : Text.literal("Scoreboard");
+        ctx.drawText(tr, title, Math.round((w - tr.getWidth(title)) / 2f), 5, white, textShadow());
+        if (shown == null) {
+            int muted = Colors.withAlpha(HudKit.muted(), alpha);
+            ctx.drawText(tr, "The server's", (int) PAD, Math.round(TITLE + 5), muted, textShadow());
+            ctx.drawText(tr, "lines go here", (int) PAD, Math.round(TITLE + 5 + ROW), muted, textShadow());
             return;
         }
-        if (accentTitle.on()) {
-            R2D.roundCorners(ctx, 0, 0, w, 13, 5, R2D.TOP, Colors.fade(Colors.withAlpha(t.accent(), 0.22f), alpha));
-        }
-        Text title = obj.getDisplayName();
-        ctx.drawText(tr, title, Math.round((w - tr.getWidth(title)) / 2f), 3, Colors.withAlpha(0xFFFFFF, a), textShadow());
-        List<Row> r = rows(obj, tr);
-        for (int i = 0; i < r.size(); i++) {
-            Row row = r.get(i);
-            int y = 16 + Math.round(i * 9.5f);
-            ctx.drawText(tr, row.name, 6, y, Colors.withAlpha(0xFFFFFF, a), textShadow());
+        for (int i = 0; i < lines.size(); i++) {
+            Row row = lines.get(i);
+            int y = Math.round(TITLE + 5 + i * ROW);
+            ctx.drawText(tr, row.name, (int) PAD, y, white, textShadow());
             if (numbers.on()) {
-                ctx.drawText(tr, row.score, Math.round(w - 6 - row.scoreWidth), y, Colors.withAlpha(Formatting.RED.getColorValue(), a),
-                        textShadow());
+                ctx.drawText(tr, row.score, Math.round(w - PAD - row.scoreWidth), y, white, textShadow());
             }
         }
     }

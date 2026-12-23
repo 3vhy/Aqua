@@ -53,7 +53,26 @@ public final class AquaFont {
         }
     }
 
+    /** While on, every digit takes the same width, so changing numbers do not make their line jump. */
+    private static boolean tabular;
+
+    /** Equal-width digits for the text measured and drawn until it is switched off again (the HUD uses this). */
+    public static void tabular(boolean on) {
+        tabular = on;
+    }
+
+    private static boolean fixed(char c) {
+        return tabular && c >= '0' && c <= '9';
+    }
+
+    private static float advance(GlyphAtlas a, char c, GlyphAtlas.Glyph g) {
+        return fixed(c) ? a.glyph('0').advance() : g.advance();
+    }
+
     private static float kern(Weight w, char a, char b, int px) {
+        if (tabular && (fixed(a) || fixed(b))) {
+            return 0f;
+        }
         Kerning k = KERNING.get(w);
         return k == null ? 0f : k.get(a, b, px);
     }
@@ -124,7 +143,7 @@ public final class AquaFont {
             if (i > 0) {
                 pen += kern(w, prev, c, px);
             }
-            pen += a.glyph(c).advance();
+            pen += advance(a, c, a.glyph(c));
             prev = c;
         }
         return pen / scale + tracking * Math.max(0, len - 1);
@@ -204,7 +223,8 @@ public final class AquaFont {
                     maxX = maxY = -Float.MAX_VALUE;
                 }
                 currentPage = g.page();
-                float gx0 = ox + (Math.round(pen) + g.offsetX()) * unitsPerPx;
+                float centre = fixed(ch) ? (advance(a, ch, g) - g.advance()) / 2f : 0f;
+                float gx0 = ox + (Math.round(pen + centre) + g.offsetX()) * unitsPerPx;
                 float gy0 = oy + g.offsetY() * unitsPerPx;
                 float gx1 = gx0 + g.width() * unitsPerPx;
                 float gy1 = gy0 + g.height() * unitsPerPx;
@@ -223,7 +243,7 @@ public final class AquaFont {
                 maxX = Math.max(maxX, gx1);
                 maxY = Math.max(maxY, gy1);
             }
-            pen += g.advance();
+            pen += advance(a, ch, g);
         }
         if (n > 0) {
             flush(ctx, pose, a, currentPage, n, color, minX, minY, maxX, maxY);
