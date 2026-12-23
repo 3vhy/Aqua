@@ -1,5 +1,12 @@
 package dev.aqua.client.registry;
 
+import dev.aqua.client.donut.kit.ScreenModule;
+import dev.aqua.client.donut.market.DonutHub;
+import dev.aqua.client.donut.market.MarketScreen;
+import dev.aqua.client.donut.market.MoneyTracker;
+import dev.aqua.client.donut.market.PriceWatch;
+import dev.aqua.client.donut.market.ServerMenus;
+import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
 
 import java.util.List;
@@ -9,5 +16,22 @@ public final class DonutModules {
     private DonutModules() {}
 
     public static void add(List<Module> m) {
+        m.add(new DonutHub());
+        m.add(page("auction_house", "Auction House", "Browse and search Donut SMP's auctions with usual prices and a price history. Uses api.donutsmp.net with your key.", "auction",
+                "ah", "auction", "price", "buy", "listing"));
+        m.add(page("donut_orders", "Orders", "Pick an item and open its orders in the server's menu: one click, one command.", "orders", "order", "buyers"));
+        m.add(page("donut_shop", "Shop", "Straight to the shop category you want: one click, one command.", "shop", "shop", "buy"));
+        m.add(page("donut_sell", "Sell", "What your inventory usually sells for, and a quick way to auction what you hold.", "sell", "sell", "worth", "value"));
+        m.add(page("player_stats", "Player Stats", "Look up any player's money, kills, playtime and more, or compare two. Uses api.donutsmp.net with your key.", "players", "stats", "lookup", "compare"));
+        m.add(page("leaderboards", "Leaderboards", "Donut SMP's ten leaderboards. Uses api.donutsmp.net with your key.", "boards", "top", "leaderboard"));
+        m.add(page("baltop", "Baltop", "The richest players on Donut SMP. Uses api.donutsmp.net with your key.", "baltop", "rich", "balance", "money"));
+        m.add(page("quick_commands", "Quick Commands", "Your own pad of commands: one click sends one command.", "pad", "command", "macro", "pad"));
+        m.add(new MoneyTracker());
+        m.add(new PriceWatch());
+        m.add(new ServerMenus());
+    }
+
+    private static Module page(String id, String name, String line, String place, String... keywords) {
+        return new ScreenModule(id, name, line, Category.DONUT, p -> new MarketScreen(place, p), keywords);
     }
 }

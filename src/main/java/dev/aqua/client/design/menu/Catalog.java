@@ -155,6 +155,28 @@ public final class Catalog {
         put("skeleton", Icon.SKULL, "See the bones of every player");
         put("place_animation", Icon.BOX, "Blocks grow into place as you build");
         put("cute_world", Icon.HEART, "Sparkling eyes, rosy cheeks and a world full of little smiles");
+        put("donut_hub", Icon.GRID, "Auctions, orders, stats and commands in one window");
+        put("auction_house", Icon.BOX, "Every auction, with what it usually sells for");
+        put("donut_orders", Icon.EDIT, "Straight to the orders for an item");
+        put("donut_shop", Icon.HANGER, "Straight to the shop category you want");
+        put("donut_sell", Icon.EXPORT, "What your inventory is worth");
+        put("player_stats", Icon.PERSON, "Look anyone up, or compare two players");
+        put("leaderboards", Icon.STAR, "Who leads, in ten things");
+        put("baltop", Icon.GAUGE, "The richest players");
+        put("quick_commands", Icon.COMMAND, "One click, one command");
+        put("money_tracker", Icon.PULSE, "Your money this session, on screen");
+        put("price_watch", Icon.BELL, "Told when a watched item is cheap");
+        put("server_menus", Icon.LAYOUT, "The server's shop menus, bigger and on glass");
+        put("trap_planner", Icon.EDIT, "Zone, countdown, checklist and deaths");
+        put("trap_status", Icon.LIST, "Your trap at a glance");
+        put("trap_zone", Icon.CROSSHAIR, "A cue when someone you see is in the zone");
+        put("target_card", Icon.PERSON, "Health, armour and distance of who you look at");
+        put("minecart_counter", Icon.BOX, "TNT minecarts stacked in one place");
+        put("tnt_timers", Icon.BOLT, "Seconds left above lit TNT");
+        put("rail_timer", Icon.TIMER, "A countdown you start yourself");
+        put("arrow_panel", Icon.EXPORT, "Arrows by kind, and the power of your shot");
+        put("trap_kit", Icon.LAYERS, "Totems, pearls, charges and cooldowns");
+        put("death_alerts", Icon.SKULL, "Told when a player has died");
     }
 
     public static Icon icon(Module m) {

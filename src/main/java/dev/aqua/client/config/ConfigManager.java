@@ -205,7 +205,7 @@ public final class ConfigManager {
                 if (mo.has("bind")) {
                     m.bind().fromJson(mo.get("bind"));
                 }
-                if (mo.has("enabled") && mo.get("enabled").isJsonPrimitive()) {
+                if (!m.momentary() && mo.has("enabled") && mo.get("enabled").isJsonPrimitive()) {
                     m.setEnabled(mo.get("enabled").getAsBoolean(), false);
                 }
                 if (mo.has("show_in_hud") && mo.get("show_in_hud").isJsonPrimitive()) {
