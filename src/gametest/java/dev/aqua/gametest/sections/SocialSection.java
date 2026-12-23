@@ -126,11 +126,11 @@ public final class SocialSection extends Section {
         context.getInput().typeChars("ws://relay.example.com");
         click("connect");
         check(Social.state() == Social.State.OFF, "An unsafe relay address is not taken");
+        click("field:relay");
         context.getInput().holdControl();
         context.getInput().pressKey(GLFW.GLFW_KEY_A);
         context.getInput().releaseControl();
         ticks(2);
-        context.runOnClient(mc -> app("friends").side().focused().set(""));
         context.getInput().typeChars(relay);
         click("connect");
         check(until(() -> Social.state() == Social.State.ONLINE, 120), "Typing an address and Connect goes online: " + Social.stateText());
