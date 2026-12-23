@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * model space: pixels, y down, the ground at y = 0, the front at -z.
  */
 final class Prop {
-    private static final float TILT = -9f;
+    private static final float TILT = 9f;
     private final Stage stage;
     private final Supplier<BakedMesh> model;
     private BakedMesh mesh;
@@ -46,7 +46,7 @@ final class Prop {
             }
             drawnFor = px;
             stage.render(block * pixel, (ms, queue) -> {
-                ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180f));
+                // Both the model and the picture have y pointing down; the front (-z) leans towards the viewer.
                 ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(TILT));
                 ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(turn));
                 ms.scale(1f / 16f, 1f / 16f, 1f / 16f);
@@ -68,7 +68,7 @@ final class Prop {
         double a = Math.toRadians(turn), t = Math.toRadians(TILT);
         double rx = x * Math.cos(a) + z * Math.sin(a), rz = -x * Math.sin(a) + z * Math.cos(a);
         double ry = y * Math.cos(t) - rz * Math.sin(t);
-        return new float[]{(float) (-rx / 16.0), (float) (ry / 16.0)};
+        return new float[]{(float) (rx / 16.0), (float) (ry / 16.0)};
     }
 
     void close() {

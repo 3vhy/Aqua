@@ -98,6 +98,24 @@ public final class SeasonSection extends Section {
         check(control("season_yes") == null, "Nothing is suggested while the season is on");
     }
 
+    /** The tree stands on its trunk: above the snow, most of the column it fills is dark green. */
+    private void treeStands() {
+        try {
+            var img = javax.imageio.ImageIO.read(context.takeScreenshot("season_tree").toFile());
+            int green = 0, w = img.getWidth(), h = img.getHeight();
+            for (int y = h * 45 / 100; y < h * 65 / 100; y++) {
+                for (int x = w * 76 / 100; x < w * 88 / 100; x++) {
+                    int c = img.getRGB(x, y), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+                    green += g > r + 12 && g > b + 8 ? 1 : 0;
+                }
+            }
+            float part = green / (h * 0.20f * w * 0.12f);
+            check(part > 0.15f, String.format("The Christmas tree stands upright (%.0f%% green)", part * 100));
+        } catch (java.io.IOException e) {
+            throw new AssertionError("Screenshot could not be read", e);
+        }
+    }
+
     private void christmas() {
         date("2031-12-20T20:30:00");
         set("christmas", "sound", "\"CHIME\"");
@@ -105,6 +123,7 @@ public final class SeasonSection extends Section {
         title(40);
         check(context.computeOnClient(mc -> Seasons.hatsDrawn()) > hats, "The character on the title screen wears the Santa hat");
         shot("season_christmas_title");
+        treeStands();
         double[] cost = TitleSection.cost(context);
         check(cost[1] < 170, String.format("Christmas title: build %.2f ms, %.0f elements, %.0f draws, frame %.1f ms", cost[0], cost[1], cost[2], cost[3]));
         for (int[] c : new int[][]{{1920, 1080}, {854, 480}, {800, 600}}) {

@@ -26,7 +26,7 @@ import java.util.function.BiConsumer;
  * A small 3D scene drawn into its own texture and shown on a screen, with or without a world. It is
  * drawn at twice the size it is shown at, which gives clean edges, and may be shown at positions
  * between pixels, which is what makes slow movement smooth. The origin is on the ground in the middle;
- * one unit is one block, y up, z towards the viewer.
+ * one unit is one block, y down as in the game's models, -z towards the viewer.
  */
 public final class Stage implements AutoCloseable {
     private static final int MAX = 1536;
