@@ -21,6 +21,12 @@ import net.minecraft.client.input.KeyInput;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import dev.aqua.client.config.UiSettings;
+import dev.aqua.client.music.MusicModule;
+import dev.aqua.client.music.MusicPlayer;
+import dev.aqua.client.theme.Theme;
+import net.minecraft.client.MinecraftClient;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -31,7 +37,7 @@ import java.util.Locale;
  * every individual setting, grouped by category. A module or switch can be toggled in place;
  * Enter (or a click) opens the result's settings, scrolled to the setting.
  */
-final class SearchView {
+final class Spotlight {
     static final String FIELD = "search.field";
 
     private final MenuScreen menu;
@@ -44,10 +50,61 @@ final class SearchView {
     private final Spring scroll = new Spring(0f, Motion.GLIDE);
     private float scrollTarget;
     private float contentH;
+    private final Spring panelH = new Spring(120f, Motion.STANDARD);
 
-    record Result(@Nullable Tab tab, @Nullable Module module, @Nullable Setting<?> setting, float score, String group) {}
+    /** Something Spotlight can do at once. */
+    record Action(String name, String line, Icon icon, Runnable run) {}
 
-    SearchView(MenuScreen menu, String initial) {
+    record Result(@Nullable Tab tab, @Nullable Module module, @Nullable Setting<?> setting, float score, String group, @Nullable Action action) {
+        Result(@Nullable Tab tab, @Nullable Module module, @Nullable Setting<?> setting, float score, String group) {
+            this(tab, module, setting, score, group, null);
+        }
+    }
+
+    /** What can be run right now. */
+    private List<Action> actions() {
+        List<Action> out = new ArrayList<>();
+        out.add(new Action("Edit the HUD", "Move and resize what is on your screen", Icon.LAYOUT, menu::openHudEditor));
+        out.add(new Action("Open Control Centre", "Switches and sliders used most", Icon.SWITCHES, menu::toggleControlCentre));
+        if (menu.canOpenInAir()) {
+            out.add(new Action("Open the menu in the air", "Leaves it floating in the world", Icon.FLOAT, menu::openInAir));
+        }
+        MusicModule music = Aqua.modules().get(MusicModule.class);
+        if (music != null) {
+            MusicPlayer mp = MusicPlayer.get();
+            out.add(new Action(mp.isPlaying() ? "Pause music" : "Play music", mp.current() != null ? mp.current().title() : "Your library",
+                    mp.isPlaying() ? Icon.PAUSE : Icon.PLAY, () -> ControlCentre.playPause(music, mp)));
+            out.add(new Action("Next song", "Skips to the next song", Icon.NEXT, mp::next));
+            out.add(new Action("Previous song", "Back to the one before", Icon.PREV, mp::previous));
+        }
+        out.add(new Action("Copy config code", "Shares \"" + Aqua.config().activeProfile() + "\" through the clipboard", Icon.COPY, () -> {
+            String code = Aqua.config().exportCode(Aqua.config().activeProfile());
+            if (code != null) {
+                MinecraftClient.getInstance().keyboard.setClipboard(code);
+                Aqua.notifications().success("Config code copied", code.length() + " characters");
+            }
+        }));
+        boolean glass = Aqua.ui().glass();
+        out.add(new Action(glass ? "Use the solid look" : "Use the glass look", glass ? "No blur, for slower computers" : "See the world through the menu", Icon.DROP,
+                () -> Aqua.ui().style.set(glass ? UiSettings.Style.SOLID : UiSettings.Style.GLASS)));
+        out.add(new Action("Reset window positions", "Every window back to its first place", Icon.RESET, menu::resetWindows));
+        for (String p : Aqua.config().profiles()) {
+            if (!p.equals(Aqua.config().activeProfile())) {
+                out.add(new Action("Load config " + p, "Switches every module to it", Icon.LAYERS, () -> {
+                    Aqua.config().switchTo(p);
+                    Aqua.notifications().success("\"" + p + "\" is now in use", "Your modules switched to it");
+                }));
+            }
+        }
+        for (Theme t : Theme.PRESETS) {
+            if (!t.name().equals(Aqua.themes().presetName())) {
+                out.add(new Action("Use the " + t.name() + " theme", "Changes every colour", Icon.PALETTE, () -> Aqua.themes().select(t.name())));
+            }
+        }
+        return out;
+    }
+
+    Spotlight(MenuScreen menu, String initial) {
         this.menu = menu;
         this.query = initial;
         appear.target(1f);
@@ -124,6 +181,17 @@ final class SearchView {
         String q = query.strip().toLowerCase(Locale.ROOT);
         List<Result> out = new ArrayList<>();
         if (q.isEmpty()) {
+            // Nothing typed yet: what is starred, and the first few things it can do.
+            for (Module m : Aqua.modules().all()) {
+                if (Aqua.ui().isStarred(m.id()) && out.size() < 4) {
+                    out.add(new Result(null, m, null, 0, "Starred"));
+                }
+            }
+            for (Action act : actions()) {
+                if (out.size() < 7) {
+                    out.add(new Result(null, null, null, 0, "Suggested", act));
+                }
+            }
             results = out;
             return;
         }
@@ -167,6 +235,15 @@ final class SearchView {
             best = mods.get(0);
             out.add(new Result(null, best.module(), null, best.score(), "Best match"));
         }
+        List<Result> acts = new ArrayList<>();
+        for (Action act : actions()) {
+            float s = score(act.name(), q);
+            if (s >= 60) {
+                acts.add(new Result(null, null, null, s, "Actions", act));
+            }
+        }
+        acts.sort(Comparator.comparingDouble(r -> -r.score()));
+        out.addAll(acts);
         // Group by category, in the menu's order; inside a group the best matches come first.
         for (Category c : Category.values()) {
             List<Result> group = new ArrayList<>();
@@ -198,38 +275,39 @@ final class SearchView {
         moved = Math.abs(g.mx - lastMx) + Math.abs(g.my - lastMy) > 0.5f;
         lastMx = g.mx;
         lastMy = g.my;
-        boolean narrow = w < 700;
-        float pw = Math.min(680, w - 32);
+        float pw = Math.min(640, w - 24);
         float px = (w - pw) / 2f;
-        float py = (narrow ? 60 : 92) - (1f - ap) * 10f;
-        float fh = 54;
-        // Field.
-        Paint.modal(ctx, px, py, pw, fh, a);
-        Paint.icon(ctx, Icon.SEARCH, px + 18, py + fh / 2f - 9, 18, Colors.withAlpha(Tokens.textSecondary(), a));
+        float py = (h < 700 ? h * 0.08f : h * 0.14f) - (1f - ap) * 12f;
+        float fh = 58;
+        // One pane of glass: the field, and the results under it.
+        float room = h - py - fh - 40;
+        float want = results.isEmpty() ? 76 : contentH + 20;
+        float listH = Math.min(room, panelH.target(want).get());
+        if (Motion.reduced()) {
+            listH = Math.min(room, want);
+        }
+        if (closing) {
+            g.blocked = true;
+        }
+        Skin.window(ctx, px, py, pw, fh + listH, 24, a, 1f);
+        Paint.icon(ctx, Icon.SEARCH, px + 20, py + fh / 2f - 10, 20, Colors.withAlpha(Tokens.textSecondary(), a));
         if (!closing) {
             handleKeys(g);
             if (g.focus == null && g.capturing == null) {
                 g.focus(FIELD);
             }
         }
-        query = g.field(FIELD, px + 48, py, pw - 48 - 70, fh, query, "Search modules and settings", 48, Type.BODY_MEDIUM, null, null);
-        Paint.keycap(ctx, "Esc", null, px + pw - 52, py + fh / 2f, 0, 0.8f * a);
-        if (query.isBlank()) {
-            Type.HINT.drawCentered(ctx, "Type a module, a setting or a page  ·  ↑ ↓ to pick  ·  Enter to open", w / 2f, py + fh + 28,
-                    Colors.withAlpha(Tokens.textMuted(), a));
-            return;
-        }
-        // Results panel.
-        float ry = py + fh + 12;
-        float maxH = h - ry - 50;
-        float listH = Math.min(maxH, Math.max(64, contentH + 16));
-        Paint.modal(ctx, px, ry, pw, listH, a);
+        query = g.field(FIELD, px + 54, py, pw - 54 - 74, fh, query, "Search modules, settings and actions", 48, Type.SECTION_TITLE, null, null);
+        Paint.keycap(ctx, "Esc", null, px + pw - 56, py + fh / 2f, 0, 0.8f * a);
+        float ry = py + fh;
+        Paint.fill(ctx, px + 1, ry, pw - 2, 1, 0, Colors.withAlpha(0xFFFFFFFF, 0.10f * a));
         if (results.isEmpty()) {
-            Type.BODY_MEDIUM.drawCentered(ctx, "Nothing matches “" + query.strip() + "”", w / 2f, ry + 32, Colors.withAlpha(Tokens.textSecondary(), a));
-            contentH = 48;
+            Type.ROW.drawCentered(ctx, "Nothing matches “" + query.strip() + "”", w / 2f, ry + 38, Colors.withAlpha(Tokens.textSecondary(), a));
+            contentH = 56;
+            outside(g, px, py, pw, fh + listH);
             return;
         }
-        float max = Math.max(0, contentH + 16 - listH);
+        float max = Math.max(0, contentH + 20 - listH);
         float wheel = g.scrollIn(px, ry, pw, listH);
         if (wheel != 0) {
             scrollTarget -= wheel * 56;
@@ -237,7 +315,7 @@ final class SearchView {
         scrollTarget = Math.max(0, Math.min(max, scrollTarget));
         scroll.target(scrollTarget);
         float sy = scroll.get();
-        g.pushClip(px + 1, ry + 1, pw - 2, listH - 2);
+        g.pushClip(px + 1, ry + 1, pw - 2, listH - 3);
         g.translate(0, ry + 8 - sy);
         float y = 0;
         String group = null;
@@ -248,7 +326,7 @@ final class SearchView {
             if (!r.group().equals(group)) {
                 group = r.group();
                 y += 6;
-                Paint.sectionLabel(ctx, group, x + 6, y + 9, a);
+                Type.BODY_MEDIUM.drawMid(ctx, group, x + 8, y + 9, Colors.withAlpha(Tokens.textMuted(), a));
                 y += 22;
             }
             if (i == selected) {
@@ -260,16 +338,20 @@ final class SearchView {
         contentH = y;
         g.untranslate();
         g.popClip();
-        if (max > 1) {
-            float th = Math.max(30, listH * listH / (listH + max));
-            float ty = ry + 4 + (listH - 8 - th) * (sy / max);
-            Paint.fill(ctx, px + pw - 7, ty, 3, th, 1.5f, Colors.withAlpha(Tokens.gradientEnd(), 0.8f * a));
-        }
-        // Clicks on the panels stay here.
-        if (g.hover(px, py, pw, fh) || g.hover(px, ry, pw, listH)) {
+        Skin.scrollbar(ctx, px + pw - 9, ry + 8, listH - 24, contentH + 4, sy, 0.8f * a);
+        outside(g, px, py, pw, fh + listH);
+    }
+
+    /** Clicks on the pane stay here; one beside it closes the search. */
+    private void outside(Gui g, float x, float y, float w, float h) {
+        if ((g.clicked || g.rightClicked) && !g.blocked) {
+            if (!g.hover(x, y, w, h)) {
+                menu.closeSearch();
+            }
             g.clicked = false;
             g.rightClicked = false;
         }
+        g.scroll = 0;
     }
 
     private void ensureVisible(float y, float h, float view, float sy) {
@@ -299,6 +381,11 @@ final class SearchView {
     }
 
     private void open(Result r) {
+        if (r.action() != null) {
+            menu.closeSearch();
+            r.action().run().run();
+            return;
+        }
         if (r.tab() != null) {
             menu.closeSearch();
             menu.openTab(r.tab());
@@ -323,39 +410,44 @@ final class SearchView {
         }
         float hov = g.hoverFade(id, over || index == selected);
         if (hov > 0.01f) {
-            Paint.fill(ctx, x, y, w, h, 12, Colors.withAlpha(0xFFFFFFFF, 0.06f * hov * a));
-            if (index == selected) {
-                Paint.border(ctx, x, y, w, h, 12, 1f, Colors.withAlpha(Tokens.accent(), 0.5f * a));
-            }
+            Paint.fill(ctx, x, y, w, h, 12, index == selected ? Colors.withAlpha(Tokens.accent(), 0.34f * hov * a) : Colors.withAlpha(0xFFFFFFFF, 0.06f * hov * a));
         }
         float tile = 34;
         float right = x + w - 14;
         boolean handled = false;
-        if (r.tab() != null) {
-            Paint.iconTile(ctx, r.tab().icon, x + 8, y + 8, tile, 1f, a);
-            Type.CARD_TITLE.draw(ctx, r.tab().label, x + 8 + tile + 14, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
-            Type.CARD_DESC.draw(ctx, r.tab().tagline, x + 8 + tile + 14, y + 27, Colors.withAlpha(Tokens.textSecondary(), a));
+        if (r.action() != null) {
+            Skin.tile(ctx, r.action().icon(), x + 8, y + 8, tile, 0xFF9DA3AF, 0xFF5C626F, a);
+            Type.ROW.draw(ctx, Type.ROW.fit(r.action().name(), w - 100), x + 8 + tile + 14, y + 7, Colors.withAlpha(Tokens.textPrimary(), a));
+            Type.BODY.draw(ctx, Type.BODY.fit(r.action().line(), w - 100), x + 8 + tile + 14, y + 26, Colors.withAlpha(Tokens.textSecondary(), a));
+            if (index == selected) {
+                Type.HINT.drawRight(ctx, "Enter", right, y + h / 2f, Colors.withAlpha(Tokens.textMuted(), a));
+            }
+        } else if (r.tab() != null) {
+            Skin.tile(ctx, r.tab().icon, x + 8, y + 8, tile, r.tab().top, r.tab().bottom, a);
+            Type.ROW.draw(ctx, r.tab().label, x + 8 + tile + 14, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
+            Type.BODY.draw(ctx, r.tab().tagline, x + 8 + tile + 14, y + 27, Colors.withAlpha(Tokens.textSecondary(), a));
             Paint.icon(ctx, Icon.CHEVRON_RIGHT, right - 12, y + h / 2f - 6, 12, Colors.withAlpha(Tokens.textMuted(), a));
         } else if (r.setting() == null) {
             Module m = r.module();
             float on = Math.max(0f, Math.min(1f, g.onSpring("search.tile." + m.id(), m.isEnabled())));
-            Paint.iconTile(ctx, Catalog.icon(m), x + 8, y + 8, tile, on, a);
+            Tab home = Tab.of(m.category());
+            Skin.moduleTile(ctx, Catalog.icon(m), x + 8, y + 8, tile, home != null ? home.top : Tokens.accent(), home != null ? home.bottom : Tokens.accent(), on, a);
             float tw = w - tile - 40 - Tokens.TOGGLE_W - 20;
-            Type.CARD_TITLE.draw(ctx, Type.CARD_TITLE.fit(m.name(), tw), x + 8 + tile + 14, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
-            Type.CARD_DESC.draw(ctx, Type.CARD_DESC.fit(Catalog.line(m), tw), x + 8 + tile + 14, y + 27, Colors.withAlpha(Tokens.textSecondary(), a));
+            Type.ROW.draw(ctx, Type.ROW.fit(m.name(), tw), x + 8 + tile + 14, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
+            Type.BODY.draw(ctx, Type.BODY.fit(Catalog.line(m), tw), x + 8 + tile + 14, y + 27, Colors.withAlpha(Tokens.textSecondary(), a));
             boolean nv = Controls.toggle(g, "search.toggle." + m.id(), right - Tokens.TOGGLE_W, y + h / 2f - Tokens.TOGGLE_H / 2f, m.isEnabled());
             if (nv != m.isEnabled()) {
-                ModuleGrid.toggle(m);
+                ModulesPage.toggle(m);
                 handled = true;
             }
         } else {
             Module m = r.module();
             Setting<?> s = r.setting();
             Paint.fill(ctx, x + 8, y + 8, tile, tile, Tokens.RADIUS_TILE, Colors.withAlpha(0xFFFFFFFF, 0.05f * a));
-            Paint.icon(ctx, Icon.SLIDERS, x + 8 + tile / 2f - 8, y + 8 + tile / 2f - 8, 16, Colors.withAlpha(Tokens.ICON_OFF, a));
+            Paint.icon(ctx, Icon.SLIDERS, x + 8 + tile / 2f - 8, y + 8 + tile / 2f - 8, 16, Colors.withAlpha(Tokens.iconOff(), a));
             float tw = w - tile - 40 - 120;
-            Type.CARD_TITLE.draw(ctx, Type.CARD_TITLE.fit(s.name(), tw), x + 8 + tile + 14, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
-            Type.CARD_DESC.draw(ctx, Type.CARD_DESC.fit("In " + m.name(), tw), x + 8 + tile + 14, y + 27, Colors.withAlpha(Tokens.textSecondary(), a));
+            Type.ROW.draw(ctx, Type.ROW.fit(s.name(), tw), x + 8 + tile + 14, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
+            Type.BODY.draw(ctx, Type.BODY.fit("In " + m.name(), tw), x + 8 + tile + 14, y + 27, Colors.withAlpha(Tokens.textSecondary(), a));
             if (s instanceof BoolSetting b) {
                 boolean nv = Controls.toggle(g, "search.set." + m.id() + "." + s.id(), right - Tokens.TOGGLE_W, y + h / 2f - Tokens.TOGGLE_H / 2f, b.on());
                 if (nv != b.on()) {

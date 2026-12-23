@@ -8,7 +8,7 @@ import dev.aqua.client.theme.Theme;
  * Aqua's design tokens: every colour, radius and size the interface uses, in one place. Sizes are
  * logical pixels of a 1920x1080 layout (see {@link Logical}).
  *
- * <p>Surfaces and text come from the chosen theme (the default theme, Nebula, is exactly the values
+ * <p>Surfaces and text come from the chosen theme (the Nebula theme is exactly the values
  * below). Everything accent-coloured, the gradient, glows, active pills, toggles, slider fills and
  * icon tiles, follows the single accent colour the player picks, so changing one colour recolours
  * the menus, the HUD and the world effects together.
@@ -45,7 +45,7 @@ public final class Tokens {
 
     /** Accent presets offered by the colour picker and the Settings page (default first). */
     public static final int[] ACCENT_PRESETS = {
-            0xFFA208F8, 0xFF5B2EFF, 0xFFCE25F9, 0xFFE040FB, 0xFFFF5FA2, 0xFFFF4D5E, 0xFF35C2FF, 0xFFFFFFFF
+            0xFF2F8BFF, 0xFFA208F8, 0xFF5B2EFF, 0xFFE040FB, 0xFFFF5FA2, 0xFFFF4D5E, 0xFFFF9F2E, 0xFF34C773, 0xFF35C2FF, 0xFFFFFFFF
     };
 
     // ------------------------------------------------------------------ shape and spacing (logical px)
@@ -68,7 +68,7 @@ public final class Tokens {
 
     private static Theme theme() {
         // The chosen palette, without the Glass style's text adjustment used by the older screens.
-        return Aqua.themes() != null ? Aqua.themes().chosen() : Theme.NEBULA;
+        return Aqua.themes() != null ? Aqua.themes().chosen() : dev.aqua.client.theme.ThemeManager.DEFAULT;
     }
 
     private static boolean nebulaSurfaces(Theme t) {
@@ -105,6 +105,23 @@ public final class Tokens {
         return t.muted() == Theme.NEBULA.muted() && nebulaSurfaces(t) ? TEXT_MUTED : Colors.lerp(t.muted(), t.background(), 0.35f);
     }
 
+    /** True while the violet Nebula surfaces are in use (their hand-picked fixed colours apply). */
+    public static boolean violet() {
+        return nebulaSurfaces(theme());
+    }
+
+    /** Track of a switch that is off. */
+    public static int toggleOff() {
+        Theme t = theme();
+        return nebulaSurfaces(t) ? TOGGLE_OFF_TRACK : Colors.lerp(t.elevated(), 0xFFFFFFFF, 0.14f);
+    }
+
+    /** An icon that is off or quiet. */
+    public static int iconOff() {
+        Theme t = theme();
+        return nebulaSurfaces(t) ? ICON_OFF : Colors.lerp(t.muted(), t.background(), 0.12f);
+    }
+
     // ------------------------------------------------------------------ accent
 
     private static int cachedFor = 0;
@@ -133,9 +150,12 @@ public final class Tokens {
         return Colors.lerp(gradientStart(), gradientEnd(), t);
     }
 
-    /** The accent at a glow's strength (35%..50% alpha is the usual range). */
+    /**
+     * The accent at a glow's strength (35%..50% alpha is the usual range). Nebula glows like neon; every
+     * other theme keeps to a soft halo.
+     */
     public static int glow(float alpha) {
-        return Colors.withAlpha(accent(), alpha);
+        return Colors.withAlpha(accent(), violet() ? alpha : alpha * 0.45f);
     }
 
     private static void refresh() {

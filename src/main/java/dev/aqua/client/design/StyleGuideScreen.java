@@ -247,7 +247,7 @@ public final class StyleGuideScreen extends Screen {
             }
             float is = 17f * ts / Tokens.TAB_SIZE;
             float iconX = tx + (ts - is) / 2f + (14 * ts / Tokens.TAB_SIZE - (ts - is) / 2f) * m;
-            int iconColor = Colors.lerp(Colors.lerp(Tokens.ICON_OFF, Tokens.textPrimary(), hov * 0.6f), 0xFFFFFFFF, m);
+            int iconColor = Colors.lerp(Colors.lerp(Tokens.iconOff(), Tokens.textPrimary(), hov * 0.6f), 0xFFFFFFFF, m);
             Paint.icon(ctx, TABS[i].icon(), iconX, tcy - is / 2f, is, Colors.withAlpha(iconColor, a));
             if (m > 0.02f) {
                 R2D.pushClip(ctx, tx, ty, tw, ts);
@@ -304,7 +304,7 @@ public final class StyleGuideScreen extends Screen {
         float rowY = y + p + 13;
         Paint.toggle(ctx, tx, rowY - Tokens.TOGGLE_H / 2f, on, hover, a);
         Paint.icon(ctx, Icon.SLIDERS, tx - 27, rowY - 7, 14,
-                Colors.withAlpha(Colors.lerp(Tokens.ICON_OFF, Tokens.textPrimary(), hover * 0.5f), 0.75f * a));
+                Colors.withAlpha(Colors.lerp(Tokens.iconOff(), Tokens.textPrimary(), hover * 0.5f), 0.75f * a));
         Type.CARD_TITLE.draw(ctx, s.name(), x + p, y + 58, Colors.withAlpha(Tokens.textPrimary(), a));
         float descMax = w - p * 2 - (s.key() != null ? 26 : 0);
         Type.CARD_DESC.draw(ctx, Type.CARD_DESC.fit(s.desc(), descMax), x + p, y + 75, Colors.withAlpha(Tokens.textSecondary(), a));
@@ -503,7 +503,7 @@ public final class StyleGuideScreen extends Screen {
             Paint.fill(ctx, -r, -r, size, size, r, Colors.withAlpha(Tokens.bgPanel(), 0.55f * alpha * (1f - selected)));
         }
         float is = size * 0.44f;
-        int ic = Colors.lerp(Colors.lerp(Tokens.ICON_OFF, Tokens.textPrimary(), depth * 0.5f), 0xFFFFFFFF, selected);
+        int ic = Colors.lerp(Colors.lerp(Tokens.iconOff(), Tokens.textPrimary(), depth * 0.5f), 0xFFFFFFFF, selected);
         Paint.icon(ctx, t.icon(), -is / 2f, -is / 2f, is, Colors.withAlpha(ic, Math.max(alpha, selected * a)));
         if (depth > 0.62f && selected < 0.5f) {
             Type.HINT.drawCentered(ctx, t.label(), 0, r + 12, Colors.withAlpha(Tokens.textSecondary(), (depth - 0.62f) / 0.38f * alpha));
@@ -519,7 +519,7 @@ public final class StyleGuideScreen extends Screen {
                 {"card", Tokens.cardTop(), Tokens.cardBottom()}, {"accent", Tokens.accent(), null},
                 {"accent.gradient", Tokens.gradientStart(), Tokens.gradientEnd()}, {"text.primary", Tokens.textPrimary(), null},
                 {"text.secondary", Tokens.textSecondary(), null}, {"text.muted", Tokens.textMuted(), null},
-                {"toggle.off", Tokens.TOGGLE_OFF_TRACK, null}, {"icon.off", Tokens.ICON_OFF, null},
+                {"toggle.off", Tokens.toggleOff(), null}, {"icon.off", Tokens.iconOff(), null},
                 {"danger", Tokens.DANGER, null}, {"success", Tokens.SUCCESS, null},
         };
         int cols = Math.max(2, (int) ((w + 10) / 150));

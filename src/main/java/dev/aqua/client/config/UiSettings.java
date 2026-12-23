@@ -131,6 +131,17 @@ public final class UiSettings {
             TitleBackground.NIGHT).describe("Behind the Aqua title screen: the night landscape with the AQUA letters, Minecraft's panorama (darkened) or flat dark").visibleWhen(customTitle::on));
     public final NumberSetting menuScale = add(new NumberSetting("menu_scale", "Menu scale", 1.0, 0.75, 1.25, 0.05).unit("x"));
     public final BoolSetting menuDim = add(new BoolSetting("menu_dim", "Dim world behind menu", true));
+    public final BoolSetting menuDock = add(new BoolSetting("menu_dock", "Dock", true)
+            .describe("The row of apps at the bottom of the menu"));
+    public final BoolSetting dockMagnify = add(new BoolSetting("dock_magnify", "Dock magnification", true)
+            .describe("Icons grow as the mouse passes over them").visibleWhen(menuDock::on));
+    public final BoolSetting menuRestore = add(new BoolSetting("menu_restore", "Remember windows", true)
+            .describe("Opens the windows you had open last time, where you left them"));
+    /** Where the menu's windows were left (see design.menu.WindowLayout). Hidden from the Settings page. */
+    public final dev.aqua.client.setting.StringSetting menuWindows = add(new dev.aqua.client.setting.StringSetting("menu_windows", "Menu windows",
+            "", 2000).visibleWhen(() -> false));
+    /** Modules as cards or as a list. Hidden: the menu's own switch changes it. */
+    public final BoolSetting menuList = add(new BoolSetting("menu_list", "Modules as a list", false).visibleWhen(() -> false));
 
     private boolean glassStyle() {
         return style.get() == Style.GLASS;

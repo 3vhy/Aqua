@@ -56,6 +56,7 @@ public final class AquaClient implements ClientModInitializer {
         AquaFont.load();
         Aqua.config.load();
         dev.aqua.client.net.Presence.init();
+        dev.aqua.client.util.Stats.init();
 
         HudElementRegistry.addLast(Identifier.of(MOD_ID, "hud"), (ctx, tick) -> {
             dev.aqua.client.hud.HudFallback.layerRan();

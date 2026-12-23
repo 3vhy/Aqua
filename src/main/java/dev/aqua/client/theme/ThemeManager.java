@@ -7,7 +7,7 @@ import dev.aqua.client.render.Colors;
 /** Holds the active palette (a preset or a user-defined custom palette). */
 public final class ThemeManager {
     /** The theme new installs and resets start with. */
-    public static final Theme DEFAULT = Theme.NEBULA;
+    public static final Theme DEFAULT = Theme.CRYSTAL;
 
     private String presetName = DEFAULT.name();
     private Theme custom = DEFAULT.withName("Custom");

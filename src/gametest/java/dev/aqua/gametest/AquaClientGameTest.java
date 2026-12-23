@@ -100,48 +100,18 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             try (TestSingleplayerContext sp = createWorld(context)) {
                 sp.getClientWorld().waitForChunksRender();
                 context.waitTicks(20);
+                AssertionError first = null;
                 for (String section : only.split(",")) {
-                    if (dev.aqua.gametest.sections.Sections.ALL.containsKey(section.trim())) {
-                        newSection(section.trim(), context, sp);
-                        continue;
+                    try {
+                        runOnly(section, context, sp, stateDir);
+                    } catch (AssertionError e) {
+                        // Carry on with the other chosen sections; the run still fails at the end.
+                        first = first == null ? e : first;
+                        context.setScreen(() -> null);
                     }
-                    switch (section.trim()) {
-                        case "hud_fallback" -> hudFallback(context);
-                        case "debug_overlay" -> debugOverlay(context);
-                        case "external_media" -> externalMedia(context);
-                        case "media_pipeline" -> mediaPipeline(context);
-                        case "freelook" -> freelook(context);
-                        case "sky_lyrics" -> skyLyricsText(context);
-                        case "preview_new" -> previewNew(context, sp);
-                        case "video_modules" -> videoModules(context, sp);
-                        case "settings_sweep" -> settingsSweep(context, sp);
-                        case "menu_sweep" -> menuSweep(context);
-                        case "music" -> music(context);
-                        case "knife_gallery" -> knifeGallery(context, sp);
-                        case "knives" -> knifeRules(context, sp);
-                        case "title_sizes" -> titleSizes(context);
-                        case "hud_editor" -> hudEditor(context);
-                        case "hud_elements" -> hudElements(context, sp);
-                        case "event_features" -> eventFeatures(context, sp);
-                        case "menu_pages" -> menuPages(context);
-                        case "airborne_menu" -> airborneMenu(context);
-                        case "keybinds" -> keybindCapture(context);
-                        case "toggle_modules" -> toggleEveryModule(context);
-                        case "nametags" -> nametagsModule(context, sp);
-                        case "inspect_frames" -> inspectFrames(context, sp);
-                        case "identity" -> identity(context, sp);
-                        case "glass" -> glassTour(context, sp);
-                        case "restyle" -> restyle(context, sp);
-                        case "panels" -> panelMenu(context, sp);
-                        case "menu_layouts" -> menuLayouts(context, sp);
-                        case "anubis" -> anubisModules(context, sp);
-                        case "design_system" -> designSystem(context, sp);
-                        case "module_matrix" -> ModuleMatrix.run(context, sp);
-                        case "tp_macro" -> TpMacroTest.run(context, sp, stateDir);
-                        case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu", "visuals_home" ->
-                                VisualsShots.run(context, sp, section.trim());
-                        default -> throw new IllegalArgumentException("unknown section " + section);
-                    }
+                }
+                if (first != null) {
+                    throw first;
                 }
             }
             if (java.util.Arrays.stream(only.split(",")).anyMatch(x -> x.trim().equals("tp_macro"))) {
@@ -155,6 +125,50 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             runPhase2(context, marker);
         } else {
             runPhase1(context, marker);
+        }
+    }
+
+    private void runOnly(String section, ClientGameTestContext context, TestSingleplayerContext sp, Path stateDir) {
+        if (dev.aqua.gametest.sections.Sections.ALL.containsKey(section.trim())) {
+            newSection(section.trim(), context, sp);
+            return;
+        }
+        switch (section.trim()) {
+            case "hud_fallback" -> hudFallback(context);
+            case "debug_overlay" -> debugOverlay(context);
+            case "external_media" -> externalMedia(context);
+            case "media_pipeline" -> mediaPipeline(context);
+            case "freelook" -> freelook(context);
+            case "sky_lyrics" -> skyLyricsText(context);
+            case "preview_new" -> previewNew(context, sp);
+            case "video_modules" -> videoModules(context, sp);
+            case "settings_sweep" -> settingsSweep(context, sp);
+            case "menu_sweep" -> menuSweep(context);
+            case "music" -> music(context);
+            case "knife_gallery" -> knifeGallery(context, sp);
+            case "knives" -> knifeRules(context, sp);
+            case "title_sizes" -> titleSizes(context);
+            case "hud_editor" -> hudEditor(context);
+            case "hud_elements" -> hudElements(context, sp);
+            case "event_features" -> eventFeatures(context, sp);
+            case "menu_pages" -> menuPages(context);
+            case "airborne_menu" -> airborneMenu(context);
+            case "keybinds" -> keybindCapture(context);
+            case "toggle_modules" -> toggleEveryModule(context);
+            case "nametags" -> nametagsModule(context, sp);
+            case "inspect_frames" -> inspectFrames(context, sp);
+            case "identity" -> identity(context, sp);
+            case "glass" -> glassTour(context, sp);
+            case "restyle" -> restyle(context, sp);
+            case "panels" -> panelMenu(context, sp);
+            case "menu_layouts" -> menuLayouts(context, sp);
+            case "anubis" -> anubisModules(context, sp);
+            case "design_system" -> designSystem(context, sp);
+            case "module_matrix" -> ModuleMatrix.run(context, sp);
+            case "tp_macro" -> TpMacroTest.run(context, sp, stateDir);
+            case "visuals", "visuals_sky", "visuals_world", "visuals_player", "visuals_hits", "visuals_cute", "visuals_menu", "visuals_home" ->
+                    VisualsShots.run(context, sp, section.trim());
+            default -> throw new IllegalArgumentException("unknown section " + section);
         }
     }
 
@@ -506,25 +520,32 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     private void menuPages(ClientGameTestContext context) {
         context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(15);
-        boolean orbit = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.onOrbit());
-        check(orbit, "The menu opens on the orbit");
-        context.takeScreenshot("04_menu_orbit");
-        // The arrow keys turn the orbit; Enter opens the place in front.
-        String before = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).orbitSelected().name());
-        context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
+        boolean main = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.probe().open(null) && m.sheetModule() == null);
+        check(main, "The menu opens with its main window");
+        context.takeScreenshot("04_menu_window");
+        // The arrow keys walk down and up the sidebar.
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(Tab.PLAYER));
+        context.getInput().pressKey(GLFW.GLFW_KEY_DOWN);
+        context.waitTicks(4);
+        String down = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).currentTab().name());
+        context.getInput().pressKey(GLFW.GLFW_KEY_UP);
+        context.getInput().pressKey(GLFW.GLFW_KEY_UP);
         context.waitTicks(12);
-        String turned = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).orbitSelected().name());
-        check(!turned.equals(before), "The right arrow turns the orbit (" + before + " to " + turned + ")");
-        context.takeScreenshot("04b_menu_orbit_turned");
-        context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+        String up = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).currentTab().name());
+        check(down.equals("UTILITY") && up.equals("RENDER"), "The arrow keys move through the sidebar (" + down + ", then " + up + ")");
+        context.takeScreenshot("04b_menu_arrow_keys");
+        // A click on a place in the sidebar opens it.
+        double[] hud = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).probe().control("side.HUD"));
+        context.getInput().setCursorPos(hud[0], hud[1]);
+        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         context.waitTicks(15);
-        boolean opened = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && !m.onOrbit() && m.currentTab().name().equals(turned));
-        check(opened, "Enter opens the place in front of the orbit");
+        boolean opened = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.currentTab() == Tab.HUD);
+        check(opened, "A click in the sidebar opens the place");
         int n = 5;
         for (Tab tab : Tab.values()) {
             context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(tab));
             context.waitTicks(15);
-            boolean on = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.currentTab() == tab && !m.onOrbit());
+            boolean on = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.currentTab() == tab && m.sheetModule() == null);
             check(on, "Menu page " + tab.label + " opens");
             context.takeScreenshot(String.format("%02d_menu_%s", n++, tab.name().toLowerCase(Locale.ROOT)));
         }
@@ -537,11 +558,14 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.waitTicks(4);
         boolean tabbed = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).currentTab() == Tab.PLAYER);
         check(tabbed, "Tab moves to the next page");
-        // Escape on a page goes back to the orbit; typing anywhere searches.
+        // Escape on a module's page goes back to the list; typing anywhere searches.
+        context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openSettings(Aqua.modules().byId("zoom")));
+        context.waitTicks(10);
+        boolean detail = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).sheetModule() == Aqua.modules().byId("zoom"));
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         context.waitTicks(15);
-        boolean back = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.onOrbit());
-        check(back, "Escape on a page goes back to the orbit");
+        boolean back = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.sheetModule() == null && m.currentTab() == Tab.PLAYER);
+        check(detail && back, "Escape on a module's page goes back to the page it came from");
         context.getInput().typeChars("lyrics");
         context.waitTicks(12);
         List<String> results = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).searchResults());
@@ -2478,7 +2502,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("panels_card_coord_snapper");
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         context.waitTicks(12);
-        boolean sheetClosed = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen g && g.sheetModule() == null && !g.onOrbit());
+        boolean sheetClosed = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen g && g.sheetModule() == null && g.currentTab() == Tab.UTILITY);
         check(sheetClosed, "Escape closes the settings sheet and keeps the page open");
         context.runOnClient(mc -> Aqua.modules().byId("coord_snapper").setEnabled(on0, false));
         // A middle click waits for a key for the module; Escape cancels it.
@@ -2488,7 +2512,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("panels_card_key_capture");
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         context.waitTicks(3);
-        boolean done = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen g && !g.capturing() && !g.onOrbit());
+        boolean done = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen g && !g.capturing() && g.sheetModule() == null && g.currentTab() == Tab.UTILITY);
         check(capturing && done, "Middle-click on a card waits for a key; Escape cancels it");
         // Typing searches modules and their settings.
         for (char ch : "slow".toCharArray()) {
@@ -3345,8 +3369,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         // The 1.2.0 (Dusk) accent: brighter violet, with its own hand-picked gradient.
         String grad = context.computeOnClient(mc -> dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientStart(0xFFA208F8), false)
                 + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientEnd(0xFFA208F8), false)
+                + "|" + dev.aqua.client.render.Colors.hex(dev.aqua.client.theme.Theme.NEBULA.accent(), false)
                 + "|" + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.accent(), false));
-        check(grad.equals("#7500E8#CE25F9|#A208F8"), "Default accent #A208F8 with the #7500E8 → #CE25F9 gradient (" + grad + ")");
+        check(grad.equals("#7500E8#CE25F9|#A208F8|#2F8BFF"), "The new default accent is #2F8BFF; Nebula keeps #A208F8 with its #7500E8 → #CE25F9 gradient (" + grad + ")");
 
         // 1080p
         context.getInput().resizeWindow(1920, 1080);
