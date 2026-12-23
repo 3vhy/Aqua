@@ -3836,7 +3836,15 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             mc.options.getMenuBackgroundBlurriness().setValue(0);
             mc.options.getMaxFps().setValue(10);
         });
+        int[] size = context.computeOnClient(mc -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
+        context.getInput().resizeWindow(640, 360);
         TestSingleplayerContext sp = context.worldBuilder().adjustSettings(AquaClientGameTest::flat).create();
+        try {
+            sp.getClientWorld().waitForChunksRender(true, 1500);
+        } catch (AssertionError slow) {
+            System.out.println("[AquaTest] chunks are still being built");
+        }
+        context.getInput().resizeWindow(size[0], size[1]);
         context.runOnClient(mc -> {
             mc.options.getMenuBackgroundBlurriness().setValue(blur);
             mc.options.getMaxFps().setValue(fps);

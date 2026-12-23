@@ -223,6 +223,11 @@ public final class Wallpaper {
         return c.setup;
     }
 
+    /** While a world loads the picture stands still: everything the computer has goes into loading. */
+    private static boolean loading() {
+        return MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.world.LevelLoadingScreen;
+    }
+
     private static boolean paint(Canvas c, Picture p, int pw, int ph, float parX, float parY, boolean still) {
         if (broken) {
             return false;
@@ -236,7 +241,7 @@ public final class Wallpaper {
                     + Math.round(snow * 100) + (still ? "" : "|" + Math.round(parX * 2000) + "|" + Math.round(parY * 2000));
             long now = System.nanoTime();
             boolean same = key.equals(c.key);
-            if (same && c.fb != null && (still || Motion.reduced() || now - c.at < INTERVAL)) {
+            if (same && c.fb != null && (still || Motion.reduced() || now - c.at < INTERVAL || loading())) {
                 return true;
             }
             if (c.fb == null) {
