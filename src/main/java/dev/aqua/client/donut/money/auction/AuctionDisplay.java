@@ -54,31 +54,20 @@ public final class AuctionDisplay {
 
     /** A picture of fixed size in real pixels, drawn again only when what it shows changes. */
     private static final class Board {
-        private final int w, h;
         private final GuiSurface surface;
         private String shown = "";
 
         private Board(String name, int w, int h) {
-            this.w = w;
-            this.h = h;
             surface = new GuiSurface(name, w, h, 1);
         }
 
         private void draw(String key, Consumer<DrawContext> content) {
-            // One unit is one pixel whatever the interface scale, so the text is made at its exact size.
-            int f = Math.max(1, MinecraftClient.getInstance().getWindow().getScaleFactor());
-            String k = f + "|" + key;
-            if (k.equals(shown)) {
+            // One unit is one pixel, whatever the interface scale: text is measured and drawn at its real size.
+            if (key.equals(shown)) {
                 return;
             }
-            shown = k;
-            surface.resize((w + f - 1) / f, (h + f - 1) / f, f);
-            surface.draw(ctx -> {
-                ctx.getMatrices().pushMatrix();
-                ctx.getMatrices().scale(1f / f, 1f / f);
-                content.accept(ctx);
-                ctx.getMatrices().popMatrix();
-            });
+            shown = key;
+            surface.draw(content);
         }
     }
 
@@ -210,7 +199,7 @@ public final class AuctionDisplay {
         if (!b.surface.ready()) {
             return;
         }
-        float hw = width / 2f, hh = hw * b.h / b.w, rx = (float) Math.cos(yaw) * hw, rz = -(float) Math.sin(yaw) * hw;
+        float hw = width / 2f, hh = hw * b.surface.height() / b.surface.width(), rx = (float) Math.cos(yaw) * hw, rz = -(float) Math.sin(yaw) * hw;
         float x = (float) (at.x - fx.cam.x), y = (float) (at.y - fx.cam.y), z = (float) (at.z - fx.cam.z);
         Matrix4f e = fx.matrices.peek().getPositionMatrix();
         vc.vertex(e, x - rx, y + hh, z - rz).texture(0, 1).color(-1);

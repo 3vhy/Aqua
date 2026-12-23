@@ -342,6 +342,7 @@ public final class MoneySection extends Section {
     }
 
     private void auction() {
+        int clean = problems();
         PAID.clear();
         context.runOnClient(mc -> Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString("{\"history\":[]}")));
         command("item replace entity @p hotbar.0 with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5}]");
@@ -407,9 +408,11 @@ public final class MoneySection extends Section {
         click("au.pause");
         check(auctionNow().state == Auction.State.RUNNING, "Resume carries on");
         context.setScreen(() -> null);
+        context.runOnClient(mc -> mc.inGameHud.getChatHud().clear(false));
         left(83_000);
         ticks(14);
         shot("money_auction_display");
+        check(problems() == clean, "The boards beside and above the item are drawn");
         left(6_000);
         pays("Tamsin", "$6.5M", Auction.Status.LEADING);
         check(auctionNow().remaining(System.currentTimeMillis()) > 12_000 && auctionNow().extended == 1, "A late bid extends the clock");
@@ -427,8 +430,11 @@ public final class MoneySection extends Section {
 
         // Leaving and coming back: what is on disk brings it back, paused for the time away, then carries on.
         com.google.gson.JsonObject disk = context.computeOnClient(mc -> Aqua.module(AuctionHost.class).saved());
-        context.runOnClient(mc -> Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString(disk.toString())));
-        check(context.computeOnClient(mc -> auctionNowRaw().away && auctionNowRaw().bids.size() == 11), "A restart finds the auction paused with all its bids");
+        // Loaded and looked at in one go: on the next tick it already carries on. Ten bids were made above.
+        check(context.computeOnClient(mc -> {
+            Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString(disk.toString()));
+            return auctionNowRaw().away && auctionNowRaw().state == Auction.State.PAUSED && auctionNowRaw().bids.size() == 10;
+        }), "A restart finds the auction paused with all its bids");
         ticks(3);
         check(auctionNow().state == Auction.State.RUNNING && auctionNow().leader().player.equals("Tamsin") && auctionNow().remaining(System.currentTimeMillis()) > 50_000
                 && context.computeOnClient(mc -> Aqua.module(AuctionHost.class).stack().isOf(net.minecraft.item.Items.NETHERITE_SWORD)), "Back on the server it carries on with leader, time and item");
@@ -654,6 +660,8 @@ public final class MoneySection extends Section {
         size(1280, 720, 2);
         context.setScreen(() -> null);
         ticks(6);
+        context.runOnClient(mc -> mc.inGameHud.getChatHud().clear(false));
+        ticks(3);
         shot("money_profit_hud");
         check(context.computeOnClient(mc -> Table.LEDGER.entries().size()) == old + 15, "Looking changes nothing");
         open(MoneyScreen.Tab.PROFIT);

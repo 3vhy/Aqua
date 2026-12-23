@@ -155,7 +155,7 @@ final class AuctionPage implements MoneyScreen.Page {
             return;
         }
         cy += 58;
-        k.fit(wrong != null ? wrong : "Bids are payments you receive while it runs. Nothing is paid back unless you press Refund.", rx, cy + 6, rw, 13, Weight.REGULAR,
+        k.fit(wrong != null ? wrong : "Payments you receive while it runs are bids. Refunds are your click.", rx, cy + 6, rw, 13, Weight.REGULAR,
                 wrong != null ? 0xFFFFC58A : Kit.FAINT);
         cy += 22;
         past(k, m, rx, cy, rw, y + h - cy);
