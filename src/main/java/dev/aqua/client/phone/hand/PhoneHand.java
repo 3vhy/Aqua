@@ -171,7 +171,7 @@ public final class PhoneHand {
         // Fingers round the edge away from the arm.
         float far = -side * half;
         for (int i = 0; i < 4; i++) {
-            float y = 2 + i * 13.5f, len = i == 3 ? 5.5f : i == 0 ? 7.5f : 8.5f;
+            float y = 2 + i * 13.5f, len = i == 3 ? 2.4f : i == 0 ? 3.4f : 3.9f;
             float in = -side * -1;
             float x0 = far + side * len, x1 = far - side * 5.5f;
             box(e, vc, Math.min(x0, x1), y, -back - 6.5f, Math.max(x0, x1), y + 11.5f, -back - 0.6f, u0 + i % 4, v0, light);
