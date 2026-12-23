@@ -233,5 +233,6 @@ public final class AquaPipelines {
 
     /** Forces class loading so the static pipelines are registered before shaders compile. */
     public static void init() {
+        dev.aqua.client.render.world.WearLayers.init();
     }
 }

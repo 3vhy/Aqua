@@ -1,241 +1,109 @@
 package dev.aqua.client.module.cosmetic;
 
 import dev.aqua.client.Aqua;
-import dev.aqua.client.cosmetic.Mesh;
+import dev.aqua.client.cosmetic.Material;
+import dev.aqua.client.cosmetic.wear.CapeArt;
+import dev.aqua.client.cosmetic.wear.CapeCloth;
+import dev.aqua.client.cosmetic.wear.WearCanvas;
+import dev.aqua.client.cosmetic.wear.WearMotion;
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.setting.EnumSetting;
 import dev.aqua.client.setting.NumberSetting;
 
+/** A cape of simulated cloth with Aqua's own designs. Only you see it. */
 public final class Cape extends Module {
-    private final EnumSetting<Cape.Style> style = this.add(new EnumSetting<>("style", "Style", Cape.Style.CREST));
-    private final NumberSetting wave = this.add(new NumberSetting("wave", "Ripple", 1.0, 0.0, 2.0, 0.1).unit("x"));
-    private static final String[] crest = new String[]{
-        "   ######   ",
-        "  ########  ",
-        " ## ##  ### ",
-        " # ## ##  # ",
-        "#### ## ### ",
-        " ##  #  ##  ",
-        "  #  ####   ",
-        "  ##  ###   ",
-        "   ##  ##   ",
-        "   ### #    ",
-        "    ###     ",
-        "     ##     "
-    };
-
-    public Cape() {
-        super("cape", "Cape", "Nine flowing capes with animated designs.", Category.COSMETICS, false, "cape", "cloak");
-    }
-
-    public Cape.Style style() {
-        return this.style.get();
-    }
-
-    private int colour(Cape.Style var1, float var2, float var3, float var4) {
-        return switch (var1) {
-            case AQUA -> Colors.lerp(-5704705, -14776640, var2);
-            case THEME -> Colors.lerp(Aqua.theme().accent(), Colors.darken(Aqua.theme().background(), 0.2F), var2);
-            case TOPOGRAPHIC -> {
-                double var5 = Math.sin(var3 * 7.0F + var2 * 5.0F) * 1.3 + Math.cos(var2 * 9.0F - var3 * 4.0F) + Math.sin((var3 + var2) * 13.0F) * 0.4;
-                yield var5 * 3.0 - Math.floor(var5 * 3.0) < 0.2 ? -15392728 : -2689801;
-            }
-            case GALAXY -> Colors.lerp(-13953456, -16053730, var2);
-            case FLAME -> Colors.lerp(-11686, -4909269, Math.min(1.0F, var2 + 0.15F * (float)Math.sin(var4 * 8.0F + var3 * 6.0F)));
-            default -> -1; // cloth capes colour themselves in cloth()
-        };
-    }
-
-    public void draw(Mesh var1, Cape.Style var2, float var3, float var4, float var5) {
-        if (var2.ordinal() >= 5) {
-            this.cloth(var1, var2, var3, var4, var5);
-        } else {
-            int var7 = this.style.is(Cape.Style.TOPOGRAPHIC) ? 22 : 10;
-            float var8 = 10.0F;
-            float var9 = 16.0F;
-            float var10 = this.wave.f() * 0.6F;
-            float var11 = (float)Math.toRadians(6.0F + var4);
-            float var12 = 0.0F;
-            float var13 = 2.2F;
-
-            for (int var6 = 0; var6 < var7; var6++) {
-                float var14 = (float)var6 / var7;
-                float var15 = var9 / var7;
-                float var16 = var11 * (0.6F + var14 * 0.6F) + (float)Math.sin(var3 * 5.0F - var14 * 6.0F) * 0.06F * var10;
-                float var17 = var12 + (float)Math.cos(var16) * var15;
-                float var18 = var13 + (float)Math.sin(var16) * var15;
-                float var19 = var5 * 0.01F * var14;
-                int var20 = var2 == Cape.Style.TOPOGRAPHIC ? 10 : 4;
-
-                for (int var21 = 0; var21 < var20; var21++) {
-                    float var22 = -var8 / 2.0F + var21 * var8 / var20;
-                    float var23 = var22 + var8 / var20;
-                    int var24 = this.colour(var2, var14, (var21 + 0.5F) / var20, var3);
-                    var1.quad(
-                        var22 + var19 * var12,
-                        var12,
-                        var13,
-                        var23 + var19 * var12,
-                        var12,
-                        var13,
-                        var23 + var19 * var17,
-                        var17,
-                        var18,
-                        var22 + var19 * var17,
-                        var17,
-                        var18,
-                        var24,
-                        0.9F
-                    );
-                    var1.quad(
-                        var22 + var19 * var12,
-                        var12,
-                        var13 + 0.6F,
-                        var22 + var19 * var17,
-                        var17,
-                        var18 + 0.6F,
-                        var23 + var19 * var17,
-                        var17,
-                        var18 + 0.6F,
-                        var23 + var19 * var12,
-                        var12,
-                        var13 + 0.6F,
-                        Colors.darken(var24, 0.15F),
-                        0.8F
-                    );
-                }
-
-                var12 = var17;
-                var13 = var18;
-            }
-
-            if (var2 == Cape.Style.AQUA) {
-                float var26 = var9 * 0.35F;
-                float var28 = 2.2F + (float)Math.sin(var11) * var26 + 0.65F;
-                var1.glow(-1.5F, var26, var28, 1.5F, var26 + 3.0F, var28 + 0.1F, -1);
-                var1.glow(-0.8F, var26 - 1.6F, var28, 0.8F, var26, var28 + 0.1F, -1);
-            } else if (var2 == Cape.Style.GALAXY) {
-                for (int var25 = 0; var25 < 14; var25++) {
-                    float var27 = var25 * 37 % 9 - 4.5F;
-                    float var29 = var25 * 53 % 15 / 15.0F;
-                    float var30 = var9 * var29 * (float)Math.cos(var11);
-                    float var31 = 2.2F + (float)Math.sin(var11) * var9 * var29 + 0.65F;
-                    boolean var32 = (int)(var3 * 3.0F + var25) % 4 == 0;
-                    var1.glow(var27 - 0.3F, var30 - 0.3F, var31, var27 + 0.3F, var30 + 0.3F, var31 + 0.05F, var32 ? -1 : -4610305);
-                }
-            }
-        }
-    }
-
-    private int design(Cape.Style var1, int var2, int var3, float var4) {
-        float var5 = (var2 - 9.5F) / 10.0F;
-        float var6 = (var3 - 15.5F) / 16.0F;
-        float var7 = (float)Math.sin(3.4 * var5 - 5.0F * var6 + 2.0F * var4);
-        int var8 = Colors.lerp(-15659991, -12378006, 0.37F + 0.23F * var7 + 0.2F * var6);
-        if (var2 != 0 && var2 != 19 && var3 != 0 && var3 != 31) {
-            int var9 = Colors.lerp(-7650610, -1987841, 0.5F + 0.5F * var7);
-            if (var2 != 1 && var2 != 18 && var3 != 1 && var3 != 30) {
-                float var10 = (var2 - 9.5F) / 6.0F;
-                float var11 = (var3 - 13.5F) / 6.0F;
-                if (var1 == Cape.Style.CREST && var2 >= 4 && var2 < 16 && var3 >= 8 && var3 < 20 && crest[var3 - 8].charAt(var2 - 4) == '#') {
-                    return Colors.lerp(-2313217, -1, 0.6F + 0.4F * var7);
-                } else if (var1 == Cape.Style.MOON
-                    && var10 * var10 + var11 * var11 < 1.0F
-                    && (var10 - 0.46) * (var10 - 0.46) + (var11 + 0.22) * (var11 + 0.22) > 0.76) {
-                    return -401665;
-                } else if (var1 == Cape.Style.HEART
-                    && var10 * var10 + (var11 + 0.38 - 0.7 * Math.sqrt(Math.abs(var10))) * (var11 + 0.38 - 0.7 * Math.sqrt(Math.abs(var10))) < 1.0) {
-                    return Colors.lerp(-1358461, -408079, 0.5F + 0.5F * var7);
-                } else {
-                    if (var1 == Cape.Style.VEIL) {
-                        double var12 = var6 - 0.15 - 0.13 * Math.cos(var4 + 5.0F * var5) - 0.21 * Math.sin(3.0F * var5 - 0.6 * var4);
-                        if (var12 < 0.0) {
-                            return Colors.lerp(
-                                var8,
-                                Colors.lerp(-10159646, -5279233, 0.5F + 0.5F * var7),
-                                (float)(Math.exp(var12 * 3.0) * (0.72 + 0.26 * Math.cos(var5 * 23.0F + var4)))
-                            );
-                        }
-                    }
-
-                    if ((var2 * 43 + var3 * 17) % 61 == 0) {
-                        return Colors.lerp(var8, -1586433, 0.5F + 0.5F * var7);
-                    } else {
-                        return (var3 != 24 || !(Math.abs(var5) < 0.39F)) && (var3 != 26 || !(Math.abs(var5) < 0.16)) ? var8 : var9;
-                    }
-                }
-            } else {
-                return var9;
-            }
-        } else {
-            return -14413770;
-        }
-    }
-
-    private void cloth(Mesh var1, Cape.Style var2, float var3, float var4, float var5) {
-        float var6 = 2.6F;
-        float var7 = 0.0F;
-        float var8 = 0.0F;
-
-        for (int var9 = 0; var9 < 32; var9++) {
-            float var10 = (var9 + 1) / 32.0F;
-            float var11 = (float)Math.toRadians(Math.clamp(9.0F + var4, 4.0F, 80.0F)) * (0.73F + 0.42F * var10)
-                + 0.13F * this.wave.f() * (float)Math.sin(var3 * 5.0F - var10 * 6.0F) * var10;
-            float var12 = var7 + 0.5F * (float)Math.cos(var11);
-            float var13 = var6 + 0.5F * (float)Math.sin(var11);
-            float var14 = var5 * 0.09F * var10 * var10;
-
-            for (int var15 = 0; var15 < 20; var15++) {
-                float var16 = var15 * 0.5F - 5.0F;
-                float var17 = var16 + 0.5F;
-                int var18 = this.design(var2, var15, var9, var3);
-                var1.quad(var8 + var16, var7, var6, var8 + var17, var7, var6, var14 + var17, var12, var13, var14 + var16, var12, var13, var18, 0.84F);
-                var1.quad(
-                    var8 + var16,
-                    var7,
-                    var6 + 0.18F,
-                    var14 + var16,
-                    var12,
-                    var13 + 0.18F,
-                    var14 + var17,
-                    var12,
-                    var13 + 0.18F,
-                    var8 + var17,
-                    var7,
-                    var6 + 0.18F,
-                    var18,
-                    1.0F
-                );
-            }
-
-            var7 = var12;
-            var6 = var13;
-            var8 = var14;
-        }
-    }
-
-    public static enum Style implements EnumSetting.Displayable {
-        AQUA("Aqua"),
-        THEME("Theme"),
-        TOPOGRAPHIC("Topographic"),
-        GALAXY("Galaxy"),
-        FLAME("Flame"),
-        CREST("Crest"),
-        MOON("Moonrise"),
-        VEIL("Aurora"),
-        HEART("Heart");
+    /** Hem, collar and lining colours, and how shiny the cloth is. */
+    public enum Style implements EnumSetting.Displayable {
+        AQUA("Aqua", 0xFF0A4E86, 0xFFB9F4FF, 0xFF0C3E66, 0.45f),
+        THEME("Theme", 0, 0, 0, 0.35f),
+        TOPOGRAPHIC("Topographic", 0xFFD59A3C, 0xFF16343A, 0xFF7A5A2A, 0.18f),
+        GALAXY("Galaxy", 0xFF6A5BD8, 0xFF1A1540, 0xFF2B2160, 0.5f),
+        FLAME("Flame", 0xFFFFB23A, 0xFF3A0E0A, 0xFF8A1C0C, 0.3f),
+        CREST("Crest", 0xFFE8C777, 0xFFE8C777, 0xFF7A1C2E, 0.3f),
+        MOON("Moonrise", 0xFF2A2252, 0xFFE9D7B8, 0xFF3A2C62, 0.4f),
+        VEIL("Aurora", 0xFF2C8F86, 0xFF12283A, 0xFF1B4A52, 0.45f),
+        HEART("Heart", 0xFFE8B96A, 0xFFE8B96A, 0xFFB03A5C, 0.4f),
+        WAVES("Rolling sea", 0xFFD9B25F, 0xFF0B2A50, 0xFFC2402C, 0.2f),
+        CIRCUIT("Circuit", 0xFF19E0C8, 0xFF1A242E, 0xFF0C2A2C, 0.55f),
+        BLOSSOM("Blossom", 0xFFF3B4C2, 0xFF3B2326, 0xFFB9647A, 0.3f),
+        ROYAL("Royal", 0xFFF3EEE2, 0xFFF3EEE2, 0xFF7A1530, 0.35f),
+        DRAGONSCALE("Dragon scale", 0xFFE0B458, 0xFF0A201E, 0xFF5A1A20, 0.6f);
 
         final String l;
+        final int hem, collar, lining;
+        final float gloss;
 
-        private Style(String var3) {
-            this.l = var3;
+        Style(String l, int hem, int collar, int lining, float gloss) {
+            this.l = l;
+            this.hem = hem;
+            this.collar = collar;
+            this.lining = lining;
+            this.gloss = gloss;
         }
 
         @Override
         public String displayName() {
-            return this.l;
+            return l;
         }
+    }
+
+    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.CREST));
+    private final NumberSetting wave = add(new NumberSetting("wave", "Ripple", 1.0, 0.0, 2.0, 0.1).unit("x")
+            .describe("How much the wind plays with the cloth"));
+
+    public Cape() {
+        super("cape", "Cape", "Fourteen capes of real, moving cloth.", Category.COSMETICS, false, "cape", "cloak");
+    }
+
+    public Style style() {
+        return style.get();
+    }
+
+    /**
+     * Draws the cape in body space.
+     *
+     * @param legs how far a leg swings behind you (0..1)
+     */
+    public void draw(WearCanvas canvas, Style s, WearMotion motion, float legs) {
+        CapeCloth cloth = CapeCloth.me(motion, wave.f(), legs);
+        boolean theme = s == Style.THEME;
+        int accent = Aqua.theme().accent(), second = Aqua.theme().accent2();
+        float t = motion.time();
+        canvas.glowMap(CapeArt.valueOf(s.name()).id(), m -> cloth.outside(m, s.gloss, 0.3f, (u, v, glow) -> switch (s) {
+            case THEME -> Colors.lerp(accent, Colors.darken(second, 0.45f), v);
+            case AQUA -> {
+                // Light moving through water.
+                float w = (float) (Math.sin(u * 7 + t * 1.3 + 2 * Math.sin(v * 5 - t * 0.7)) * Math.sin(v * 9 - t * 1.1));
+                glow[0] = 0.10f + 0.10f * Math.max(0, w);
+                yield Colors.lerp(0xFFC4DCE6, 0xFFFFFFFF, 0.6f + 0.4f * w);
+            }
+            case FLAME -> {
+                float f = (float) (Math.sin(v * 13 + t * 9 + u * 5) + Math.sin(v * 7 + t * 6 - u * 11)) * 0.25f + 0.5f;
+                glow[0] = 0.25f * v * f;
+                yield Colors.lerp(0xFFC9A08C, 0xFFFFFFFF, 0.35f + 0.65f * f);
+            }
+            case GALAXY -> {
+                float f = 0.5f + 0.5f * (float) Math.sin(u * 23 + v * 37 + t * 2.2);
+                yield Colors.lerp(0xFFA9A6D0, 0xFFFFFFFF, 0.3f + 0.7f * f);
+            }
+            case VEIL -> {
+                float f = 0.5f + 0.5f * (float) Math.sin(u * 6 + 1.5 * Math.sin(t * 0.6 + v * 3) + t * 0.9);
+                yield Colors.lerp(0xFF7FA8C8, 0xFFFFFFFF, f);
+            }
+            case CIRCUIT -> {
+                // A pulse running down the traces.
+                float f = (float) Math.exp(-Math.pow(((v - t * 0.45f) % 1 + 1) % 1 - 0.5, 2) * 60);
+                yield Colors.lerp(0xFF8FB4B0, 0xFFFFFFFF, 0.25f + 0.75f * f);
+            }
+            default -> 0xFFFFFFFF;
+        }));
+        int lining = theme ? Colors.darken(accent, 0.55f) : s.lining;
+        canvas.glowMap(CapeArt.LINING.id(), m -> cloth.inside(m, lining));
+        canvas.solid(m -> {
+            m.mat(s == Style.CIRCUIT ? Material.GLOW : s == Style.ROYAL ? Material.CLOTH : new Material(0.25f, 0.45f, 0, 0.3f));
+            cloth.trim(m, theme ? Colors.brighten(accent, 0.2f) : s.hem, theme ? Colors.darken(accent, 0.25f) : s.collar);
+        });
     }
 }

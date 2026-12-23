@@ -16,6 +16,7 @@
     "ClientWorldMixin",
     "ClientWorldPropertiesMixin",
     "CrosshairCooldownMixin",
+    "ElytraFeatureRendererMixin",
     "EntityLookMixin",
     "EntityRendererInvoker",
     "FogRendererMixin",

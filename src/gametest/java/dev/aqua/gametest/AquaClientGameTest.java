@@ -1579,26 +1579,16 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         boolean on = context.computeOnClient(mc -> Aqua.modules().byId("sky_lyrics").isEnabled());
         context.takeScreenshot("56_sky_lyrics_unicode");
         check(on, "Sky Lyrics keeps working with curly quotes, dashes, accents and symbols");
+        var placed = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.module.cosmetic.SkyLyrics.class).anchor());
         context.runOnClient(mc -> {
             mc.player.setYaw(mc.player.getYaw() + 150f);
         });
         long w0 = System.currentTimeMillis();
         context.waitFor(mc -> System.currentTimeMillis() - w0 > 2500, 2000);
         context.takeScreenshot("57_sky_lyrics_after_turning");
-        double angle = context.computeOnClient(mc -> {
-            var sl = Aqua.modules().get(dev.aqua.client.module.cosmetic.SkyLyrics.class);
-            var a = sl.anchor();
-            if (a == null) {
-                return 999.0;
-            }
-            var cam = mc.gameRenderer.getCamera();
-            double yaw = Math.toRadians(cam.getYaw());
-            double lx = -Math.sin(yaw), lz = Math.cos(yaw);
-            double dx = a.x - cam.getCameraPos().x, dz = a.z - cam.getCameraPos().z;
-            double d = Math.sqrt(dx * dx + dz * dz);
-            return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (lx * dx + lz * dz) / d))));
-        });
-        check(angle < 25, String.format(Locale.ROOT, "Sky Lyrics follows your view after you turn around (%.0f\u00b0 off centre)", angle));
+        var after = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.module.cosmetic.SkyLyrics.class).anchor());
+        check(placed != null && after != null && placed.distanceTo(after) < 0.01, "Sky Lyrics stays at its place in the world when you turn around ("
+                + placed + " then " + after + ")");
         context.runOnClient(mc -> {
             Aqua.modules().byId("sky_lyrics").setEnabled(false, false);
             mc.player.setPitch(0f);

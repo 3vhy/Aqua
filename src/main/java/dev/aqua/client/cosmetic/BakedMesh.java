@@ -59,6 +59,15 @@ public final class BakedMesh {
         return count / 4;
     }
 
+    /** The position of every recorded vertex as {x, y, z} triples (for measuring a model). */
+    public float[] points() {
+        float[] p = new float[count * 3];
+        for (int v = 0; v < count; v++) {
+            System.arraycopy(data, v * F, p, v * 3, 3);
+        }
+        return p;
+    }
+
     public void draw(Mesh m) {
         for (int v = 0, i = 0; v < count; v++, i += F) {
             m.replay(data[i], data[i + 1], data[i + 2], data[i + 3], data[i + 4], data[i + 5], colors[v], mats[v]);

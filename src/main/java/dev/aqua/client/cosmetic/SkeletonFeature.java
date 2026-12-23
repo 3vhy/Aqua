@@ -29,6 +29,6 @@ public final class SkeletonFeature extends FeatureRenderer<PlayerEntityRenderSta
         if (look != null && look.character() != null) {
             return; // a 3D character has no human bones
         }
-        sk.submit(matrices, getContextModel(), queue);
+        sk.submit(state.squaredDistanceToCamera < 20 * 20, matrices, getContextModel(), queue);
     }
 }

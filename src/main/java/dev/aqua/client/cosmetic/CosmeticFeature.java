@@ -4,8 +4,11 @@ import dev.aqua.client.Aqua;
 import dev.aqua.client.module.cosmetic.Cape;
 import dev.aqua.client.module.cosmetic.Halo;
 import dev.aqua.client.module.cosmetic.Hats;
+import dev.aqua.client.module.cosmetic.PharaohHeaddress;
 import dev.aqua.client.module.cosmetic.Wings;
-import dev.aqua.client.render.world.FxLayers;
+import dev.aqua.client.cosmetic.wear.HeadFit;
+import dev.aqua.client.cosmetic.wear.WearCanvas;
+import dev.aqua.client.cosmetic.wear.WearMotion;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
@@ -30,47 +33,44 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
         MinecraftClient mc = MinecraftClient.getInstance();
         float dark = mc.world != null ? mc.world.getAmbientDarkness() / 11f : 0f;
         float lf = Mesh.lightFactor(light, dark);
-        float age = state.age;
-        float t = age / 20f;
         PlayerEntityModel model = getContextModel();
 
-        if (look.wings() != null && !state.isGliding) {
-            Wings wings = Aqua.modules().get(Wings.class);
-            Wings.Style style = look.wings();
-            boolean moving = state.limbSwingAmplitude > 0.1f;
-            withPart(matrices, model.body, () -> queue.submitCustom(matrices, FxLayers.SOLID,
-                    (entry, vc) -> wings.draw(new Mesh(entry, vc, lf), style, age, moving)));
+        WearMotion motion = WearMotion.me();
+        Wings wings = Aqua.modules().get(Wings.class);
+        boolean elytra = state.equippedChestStack.contains(net.minecraft.component.DataComponentTypes.GLIDER);
+        if (look.wings() != null && (!elytra || wings.replacesElytra())) {
+            withPart(matrices, model.body, () -> wings.draw(WearCanvas.queue(queue, matrices, lf), look.wings(), motion));
         }
-        if (look.cape() != null && !state.isGliding) {
+        if (look.cape() != null && (!elytra || look.wings() != null && wings.replacesElytra())) {
             Cape cape = Aqua.modules().get(Cape.class);
-            Cape.Style style = look.cape();
-            float swing = 6f + state.field_53537 / 2f + state.field_53536;
-            float side = state.field_53538;
-            withPart(matrices, model.body, () -> queue.submitCustom(matrices, FxLayers.SOLID,
-                    (entry, vc) -> cape.draw(new Mesh(entry, vc, lf), style, t, swing, side)));
-        }
-        boolean own = mc.player == null || state.id == mc.player.getId();
-        boolean season = own && dev.aqua.client.season.Seasons.hat(matrices, queue, model.head, lf, t);
-        if (look.hat() != null && !season) {
-            Hats hats = Aqua.modules().get(Hats.class);
-            Hats.Style style = look.hat();
-            withPart(matrices, model.head, () -> {
-                queue.submitCustom(matrices, FxLayers.SOLID, (entry, vc) -> hats.drawSolid(new Mesh(entry, vc, lf), style, t));
-                if (hats.usesTranslucent(style)) {
-                    queue.submitCustom(matrices, FxLayers.COLOR, (entry, vc) -> hats.drawTranslucent(Mesh.flat(entry, vc, 1f), style, t));
-                }
+            boolean plate = !state.equippedChestStack.isEmpty() && !elytra;
+            float legs = Math.max(Math.abs(model.leftLeg.pitch), Math.abs(model.rightLeg.pitch));
+            withPart(matrices, model.body, () -> {
+                matrices.translate(0, plate ? -0.8f : -0.2f, plate ? 1.0f : 0f);
+                cape.draw(WearCanvas.queue(queue, matrices, lf), look.cape(), motion, Math.min(1, legs));
             });
         }
-        dev.aqua.client.module.cosmetic.PharaohHeaddress ph = Aqua.modules().get(dev.aqua.client.module.cosmetic.PharaohHeaddress.class);
-        if (ph != null && ph.isEnabled()) {
-            withPart(matrices, model.head, () -> queue.submitCustom(matrices, FxLayers.SOLID, (entry, vc) -> ph.draw(new Mesh(entry, vc, lf), t)));
-        }
-        if (look.halo()) {
-            Halo halo = Aqua.modules().get(Halo.class);
-            matrices.push();
-            model.head.applyTransform(matrices);
-            queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> halo.draw(entry, vc, age));
-            matrices.pop();
+        boolean helmet = !state.equippedHeadStack.isEmpty();
+        HeadFit fit = HeadFit.of(look.character());
+        // The season's hat (Santa, ...) takes the place of the chosen one on your own head.
+        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        boolean own = player == null || state.id == player.getId();
+        boolean season = own && dev.aqua.client.season.Seasons.hat(matrices, queue, model.head, lf, motion.time());
+        PharaohHeaddress ph = Aqua.modules().get(PharaohHeaddress.class);
+        if (look.hat() != null && !season || look.halo() || ph != null && ph.isEnabled()) {
+            withPart(matrices, model.head, () -> {
+                fit.hat(matrices, helmet);
+                WearCanvas canvas = WearCanvas.queue(queue, matrices, lf);
+                if (look.hat() != null && !season) {
+                    Aqua.modules().get(Hats.class).draw(canvas, look.hat(), motion);
+                }
+                if (ph != null && ph.isEnabled()) {
+                    ph.draw(canvas, motion.time());
+                }
+                if (look.halo()) {
+                    Aqua.modules().get(Halo.class).draw(canvas, motion.time());
+                }
+            });
         }
     }
 

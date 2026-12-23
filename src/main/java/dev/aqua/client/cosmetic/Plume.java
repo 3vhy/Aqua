@@ -94,28 +94,4 @@ public final class Plume {
     static int hot(int var0) {
         return Colors.lerp(var0, var0 | 16777215, 0.7F);
     }
-
-    public static void aura(Fx var0, Vec3d var1, float var2, int var3, int var4) {
-        double var5 = var2 * 3.25;
-
-        for (int var7 = 0; var7 < var3; var7++) {
-            double var8 = var7 * Math.PI * 2.0 / var3;
-            int var10 = var3 > 3 ? 20 : 40;
-
-            for (int var11 = 0; var11 <= var10; var11++) {
-                double var12 = (double)var11 / var10;
-                double var14 = var5 + var8 - 2.9 * var12;
-                double var16 = 0.72 + 0.035 * Math.sin(var14 * 2.0);
-                double var18 = 1.0 + 0.72 * Math.sin(1.82 * var2 + var8 - 1.58 * var12);
-                float var20 = (float)(1.0 - var12);
-                var0.spark(
-                    var1.x + var16 * Math.cos(var14),
-                    var1.y + var18,
-                    var1.z + var16 * Math.sin(var14),
-                    0.085F + 0.043F * var20,
-                    Colors.fade(Colors.lerp(var4, -660737, 0.63F * var20), var20 * var20 * 0.53F)
-                );
-            }
-        }
-    }
 }

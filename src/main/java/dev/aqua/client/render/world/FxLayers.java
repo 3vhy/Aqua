@@ -14,7 +14,7 @@ import java.util.Map;
 /** Render layers for Aqua's world-space effects (all depth tested, none write depth). */
 public final class FxLayers {
     public static final RenderLayer GLOW = RenderLayer.of("aqua_glow",
-            RenderSetup.builder(AquaPipelines.WORLD_GLOW).translucent().expectedBufferSize(262144).build());
+            RenderSetup.builder(AquaPipelines.WORLD_GLOW).expectedBufferSize(262144).build());
     public static final RenderLayer SOLID = RenderLayer.of("aqua_solid",
             RenderSetup.builder(AquaPipelines.WORLD_SOLID).expectedBufferSize(1048576).build());
     /** Lit translucent geometry (glass, slime, membranes). */
@@ -77,7 +77,7 @@ public final class FxLayers {
 
     public static RenderLayer texturedGlow(Identifier tex) {
         return TEXTURED_GLOW.computeIfAbsent(tex, t -> RenderLayer.of("aqua_textured_glow",
-                RenderSetup.builder(AquaPipelines.WORLD_TEXTURED_GLOW).texture("Sampler0", t, FxLayers::linear).translucent()
+                RenderSetup.builder(AquaPipelines.WORLD_TEXTURED_GLOW).texture("Sampler0", t, FxLayers::linear)
                         .expectedBufferSize(65536).build()));
     }
 
