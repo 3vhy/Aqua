@@ -23,8 +23,24 @@ repositories {
     }
 }
 
+// The arcade add-on: a separate small mod that adds games to the phone. Not part of the mod jar or of
+// "build"; make it with ./gradlew arcadeJar (build/libs/aqua-arcade-<version>.jar).
+def arcadeVersion = "1.0.0+mc${project.minecraft_version}"
+sourceSets {
+    arcade {
+        java.srcDirs = ['addons/arcade/src/main/java']
+        resources.srcDirs = ['addons/arcade/src/main/resources']
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
 loom {
     accessWidenerPath = file('src/main/resources/aqua.accesswidener')
+    mods {
+        'aqua-arcade' {
+            sourceSet sourceSets.arcade
+        }
+    }
 }
 
 configurations {
@@ -84,6 +100,13 @@ processResources {
     }
 }
 
+processArcadeResources {
+    inputs.property 'version', arcadeVersion
+    filesMatching('fabric.mod.json') {
+        expand 'version': arcadeVersion
+    }
+}
+
 def targetJavaVersion = 21
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = 'UTF-8'
@@ -121,6 +144,32 @@ tasks.register('aquaChecksum') {
 }
 build.finalizedBy aquaChecksum
 
+def arcadeDevJar = tasks.register('arcadeDevJar', Jar) {
+    from sourceSets.arcade.output
+    from('LICENSE') {
+        rename { "${it}_aqua-arcade" }
+    }
+    archiveBaseName = 'aqua-arcade'
+    archiveVersion = arcadeVersion
+    archiveClassifier = 'dev'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+def arcadeJar = tasks.register('arcadeJar', net.fabricmc.loom.task.RemapJarTask) {
+    description = 'Builds the arcade add-on mod for the phone'
+    group = 'build'
+    dependsOn arcadeDevJar
+    inputFile = arcadeDevJar.flatMap { it.archiveFile }
+    archiveBaseName = 'aqua-arcade'
+    archiveVersion = arcadeVersion
+    addNestedDependencies = false
+}
+
+// The game tests run with the add-on installed, as a second mod.
+afterEvaluate {
+    sourceSets.gametest.runtimeClasspath += sourceSets.arcade.output
+}
+
 // ---------------------------------------------------------------------------------------------
 // Production-environment tests: run the remapped release jar in the real (intermediary) game,
 // optionally next to unmodified Sodium, Iris and Mod Menu jars from Modrinth.
@@ -139,7 +188,8 @@ def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task
 
 def productionTest = { String name, String dirName, boolean compat, boolean userMods ->
     tasks.register(name, net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-        dependsOn remapJar, remapGametestJar
+        dependsOn remapJar, remapGametestJar, arcadeJar
+        mods.from(arcadeJar.flatMap { it.archiveFile })
         mods.from(tasks.named('remapJar').flatMap { it.archiveFile })
         mods.from(remapGametestJar.flatMap { it.archiveFile })
         mods.from(configurations.productionTestMods)

@@ -211,10 +211,10 @@ public final class CalculatorApp extends UiApp {
         if (error) {
             u.right(s, x + cw - 8, y - 48, 40, Ui.R, 0xFFFFFFFF);
         } else {
-            Digits.draw(u.ctx, s, x + cw - 8 - Digits.width(s, size, false), y - 52, size, false, 0xFFFFFFFF);
+            Digits.draw(u.ctx, s, x + cw - 8 - Digits.width(s, size, false), y - 60, size, false, 0xFFFFFFFF);
         }
         String sum = shownSum.isEmpty() ? last : shownSum;
-        u.right(sum.length() > 40 ? "…" + sum.substring(sum.length() - 38) : sum, x + cw - 10, y - 104, 18, Ui.R, 0xFF8E8E93);
+        u.right(sum.length() > 40 ? "…" + sum.substring(sum.length() - 38) : sum, x + cw - 10, y - 114, 18, Ui.R, 0xFF8E8E93);
         BigDecimal v = value();
         if (!error && v.signum() > 0 && v.stripTrailingZeros().scale() <= 0 && v.compareTo(BigDecimal.valueOf(64)) >= 0 && v.compareTo(BigDecimal.valueOf(100_000_000)) < 0) {
             long n = v.longValue(), box = 27 * 64;

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "aqua-arcade",
+  "version": "${version}",
+  "name": "Aqua Arcade",
+  "description": "Three more games for the Aqua phone: Bricks, Pong and Meteors. Also an example of how a mod adds apps to the phone.",
+  "authors": ["Aqua Client contributors"],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/aqua-arcade/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "aqua:phone": ["dev.aqua.arcade.Arcade"]
+  },
+  "depends": {
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "aqua": ">=2.0.0-"
+  }
+}
