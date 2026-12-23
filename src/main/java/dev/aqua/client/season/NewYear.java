@@ -216,8 +216,8 @@ public final class NewYear extends SeasonModule implements ScreenOverlay, WorldE
     // ------------------------------------------------------------------ the hat
 
     private static final BakedMesh HAT = BakedMesh.of(m -> {
-        m.mat(Material.LACQUER).surface(40, 14, (u, v) -> {
-            int band = Math.floorMod((int) Math.floor(v * 6 + u * 3), 3);
+        m.mat(Material.LACQUER).surface(40, 72, (u, v) -> {
+            int band = (int) (v * 7) % 3;
             return band == 0 ? 0xFF2C6FE0 : band == 1 ? 0xFFF1C95A : 0xFFE23D6B;
         }, (u, v, o) -> {
             double a = Math.PI * 2 * u;

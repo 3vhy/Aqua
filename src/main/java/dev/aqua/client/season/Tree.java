@@ -73,7 +73,7 @@ final class Tree {
                 float at = (-8f - y) / 9.6f;
                 int tier = Math.max(0, Math.min(TIERS - 1, (int) at));
                 float in = Math.max(0f, Math.min(1f, (base(tier) - y) / (16.5f - tier * 0.6f)));
-                float r = Math.max(radius(tier) * (float) Math.pow(1f - in, 0.86), tier + 1 < TIERS && in > 0.55f ? radius(tier + 1) * 0.6f : 0f) + 1.5f;
+                float r = Math.max(radius(tier) * (float) Math.pow(1f - in, 0.86), tier + 1 < TIERS && in > 0.55f ? radius(tier + 1) * 0.6f : 0f) + 0.8f;
                 path[i] = new float[]{(float) Math.cos(a) * r, y, (float) Math.sin(a) * r, 0.42f};
             }
             m.mat(Material.GOLD).tube(path, 260, 6, 0xFFF1C95A);

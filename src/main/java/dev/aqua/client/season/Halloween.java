@@ -82,7 +82,7 @@ public final class Halloween extends SeasonModule implements ScreenOverlay {
         m.mat(Material.PLASTIC.withGloss(0.35f)).surface(90, 24, (u, v) -> {
             float groove = (float) Math.pow(1 - Math.abs(Math.cos(u * Math.PI * 2 * 5)), 1.5);
             return Colors.lerp(Colors.lerp(0xFFF08A1C, 0xFFE46A10, v), 0xFFA23F08, groove * 0.75f);
-        }, (u, v, o) -> skin(-Math.PI * 2 * u, v * 1.998f - 0.999f, r, 1f, o));
+        }, (u, v, o) -> skin(Math.PI * 2 * u, v * 1.998f - 0.999f, r, 1f, o));
         float[][] stem = {{0, -r * 1.36f, 0, r * 0.17f}, {0, -r * 1.62f, 0, r * 0.11f}, {r * 0.10f, -r * 1.80f, 0, r * 0.10f}, {r * 0.24f, -r * 1.90f, 0, r * 0.12f}};
         m.mat(Material.MATTE).tube(stem, 14, 9, 0xFF5B7A2C);
         Material lit = Material.GLOW;
