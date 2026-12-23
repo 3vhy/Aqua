@@ -1,5 +1,8 @@
 package dev.aqua.client.module.visual;
 
+import dev.aqua.client.cosmetic.Mesh;
+import dev.aqua.client.cosmetic.wear.BoneModels;
+
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Colors;
@@ -75,7 +78,7 @@ public final class Skeleton extends Module {
 
     /** Body tint for the X-Ray and Neon looks (the model is drawn translucent with it). */
     public int bodyTint() {
-        return style.is(Style.NEON) ? 0xF0050308 : 0xB8241A3A;
+        return style.is(Style.NEON) ? 0xF0050308 : 0x5C2A1E46;
     }
 
     // ------------------------------------------------------------------ drawing
@@ -83,25 +86,25 @@ public final class Skeleton extends Module {
     private static final float EPS = 0.06f;
 
     /**
-     * Queues every bone on the posed model. Part transforms are taken now: the model is shared by all
+     * Queues every bone on the posed model; far players get drawn lines instead of modelled bones. Part transforms are taken now: the model is shared by all
      * players and posed again for the next one before queued drawing runs.
      */
-    public void submit(MatrixStack matrices, PlayerEntityModel model, net.minecraft.client.render.command.OrderedRenderCommandQueue queue) {
+    public void submit(boolean near, MatrixStack matrices, PlayerEntityModel model, net.minecraft.client.render.command.OrderedRenderCommandQueue queue) {
         int core0 = colour.color();
         int glow = glowColour.color();
         int core = style.is(Style.NEON) ? Colors.lerp(core0, glow, 0.35f) : core0;
         boolean thin = model.thinArms;
-        part(matrices, queue, model.head, core, glow, -4, -8, -4, 4, 0, 4, Bone.HEAD);
-        part(matrices, queue, model.body, core, glow, -4, 0, -2, 4, 12, 2, Bone.BODY);
-        part(matrices, queue, model.rightArm, core, glow, thin ? -2 : -3, -2, -2, 1, 10, 2, Bone.ARM);
-        part(matrices, queue, model.leftArm, core, glow, -1, -2, -2, thin ? 2 : 3, 10, 2, Bone.ARM);
-        part(matrices, queue, model.rightLeg, core, glow, -2, 0, -2, 2, 12, 2, Bone.LEG);
-        part(matrices, queue, model.leftLeg, core, glow, -2, 0, -2, 2, 12, 2, Bone.LEG);
+        part(near, matrices, queue, model.head, core, glow, -4, -8, -4, 4, 0, 4, Bone.HEAD);
+        part(near, matrices, queue, model.body, core, glow, -4, 0, -2, 4, 12, 2, Bone.BODY);
+        part(near, matrices, queue, model.rightArm, core, glow, thin ? -2 : -3, -2, -2, 1, 10, 2, Bone.ARM);
+        part(near, matrices, queue, model.leftArm, core, glow, -1, -2, -2, thin ? 2 : 3, 10, 2, Bone.ARM);
+        part(near, matrices, queue, model.rightLeg, core, glow, -2, 0, -2, 2, 12, 2, Bone.LEG);
+        part(near, matrices, queue, model.leftLeg, core, glow, -2, 0, -2, 2, 12, 2, Bone.LEG);
     }
 
     private enum Bone { HEAD, BODY, ARM, LEG }
 
-    private void part(MatrixStack matrices, net.minecraft.client.render.command.OrderedRenderCommandQueue queue, ModelPart part, int core, int glow,
+    private void part(boolean near, MatrixStack matrices, net.minecraft.client.render.command.OrderedRenderCommandQueue queue, ModelPart part, int core, int glow,
                       float x0, float y0, float z0, float x1, float y1, float z1, Bone bone) {
         if (!part.visible) {
             return;
@@ -110,6 +113,13 @@ public final class Skeleton extends Module {
         part.applyTransform(matrices);
         matrices.scale(1f / 16f, 1f / 16f, 1f / 16f);
         float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f;
+        if (style.is(Style.XRAY) && near) {
+            // Real bones inside the see-through body: queued before it, so its film lies over them.
+            queue.getBatchingQueue(-1).submitCustom(matrices, dev.aqua.client.render.world.FxLayers.SOLID, (e, vc) ->
+                    BoneModels.draw(new Mesh(e, vc, 1f), BoneModels.Part.values()[bone.ordinal()], bone == Bone.HEAD || bone == Bone.LEG ? 0 : cx, core, glow));
+            matrices.pop();
+            return;
+        }
         queue.submitCustom(matrices, dev.aqua.client.render.world.FxLayers.GLOW, (entry, vc) -> {
             Matrix4f m = entry.getPositionMatrix();
             for (int face = 0; face < 4; face++) {
