@@ -38,6 +38,7 @@ public abstract class SocialApp extends PhoneApp {
     }
 
     protected final Kit main = new Kit();
+    private final Kit over = new Kit();
     private final Kit side = new Kit();
     private final List<Page> pages = new ArrayList<>();
     @Nullable private Page leaving;
@@ -47,6 +48,7 @@ public abstract class SocialApp extends PhoneApp {
     protected float top;
     protected float bottom;
     private boolean onSide;
+    private Kit held = main;
 
     protected SocialApp(String id, String name, Icon icon, int colorTop, int colorBottom) {
         super(id, name, icon, colorTop, colorBottom);
@@ -54,10 +56,12 @@ public abstract class SocialApp extends PhoneApp {
 
     protected abstract void drawMain(Kit k);
 
-    /** Something that covers the whole app (a call); false if there is nothing. */
-    protected boolean drawOver(Kit k) {
+    /** True while something covers the whole app (a call). */
+    protected boolean covered() {
         return false;
     }
+
+    protected void drawOver(Kit k) {}
 
     // ------------------------------------------------------------------ pages
 
@@ -141,6 +145,14 @@ public abstract class SocialApp extends PhoneApp {
         float[] in = insets.get();
         top = in[0];
         bottom = in[1];
+        if (covered()) {
+            main.focus(null);
+            side.focus(null);
+            over.begin(ctx, w, h, mouseX, mouseY);
+            drawOver(over);
+            over.end();
+            return;
+        }
         boolean wide = wide();
         split = wide ? Math.min(360, w * 0.42f) : w;
         Page page = page();
@@ -299,6 +311,10 @@ public abstract class SocialApp extends PhoneApp {
 
     /** The middle of a named button in the app's coordinates, or null if it is not in view (for the in-game tests). */
     public float @Nullable [] find(String id) {
+        if (covered()) {
+            float[] o = over.area(id);
+            return o == null ? null : new float[]{o[0] + o[2] / 2, o[1] + o[3] / 2};
+        }
         float[] a = page() != null || wide() ? side.area(id) : null;
         float dx = a != null && wide() ? split : 0;
         if (a == null && (page() == null || wide())) {
@@ -310,6 +326,9 @@ public abstract class SocialApp extends PhoneApp {
     // ------------------------------------------------------------------ input
 
     private Kit at(float x) {
+        if (covered()) {
+            return over;
+        }
         if (wide()) {
             return x >= split ? side : main;
         }
@@ -317,7 +336,7 @@ public abstract class SocialApp extends PhoneApp {
     }
 
     private float localX(float x) {
-        return wide() && onSide ? x - split : x;
+        return wide() && onSide && held != over ? x - split : x;
     }
 
     @Override
@@ -327,18 +346,21 @@ public abstract class SocialApp extends PhoneApp {
         }
         Kit k = at(x);
         onSide = k == side;
-        (onSide ? main : side).focus(null);
+        held = k;
+        if (k != over) {
+            (onSide ? main : side).focus(null);
+        }
         return k.down(localX(x), y);
     }
 
     @Override
     public boolean mouseUp(float x, float y, int button) {
-        return button == 0 && (onSide ? side : main).up(localX(x), y);
+        return button == 0 && held.up(localX(x), y);
     }
 
     @Override
     public boolean mouseDrag(float x, float y, float dx, float dy) {
-        return (onSide ? side : main).drag(localX(x), y);
+        return held.drag(localX(x), y);
     }
 
     @Override
@@ -362,6 +384,10 @@ public abstract class SocialApp extends PhoneApp {
 
     @Override
     public boolean back() {
+        if (covered()) {
+            // The call goes on in a corner of the screen.
+            return over.back();
+        }
         if (side.back() || main.back()) {
             return true;
         }

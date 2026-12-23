@@ -10,5 +10,7 @@ public final class SocialModules {
 
     public static void add(List<Module> m) {
         dev.aqua.client.social.SocialClient.init();
+        m.add(new dev.aqua.client.social.CallsModule());
+        m.add(new dev.aqua.client.social.CallWidget());
     }
 }

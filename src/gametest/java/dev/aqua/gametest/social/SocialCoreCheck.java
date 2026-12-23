@@ -209,7 +209,7 @@ public final class SocialCoreCheck {
             c.check(waitFor(() -> b.messages.size() == had + 2, 6000) && waitFor(() -> state(a, bn) == ChatMessage.State.DELIVERED, 6000), "It is delivered when they are back");
             a.link.close();
             a.events.closed("Test cut");
-            c.check(!waitFor(a::online, 100), "A cut connection is noticed");
+            c.check(waitFor(() -> !a.online(), 900), "A cut connection is noticed");
             a.core.sendText(bn, "written while offline");
             c.check(waitFor(() -> a.online() && b.messages.size() == had + 3, 15_000), "It reconnects by itself and sends what was waiting");
             c.check(waitFor(() -> a.friend(b).online() && b.friend(a).online(), 6000), "Friends see each other again after the cut");

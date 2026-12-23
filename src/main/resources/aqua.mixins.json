@@ -20,6 +20,7 @@
     "GameRendererAccessor",
     "GameRendererMixin",
     "GuiRendererMixin",
+    "GameViewMixin",
     "HandledScreenAccessor",
     "HeldItemRendererMixin",
     "InGameOverlayRendererMixin",

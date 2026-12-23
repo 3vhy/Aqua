@@ -4,6 +4,7 @@ import dev.aqua.client.phone.PhoneApps;
 import dev.aqua.client.social.core.AquaNumber;
 import dev.aqua.client.social.core.SocialCore;
 import dev.aqua.client.social.ui.FriendsApp;
+import dev.aqua.client.social.ui.MessagesApp;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -142,14 +143,32 @@ public final class Social {
         openChat(number(f.id()));
     }
 
+    /** Opens the conversation with a friend. */
     public static void openChat(long number) {
+        if (PhoneApps.byId("messages") instanceof MessagesApp a) {
+            a.chat(number);
+            SocialClient.opener.accept(a);
+        }
     }
 
     public static void call(Friend f, boolean video) {
         startCall(number(f.id()), video);
     }
 
+    /** Calls a friend and shows the call. */
     public static void startCall(long number, boolean video) {
+        SocialCore c = SocialClient.core();
+        if (c == null || SocialClient.friend(number) == null) {
+            return;
+        }
+        if (state() != State.ONLINE) {
+            openSetup();
+            return;
+        }
+        if (SocialClient.call() == null) {
+            c.calls().start(number, video);
+        }
+        SocialClient.open(video ? "facetime" : "phone");
     }
 
     private static String id(long n) {

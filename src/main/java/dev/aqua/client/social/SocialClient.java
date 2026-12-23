@@ -4,6 +4,7 @@ import dev.aqua.client.Aqua;
 import dev.aqua.client.phone.PhoneApp;
 import dev.aqua.client.phone.PhoneApps;
 import dev.aqua.client.phone.PhoneNotifications;
+import dev.aqua.client.social.audio.Voice;
 import dev.aqua.client.social.core.Call;
 import dev.aqua.client.social.core.ChatMessage;
 import dev.aqua.client.social.core.Crypto;
@@ -11,9 +12,13 @@ import dev.aqua.client.social.core.Friend;
 import dev.aqua.client.social.core.SocialCore;
 import dev.aqua.client.social.core.WebSocketTransport;
 import dev.aqua.client.social.ui.AppScreen;
+import dev.aqua.client.social.ui.CallsApp;
 import dev.aqua.client.social.ui.Emoji;
 import dev.aqua.client.social.ui.FriendsApp;
+import dev.aqua.client.social.ui.MessagesApp;
 import dev.aqua.client.social.ui.Picture;
+import dev.aqua.client.social.ui.VideoApp;
+import dev.aqua.client.social.video.Video;
 import dev.aqua.client.util.Problems;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -58,6 +63,8 @@ public final class SocialClient {
     private static boolean starting;
     private static int ticks;
     private static String find = "";
+    /** The incoming call that was announced. */
+    private static String rang = "";
     private static final List<Media> MEDIA = new ArrayList<>();
 
     /** Receives live media on the network thread. */
@@ -73,7 +80,12 @@ public final class SocialClient {
 
     public static void init() {
         Picture.init();
+        PhoneApps.register(new CallsApp());
+        PhoneApps.register(new MessagesApp());
+        PhoneApps.register(new VideoApp());
         PhoneApps.register(new FriendsApp());
+        addMedia(Voice.get());
+        addMedia(Video.get());
         ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
             // The keys are made and read only once the network was used before, or when an app is opened.
             if (Files.exists(dir().resolve("social.json"))) {
@@ -143,6 +155,15 @@ public final class SocialClient {
         SocialCore c = core;
         if (c == null) {
             return;
+        }
+        Call now = c.call();
+        Voice.get().update(now);
+        Video.get().update(now, Voice.get().muted());
+        if (now != null && now.phase() == Call.Phase.INCOMING && !now.id().equals(rang)) {
+            rang = now.id();
+            Call in = now;
+            notify(in.video() ? "facetime" : "phone", in.name(), in.video() ? "Incoming video call" : "Incoming call",
+                    () -> open(in.video() ? "facetime" : "phone"));
         }
         if (++ticks % 20 == 0) {
             Where w = where(mc);
