@@ -663,7 +663,7 @@ public final class AuditSection extends Section {
         ticks(10);
         visible("nametags", "Nametags restyle a player's tag", 10, 0.2, 0, 0.8, 0.6, 0.003);
         visible("nametag_style", "The larger nametag style shows", 10, 0.2, 0, 0.8, 0.6, 0.001);
-        visible("skeleton", "Skeleton shows the bones", 10, 0.2, 0, 0.8, 1, 0.003);
+        visible("skeleton", "Skeleton shows the bones", 10, 0.4, 0.45, 0.5, 0.7, 0.02);
         context.runOnClient(mc -> mc.world.removeEntity(-777, net.minecraft.entity.Entity.RemovalReason.DISCARDED));
         context.runOnClient(mc -> Aqua.modules().byId("nametags").resetToDefaults());
 
