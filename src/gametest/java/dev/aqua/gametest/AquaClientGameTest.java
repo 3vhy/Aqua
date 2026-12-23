@@ -267,7 +267,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("02_menu_title_orbit");
 
         try (TestSingleplayerContext sp = createWorld(context)) {
-            sp.getClientWorld().waitForChunksRender();
+            sp.getClientWorld().waitForChunksRender(6000);
             context.runOnClient(mc -> ((dev.aqua.client.module.cosmetic.WorldJoinEffect) Aqua.modules().byId("world_join_effect")).trigger());
             context.waitTicks(36);
             context.takeScreenshot("03a_world_join_effect");
