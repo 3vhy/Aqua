@@ -60,7 +60,7 @@ public final class VrMode extends Module {
     public VrMode() {
         super("vr_mode", "VR Mode", "A home around you with apps on glass windows. Works on a normal monitor and with a headset through Vivecraft",
                 Category.PHONE, false, "quest", "oculus", "vision", "headset", "home", "browser", "google", "youtube", "cinema", "3d", "vivecraft");
-        defaultKey(GLFW.GLFW_KEY_H);
+        defaultKey(GLFW.GLFW_KEY_O);
     }
 
     static VrMode get() {

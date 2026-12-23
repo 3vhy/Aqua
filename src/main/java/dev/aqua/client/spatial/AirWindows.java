@@ -31,8 +31,8 @@ public final class AirWindows extends Module {
     }
 
     public final KeySetting openKey = add(new KeySetting("open_key", "Open the menu in the air").withDefault("KEYSYM:" + GLFW.GLFW_KEY_K));
-    public final KeySetting recentreKey = add(new KeySetting("recentre_key", "Bring windows back in front").withDefault("KEYSYM:" + GLFW.GLFW_KEY_J));
-    public final KeySetting pointerKey = add(new KeySetting("pointer_key", "Pointing on / off").withDefault("KEYSYM:" + GLFW.GLFW_KEY_N));
+    public final KeySetting recentreKey = add(new KeySetting("recentre_key", "Bring windows back in front").withDefault("KEYSYM:" + GLFW.GLFW_KEY_PERIOD));
+    public final KeySetting pointerKey = add(new KeySetting("pointer_key", "Pointing on / off").withDefault("KEYSYM:" + GLFW.GLFW_KEY_COMMA));
     public final EnumSetting<Pointer> pointer = add(new EnumSetting<>("pointer", "Click windows", Pointer.LOOK)
             .describe("When your clicks go to a window instead of the game. With 'While I hold the key' the pointing key above has to be held."));
     public final NumberSetting distance = add(new NumberSetting("distance", "Distance", 2.4, 1.2, 5, 0.1).unit(" blocks")

@@ -5,10 +5,15 @@
   "name": "Aqua Client Game Tests",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["dev.aqua.gametest.AquaClientGameTest"]
+    "fabric-client-gametest": [
+      "dev.aqua.gametest.AquaClientGameTest"
+    ]
   },
   "depends": {
     "aqua": "*",
     "fabric-client-gametest-api-v1": "*"
-  }
+  },
+  "mixins": [
+    "aqua-gametest.mixins.json"
+  ]
 }
