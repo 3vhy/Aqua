@@ -419,7 +419,7 @@ public final class SpatialSection extends Section {
         shot("vr_stars_glass");
         command("gamemode survival @a");
         ticks(3);
-        command("damage @a 1 minecraft:generic");
+        command("damage @p 1 minecraft:generic");
         ticks(40);
         check(on(mc -> !dev.aqua.client.spatial.vr.VrHome.enclosed()), "Taking damage brings the world back");
         check(on(mc -> Windows.pointed() == null), "After damage the clicks belong to the game");
