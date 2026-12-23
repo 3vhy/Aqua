@@ -193,11 +193,11 @@ final class CardsScene extends Scene {
 
     @Override
     protected void draw(Stage s) {
-        // The table.
+        // The table. Turned shapes close themselves with flat lids: those stay below the cloth.
         Mesh m = s.solid();
         m.mat(Material.CLOTH).lathe(0, 0.2f, new float[][]{{3.75f, 0.3f}, {0, 0.3f}}, 64, 0xFF39B98F);
-        m.mat(Material.LACQUER).lathe(0, 0.2f, new float[][]{{3.72f, 0.3f}, {3.78f, 0.38f}, {3.9f, 0.4f}, {4.02f, 0.36f}, {4.06f, 0.26f}, {4.0f, 0.12f}, {3.8f, 0.06f}, {0, 0.06f}}, 64, 0xFFF3E6D2);
-        m.mat(Material.GOLD).lathe(0, 0.2f, new float[][]{{4.04f, 0.3f}, {4.09f, 0.26f}, {4.04f, 0.22f}}, 64, GOLD);
+        m.mat(Material.LACQUER).lathe(0, 0.2f, new float[][]{{3.72f, 0.24f}, {3.72f, 0.3f}, {3.78f, 0.38f}, {3.9f, 0.4f}, {4.02f, 0.36f}, {4.06f, 0.26f}, {4.0f, 0.12f}, {3.8f, 0.06f}, {0, 0.06f}}, 64, 0xFFF3E6D2);
+        m.mat(Material.GOLD).lathe(0, 0.2f, new float[][]{{4.0f, 0.23f}, {4.04f, 0.3f}, {4.09f, 0.26f}, {4.04f, 0.22f}}, 64, GOLD);
         s.shadow(0, 0.012f, 0.3f, 3.6f, 3.0f, 0.3f);
         int n = people.size();
         if (t < SPREAD) {

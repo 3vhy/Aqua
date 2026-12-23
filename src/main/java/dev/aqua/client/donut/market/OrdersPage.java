@@ -68,10 +68,11 @@ final class OrdersPage extends Page {
 
     @Override
     void draw(Kit k, float x, float y, float w, float h) {
+        // First the field: what is typed in this frame counts for the button beside it.
+        search = k.field("orders.search", x, y, w - 122, 34, search, "Item people are buying", 60, Icon.SEARCH, t -> search = t, this::open);
         String line = DonutLink.fill(DonutHub.get().orderSearch.get(), search);
         DonutLink.Refusal no = DonutLink.refusal(line);
         boolean ok = !search.isBlank() && (no == null || no == DonutLink.Refusal.DOUBLE);
-        search = k.field("orders.search", x, y, w - 122, 34, search, "Item people are buying", 60, Icon.SEARCH, t -> search = t, this::open);
         if (k.button("orders.find", x + w - 112, y, 112, 34, "Find", Icon.SEARCH, Kit.Style.GLASS, ok, search.isBlank() ? "Type an item first" : ok ? "Sends /" + line + " once" : no.text)) {
             open(search);
         }

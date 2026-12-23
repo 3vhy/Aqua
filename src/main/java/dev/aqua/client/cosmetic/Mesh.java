@@ -547,7 +547,8 @@ public final class Mesh {
 
     /**
      * A turned shape around the Y axis: {@code profile} is a list of {radius, y} points from one end
-     * to the other. Consecutive equal points make a hard edge. Ends are closed with flat caps.
+     * to the other. Consecutive equal points make a hard edge. Ends are closed with flat caps, unless the
+     * profile comes back to its first point: that is a ring with a hole.
      */
     public void lathe(float cx, float cz, float[][] profile, int seg, int c) {
         lathe(cx, cz, profile, seg, i -> c);
@@ -573,6 +574,14 @@ public final class Mesh {
             ny2[i] = l < 1e-6f ? 0 : -dr / l;
         }
         float dir = profile[n - 1][1] >= profile[0][1] ? 1f : -1f;
+        if (n > 2 && same(profile[0], profile[n - 1])) {
+            // A ring: which way is out follows from the way round the profile goes.
+            float area = 0;
+            for (int i = 0; i < n - 1; i++) {
+                area += profile[i][0] * profile[i + 1][1] - profile[i + 1][0] * profile[i][1];
+            }
+            dir = area >= 0 ? 1f : -1f;
+        }
         for (int s = 0; s < seg; s++) {
             double a0 = Math.PI * 2 * s / seg, a1 = Math.PI * 2 * (s + 1) / seg;
             float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
@@ -586,7 +595,7 @@ public final class Mesh {
                 lv(cx, cz, q, c1, s1, nr[i + 1] * dir, ny2[i + 1] * dir, color.applyAsInt(i + 1));
                 lv(cx, cz, q, c0, s0, nr[i + 1] * dir, ny2[i + 1] * dir, color.applyAsInt(i + 1));
             }
-            for (int end : new int[]{0, n - 1}) {
+            for (int end : same(profile[0], profile[n - 1]) ? new int[0] : new int[]{0, n - 1}) {
                 float[] p = profile[end];
                 if (p[0] > 1e-4f) {
                     tri(cx, p[1], cz, cx + c0 * p[0], p[1], cz + s0 * p[0], cx + c1 * p[0], p[1], cz + s1 * p[0], color.applyAsInt(end), 0.9f);

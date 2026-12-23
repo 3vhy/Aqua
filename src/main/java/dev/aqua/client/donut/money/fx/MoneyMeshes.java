@@ -137,8 +137,8 @@ public final class MoneyMeshes {
                 return dev.aqua.client.render.Colors.lerp(a, b, band * 0.8f);
             });
             if (rings) {
-                m.mat(new Material(0.3f, 0.5f, 0.35f, 0.3f)).lathe(0, 0, new float[][]{{5.2f, 0}, {6f, 0.06f}, {6.6f, 0}}, 48, b);
-                m.lathe(0, 0, new float[][]{{6.9f, 0}, {7.6f, 0.05f}}, 48, a);
+                m.mat(new Material(0.3f, 0.5f, 0.35f, 0.3f)).lathe(0, 0, new float[][]{{5.2f, 0}, {6f, 0.06f}, {6.6f, 0}, {6f, -0.06f}, {5.2f, 0}}, 48, b);
+                m.lathe(0, 0, new float[][]{{6.9f, 0}, {7.3f, 0.05f}, {7.6f, 0}, {7.3f, -0.05f}, {6.9f, 0}}, 48, a);
             }
         });
     }

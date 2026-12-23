@@ -89,7 +89,7 @@ pre{margin:12px 0 0;overflow-x:auto}
 pre code{display:block;padding:10px 12px;border-radius:10px;overflow-wrap:normal;white-space:pre}
 footer{padding:22px max(5vw,16px) 36px;color:var(--muted);font-size:14px;text-align:center}
 
-@media(max-width:1000px){.pages{grid-template-columns:minmax(0,1fr)}.page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 22px}.page ul{grid-column:2;grid-row:1/4;display:flex;flex-wrap:wrap;gap:6px 8px}.page li{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}}
+@media(max-width:900px){.pages{grid-template-columns:minmax(0,1fr)}.page{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 22px}.page ul{grid-column:2;grid-row:1/4;display:flex;flex-wrap:wrap;gap:6px 8px}.page li{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:14px}}
 @media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.get{min-width:0}.cards{grid-template-columns:minmax(0,1fr)}.page{grid-template-columns:minmax(0,1fr)}.page ul{grid-column:auto;grid-row:auto;margin-top:6px}}
 @media(max-width:520px){.brand img{width:56px;height:56px}.bar{flex-wrap:wrap}.cap{flex-basis:100%;order:2}.nav{order:1;margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.dl,.dots i{transition:none}.strip{scroll-behavior:auto}}
@@ -215,11 +215,12 @@ footer{padding:22px max(5vw,16px) 36px;color:var(--muted);font-size:14px;text-al
   const NAME = '@@JAR@@';
   const SHA = '@@SHA256@@';
   const CAPS = [
-    ['The orbit.', 'Turn to a page with the mouse or the arrow keys, or just start typing to search.'],
-    ['A page of cards.', 'Click a card to switch the module; right-click it for its settings.'],
-    ['Settings sheets.', 'Looks like Wings get a live 3D preview of your character.'],
-    ['Make the HUD yours.', 'Any accent colour, a status bar, inline coordinates, keystrokes and the custom hotbar.'],
-    ['The HUD editor.', 'Drag and snap elements, scroll to resize, right-click for an element’s settings.']
+    ['The menu.', 'Glass windows over the game. Turn pages in the sidebar or start typing to search.'],
+    ['In the air.', 'Press K and the menu stands in the world. It stays where you leave it.'],
+    ['VR mode.', 'A home around you with apps, on a normal monitor.'],
+    ['The phone.', 'In your left hand, usable while you walk.'],
+    ['Title screen.', 'Your character walks through a moving wallpaper.'],
+    ['Profile.', 'Your play time and what you use most, counted on your computer.']
   ];
 
   const link = document.getElementById('download');

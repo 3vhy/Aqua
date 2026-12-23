@@ -42,6 +42,23 @@ public final class AuditSection extends Section {
         }
         context.runOnClient(mc -> mc.options.hudHidden = false);
         noProblemsSince(before, "Audit");
+        if (part.equals("all") || part.contains("guard")) {
+            guard();
+        }
+    }
+
+    /** A window of Aqua that fails while it is drawn closes with a message; the game goes on. Last: it leaves an entry in the problem list. */
+    private void guard() {
+        int before = problems();
+        context.setScreen(() -> new net.minecraft.client.gui.screen.Screen(net.minecraft.text.Text.literal("broken")) {
+            @Override
+            public void render(net.minecraft.client.gui.DrawContext ctx, int mouseX, int mouseY, float delta) {
+                ctx.getMatrices().pushMatrix();
+                throw new IllegalStateException("on purpose, for the test");
+            }
+        });
+        ticks(10);
+        check(context.computeOnClient(mc -> mc.currentScreen == null && mc.world != null) && problems() > before, "A window that fails closes and the game goes on");
     }
 
     /** On a new install no key does two things. */
