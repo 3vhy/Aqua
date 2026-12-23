@@ -67,6 +67,7 @@ public final class WebBrowserModule extends Module {
 
     public static void addTo(List<Module> m) {
         m.add(new WebBrowserModule());
+        m.add(new WebMini());
     }
 
     private double lastVolume = 100;

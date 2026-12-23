@@ -1024,7 +1024,57 @@ public enum Icon {
             p.lineTo(17, 14);
             g.draw(p);
         }
+    },
+    /** A house (the browser's home button). */
+    WEB_HOME {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(3.5, 11.5);
+            p.lineTo(12, 4);
+            p.lineTo(20.5, 11.5);
+            p.moveTo(6, 10);
+            p.lineTo(6, 20);
+            p.lineTo(18, 20);
+            p.lineTo(18, 10);
+            g.draw(p);
+        }
+    },
+    /** A loudspeaker with waves. */
+    WEB_SOUND {
+        void draw(Graphics2D g) {
+            speaker(g);
+            g.draw(new Arc2D.Double(10.5, 8.5, 7, 7, -48, 96, Arc2D.OPEN));
+            g.draw(new Arc2D.Double(8, 5, 14, 14, -48, 96, Arc2D.OPEN));
+        }
+    },
+    /** A loudspeaker that is off. */
+    WEB_MUTED {
+        void draw(Graphics2D g) {
+            speaker(g);
+            g.draw(new Line2D.Double(16, 9.5, 21, 14.5));
+            g.draw(new Line2D.Double(21, 9.5, 16, 14.5));
+        }
+    },
+    /** A window with a small one in its corner (the mini player). */
+    WEB_MINI {
+        void draw(Graphics2D g) {
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(2.5, 4.5, 19, 15, 4, 4));
+            g.fill(new java.awt.geom.RoundRectangle2D.Double(11.5, 11.5, 7.5, 5.5, 2, 2));
+        }
     };
+
+    private static void speaker(Graphics2D g) {
+        Path2D p = new Path2D.Double();
+        p.moveTo(3, 9.5);
+        p.lineTo(6.5, 9.5);
+        p.lineTo(11.5, 5);
+        p.lineTo(11.5, 19);
+        p.lineTo(6.5, 14.5);
+        p.lineTo(3, 14.5);
+        p.closePath();
+        g.draw(p);
+    }
+
 
     abstract void draw(Graphics2D g);
 

@@ -4,6 +4,8 @@ import dev.aqua.client.web.WebAddress;
 import dev.aqua.client.web.WebDialog;
 import dev.aqua.client.web.WebEngine;
 import dev.aqua.client.web.WebMedia;
+import dev.aqua.client.web.WebMini;
+import dev.aqua.client.web.WebScreen;
 import dev.aqua.client.web.WebView;
 import org.lwjgl.glfw.GLFW;
 
@@ -30,6 +32,8 @@ public final class BrowserSection extends Section {
             server = s;
             WebAddress.allowLoopback(s.port());
             pages();
+            window();
+            realSites();
             for (String f : failures) {
                 System.out.println("[browser] FAILED " + f);
             }
@@ -225,6 +229,136 @@ public final class BrowserSection extends Section {
         expect(ProcessHandle.of(pids[1]).map(p -> !p.isAlive()).orElse(true), "Browser: the old watchdog is gone");
         on(WebView::close);
         expect(context.computeOnClient(mc -> WebEngine.views().isEmpty()), "Browser: closing a page lets it go");
+    }
+
+    // ------------------------------------------------------------------ the browser window and the mini player
+
+    private WebScreen screen() {
+        return context.computeOnClient(mc -> mc.currentScreen instanceof WebScreen w ? w : null);
+    }
+
+    private boolean page(java.util.function.Predicate<WebView> p) {
+        return context.computeOnClient(mc -> mc.currentScreen instanceof WebScreen w && w.page() != null && p.test(w.page()));
+    }
+
+    private void point(double cssX, double cssY) {
+        double[] at = context.computeOnClient(mc -> {
+            WebScreen w = (WebScreen) mc.currentScreen;
+            float[] r = w.pageRect();
+            double g = mc.getWindow().getScaleFactor();
+            return new double[]{(r[0] + cssX / w.page().width() * r[2]) * g, (r[1] + cssY / w.page().height() * r[3]) * g};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        ticks(2);
+    }
+
+    private void press() {
+        context.getInput().pressMouse(0);
+        ticks(2);
+    }
+
+    private void open(String address) {
+        context.getInput().holdControl();
+        context.getInput().pressKey(GLFW.GLFW_KEY_L);
+        context.getInput().releaseControl();
+        ticks(1);
+        context.getInput().typeChars(address);
+        ticks(1);
+        context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+    }
+
+    private void window() {
+        context.runOnClient(mc -> WebScreen.open());
+        ticks(12);
+        shot("browser_start");
+        open(server.url("/"));
+        expect(until(20, () -> page(v -> v.frame() > 3 && !v.loading() && v.title().equals("Aqua test page"))), "Web Browser: an address typed in the bar opens");
+        ticks(12);
+        String want = context.computeOnClient(mc -> {
+            WebScreen w = (WebScreen) mc.currentScreen;
+            double g = mc.getWindow().getScaleFactor();
+            return Math.round(w.pageRect()[2] * g) + "x" + Math.round(w.pageRect()[3] * g);
+        });
+        expect(until(5, () -> page(v -> size(v).equals(want))), "Web Browser: one page pixel per screen pixel (" + want + ")");
+        server.log.clear();
+        point(100, 445);
+        press();
+        expect(until(5, () -> server.logged("click 100,445 mouse") || server.logged("click 99,445 mouse") || server.logged("click 100,444 mouse")),
+                "Web Browser: clicks land where they should " + server.log);
+        point(100, 385);
+        press();
+        context.getInput().typeChars("glass");
+        expect(until(5, () -> server.logged("input glass")), "Web Browser: typing " + server.log);
+        context.getInput().scroll(-2);
+        expect(until(5, () -> server.logged("scroll")), "Web Browser: the wheel scrolls");
+        context.getInput().scroll(9);
+        ticks(8);
+        shot("browser_page");
+        point(165, 505);
+        press();
+        expect(until(8, () -> page(v -> v.title().equals("Pop-up")) && screen().tabs() == 2), "Web Browser: links that open a new tab do");
+        open(server.url("/dialogs"));
+        until(8, () -> page(v -> v.title().equals("Dialogs") && !v.loading()));
+        point(100, 100);
+        press();
+        until(5, () -> page(v -> v.dialog() != null));
+        ticks(4);
+        shot("browser_question");
+        context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+        until(5, () -> page(v -> v.dialog() != null && v.dialog().kind() == WebDialog.Kind.PROMPT));
+        ticks(4);
+        context.getInput().typeChars("Alex");
+        shot("browser_prompt");
+        context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+        expect(until(5, () -> server.logged("answers true Alex")), "Web Browser: questions are answered with the keyboard " + server.log);
+        open(server.url("/missing"));
+        ticks(20);
+        open("http://192.168.1.1");
+        expect(until(5, () -> page(v -> v.error() != null)), "Web Browser: a home network address is refused");
+        ticks(5);
+        shot("browser_refused");
+
+        // Video, then the mini player while walking.
+        open(server.url("/video"));
+        until(8, () -> page(v -> v.title().equals("Video") && !v.loading()));
+        point(100, 300);
+        press();
+        expect(until(6, () -> page(v -> v.media() != null && v.media().playing() && v.media().hasPicture())), "Web Browser: video plays");
+        ticks(6);
+        shot("browser_video");
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ticks(3);
+        expect(context.computeOnClient(mc -> mc.currentScreen == null), "Web Browser: Escape closes the window");
+        WebView v = context.computeOnClient(mc -> WebEngine.views().stream().filter(WebView::visible).findFirst().orElse(null));
+        expect(v != null && context.computeOnClient(mc -> WebMini.pinned(v)), "Mini Player: a playing video moves to the corner");
+        long f = context.computeOnClient(mc -> v.frame());
+        double x0 = context.computeOnClient(mc -> mc.player.getX() + mc.player.getZ());
+        context.getInput().holdKeyFor(o -> o.forwardKey, 20);
+        expect(context.computeOnClient(mc -> v.frame()) > f + 3 && Math.abs(context.computeOnClient(mc -> mc.player.getX() + mc.player.getZ()) - x0) > 1,
+                "Mini Player: keeps playing while you walk");
+        shot("browser_mini");
+        set("web_mini", "only_video", "false");
+        ticks(6);
+        shot("browser_mini_page");
+        set("web_mini", "only_video", "true");
+        context.runOnClient(mc -> WebMini.unpin());
+        ticks(2);
+        expect(context.computeOnClient(mc -> !v.visible()), "Mini Player: closed pages rest");
+        context.runOnClient(mc -> WebEngine.views().forEach(WebView::close));
+    }
+
+    /** Real sites, if this computer can reach them: reported, not required. */
+    private void realSites() {
+        for (String site : new String[]{"google.com", "youtube.com", "tiktok.com", "instagram.com"}) {
+            context.runOnClient(mc -> WebScreen.open(site));
+            view = context.computeOnClient(mc -> ((WebScreen) mc.currentScreen).page());
+            until(20, () -> get(v -> v.frame() > 2 && !v.loading() || v.error() != null));
+            ticks(30);
+            shot("browser_site_" + site.replace(".com", ""));
+            System.out.println("[browser] SITE " + site + ": url " + get(WebView::url) + ", title " + get(WebView::title) + ", error " + get(WebView::error));
+            context.runOnClient(mc -> mc.setScreen(null));
+            on(WebView::close);
+        }
     }
 
     private int lastScroll() {

@@ -43,6 +43,9 @@ public final class PageScripts {
     public static final String REPORTER = """
             (()=>{if(self.aquaOn)return;self.aquaOn=1;const top_=window===top,id=Math.random().toString(36).slice(2,8);
             const send=o=>{try{aquaHost(JSON.stringify(o))}catch(e){}};
+            if(top_){let ti='',wait=0;const title=()=>{wait=0;if(document.title!==ti){ti=document.title;send({title:ti.slice(0,300)})}};
+            const watch=()=>{title();new MutationObserver(()=>{if(!wait)wait=setTimeout(title,60)}).observe(document.head||document.documentElement,{childList:true,subtree:true,characterData:true})};
+            document.readyState==='loading'?addEventListener('DOMContentLoaded',watch):watch()}
             let cur='',last='',timer=0;const media=new Set();
             const cursor=e=>{const t=e.composedPath()[0];if(!(t instanceof Element))return;let c=getComputedStyle(t).cursor;
             if(c==='auto'){c=t.closest('a[href]')?'pointer':t.matches('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=image]):not([type=color]),textarea,[contenteditable=""],[contenteditable=true]')?'text':'default'}

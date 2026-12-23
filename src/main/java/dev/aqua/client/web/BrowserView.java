@@ -368,6 +368,8 @@ final class BrowserView implements WebView {
                     send("Page.stopScreencast");
                 }
                 if (window >= 0) {
+                    // A page in full screen has to leave it before its window can rest.
+                    l.send("Browser.setWindowBounds", "windowId", window, "bounds", Cdp.params("windowState", "normal"));
                     l.send("Browser.setWindowBounds", "windowId", window, "bounds", Cdp.params("windowState", "minimized"));
                 }
             }
@@ -435,6 +437,10 @@ final class BrowserView implements WebView {
                     back = b.get("url").getAsString().equals("about:blank") ? -1 : b.get("id").getAsInt();
                 }
                 backId = back;
+                String t = e.get(at).getAsJsonObject().get("title").getAsString();
+                if (!t.isEmpty()) {
+                    title = t;
+                }
                 forwardId = at + 1 < e.size() ? e.get(at + 1).getAsJsonObject().get("id").getAsInt() : -1;
             });
         }
@@ -546,7 +552,9 @@ final class BrowserView implements WebView {
                 return;
             }
             JsonObject o = JsonParser.parseString(p.get("payload").getAsString()).getAsJsonObject();
-            if (o.has("cursor")) {
+            if (o.has("title")) {
+                title = o.get("title").getAsString();
+            } else if (o.has("cursor")) {
                 cursor = o.get("cursor").getAsString();
             } else if (o.has("edit")) {
                 if (edits.size() < 64) {
@@ -1155,27 +1163,29 @@ final class BrowserView implements WebView {
 
     /** Carries a flick on after the finger is lifted. */
     private void glide(double x, double y) {
+        // Speed over the last moment; a finger that rested before lifting does not glide.
         long now = System.nanoTime();
         int n = Math.min(trailN, trailX.length);
+        int from = -1;
         for (int i = 1; i <= n; i++) {
             int j = Math.floorMod(trailN - i, trailX.length);
-            // Speed over the last tenth of a second.
-            if (now - trailT[j] > 60_000_000L || i == n) {
-                double dt = (now - trailT[j]) / 1e9;
-                if (dt > 0.18 || dt < 0.004) {
-                    return;
-                }
-                double vx = (trailX[j] - x) / dt, vy = (trailY[j] - y) / dt;
-                if (Math.hypot(vx, vy) > 220) {
-                    // Pages scroll one way at a time.
-                    boolean vertical = Math.abs(vy) >= Math.abs(vx);
-                    glideVx = vertical ? 0 : Math.max(-4000, Math.min(4000, vx));
-                    glideVy = vertical ? Math.max(-4000, Math.min(4000, vy)) : 0;
-                    wheelX = x;
-                    wheelY = y;
-                }
-                return;
+            if (now - trailT[j] > (i <= 2 ? 160_000_000L : 90_000_000L)) {
+                break;
             }
+            from = j;
+        }
+        if (from < 0) {
+            return;
+        }
+        double dt = Math.max(0.008, (now - trailT[from]) / 1e9);
+        double vx = (trailX[from] - x) / dt, vy = (trailY[from] - y) / dt;
+        if (Math.hypot(vx, vy) > 220) {
+            // Pages scroll one way at a time.
+            boolean vertical = Math.abs(vy) >= Math.abs(vx);
+            glideVx = vertical ? 0 : Math.max(-4000, Math.min(4000, vx));
+            glideVy = vertical ? Math.max(-4000, Math.min(4000, vy)) : 0;
+            wheelX = x;
+            wheelY = y;
         }
     }
 
