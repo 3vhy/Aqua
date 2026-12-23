@@ -253,7 +253,13 @@ public final class PhoneSection extends Section {
     private void wheel() {
         context.runOnClient(mc -> {
             PhoneOs.get().unlock();
-            PhoneOs.get().open("store");
+            for (int i = 0; i < 30; i++) {
+                var o = new com.google.gson.JsonObject();
+                o.addProperty("text", "Wheel " + i);
+                o.addProperty("time", 1_760_000_000_000L + i);
+                dev.aqua.client.phone.os.PhoneData.list("notes").add(o);
+            }
+            PhoneOs.get().open("notes");
             mc.player.getInventory().setSelectedSlot(3);
         });
         ticks(20);
@@ -280,6 +286,12 @@ public final class PhoneSection extends Section {
         check(context.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()) == 5, "Switched off, the wheel is the hotbar's again");
         set("phone", "hand_wheel", "true");
         context.runOnClient(mc -> {
+            var l = dev.aqua.client.phone.os.PhoneData.list("notes");
+            for (int i = l.size() - 1; i >= 0; i--) {
+                if (l.get(i).getAsJsonObject().get("text").getAsString().startsWith("Wheel ")) {
+                    l.remove(i);
+                }
+            }
             PhoneOs.get().goHome();
             mc.player.getInventory().setSelectedSlot(0);
         });

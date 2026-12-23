@@ -24,6 +24,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import dev.aqua.client.module.qol.TpMacro;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.util.Identifier;
@@ -58,14 +59,16 @@ public final class AquaClient implements ClientModInitializer {
         dev.aqua.client.net.Presence.init();
         dev.aqua.client.util.Stats.init();
 
-        HudElementRegistry.addLast(Identifier.of(MOD_ID, "hud"), (ctx, tick) -> {
+        // Before the subtitles: behind a chest or inventory those are drawn after the screen, and everything
+        // added last with them, which would put the HUD on top of the slots.
+        HudElementRegistry.attachElementBefore(VanillaHudElements.SUBTITLES, Identifier.of(MOD_ID, "hud"), (ctx, tick) -> {
             dev.aqua.client.hud.HudFallback.layerRan();
             long t0 = System.nanoTime();
             Aqua.hud.render(ctx);
             dev.aqua.client.hud.HudCost.add(dev.aqua.client.hud.HudCost.ELEMENTS, System.nanoTime() - t0);
             dev.aqua.client.hud.TpCountdown.render(ctx);
-            Aqua.notifications.render(ctx);
         });
+        HudElementRegistry.addLast(Identifier.of(MOD_ID, "notes"), (ctx, tick) -> Aqua.notifications.render(ctx));
         Hooks.registerVanillaHudReplacements();
 
         ClientTickEvents.END_CLIENT_TICK.register(AquaClient::tick);

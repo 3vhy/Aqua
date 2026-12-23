@@ -531,7 +531,24 @@ public final class Kit {
         if (width(help, 12.5f, Weight.REGULAR) <= max) {
             middle(help, cx, cy + 68, 12.5f, Weight.REGULAR, soft());
         } else {
-            paragraph(help, cx - max / 2f, cy + 59, max, 12.5f, Weight.REGULAR, soft());
+            // Two lines of about the same length, in the middle.
+            String[] words = help.split(" ");
+            int cut = 1;
+            float best = Float.MAX_VALUE;
+            for (int i = 1; i < words.length; i++) {
+                float a = width(String.join(" ", java.util.Arrays.copyOfRange(words, 0, i)), 12.5f, Weight.REGULAR);
+                float b = width(String.join(" ", java.util.Arrays.copyOfRange(words, i, words.length)), 12.5f, Weight.REGULAR);
+                if (Math.max(a, b) < best) {
+                    best = Math.max(a, b);
+                    cut = i;
+                }
+            }
+            if (best <= w - 20) {
+                middle(String.join(" ", java.util.Arrays.copyOfRange(words, 0, cut)), cx, cy + 68, 12.5f, Weight.REGULAR, soft());
+                middle(String.join(" ", java.util.Arrays.copyOfRange(words, cut, words.length)), cx, cy + 86, 12.5f, Weight.REGULAR, soft());
+            } else {
+                paragraph(help, cx - max / 2f, cy + 59, max, 12.5f, Weight.REGULAR, soft());
+            }
         }
     }
 

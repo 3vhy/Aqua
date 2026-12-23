@@ -56,7 +56,7 @@ abstract class Page {
     protected void nothing(Kit k, float x, float y, float w, float h, Icon icon, String title, String help, String label, String line) {
         k.message(x, y, w, h - 30, icon, title, help);
         float bw = Kit.buttonWidth(label, Icon.SERVER) + 12;
-        command(k, "nothing.open", x + (w - bw) / 2f, y + h / 2f + 50, bw, label, Icon.SERVER, Kit.Style.ACCENT, line);
+        command(k, "nothing.open", x + (w - bw) / 2f, y + h / 2f + 62, bw, label, Icon.SERVER, Kit.Style.ACCENT, line);
     }
 
     /** "Seen 4m ago". */
