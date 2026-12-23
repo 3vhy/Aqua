@@ -527,6 +527,14 @@ public final class PhoneSection extends Section {
             throw new AssertionError(e);
         }
         try {
+            // Apps from an earlier run in this folder would turn "Get" into "Open".
+            for (String id : new String[]{"hello", "broken", "sketch", "beats", "pairs", "words"}) {
+                context.runOnClient(mc -> Store.remove("pack_" + id));
+            }
+            waitUntil(() -> {
+                String[] left = config.resolve("apps").toFile().list((d, n) -> n.endsWith(".zip"));
+                return left == null || left.length == 0;
+            }, 100, "App Store: starts without extra apps");
             openFull();
             context.runOnClient(mc -> Store.useBase("http://127.0.0.1:" + web.getAddress().getPort() + "/"));
             open("store");
