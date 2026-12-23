@@ -113,17 +113,22 @@ final class LockView {
         }
         ui.text("Notifications", x + 6, top + 12, 16, Ui.S, Colors.withAlpha(0xFFFFFF, a));
         ui.disc("nclear", Icon.CLOSE, x + cw - 16, top + 12, 13, Colors.withAlpha(0xFFFFFF, 0.22f * a), Colors.withAlpha(0xFFFFFF, a), PhoneNotifications::clear);
-        Scroll s = ui.beginScroll(panel ? "nlist" : "llist", x, top + 34, cw, bottom - top - 34);
-        float y = 0;
-        for (int i = 0; i < all.size(); i++) {
-            PhoneNotifications.Entry e = all.get(i);
-            float yy = y - s.offset();
-            if (yy > -80 && yy < s.view()) {
-                card(ui, e, 0, y, cw, a, x, top + 34 + yy, i);
+        float list = top + 34, view = bottom - list;
+        if (all.size() * 74 <= view) {
+            // Everything fits: no scrolling, so a swipe that starts here still unlocks the phone.
+            for (int i = 0; i < all.size(); i++) {
+                card(ui, all.get(i), x, list + i * 74, cw, a, x, list + i * 74, i);
             }
-            y += 74;
+            return;
         }
-        ui.endScroll(s, y);
+        Scroll s = ui.beginScroll(panel ? "nlist" : "llist", x, list, cw, view);
+        for (int i = 0; i < all.size(); i++) {
+            float yy = i * 74 - s.offset();
+            if (yy > -80 && yy < s.view()) {
+                card(ui, all.get(i), 0, i * 74, cw, a, x, list + yy, i);
+            }
+        }
+        ui.endScroll(s, all.size() * 74);
     }
 
     private void card(Ui ui, PhoneNotifications.Entry e, float x, float y, float cw, float a, float ax, float ay, int i) {

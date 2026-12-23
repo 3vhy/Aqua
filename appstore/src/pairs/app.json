@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "pairs",
+  "name": "Pairs",
+  "version": "1.0.0",
+  "author": "Aqua",
+  "category": "Games",
+  "description": "Turn two cards at a time and find all the pairs in as few turns as you can. Three sizes, best results are kept.",
+  "colors": ["#2FC7B0", "#0E6F86"],
+  "dark": true
+}

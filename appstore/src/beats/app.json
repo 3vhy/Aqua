@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "beats",
+  "name": "Beats",
+  "version": "1.0.0",
+  "author": "Aqua",
+  "category": "Apps",
+  "description": "Tap squares to build a drum loop with a bass line and a melody. Change the speed, mix it up and keep your loop.",
+  "colors": ["#7A5CFF", "#2B1A8C"],
+  "dark": true
+}

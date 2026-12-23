@@ -11,7 +11,6 @@ import dev.aqua.client.web.WebView;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.util.Util;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.net.URI;
 
@@ -24,8 +23,6 @@ public final class WebPane {
             + "scrollBy({top:d*h*0.85,behavior:'smooth'});})(%d)";
 
     private final boolean mobile;
-    /** Pages that are dragged themselves (maps): pass the finger on as it is. */
-    private final boolean rawDrag;
     private String url;
     @Nullable private WebView view;
     private String failure = "";
@@ -37,15 +34,12 @@ public final class WebPane {
     private float x, y, w, h;
 
     // finger
-    private boolean pressed, sentDown, scrolling;
-    private float downX, downY, lastX, lastY, fling;
-    private long downAt;
+    private boolean pressed;
     private float hoverX = -1, hoverY = -1;
 
-    public WebPane(String url, boolean mobile, boolean rawDrag) {
+    public WebPane(String url, boolean mobile) {
         this.url = url;
         this.mobile = mobile;
-        this.rawDrag = rawDrag;
     }
 
     public String url() {
@@ -116,8 +110,7 @@ public final class WebPane {
                 view.setMuted(!on || muted);
             });
         }
-        pressed = scrolling = sentDown = false;
-        fling = 0;
+        pressed = false;
     }
 
     public void next(int dir) {
@@ -236,19 +229,10 @@ public final class WebPane {
 
     private void move(Ui u) {
         float ax = u.mx - x, ay = u.my - y;
-        if (pressed && !sentDown && !scrolling && System.currentTimeMillis() - downAt > 380) {
-            sentDown = true;
-            guard(() -> view.mouseDown(downX, downY, 0)); // a long press
-        }
         if (!pressed && u.mx >= 0 && ax >= 0 && ay >= 0 && ax < w && ay < h && (Math.abs(ax - hoverX) > 0.5f || Math.abs(ay - hoverY) > 0.5f)) {
             hoverX = ax;
             hoverY = ay;
             guard(() -> view.mouseMove(ax, ay));
-        }
-        if (Math.abs(fling) > 20 && !pressed) {
-            float d = fling * u.dt;
-            fling *= (float) Math.exp(-u.dt * 3.4f);
-            guard(() -> view.scroll(lastX, lastY, 0, d));
         }
     }
 
@@ -292,85 +276,32 @@ public final class WebPane {
         return view != null && px >= x && py >= y && px < x + w && py < y + h;
     }
 
+    /** A finger on a mobile page: the engine turns it into taps, scrolling and gliding. */
     public void down(float px, float py, int button) {
-        if (view == null) {
-            return;
-        }
-        fling = 0;
-        downX = lastX = px - x;
-        downY = lastY = py - y;
-        downAt = System.currentTimeMillis();
-        if (button != 0) {
-            guard(() -> {
-                view.mouseMove(downX, downY);
-                view.mouseDown(downX, downY, button);
-            });
-            return;
-        }
-        pressed = true;
-        scrolling = false;
-        sentDown = rawDrag || !mobile;
+        pressed = button == 0;
         guard(() -> {
-            view.mouseMove(downX, downY);
-            if (sentDown) {
-                view.mouseDown(downX, downY, 0);
-            }
+            view.mouseMove(px - x, py - y);
+            view.mouseDown(px - x, py - y, button);
         });
     }
 
     public void drag(float px, float py) {
-        if (!pressed || view == null) {
-            return;
-        }
-        float ax = px - x, ay = py - y, dy = ay - lastY, dx = ax - lastX;
-        if (!sentDown && !scrolling && Math.hypot(ax - downX, ay - downY) > 7) {
-            if (Math.abs(ay - downY) >= Math.abs(ax - downX)) {
-                scrolling = true;
-            } else {
-                sentDown = true;
-                guard(() -> view.mouseDown(downX, downY, 0));
-            }
-        }
-        lastX = ax;
-        lastY = ay;
-        if (scrolling) {
-            fling = fling * 0.6f - dy / Math.max(0.008f, dev.aqua.client.render.Anim.delta()) * 0.4f;
-            guard(() -> view.scroll(ax, ay, 0, -dy));
-        } else if (sentDown && (dx != 0 || dy != 0)) {
-            guard(() -> view.mouseMove(ax, ay));
+        if (pressed) {
+            guard(() -> view.mouseMove(px - x, py - y));
         }
     }
 
     public void up(float px, float py, int button) {
-        if (view == null) {
+        if (button == 0 && !pressed) {
             return;
         }
-        float ax = px - x, ay = py - y;
-        if (button != 0) {
-            guard(() -> view.mouseUp(ax, ay, button));
-            return;
+        if (button == 0) {
+            pressed = false;
         }
-        if (!pressed) {
-            return;
-        }
-        pressed = false;
-        if (scrolling) {
-            scrolling = false;
-            fling = Math.max(-4000, Math.min(4000, fling));
-            return;
-        }
-        boolean was = sentDown;
-        guard(() -> {
-            if (!was) {
-                view.mouseDown(ax, ay, 0);
-            }
-            view.mouseUp(ax, ay, 0);
-        });
-        sentDown = false;
+        guard(() -> view.mouseUp(px - x, py - y, button));
     }
 
     public void scroll(float px, float py, float dx, float dy) {
-        fling = 0;
         guard(() -> view.scroll(px - x, py - y, dx, dy));
     }
 
@@ -378,28 +309,16 @@ public final class WebPane {
         guard(() -> view.type(s));
     }
 
-    /** Keys that are not text (and shortcuts such as Ctrl+V) go to the page. */
+    /** Keys for the page; the characters they make arrive through {@link #type}. */
     public boolean key(KeyInput in) {
-        if (view == null) {
-            return false;
-        }
-        int k = in.key();
-        boolean special = k >= GLFW.GLFW_KEY_ENTER && k <= GLFW.GLFW_KEY_END && k != GLFW.GLFW_KEY_ESCAPE || k == GLFW.GLFW_KEY_KP_ENTER;
-        boolean ctrl = (in.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
-        if (ctrl && k == GLFW.GLFW_KEY_V) {
-            String clip = net.minecraft.client.MinecraftClient.getInstance().keyboard.getClipboard();
-            if (clip != null && !clip.isEmpty()) {
-                type(clip.length() > 4000 ? clip.substring(0, 4000) : clip);
-            }
-            return true;
-        }
-        if (!special && !ctrl) {
-            return true; // text arrives through type()
-        }
         guard(() -> {
-            view.key(k, in.modifiers(), true);
-            view.key(k, in.modifiers(), false);
+            view.key(in.key(), in.modifiers(), true);
+            view.key(in.key(), in.modifiers(), false);
         });
-        return true;
+        return view != null;
+    }
+
+    public boolean canGoBack() {
+        return view != null && view.canGoBack();
     }
 }

@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "sketch",
+  "name": "Sketch",
+  "version": "1.0.0",
+  "author": "Aqua",
+  "category": "Apps",
+  "description": "A drawing pad with pens, colours, an eraser and undo. Your last drawing is still there when you come back.",
+  "colors": ["#FFB84D", "#F2643D"],
+  "dark": false
+}

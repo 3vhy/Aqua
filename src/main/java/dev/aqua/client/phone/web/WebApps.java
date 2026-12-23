@@ -12,20 +12,20 @@ import java.util.Locale;
 
 /** Websites as apps: the ones that come with the phone and the ones you add. */
 public final class WebApps {
-    record Site(String id, String name, String url, SiteArt art, boolean dark, boolean videos, boolean rawDrag) {}
+    record Site(String id, String name, String url, SiteArt art, boolean dark, boolean videos) {}
 
     private static final List<Site> SITES = List.of(
-            new Site("youtube", "YouTube", "https://m.youtube.com/", SiteArt.VIDEO, false, false, false),
-            new Site("shorts", "Shorts", "https://m.youtube.com/shorts", SiteArt.SHORT, true, true, false),
-            new Site("tiktok", "TikTok", "https://www.tiktok.com/", SiteArt.DANCE, true, true, false),
-            new Site("instagram", "Instagram", "https://www.instagram.com/", SiteArt.PHOTO, false, false, false),
-            new Site("google", "Google", "https://www.google.com/", SiteArt.SEARCH, false, false, false),
-            new Site("maps", "Maps", "https://www.google.com/maps", SiteArt.MAP, false, false, true),
-            new Site("discord", "Discord", "https://discord.com/app", SiteArt.CHAT, true, false, false),
-            new Site("twitch", "Twitch", "https://m.twitch.tv/", SiteArt.LIVE, true, false, false),
-            new Site("reddit", "Reddit", "https://www.reddit.com/", SiteArt.BOARD, false, false, false),
-            new Site("wikipedia", "Wikipedia", "https://en.m.wikipedia.org/", SiteArt.WIKI, false, false, false),
-            new Site("mcwiki", "Minecraft Wiki", "https://minecraft.wiki/", SiteArt.BLOCK, false, false, false));
+            new Site("youtube", "YouTube", "https://m.youtube.com/", SiteArt.VIDEO, false, false),
+            new Site("shorts", "Shorts", "https://m.youtube.com/shorts", SiteArt.SHORT, true, true),
+            new Site("tiktok", "TikTok", "https://www.tiktok.com/", SiteArt.DANCE, true, true),
+            new Site("instagram", "Instagram", "https://www.instagram.com/", SiteArt.PHOTO, false, false),
+            new Site("google", "Google", "https://www.google.com/", SiteArt.SEARCH, false, false),
+            new Site("maps", "Maps", "https://www.google.com/maps", SiteArt.MAP, false, false),
+            new Site("discord", "Discord", "https://discord.com/app", SiteArt.CHAT, true, false),
+            new Site("twitch", "Twitch", "https://m.twitch.tv/", SiteArt.LIVE, true, false),
+            new Site("reddit", "Reddit", "https://www.reddit.com/", SiteArt.BOARD, false, false),
+            new Site("wikipedia", "Wikipedia", "https://en.m.wikipedia.org/", SiteArt.WIKI, false, false),
+            new Site("mcwiki", "Minecraft Wiki", "https://minecraft.wiki/", SiteArt.BLOCK, false, false));
 
     private static final int[] COLORS = {0xFF3478F6, 0xFFFF9F0A, 0xFF34A853, 0xFFAF52DE, 0xFFFF375F, 0xFF30B0C7, 0xFF8E6E53, 0xFF5E5CE6};
     static final int MAX = 40;
@@ -34,7 +34,7 @@ public final class WebApps {
 
     public static void register() {
         for (Site s : SITES) {
-            PhoneApps.register(new WebApp(s.id, s.name, s.url, s.art, 0, s.dark, s.videos, s.rawDrag));
+            PhoneApps.register(new WebApp(s.id, s.name, s.url, s.art, 0, s.dark, s.videos));
         }
         for (JsonElement e : PhoneData.list("sites")) {
             if (e.isJsonObject()) {
@@ -48,7 +48,7 @@ public final class WebApps {
     }
 
     private static PhoneApp app(String id, String name, String url) {
-        return new WebApp(id, name, url, SiteArt.LETTER, COLORS[Math.floorMod(PhoneWeb.host(url).hashCode(), COLORS.length)], false, false, false);
+        return new WebApp(id, name, url, SiteArt.LETTER, COLORS[Math.floorMod(PhoneWeb.host(url).hashCode(), COLORS.length)], false, false);
     }
 
     /** Puts any website on the home screen. Returns its app id, or null when there are too many. */

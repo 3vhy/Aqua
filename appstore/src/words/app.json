@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "words",
+  "name": "Five Letters",
+  "version": "1.0.0",
+  "author": "Aqua",
+  "category": "Games",
+  "description": "Guess the hidden word in six tries. Green letters are in the right place, yellow ones belong somewhere else.",
+  "colors": ["#63C46E", "#1F7A4C"],
+  "dark": true
+}

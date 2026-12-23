@@ -9,30 +9,49 @@ import dev.aqua.client.render.R2D;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
+import org.jetbrains.annotations.Nullable;
 
 /** A website as an app of its own: the page fills the screen below the status bar. */
 public class WebApp extends UiApp {
-    private final String url;
-    private final SiteArt art;
+    protected String url;
+    @Nullable private final SiteArt art;
     private final int color;
     private final boolean dark, videos;
     protected final WebPane pane;
-    private boolean menu;
+    protected boolean menu;
     private boolean inPage;
 
-    WebApp(String id, String name, String url, SiteArt art, int color, boolean dark, boolean videos, boolean rawDrag) {
+    WebApp(String id, String name, String url, SiteArt art, int color, boolean dark, boolean videos) {
         super(id, name, Icon.GLOBE, art.top, art.bottom);
         this.url = url;
         this.art = art;
         this.color = color;
         this.dark = dark;
         this.videos = videos;
-        this.pane = new WebPane(url, true, rawDrag);
+        this.pane = new WebPane(url, true);
+    }
+
+    /** A page with its own icon. */
+    protected WebApp(String id, String name, int top, int bottom, boolean dark) {
+        super(id, name, Icon.GLOBE, top, bottom);
+        this.url = "";
+        this.art = null;
+        this.color = 0;
+        this.dark = dark;
+        this.videos = false;
+        this.pane = new WebPane("", true);
+    }
+
+    /** True for a page on the internet, false for one that lives inside the phone. */
+    protected boolean site() {
+        return true;
     }
 
     @Override
     public void drawIcon(DrawContext ctx, float x, float y, float size, float alpha) {
-        art.draw(ctx, x, y, size, alpha, name(), color);
+        if (art != null) {
+            art.draw(ctx, x, y, size, alpha, name(), color);
+        }
     }
 
     @Override
@@ -67,9 +86,12 @@ public class WebApp extends UiApp {
             if (menu) {
                 u.tap("menuoff", 0, 0, u.w, u.h, () -> menu = false);
             }
-            Icon[] icons = {Icon.CHEVRON_LEFT, Icon.CHEVRON_RIGHT, Icon.RESET, pane.muted() ? Icon.PLAY : Icon.PAUSE, Icon.EXPORT, Icon.POWER};
-            String[] names = {"Back", "Forward", "Reload", pane.muted() ? "Sound on" : "Sound off", "Open outside", "Start page"};
-            Runnable[] runs = {pane::back, pane::forward, pane::reload, () -> pane.mute(!pane.muted()), () -> WebPane.outside(pane.url()), () -> pane.navigate(url)};
+            boolean m = pane.muted(), site = site();
+            Icon sound = m ? Icon.PLAY : Icon.PAUSE;
+            Icon[] icons = site ? new Icon[]{Icon.CHEVRON_LEFT, Icon.CHEVRON_RIGHT, Icon.RESET, sound, Icon.EXPORT, Icon.POWER} : new Icon[]{Icon.RESET, sound};
+            String[] names = site ? new String[]{"Back", "Forward", "Reload", m ? "Sound on" : "Sound off", "Open outside", "Start page"} : new String[]{"Start again", m ? "Sound on" : "Sound off"};
+            Runnable mute = () -> pane.mute(!m);
+            Runnable[] runs = site ? new Runnable[]{pane::back, pane::forward, pane::reload, mute, () -> WebPane.outside(pane.url()), () -> pane.navigate(url)} : new Runnable[]{pane::reload, mute};
             float w = 190, h = icons.length * 44 + 12, x = -w * (1 - a) + 10 * a;
             float my = Math.min(y - 60, u.h - h - 40);
             my = Math.max(u.top, my);
@@ -80,7 +102,7 @@ public class WebApp extends UiApp {
             for (int i = 0; i < icons.length; i++) {
                 float ry = my + 6 + i * 44;
                 Runnable r = runs[i];
-                boolean keep = i == 3;
+                boolean keep = r == mute;
                 boolean down = u.tap("m" + i, x + 6, ry, w - 12, 44, () -> {
                     r.run();
                     menu = keep;
@@ -181,7 +203,7 @@ public class WebApp extends UiApp {
             menu = false;
             return true;
         }
-        if (pane.live() && !PhoneWeb.host(pane.url()).equals(PhoneWeb.host(url)) || pane.live() && pane.url().length() > url.length() + 1) {
+        if (pane.canGoBack()) {
             pane.back();
             return true;
         }

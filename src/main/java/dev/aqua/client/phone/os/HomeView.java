@@ -35,7 +35,7 @@ import java.util.Map;
 final class HomeView {
     private static final List<String> DOCK = List.of("phone", "messages", "browser", "music", "camera", "store");
     private static final List<String> FIRST = List.of("facetime", "friends", "youtube", "shorts", "tiktok", "instagram", "photos", "maps", "discord", "twitch",
-            "google", "weather", "clock", "calendar", "notes", "calculator", "compass", "settings");
+            "google", "weather", "clock", "calendar", "notes", "calculator", "compass", "settings", "g2048", "gsnake", "gblocks", "ghopper", "gmines");
 
     private final PhoneOs os;
     private final Spring page = new Spring(Motion.STANDARD);
@@ -261,7 +261,7 @@ final class HomeView {
             float bx = x - 2, by = y - 2;
             R2D.circle(ui.ctx, bx, by, 10.5f, 0xF0E6E6EA);
             R2D.round(ui.ctx, bx - 5, by - 1, 10, 2, 1, 0xFF1A1A1D);
-            ui.tap("rm" + id, bx - 14, by - 14, 28, 28, () -> ui.confirm("Remove " + app.name() + "?", "You can get it back at any time.", "Remove", true, () -> {
+            ui.tap("rm" + id, bx - 14, by - 14, 28, 28, () -> ui.confirm("Remove " + app.name() + "?", Store.installed(id) ? Store.removeText(id) : "You can add it again in the Browser.", "Remove", true, () -> {
                 rects.remove(id);
                 remove(id);
             }));

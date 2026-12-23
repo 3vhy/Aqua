@@ -38,7 +38,7 @@ public final class BrowserApp extends UiApp {
         String logged = "";
 
         Tab(String url) {
-            pane = url == null ? null : new WebPane(url, true, false);
+            pane = url == null ? null : new WebPane(url, true);
         }
     }
 
@@ -155,7 +155,7 @@ public final class BrowserApp extends UiApp {
     private void navigate(String to) {
         Tab t = tab();
         if (t.pane == null) {
-            t.pane = new WebPane(PhoneWeb.address(to), true, false);
+            t.pane = new WebPane(PhoneWeb.address(to), true);
         } else {
             t.pane.navigate(to);
         }

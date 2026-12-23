@@ -73,6 +73,11 @@ processResources {
                 'minecraft_version': project.minecraft_version,
                 'loader_version': project.loader_version
     }
+    // The phone's app store works without internet: its list and apps come with the mod (tools/pack_apps.py).
+    from('appstore') {
+        include 'catalog.json', 'packs/**', 'icons/**'
+        into 'assets/aqua/appstore'
+    }
 }
 
 def targetJavaVersion = 21
