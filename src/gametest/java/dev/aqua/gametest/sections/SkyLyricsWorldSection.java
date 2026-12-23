@@ -119,7 +119,9 @@ public final class SkyLyricsWorldSection extends Section {
                 check(Math.abs((got[0] + got[2]) / 2 - mid[0]) < w * 0.01, "The text is centred where you looked when placing it");
             }
             double[] l0 = project(left, w, h), r0 = project(right, w, h);
-            double off = l0 == null || r0 == null ? 999 : Math.max(Math.hypot(got[0] - l0[0], got[1] - l0[1]), Math.hypot(got[2] - r0[0], got[3] - r0[1]));
+            // An end past the edge of the picture cannot be measured; the other one can.
+            boolean lIn = l0 != null && l0[0] > 6 && l0[0] < w - 6, rIn = r0 != null && r0[0] > 6 && r0[0] < w - 6;
+            double off = !lIn && !rIn ? 999 : Math.max(lIn ? Math.hypot(got[0] - l0[0], got[1] - l0[1]) : 0, rIn ? Math.hypot(got[2] - r0[0], got[3] - r0[1]) : 0);
             dev.aqua.client.AquaClient.LOGGER.info(String.format(Locale.ROOT, "[sky] view %d ends seen at %.0f,%.0f and %.0f,%.0f, fixed points at %.0f,%.0f and %.0f,%.0f, %.0f pixels", i, got[0], got[1], got[2], got[3], l0 == null ? -1 : l0[0], l0 == null ? -1 : l0[1], r0 == null ? -1 : r0[0], r0 == null ? -1 : r0[1], got[4]));
             check(got[4] > 300 && off < w * 0.02, String.format(Locale.ROOT, "Sky Lyrics, view %d (yaw %.0f, pitch %.0f, at %.0f %.0f): an end of the text is %.0f px from where a fixed object would be", i, v[2], v[3], v[0], v[1], off));
             worst = Math.max(worst, off);
