@@ -28,7 +28,7 @@ import net.minecraft.util.math.RotationAxis;
 /** Draws the phone in your hand in first person, with the arm that holds it. */
 public final class PhoneHand {
     /** Blocks per millimetre at size 1. */
-    private static final float SCALE = 0.0030f;
+    private static final float SCALE = 0.0045f;
     /** 1 while the touch key is held: the phone comes closer and turns to you. */
     private static final Spring NEAR = new Spring(new Motion(0.40f, 0.88f));
 
@@ -54,15 +54,15 @@ public final class PhoneHand {
         float side = arm(player) == Arm.LEFT ? -1 : 1;
         float near = NEAR.target(m.touching() ? 1 : 0).get();
         float open = model.folds() ? PhoneState.open() : 0;
-        float size = m.size.get().floatValue() * SCALE * (model.folds() ? 1.05f - 0.12f * open : 1);
+        float size = m.size.get().floatValue() * SCALE * (model.folds() ? 0.92f - 0.14f * open : 1);
         float aspect = (float) MinecraftClient.getInstance().getWindow().getFramebufferWidth()
                 / Math.max(1, MinecraftClient.getInstance().getWindow().getFramebufferHeight());
         // Narrow windows: move towards the middle so that the phone stays in view.
         float reach = Math.min(1, aspect / 1.7f);
         ms.push();
         float hidden = 1 - in;
-        float x = side * ((0.50f + 0.10f * open) * reach - 0.12f * near) + m.handX.get().floatValue() * 0.4f;
-        float y = -0.20f + 0.075f * near + m.handY.get().floatValue() * 0.3f - hidden * 0.75f;
+        float x = side * ((0.55f + 0.10f * open) * reach - 0.16f * near) + m.handX.get().floatValue() * 0.4f;
+        float y = -0.25f + 0.10f * near + m.handY.get().floatValue() * 0.3f - hidden * 0.95f;
         float z = -0.82f + 0.10f * near;
         ms.translate(x, y, z);
         ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-side * (19f - 9f * near) + m.tilt.get().floatValue() - side * hidden * 35));
@@ -98,7 +98,7 @@ public final class PhoneHand {
         float hx = open > 0.02f ? side * half * 0.45f * open : side * half * 0.10f;
         ms.translate(hx, 34, back + 2.2f * px);
         ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(side * -24));
-        ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-38));
+        ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(34));
         ms.scale(16 * px, 16 * px, 16 * px);
         // The arm part hangs from the shoulder at (5, 2) with the hand at the bottom; turn it upside down
         // so that the hand is up here and the shoulder is below the screen.

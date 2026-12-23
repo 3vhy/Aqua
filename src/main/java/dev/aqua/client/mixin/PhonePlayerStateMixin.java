@@ -17,7 +17,7 @@ public abstract class PhonePlayerStateMixin {
     @Inject(method = "updateRenderState(Lnet/minecraft/entity/PlayerLikeEntity;Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;F)V",
             at = @At("TAIL"), require = 0)
     private void aqua$phoneInstead(net.minecraft.entity.PlayerLikeEntity player, PlayerEntityRenderState state, float tickProgress, CallbackInfo ci) {
-        if (PhoneHandFeature.amount(state) > 0.25f && !PhoneHandFeature.hide) {
+        if (PhoneHandFeature.amount(state) > 0.25f) {
             if (PhoneHand.arm(MinecraftClient.getInstance().player) == Arm.LEFT) {
                 state.leftHandItemState.clear();
             } else {

@@ -9,9 +9,16 @@ public final class BuiltIn {
     private BuiltIn() {}
 
     private static final ClockApp CLOCK = new ClockApp();
+    private static final CalendarApp CALENDAR = new CalendarApp();
 
     public static void register() {
         PhoneApps.register(CLOCK);
+        PhoneApps.register(CALENDAR);
+        PhoneApps.register(new MusicApp());
+        PhoneApps.register(new CameraApp());
+        PhoneApps.register(new PhotosApp());
+        PhoneApps.register(new CompassApp());
+        PhoneApps.register(new SettingsApp());
         PhoneApps.register(new NotesApp());
         PhoneApps.register(new CalculatorApp());
         PhoneApps.register(new WeatherApp());
@@ -21,5 +28,6 @@ public final class BuiltIn {
 
     public static void tick() {
         CLOCK.run();
+        CALENDAR.run();
     }
 }

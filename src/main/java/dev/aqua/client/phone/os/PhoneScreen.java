@@ -38,6 +38,8 @@ public final class PhoneScreen extends Screen {
     private final Spring yaw = new Spring(new Motion(0.55f, 0.62f));
     private final Spring pitch = new Spring(new Motion(0.55f, 0.62f));
     private boolean closing;
+    /** The key press that opened the phone still arrives here; it must not count. */
+    private boolean seen;
     private boolean turning, touching;
     private double mx = -1, my = -1;
     private float handX, handY;
@@ -177,6 +179,7 @@ public final class PhoneScreen extends Screen {
             mx = mouseX;
             my = mouseY;
         }
+        seen = true;
         layout();
         in.target(closing ? 0 : 1);
         if (closing && in.peek() < 0.06f) {
@@ -389,6 +392,9 @@ public final class PhoneScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput in) {
+        if (!seen) {
+            return true;
+        }
         if (in.key() == GLFW.GLFW_KEY_ESCAPE) {
             if (!os.escape()) {
                 close();
@@ -429,7 +435,7 @@ public final class PhoneScreen extends Screen {
 
     @Override
     public boolean charTyped(CharInput in) {
-        return os.character(in);
+        return seen && os.character(in);
     }
 
     @Override

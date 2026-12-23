@@ -36,6 +36,9 @@ public final class PhoneSection extends Section {
         if (part("shell")) {
             shell();
         }
+        if (part("apps")) {
+            apps();
+        }
         noProblemsSince(before, "Phone");
         context.runOnClient(mc -> {
             PhoneModule.get().setOut(false);
@@ -247,6 +250,98 @@ public final class PhoneSection extends Section {
         key(GLFW.GLFW_KEY_ESCAPE);
         context.waitFor(mc -> mc.currentScreen == null, 100);
         pass("Escape closes the phone");
+    }
+
+    private void apps() {
+        openFull();
+        model("EIGHTEEN_PRO", "ORANGE");
+        open("calculator");
+        for (String k : new String[]{"1", "2", "+", "3", "×", "6", "4", "="}) {
+            tap("calc" + k);
+        }
+        check(context.computeOnClient(mc -> ((dev.aqua.client.phone.apps.CalculatorApp) PhoneApps.byId("calculator")).shown()).equals("204"), "Calculator: 12 + 3 x 64 = 204");
+        shot("phone_app_calculator");
+        open("notes");
+        tap("nnew");
+        context.getInput().typeChars("Shopping");
+        key(GLFW.GLFW_KEY_ENTER);
+        context.getInput().typeChars("Two stacks of obsidian and a very long line that has to wrap at the edge of the phone");
+        ticks(3);
+        shot("phone_app_notes");
+        key(GLFW.GLFW_KEY_ESCAPE);
+        ticks(2);
+        tap("navback");
+        check(context.computeOnClient(mc -> dev.aqua.client.phone.os.PhoneData.list("notes").toString()).contains("Two stacks of obsidian"), "Notes are kept");
+        open("clock");
+        shot("phone_app_clock");
+        tap("ctab3");
+        tap("tstart");
+        ticks(25);
+        shot("phone_app_timer");
+        open("calendar");
+        shot("phone_app_calendar");
+        shot("phone_app_island");
+        open("clock");
+        tap("tcancel");
+        open("compass");
+        shot("phone_app_compass");
+        open("music");
+        shot("phone_app_music");
+        if (there("song0")) {
+            tap("song0");
+            ticks(10);
+            tap("mini");
+            ticks(12);
+            shot("phone_app_music_now");
+            tap("play");
+        }
+        open("settings");
+        shot("phone_app_settings");
+        tap("sphone");
+        ticks(10);
+        shot("phone_app_settings_phone");
+        tap("navback");
+        tap("swall");
+        ticks(10);
+        shot("phone_app_settings_wall");
+        open("camera");
+        ticks(5);
+        shot("phone_app_camera");
+        int photos = photos();
+        tap("shutter");
+        ticks(30);
+        check(photos() == photos + 1, "The camera saves a photo");
+        tap("flip");
+        ticks(12);
+        shot("phone_app_selfie");
+        open("photos");
+        check(context.computeOnClient(mc -> mc.options.getPerspective()) == Perspective.FIRST_PERSON, "Leaving the camera ends selfie mode");
+        ticks(20);
+        shot("phone_app_photos");
+        tap("ph0");
+        ticks(12);
+        shot("phone_app_photo");
+        open("browser");
+        shot("phone_app_browser");
+        home();
+        model("DUO", "SILVER");
+        context.waitFor(mc -> mc.currentScreen instanceof PhoneScreen p && p.isSettled(), 200);
+        for (String a : new String[]{"calculator", "calendar", "weather", "settings", "camera"}) {
+            open(a);
+            ticks(5);
+            shot("phone_duo_" + a);
+        }
+        home();
+        model("EIGHTEEN_PRO", "ORANGE");
+        key(GLFW.GLFW_KEY_ESCAPE);
+        context.waitFor(mc -> mc.currentScreen == null, 100);
+    }
+
+    private int photos() {
+        return context.computeOnClient(mc -> {
+            String[] f = mc.runDirectory.toPath().resolve("screenshots").toFile().list((d, n) -> n.startsWith("aqua_photo_"));
+            return f == null ? 0 : f.length;
+        });
     }
 
     private void notice(String app, String title, String text) {

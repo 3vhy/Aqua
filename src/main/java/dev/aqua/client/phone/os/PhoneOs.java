@@ -198,6 +198,11 @@ public final class PhoneOs {
         my = y;
     }
 
+    /** True while the phone is open in front of you (not just in the hand). */
+    public boolean inUse() {
+        return inFullView();
+    }
+
     boolean inFullView() {
         return Anim.frameId() - fullViewFrame <= 2;
     }
@@ -248,6 +253,7 @@ public final class PhoneOs {
             }
         }
         layout();
+        PhonePreview.frame(dt);
         if (down && (mx != lastX || my != lastY)) {
             drag(mx, my);
         }

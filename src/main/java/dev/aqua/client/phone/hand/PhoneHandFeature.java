@@ -2,6 +2,7 @@ package dev.aqua.client.phone.hand;
 
 import dev.aqua.client.cosmetic.Mesh;
 import dev.aqua.client.phone.PhoneModule;
+import dev.aqua.client.phone.apps.PhoneCamera;
 import dev.aqua.client.phone.device.PhoneDevice;
 import dev.aqua.client.phone.os.PhoneOs;
 import dev.aqua.client.phone.os.PhoneState;
@@ -21,9 +22,6 @@ import net.minecraft.util.math.RotationAxis;
 /** The phone on your own player model (third person, inventory). Nobody else sees it. */
 public final class PhoneHandFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
     private static final float SCALE = 1 / 235f;
-    /** Set while the phone must stay out of a picture. */
-    public static boolean hide;
-
     public PhoneHandFeature(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
         super(context);
     }
@@ -40,12 +38,20 @@ public final class PhoneHandFeature extends FeatureRenderer<PlayerEntityRenderSt
     /** Raises the arm so that the phone is in front of the face. */
     public static void pose(BipedEntityModel<?> m, PlayerEntityRenderState state) {
         float a = amount(state);
-        if (a < 0.01f || hide) {
+        boolean selfie = PhoneCamera.selfie() && MinecraftClient.getInstance().player != null && state.id == MinecraftClient.getInstance().player.getId();
+        if (a < 0.01f && !selfie) {
             return;
         }
         boolean left = PhoneHand.arm(MinecraftClient.getInstance().player) == Arm.LEFT;
         var arm = left ? m.leftArm : m.rightArm;
         float s = left ? 1 : -1;
+        if (selfie) {
+            // The arm reaches past the camera, as it does in a real selfie.
+            arm.pitch = -1.62f + m.head.pitch;
+            arm.yaw = m.head.yaw + s * 0.10f;
+            arm.roll = 0;
+            return;
+        }
         arm.pitch = mix(arm.pitch, -1.22f + m.head.pitch * 0.35f, a);
         arm.yaw = mix(arm.yaw, s * 0.34f + m.head.yaw * 0.4f, a);
         arm.roll = mix(arm.roll, 0, a);
@@ -58,7 +64,7 @@ public final class PhoneHandFeature extends FeatureRenderer<PlayerEntityRenderSt
     @Override
     public void render(MatrixStack ms, OrderedRenderCommandQueue queue, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
         float a = amount(state);
-        if (a < 0.05f || hide || state.invisible || !PhoneOs.get().ready()) {
+        if (a < 0.05f || PhoneCamera.selfie() || state.invisible || !PhoneOs.get().ready()) {
             return;
         }
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -69,7 +75,6 @@ public final class PhoneHandFeature extends FeatureRenderer<PlayerEntityRenderSt
         // Palm: the end of the arm, on the side that looks at the face.
         ms.translate(s * 1f / 16, 11f / 16, -2.6f / 16);
         ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-90 + 24));
-        ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180));
         ms.translate(0, -0.17f, 0);
         float k = SCALE * a;
         ms.scale(k, k, k);
