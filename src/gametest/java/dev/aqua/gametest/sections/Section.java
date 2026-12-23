@@ -29,7 +29,7 @@ public abstract class Section {
     }
 
     /** On a busy computer the world can arrive long after the player: waits until there is ground all round. */
-    private void ground() {
+    protected final void ground() {
         for (int i = 0; i < 200; i++) {
             boolean there = context.computeOnClient(mc -> {
                 if (mc.world == null || mc.player == null) {

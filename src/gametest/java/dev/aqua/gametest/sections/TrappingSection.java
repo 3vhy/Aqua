@@ -47,6 +47,7 @@ public final class TrappingSection extends Section {
         command("time set 1000");
         command("tp @a 200 -60 200 0 0");
         ticks(20);
+        ground();
         int[] at = context.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
         x = at[0];
         y = at[1];
