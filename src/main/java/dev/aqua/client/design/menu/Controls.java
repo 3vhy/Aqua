@@ -249,6 +249,7 @@ public final class Controls {
         float w = Math.max(76, Type.BODY_MEDIUM.width(text) + 28);
         float x = right - w;
         float y = cy - h / 2f;
+        g.place(id, x, y, w, h);
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over || cap);
         float a = g.alpha;
@@ -309,6 +310,7 @@ public final class Controls {
     public static String textBox(Gui g, String id, float x, float y, float w, float h, String value, String placeholder, int maxLen,
                                  @Nullable Icon icon, @Nullable Consumer<String> onChange, @Nullable Consumer<String> onSubmit) {
         boolean focused = g.focused(id);
+        g.place(id, x, y, w, h);
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over);
         float f = g.spring(id + "#focus", 0f, Motion.FADE).target(focused).get01();

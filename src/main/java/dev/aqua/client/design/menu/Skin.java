@@ -171,6 +171,7 @@ final class Skin {
         for (int i = 0; i < labels.length; i++) {
             float lw = left[i + 1] - left[i];
             boolean over = g.hover(left[i], y, lw, h);
+            g.place(id + "#" + i, left[i], y, lw, h);
             Type.BODY_MEDIUM.drawCentered(ctx, Type.BODY_MEDIUM.fit(labels[i], lw - 6), left[i] + lw / 2f, cy,
                     Colors.withAlpha(i == shown || over ? Tokens.textPrimary() : Tokens.textSecondary(), a));
             if (g.click(left[i], y, lw, h) && i != index) {
@@ -185,6 +186,7 @@ final class Skin {
     static boolean chip(Gui g, String id, float x, float cy, float w, String label, boolean on) {
         float h = 28;
         float y = cy - h / 2f;
+        g.place(id, x, y, w, h);
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over);
         float s = g.spring(id + "#on", on ? 1f : 0f, Motion.SNAPPY).target(on).get01();

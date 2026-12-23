@@ -171,6 +171,7 @@ final class Looks {
     /** One picture card over a label; the chosen one has an accent edge and a tick. Returns true when clicked. */
     static boolean thumb(Gui g, String id, float x, float y, float w, float h, Thumb t, float a) {
         DrawContext ctx = g.ctx;
+        g.place(id, x, y, w, h);
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over);
         float sel = g.spring(id + "#sel", t.selected() ? 1f : 0f, Motion.FADE).target(t.selected()).get01();
