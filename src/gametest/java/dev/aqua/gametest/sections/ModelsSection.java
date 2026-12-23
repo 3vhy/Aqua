@@ -3,10 +3,14 @@ package dev.aqua.gametest.sections;
 import dev.aqua.client.Aqua;
 import dev.aqua.client.cosmetic.GpuMesh;
 import dev.aqua.client.cosmetic.ModelBatch;
+import dev.aqua.client.cosmetic.character.CharacterRenderer;
+import dev.aqua.client.cosmetic.character.Characters;
 import dev.aqua.client.cosmetic.weapon.WeaponLook;
 import dev.aqua.client.cosmetic.weapon.WeaponRenderer;
+import dev.aqua.client.module.cosmetic.CharacterSkin;
 import dev.aqua.client.module.cosmetic.Knives;
 import dev.aqua.client.module.cosmetic.WeaponSkins;
+import dev.aqua.client.module.visual.ThreeDHand;
 import net.minecraft.client.option.Perspective;
 
 import java.util.Locale;
@@ -18,14 +22,13 @@ public final class ModelsSection extends Section {
         int before = problems();
         command("time set noon");
         command("weather clear");
-        command("gamerule doDaylightCycle false");
+        command("gamerule advance_time false");
         // A plain backdrop to judge the models against.
         command("execute at @a run fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 minecraft:light_gray_concrete");
         command("execute at @a run fill ~-9 ~ ~7 ~9 ~9 ~7 minecraft:light_gray_concrete");
         context.runOnClient(mc -> {
             mc.player.setYaw(0f);
             mc.player.setPitch(8f);
-            mc.options.hudHidden = true;
         });
         ticks(10);
         String only = System.getenv("AQUA_MODELS");
@@ -35,12 +38,19 @@ public final class ModelsSection extends Section {
         if (only == null || only.contains("weapons")) {
             weapons();
         }
+        if (only == null || only.contains("characters")) {
+            characters();
+        }
         context.runOnClient(mc -> mc.options.hudHidden = false);
         noProblemsSince(before, "3D models");
     }
 
     private void perspective(Perspective p) {
-        context.runOnClient(mc -> mc.options.setPerspective(p));
+        // Hiding the HUD hides the first-person hand too, so only from outside.
+        context.runOnClient(mc -> {
+            mc.options.setPerspective(p);
+            mc.options.hudHidden = !p.isFirstPerson();
+        });
     }
 
     private void built() {
@@ -189,18 +199,120 @@ public final class ModelsSection extends Section {
         command("item replace entity @a hotbar.3 with minecraft:shield");
         command("item replace entity @a hotbar.4 with minecraft:golden_pickaxe");
         command("item replace entity @a hotbar.5 with minecraft:crossbow");
-        context.runOnClient(mc -> mc.options.hudHidden = false);
         set("weapon_models", "gui", "true");
         ticks(3);
         built();
         ticks(5);
         shot("m_weapon_gui");
         set("weapon_models", "gui", "false");
-        context.runOnClient(mc -> {
-            mc.options.hudHidden = true;
-            mc.player.setPitch(8f);
-        });
+        context.runOnClient(mc -> mc.player.setPitch(8f));
         command("clear @a");
         ticks(5);
+    }
+
+    private long figures() {
+        return context.computeOnClient(mc -> CharacterRenderer.drawn());
+    }
+
+    private void look(float yaw, float pitch) {
+        context.runOnClient(mc -> {
+            mc.player.setYaw(yaw);
+            mc.player.setPitch(pitch);
+        });
+    }
+
+    private void characters() {
+        command("clear @a");
+        enable("character_skin", true);
+        for (Characters c : Characters.values()) {
+            String n = c.name().toLowerCase(Locale.ROOT);
+            context.runOnClient(mc -> Aqua.modules().get(CharacterSkin.class).select(c));
+            perspective(Perspective.THIRD_PERSON_FRONT);
+            look(180f, 4f);
+            ticks(3);
+            built();
+            long a = figures();
+            ticks(4);
+            check(figures() > a, "3D character '" + n + "' is drawn");
+            check(context.computeOnClient(mc -> c.rig().quads(false) < c.rig().quads(true) * 0.7f), "'" + n + "' has a simpler model for far away");
+            command("item replace entity @a weapon.mainhand with minecraft:iron_sword");
+            ticks(4);
+            shot("m_char_" + n + "_1_front");
+            context.getInput().holdKey(o -> o.forwardKey);
+            ticks(7);
+            shot("m_char_" + n + "_2_walk");
+            context.getInput().releaseKey(o -> o.forwardKey);
+            command("execute at @a run tp @a ~ ~ ~ 0 4");
+            perspective(Perspective.THIRD_PERSON_BACK);
+            ticks(8);
+            shot("m_char_" + n + "_3_back");
+            command("clear @a");
+            // First person: the arm belongs to the same figure.
+            perspective(Perspective.FIRST_PERSON);
+            enable("three_d_hand", true);
+            long h = context.computeOnClient(mc -> ThreeDHand.drawn());
+            ticks(14);
+            check(context.computeOnClient(mc -> ThreeDHand.drawn()) > h, "The first-person arm of '" + n + "' is drawn");
+            shot("m_char_" + n + "_4_arm");
+            enable("three_d_hand", false);
+            command("tp @a 0 ~ 0");
+        }
+        poses();
+        cost();
+        enable("character_skin", false);
+        perspective(Perspective.FIRST_PERSON);
+    }
+
+    /** Sneaking, riding, swinging, swimming and gliding with the figure that has the most moving parts. */
+    private void poses() {
+        context.runOnClient(mc -> Aqua.modules().get(CharacterSkin.class).select(Characters.SEA_DRAGON));
+        perspective(Perspective.THIRD_PERSON_FRONT);
+        look(180f, 4f);
+        context.getInput().holdKey(o -> o.sneakKey);
+        ticks(8);
+        shot("m_pose_sneak");
+        context.getInput().releaseKey(o -> o.sneakKey);
+        ticks(5);
+        context.getInput().pressMouse(0);
+        ticks(3);
+        shot("m_pose_swing");
+        command("execute at @a run summon minecraft:minecart ~ ~ ~ {Tags:[\"seat\"]}");
+        ticks(3);
+        command("execute as @p run ride @s mount @e[tag=seat,limit=1]");
+        ticks(8);
+        check(context.computeOnClient(mc -> mc.player.hasVehicle()), "Sitting while the 3D character is on");
+        shot("m_pose_sit");
+        command("ride @p dismount");
+        command("kill @e[tag=seat]");
+        command("item replace entity @a armor.chest with minecraft:elytra");
+        command("execute at @a run tp @a ~ ~40 ~ 180 20");
+        ticks(12);
+        context.getInput().pressKey(o -> o.jumpKey);
+        ticks(12);
+        boolean glide = context.computeOnClient(mc -> mc.player.isGliding());
+        long a = figures();
+        ticks(3);
+        check(glide && figures() > a, "Gliding on an elytra while the 3D character is on");
+        shot("m_pose_glide");
+        command("gamemode creative @a");
+        command("tp @a 0 ~ 0");
+        command("item replace entity @a armor.chest with minecraft:air");
+        ticks(60);
+    }
+
+    /** What one figure costs the processor in each frame. */
+    private void cost() {
+        perspective(Perspective.THIRD_PERSON_FRONT);
+        for (Characters c : new Characters[]{Characters.KNIGHT, Characters.SAKURA, Characters.BLOB}) {
+            context.runOnClient(mc -> Aqua.modules().get(CharacterSkin.class).select(c));
+            ticks(3);
+            built();
+            ticks(20);
+            long f = figures(), t = context.computeOnClient(mc -> ModelBatch.nanos());
+            ticks(60);
+            long frames = figures() - f, nanos = context.computeOnClient(mc -> ModelBatch.nanos()) - t;
+            check(frames > 0 && nanos / frames < 20_000_000L, String.format(Locale.ROOT, "Cost of '%s': %.3f ms of processor time a frame for %d faces (%d frames)",
+                    c.name().toLowerCase(Locale.ROOT), nanos / 1e6 / Math.max(1, frames), context.computeOnClient(mc -> c.rig().quads(true)), frames));
+        }
     }
 }
