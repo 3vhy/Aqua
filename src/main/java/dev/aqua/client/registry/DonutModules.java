@@ -29,6 +29,11 @@ public final class DonutModules {
         m.add(new MoneyTracker());
         m.add(new PriceWatch());
         m.add(new ServerMenus());
+        m.add(new dev.aqua.client.donut.money.PaymentsModule());
+        m.add(new dev.aqua.client.donut.money.PayModule());
+        m.add(new dev.aqua.client.donut.money.PayEffects());
+        m.add(new dev.aqua.client.donut.money.AuctionHost());
+        m.add(new dev.aqua.client.donut.money.AuctionHud());
     }
 
     private static Module page(String id, String name, String line, String place, String... keywords) {
