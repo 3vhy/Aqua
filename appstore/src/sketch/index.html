@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Sketch</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#f4efe6;font:600 14px system-ui,sans-serif;touch-action:none}
+#paper{position:fixed;left:10px;right:10px;top:10px;bottom:122px;border-radius:18px;background:#fff;box-shadow:0 6px 22px #6b4a2030;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#bar{position:fixed;left:10px;right:10px;bottom:34px;height:78px;border-radius:22px;background:#2b2622;display:grid;grid-template-rows:1fr 1fr;padding:4px 10px}
+.row{display:flex;align-items:center;justify-content:space-between}
+.c{width:25px;height:25px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 1px #ffffff40}
+.c.on{outline:2.5px solid #fff;outline-offset:2px}
+.t{border:0;background:#ffffff18;color:#fff;font:inherit;height:28px;border-radius:14px;padding:0 13px}
+.t.on{background:#fff;color:#2b2622}
+.t:active{opacity:.6}
+.s{width:28px;height:28px;border:0;background:none;display:grid;place-items:center;border-radius:50%}
+.s.on{background:#ffffff30}
+.s i{display:block;background:#fff;border-radius:50%}
+</style>
+<div id="paper"><canvas id="c"></canvas></div>
+<div id="bar"><div class="row" id="colors"></div><div class="row" id="tools"></div></div>
+<script src="_aqua/aqua.js"></script>
+<script>
+const COLORS=['#22252b','#e5483c','#f7932b','#f5c92f','#47b35a','#2f9be0','#4a4fd8','#b04fd0','#f58bb0','#8a5a3b'];
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+let strokes=[],redo=[],cur=null,color=COLORS[0],size=5,erase=false,W=1,H=1,ready=false;
+// Points are kept as parts of the paper's width, so drawings survive a turn of the phone.
+function fit(){const r=cv.parentElement.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);paint()}
+function line(s){const p=s.p;g.strokeStyle=g.fillStyle=s.c;g.lineWidth=s.w*W/400;g.lineCap=g.lineJoin='round';
+ if(p.length<4){g.beginPath();g.arc(p[0]*W,p[1]*W,g.lineWidth/2,0,7);g.fill();return}
+ g.beginPath();g.moveTo(p[0]*W,p[1]*W);
+ for(let i=2;i<p.length-2;i+=2)g.quadraticCurveTo(p[i]*W,p[i+1]*W,(p[i]+p[i+2])/2*W,(p[i+1]+p[i+3])/2*W);
+ g.lineTo(p[p.length-2]*W,p[p.length-1]*W);g.stroke()}
+function paint(){g.fillStyle='#fff';g.fillRect(0,0,W,H);strokes.forEach(line);if(cur)line(cur)}
+let timer;function keep(){clearTimeout(timer);timer=setTimeout(()=>{let s=strokes;while(s.length&&JSON.stringify(s).length>240000)s=s.slice(Math.ceil(s.length/5));aqua.save({v:1,s})},500)}
+const at=e=>{const r=cv.getBoundingClientRect();return[+((e.clientX-r.left)/W).toFixed(4),+((e.clientY-r.top)/W).toFixed(4)]};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);cur={c:erase?'#fff':color,w:erase?size*4:size,p:at(e)};paint()});
+cv.addEventListener('pointermove',e=>{if(!cur)return;for(const q of(e.getCoalescedEvents?.()||[e])){const a=at(q),p=cur.p;if(Math.hypot(a[0]-p[p.length-2],a[1]-p[p.length-1])>.004)p.push(...a)}paint()});
+const up=()=>{if(!cur)return;strokes.push(cur);cur=null;redo=[];paint();bar();keep()};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function el(t,c,f,p){const b=document.createElement('button');b.className=c;b.textContent=t;b.onclick=f;p.append(b);return b}
+const cs=document.getElementById('colors'),ts=document.getElementById('tools');
+function bar(){cs.textContent=ts.textContent='';
+ for(const c of COLORS){const b=el('','c'+(c==color&&!erase?' on':''),()=>{color=c;erase=false;bar()},cs);b.style.background=c}
+ for(const s of[2.5,5,12]){const b=el('','s'+(s==size?' on':''),()=>{size=s;bar()},ts),i=document.createElement('i');i.style.width=i.style.height=4+s*1.1+'px';b.append(i)}
+ el('Eraser','t'+(erase?' on':''),()=>{erase=!erase;bar()},ts);
+ el('Undo','t',()=>{if(strokes.length){redo.push(strokes.pop());paint();keep()}},ts);
+ el('Redo','t',()=>{if(redo.length){strokes.push(redo.pop());paint();keep()}},ts);
+ el('Clear','t',()=>{redo=strokes.reverse();strokes=[];paint();keep()},ts)}
+addEventListener('resize',fit);bar();fit();
+aqua.load().then(d=>{if(d&&d.s&&!strokes.length){strokes=d.s;paint()}document.title='Sketch ready'});
+</script>
+</html>

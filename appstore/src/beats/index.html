@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Beats</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#241a55,#0d0a22);color:#fff;font:600 14px system-ui,sans-serif;touch-action:none}
+body{display:flex;flex-direction:column;padding:16px 14px 38px;gap:14px}
+h1{font-size:28px;margin:0;letter-spacing:-.5px}
+header{display:flex;justify-content:space-between;align-items:center}
+#grid{flex:1;display:grid;grid-template-columns:44px repeat(8,1fr);gap:6px;min-height:0;max-width:760px;width:100%;margin:0 auto}
+#grid span{align-self:center;font-size:12px;opacity:.65}
+.p{border-radius:11px;background:#ffffff14;border:0;padding:0;transition:background .12s,transform .12s;min-height:0}
+.p.b{background:#ffffff20}
+.p.on{background:var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 55%,transparent)}
+.p.now{transform:scale(.92);filter:brightness(1.35)}
+.x{border:0;font:inherit;color:#fff;background:#ffffff1f;height:44px;border-radius:22px;padding:0 18px}
+.x:active{opacity:.6}
+#play{background:#fff;color:#241a55;min-width:104px;font-size:16px}
+footer{display:flex;gap:10px;align-items:center;justify-content:center}
+#bpm{min-width:78px;text-align:center}
+</style>
+<header><h1>Beats</h1><div><button class="x" id="mix">Mix</button> <button class="x" id="clear">Clear</button></div></header>
+<div id="grid"></div>
+<footer><button class="x" id="slow">−</button><div id="bpm"></div><button class="x" id="fast">+</button><button class="x" id="play">Play</button></footer>
+<script src="_aqua/aqua.js"></script>
+<script>
+const ROWS=[['High','#ff7ac6',659.3],['Mid','#c98bff',523.3],['Low','#8fa2ff',392],['Bass','#4fc3ff',98],['Hat','#6ff0c8'],['Clap','#ffd75e'],['Kick','#ff8a5c']],N=8;
+let grid=ROWS.map(()=>Array(N).fill(0)),bpm=104,ctx,on=false,step=0,next=0,noise;
+[[6,0],[6,4],[6,5],[5,2],[5,6],[4,0],[4,2],[4,4],[4,6],[3,0],[3,3],[1,1],[0,4]].forEach(([r,c])=>grid[r][c]=1);
+const box=document.getElementById('grid'),cells=[];
+ROWS.forEach((r,y)=>{const s=document.createElement('span');s.textContent=r[0];box.append(s);cells[y]=[];
+ for(let x=0;x<N;x++){const b=document.createElement('button');b.style.setProperty('--c',r[1]);b.onclick=()=>{grid[y][x]^=1;show();keep();if(grid[y][x]&&!on){audio();hit(y,ctx.currentTime)}};box.append(b);cells[y][x]=b}});
+function show(now=-1){ROWS.forEach((r,y)=>{for(let x=0;x<N;x++)cells[y][x].className='p'+(x%4<1?' b':'')+(grid[y][x]?' on':'')+(x==now?' now':'')});document.getElementById('bpm').textContent=bpm+' bpm'}
+function audio(){if(!ctx){ctx=new AudioContext();const b=ctx.createBuffer(1,ctx.sampleRate/2,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise=b}ctx.resume()}
+function env(t,v,len){const g=ctx.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+len);g.connect(ctx.destination);return g}
+function tone(type,f,t,v,len,to){const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len*.6);o.connect(env(t,v,len));o.start(t);o.stop(t+len)}
+function hiss(f,t,v,len){const s=ctx.createBufferSource(),q=ctx.createBiquadFilter();s.buffer=noise;q.type='highpass';q.frequency.value=f;s.connect(q).connect(env(t,v,len));s.start(t);s.stop(t+len)}
+function hit(y,t){if(y<3)tone('triangle',ROWS[y][2],t,.28,.35);else if(y==3)tone('sawtooth',ROWS[3][2],t,.22,.28);else if(y==4)hiss(7500,t,.16,.06);else if(y==5)hiss(1400,t,.34,.16);else tone('sine',150,t,.75,.3,45)}
+function run(){if(!on)return;while(next<ctx.currentTime+.12){const s=step,t=next;ROWS.forEach((r,y)=>grid[y][s]&&hit(y,t));setTimeout(()=>on&&show(s),Math.max(0,(t-ctx.currentTime)*1000));next+=30/bpm;step=(step+1)%N}setTimeout(run,30)}
+const play=document.getElementById('play');
+play.onclick=()=>{on=!on;play.textContent=on?'Stop':'Play';if(on){audio();step=0;next=ctx.currentTime+.05;run()}else show()};
+let timer;function keep(){clearTimeout(timer);timer=setTimeout(()=>aqua.save({grid,bpm}),300)}
+const speed=d=>{bpm=Math.max(60,Math.min(180,bpm+d));show();keep()};
+document.getElementById('slow').onclick=()=>speed(-4);document.getElementById('fast').onclick=()=>speed(4);
+document.getElementById('clear').onclick=()=>{grid=ROWS.map(()=>Array(N).fill(0));show();keep()};
+document.getElementById('mix').onclick=()=>{const p=[.2,.22,.18,.35,.6,.25,.4];grid=ROWS.map((r,y)=>Array.from({length:N},(_,x)=>+(Math.random()<p[y]+(y==6&&x%4==0?.6:0)+(y==5&&x%4==2?.6:0))));show();keep()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)play.onclick()});
+show();aqua.load().then(d=>{if(d&&d.grid&&d.grid.length==ROWS.length){grid=d.grid;bpm=d.bpm;show()}});
+</script>
+</html>

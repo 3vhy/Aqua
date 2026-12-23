@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "apps": [
+    {
+      "id": "beats",
+      "name": "Beats",
+      "version": "1.0.0",
+      "author": "Aqua",
+      "category": "Apps",
+      "description": "Tap squares to build a drum loop with a bass line and a melody. Change the speed, mix it up and keep your loop.",
+      "colors": [
+        "#7A5CFF",
+        "#2B1A8C"
+      ],
+      "file": "packs/beats-1.0.0.zip",
+      "icon": "icons/beats.png",
+      "size": 12717,
+      "sha256": "363bdae8cac6f06a6eaf8a859bc9530d0029739d019c5055ad716b5e91fdb96e"
+    },
+    {
+      "id": "pairs",
+      "name": "Pairs",
+      "version": "1.0.0",
+      "author": "Aqua",
+      "category": "Games",
+      "description": "Turn two cards at a time and find all the pairs in as few turns as you can. Three sizes, best results are kept.",
+      "colors": [
+        "#2FC7B0",
+        "#0E6F86"
+      ],
+      "file": "packs/pairs-1.0.0.zip",
+      "icon": "icons/pairs.png",
+      "size": 13006,
+      "sha256": "00a05a88309634b7daef57e943364aab42b86d5b1d470ffd20ab311e54425947"
+    },
+    {
+      "id": "sketch",
+      "name": "Sketch",
+      "version": "1.0.0",
+      "author": "Aqua",
+      "category": "Apps",
+      "description": "A drawing pad with pens, colours, an eraser and undo. Your last drawing is still there when you come back.",
+      "colors": [
+        "#FFB84D",
+        "#F2643D"
+      ],
+      "file": "packs/sketch-1.0.0.zip",
+      "icon": "icons/sketch.png",
+      "size": 14461,
+      "sha256": "4c1ce958dc6577dfee93e9f4ad0ea7d7309ff27272bacfa184fd725fbb45ee63"
+    },
+    {
+      "id": "words",
+      "name": "Five Letters",
+      "version": "1.0.0",
+      "author": "Aqua",
+      "category": "Games",
+      "description": "Guess the hidden word in six tries. Green letters are in the right place, yellow ones belong somewhere else.",
+      "colors": [
+        "#63C46E",
+        "#1F7A4C"
+      ],
+      "file": "packs/words-1.0.0.zip",
+      "icon": "icons/words.png",
+      "size": 12628,
+      "sha256": "6b8b24449a4420e1b74d9c4ccd9e0a049b519832a5705edc3e7c9ab7e96d804e"
+    }
+  ]
+}

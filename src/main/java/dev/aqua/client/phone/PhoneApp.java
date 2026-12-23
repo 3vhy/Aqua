@@ -62,6 +62,26 @@ public abstract class PhoneApp {
         return false;
     }
 
+    /** Colour of the strips beside an app that does not cover the whole screen. */
+    public int background() {
+        return lightBackground() ? 0xFFFFFFFF : 0xFF000000;
+    }
+
+    /** True if the app also works with the phone turned on its side. */
+    public boolean landscape() {
+        return false;
+    }
+
+    /** True while keys belong to a text box (so shortcuts stay out of the way). */
+    public boolean typing() {
+        return false;
+    }
+
+    /** The "next" key: go one video or one page on (1) or back (-1). Return false to scroll by a page. */
+    public boolean page(int dir) {
+        return false;
+    }
+
     /** The app came to the front. */
     public void onOpen() {}
 
@@ -74,7 +94,7 @@ public abstract class PhoneApp {
     /** Every client tick while the app is in front. */
     public void tick() {}
 
-    /** Draws one frame. The pointer is in the same coordinates; it is off screen (-1, -1) when the phone is only held. */
+    /** Draws one frame. The pointer is in the same coordinates; it is off screen (-1, -1) when the phone is only held. {@code delta} is in seconds. */
     public abstract void render(DrawContext ctx, float width, float height, float mouseX, float mouseY, float delta);
 
     public boolean mouseDown(float x, float y, int button) {
