@@ -2,8 +2,12 @@ package dev.aqua.client.render;
 
 import dev.aqua.client.cosmetic.Mesh;
 import dev.aqua.client.render.world.FxLayers;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.model.BakedQuad;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.client.texture.SpriteContents;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
@@ -16,8 +20,7 @@ import java.util.Map;
 
 /**
  * Hand Aura for vanilla items. Flat items (swords, tools, most items) get a glowing silhouette made
- * from the opaque pixels of their texture, slightly widened and drawn just behind the item, so only a
- * rim of light shows around it. 3D items (blocks, shields) get a soft glow shell of their faces.
+ * from the opaque pixels of their texture, as a soft light around the item that fades outwards. 3D items (blocks, shields) get a soft glow shell of their faces.
  */
 public final class HandAuraRenderer {
     private static int color;
@@ -28,7 +31,8 @@ public final class HandAuraRenderer {
     /** Item pictures may have changed (resource packs). */
     public static void forget() {
         MASKS.clear();
-        RINGS.clear();
+        HALOS.values().forEach(MinecraftClient.getInstance().getTextureManager()::destroyTexture);
+        HALOS.clear();
     }
 
     /** Set around the first-person item render (0 = off). */
@@ -92,87 +96,68 @@ public final class HandAuraRenderer {
         return maxX - minX > 0.95f && maxY - minY > 0.95f;
     }
 
-    /** Rings of transparent pixels around the item's opaque ones: distance 1 (inner) and 2 (outer). */
-    private static final Map<Identifier, int[]> RINGS = new HashMap<>();
+    /** How far the light reaches, in sixteenths of the item. */
+    private static final float REACH = 3.6f;
+    private static final int TEXELS = 224;
+    private static final Map<Identifier, Identifier> HALOS = new HashMap<>();
 
-    private static int[] rings(SpriteContents sc) {
-        return RINGS.computeIfAbsent(sc.getId(), id -> {
+    /** The light around an item's silhouette as a picture: strongest at its edge, fading smoothly outwards. */
+    private static Identifier halo(SpriteContents sc) {
+        return HALOS.computeIfAbsent(sc.getId(), id -> {
             boolean[] m = mask(sc);
             int w = sc.getWidth(), h = sc.getHeight();
-            int[] r = new int[w * h];
+            // Detailed resource packs: 32 steps are plenty for a soft light.
+            int gw = Math.min(w, 32), gh = Math.min(h, 32);
+            boolean[] g = new boolean[gw * gh];
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
-                    if (m[y * w + x]) {
-                        continue;
-                    }
-                    int best = 0;
-                    for (int dy = -2; dy <= 2 && best != 1; dy++) {
-                        for (int dx = -2; dx <= 2; dx++) {
-                            int nx = x + dx, ny = y + dy;
-                            if (nx < 0 || ny < 0 || nx >= w || ny >= h || !m[ny * w + nx]) {
-                                continue;
-                            }
-                            int d = Math.max(Math.abs(dx), Math.abs(dy));
-                            if (best == 0 || d < best) {
-                                best = d;
+                    g[y * gh / h * gw + x * gw / w] |= m[y * w + x];
+                }
+            }
+            float span = 16f + REACH * 2;
+            NativeImage img = new NativeImage(TEXELS, TEXELS, false);
+            for (int ty = 0; ty < TEXELS; ty++) {
+                for (int tx = 0; tx < TEXELS; tx++) {
+                    // In sixteenths of the item, measured from its corner.
+                    float px = (tx + 0.5f) / TEXELS * span - REACH, py = (ty + 0.5f) / TEXELS * span - REACH;
+                    float cw = 16f / gw, ch = 16f / gh, best = REACH * REACH;
+                    int x0 = Math.max(0, (int) ((px - REACH) / cw)), x1 = Math.min(gw - 1, (int) ((px + REACH) / cw));
+                    int y0 = Math.max(0, (int) ((py - REACH) / ch)), y1 = Math.min(gh - 1, (int) ((py + REACH) / ch));
+                    for (int y = y0; y <= y1; y++) {
+                        for (int x = x0; x <= x1; x++) {
+                            if (g[y * gw + x]) {
+                                float dx = Math.max(0, Math.max(x * cw - px, px - (x + 1) * cw));
+                                float dy = Math.max(0, Math.max(y * ch - py, py - (y + 1) * ch));
+                                best = Math.min(best, dx * dx + dy * dy);
                             }
                         }
                     }
-                    r[y * w + x] = best;
+                    float d = (float) Math.sqrt(best), fall = 1f - d / REACH;
+                    float a = 0.62f * fall * fall * (3f - 2f * fall) + 0.38f * Math.clamp(1.2f - d * 2.2f, 0f, 1f);
+                    img.setColorArgb(tx, ty, Math.round(Math.clamp(a, 0f, 1f) * 255) << 24 | 0xFFFFFF);
                 }
             }
-            return r;
+            Identifier tex = Identifier.of("aqua", "dynamic/hand_glow/" + id.getNamespace() + "/" + id.getPath());
+            MinecraftClient.getInstance().getTextureManager().registerTexture(tex, new NativeImageBackedTexture(() -> "aqua hand glow", img));
+            return tex;
         });
     }
 
-    /** A glowing ring around the item's silhouette, in the item's own plane (it never covers the item). */
+    /** The light in the item's own plane, so the item always stands in front of it. */
     private static void silhouette(OrderedRenderCommandQueue queue, MatrixStack matrices, BakedQuad front, int c) {
-        SpriteContents sc = front.sprite().getContents();
-        int[] ring = rings(sc);
-        int w = sc.getWidth(), h = sc.getHeight();
-        float z = 8f / 16f;
-        int inner = Colors.fade(c, 0.75f), outer = Colors.fade(c, 0.28f);
-        queue.submitCustom(matrices, FxLayers.GLOW, (entry, vc) -> {
-            Mesh mesh = Mesh.flat(entry, vc, 1f);
-            float px = 1f / w, py = 1f / h;
-            // Pixels at the very border of the texture also get a ring outside it.
-            for (int y = -2; y < h + 2; y++) {
-                for (int x = -2; x < w + 2; x++) {
-                    int d;
-                    if (x >= 0 && y >= 0 && x < w && y < h) {
-                        d = ring[y * w + x];
-                    } else {
-                        d = outside(sc, x, y, w, h);
-                    }
-                    if (d == 0) {
-                        continue;
-                    }
-                    int col = d == 1 ? inner : outer;
-                    float x0 = x * px, x1 = (x + 1) * px;
-                    float y1 = 1f - y * py, y0 = 1f - (y + 1) * py;
-                    mesh.quad(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, col, 1f);
-                    mesh.quad(x0, y0, z, x0, y1, z, x1, y1, z, x1, y0, z, col, 1f);
-                }
-            }
-        });
+        Identifier tex = halo(front.sprite().getContents());
+        float m = REACH / 16f;
+        // Colour first, so it also shows before a bright sky; then a little light on top of it.
+        queue.submitCustom(matrices, FxLayers.textured(tex), (entry, vc) -> halo(entry, vc, m, Colors.fade(c, 0.9f)));
+        queue.submitCustom(matrices, FxLayers.texturedGlow(tex), (entry, vc) -> halo(entry, vc, m, Colors.fade(c, 0.45f)));
     }
 
-    private static int outside(SpriteContents sc, int x, int y, int w, int h) {
-        boolean[] m = mask(sc);
-        int best = 0;
-        for (int dy = -2; dy <= 2; dy++) {
-            for (int dx = -2; dx <= 2; dx++) {
-                int nx = x + dx, ny = y + dy;
-                if (nx < 0 || ny < 0 || nx >= w || ny >= h || !m[ny * w + nx]) {
-                    continue;
-                }
-                int d = Math.max(Math.abs(dx), Math.abs(dy));
-                if (best == 0 || d < best) {
-                    best = d;
-                }
-            }
-        }
-        return best;
+    private static void halo(MatrixStack.Entry entry, VertexConsumer vc, float m, int c) {
+        float a = -m, b = 1f + m, z = 0.5f;
+        vc.vertex(entry, a, a, z).texture(0f, 1f).color(c);
+        vc.vertex(entry, b, a, z).texture(1f, 1f).color(c);
+        vc.vertex(entry, b, b, z).texture(1f, 0f).color(c);
+        vc.vertex(entry, a, b, z).texture(0f, 0f).color(c);
     }
 
     /** Soft glow shell for 3D item models. */

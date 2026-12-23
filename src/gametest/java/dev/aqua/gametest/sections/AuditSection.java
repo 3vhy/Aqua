@@ -613,17 +613,27 @@ public final class AuditSection extends Section {
 
     private void hand() {
         tiles.clear();
-        command("item replace entity @a weapon.mainhand with minecraft:diamond_sword[enchantments={sharpness:5}]");
+        // Without an enchantment: its shimmer moves by itself.
+        command("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
         look(0, 0);
-        ticks(20);
+        ticks(60);
         double x0 = 0.5, y0 = 0.35;
         visible("item_glow", "Radiance adds its glow to the item", 12, x0, y0, 1, 1, 0.01);
         visible("hand_glow", "Hand Glow outlines the item", 6, x0, y0, 1, 1, 0.005);
+        enable("hand_glow", true);
+        command("item replace entity @a weapon.mainhand with minecraft:gold_block");
+        ticks(25);
+        tile(picture("hand_glow_block"), "hand_glow block");
+        enable("hand_glow", false);
+        command("item replace entity @a weapon.mainhand with minecraft:diamond_sword[enchantments={sharpness:5}]");
+        ticks(25);
         enable("custom_glint", true);
         ticks(5);
         check(context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.module.visual.CustomGlint.class).applied()) > 0, "Custom Glint colours the glint");
         tile(picture("custom_glint"), "custom_glint");
         enable("custom_glint", false);
+        command("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
+        ticks(60);
         set("animations", "x", "0.2");
         visible("animations", "Swing Animation moves the hand where you put it", 6, x0, y0, 1, 1, 0.01);
         context.runOnClient(mc -> Aqua.modules().byId("animations").resetToDefaults());
@@ -723,6 +733,10 @@ public final class AuditSection extends Section {
         context.getInput().holdKey(o -> Aqua.keybinds().freelook);
         ticks(4);
         context.getInput().moveCursor(400, 0);
+        if (!context.computeOnClient(mc -> mc.mouse.isCursorLocked())) {
+            // Without a captured cursor the virtual display sends no mouse movement; turn the camera directly.
+            context.runOnClient(mc -> dev.aqua.client.module.qol.Freelook.get().turn(400, 0));
+        }
         ticks(4);
         float yaw = context.computeOnClient(mc -> mc.player.getYaw());
         float cam = context.computeOnClient(mc -> mc.gameRenderer.getCamera().getYaw());
