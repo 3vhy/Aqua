@@ -24,7 +24,7 @@ NAMES = {
     'donut': 'Donut SMP: Auction House, orders, shop, stats', 'money': 'Pay tiers, payments, auctions, gambling table and profit', 'trapping': 'Trapping',
     'giveaway': 'Giveaways and live chat', 'models': 'Knives, swords and characters', 'wearables': 'Wings, hats, capes, pets and relics', 'effects': 'World effects',
     'hotbar': 'Hotbar', 'hud': 'HUD', 'sky_lyrics_world': 'Sky Lyrics in the world', 'materials': '3D materials', 'audit': 'Checks of the older modules',
-    'tp_macro': 'TP Macro', 'module_matrix': 'Every module, every setting',
+    'tp_macro': 'TP Macro', 'memory': 'Memory outside Java (textures, buffers) stays level', 'module_matrix': 'Every module, every setting',
 }
 
 

@@ -18,7 +18,7 @@ then breaks the profile file on purpose and checks that Aqua recovers.
 | `tools/quick_test.sh <areas>` | Single areas, for example `phone,browser` |
 
 Areas: menu, title, season, phone, browser, social, spatial, donut, money, trapping, giveaway, models, wearables, effects, hotbar,
-hud, sky_lyrics_world, materials, audit, tp_macro, module_matrix, and the older ones listed in `AquaClientGameTest.runOnly`.
+hud, sky_lyrics_world, materials, audit, tp_macro, module_matrix, memory (nothing the game holds outside Java grows without end; ten minutes, run on its own), and the older ones listed in `AquaClientGameTest.runOnly`.
 
 | Component | Version |
 |---|---|
