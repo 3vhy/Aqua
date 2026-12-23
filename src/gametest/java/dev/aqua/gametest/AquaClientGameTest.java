@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -183,6 +184,28 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         }
     }
 
+    private static Map<String, String> settings(ClientGameTestContext context) {
+        return context.computeOnClient(mc -> {
+            Map<String, String> all = new java.util.LinkedHashMap<>();
+            for (Module m : Aqua.modules().all()) {
+                all.put(m.id(), (m.isEnabled() ? "+" : "-") + m.exportConfig());
+            }
+            return all;
+        });
+    }
+
+    private static void settings(ClientGameTestContext context, Map<String, String> all) {
+        context.runOnClient(mc -> all.forEach((id, text) -> {
+            Module m = Aqua.modules().byId(id);
+            if (!m.importConfig(text.substring(1))) {
+                throw new AssertionError("Settings of " + id + " could not be put back");
+            }
+            if (m.isEnabled() != text.startsWith("+")) {
+                m.setEnabled(!m.isEnabled(), false);
+            }
+        }));
+    }
+
     private void newSection(String name, ClientGameTestContext context, TestSingleplayerContext sp) {
         dev.aqua.gametest.sections.Sections.ALL.get(name).get().start(context, sp, this::pass, what -> {
             // Noted, and the rest is still tested: one run then tells everything that is wrong.
@@ -223,6 +246,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.waitTicks(30);
         String version = context.computeOnClient(mc -> net.minecraft.SharedConstants.getGameVersion().name());
         check("1.21.11".equals(version), "Running on Minecraft " + version);
+        Map<String, String> installed = settings(context);
         // Other mods may open a dialog over the title screen at start (an "update available" prompt):
         // answer it the way a player closing it would, then the title screen underneath is checked.
         for (int i = 0; i < 3 && context.computeOnClient(mc -> mc.currentScreen instanceof net.minecraft.client.gui.screen.ConfirmScreen); i++) {
@@ -315,9 +339,23 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             panelMenu(context, sp);
             menuLayouts(context, sp);
             anubisModules(context, sp);
+            Map<String, String> settings = settings(context);
+            int[] size = context.computeOnClient(mc -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
+            context.getInput().resizeWindow(1280, 720);
             for (String name : dev.aqua.gametest.sections.Sections.ALL.keySet()) {
+                // Each begins like a run of its own: nothing in the hands, every module as it was installed.
+                context.setScreen(() -> null);
+                context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
+                sp.getServer().runCommand("gamemode creative @a");
+                sp.getServer().runCommand("clear @a");
+                sp.getServer().runCommand("effect clear @a");
+                settings(context, installed);
+                context.waitTicks(5);
                 newSection(name, context, sp);
             }
+            settings(context, settings);
+            context.getInput().resizeWindow(size[0], size[1]);
+            context.waitTicks(5);
             profilesAndLayouts(context);
             resizeAndScale(context);
             reloadResources(context);
