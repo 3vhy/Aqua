@@ -106,17 +106,17 @@ public final class PlaceAnimation extends Module implements WorldEffect {
     public static boolean hidden(BlockPos pos) {
         boolean h = !HIDDEN.isEmpty() && HIDDEN.contains(pos.asLong());
         if (h) {
-            skipped++;
+            SKIPPED.incrementAndGet();
         }
         return h;
     }
 
-    private static volatile int skipped;
+    private static final java.util.concurrent.atomic.AtomicInteger SKIPPED = new java.util.concurrent.atomic.AtomicInteger();
     private int started;
 
     /** For the in-game tests: blocks left out of meshes, and animations started. */
     public static int skipped() {
-        return skipped;
+        return SKIPPED.get();
     }
 
     public int started() {
@@ -133,6 +133,14 @@ public final class PlaceAnimation extends Module implements WorldEffect {
         for (Long l : HIDDEN) {
             rebuild(BlockPos.fromLong(l));
         }
+        HIDDEN.clear();
+        pending.clear();
+        growing.clear();
+    }
+
+    /** Blocks on their way belong to the world you left: none may stay hidden in the next one. */
+    @Override
+    public void onWorldChange() {
         HIDDEN.clear();
         pending.clear();
         growing.clear();

@@ -55,7 +55,8 @@ public final class WaterColour extends Module {
     }
 
     private void refresh() {
-        int next = isEnabled() ? (pick() & 0xFFFFFF) : 0;
+        // The top byte marks "on", so black is a colour too.
+        int next = isEnabled() ? (pick() & 0xFFFFFF) | 0xFF000000 : 0;
         if (next != colour) {
             colour = next;
             NoBlockRotation.reloadChunks();
@@ -66,6 +67,20 @@ public final class WaterColour extends Module {
     protected void onEnable() {
         register();
         refresh();
+    }
+
+    private int seen;
+    private int steady;
+
+    @Override
+    public void onTick() {
+        // Follows the theme once its colour has settled: recolouring water redraws every chunk.
+        int now = pick();
+        steady = now == seen ? steady + 1 : 0;
+        seen = now;
+        if (steady == 10) {
+            refresh();
+        }
     }
 
     @Override
@@ -91,9 +106,14 @@ public final class WaterColour extends Module {
                 }
 
                 @Override
+                public void reloadTextures(net.minecraft.client.texture.SpriteAtlasTexture atlas) {
+                    vanilla.reloadTextures(atlas);
+                }
+
+                @Override
                 public int getFluidColor(@Nullable BlockRenderView view, @Nullable BlockPos pos, FluidState state) {
                     int c = colour;
-                    return c != 0 ? c : vanilla.getFluidColor(view, pos, state);
+                    return c != 0 ? c & 0xFFFFFF : vanilla.getFluidColor(view, pos, state);
                 }
             });
         }

@@ -283,8 +283,8 @@ public final class Hooks {
                 } catch (Throwable t) {
                     // Paused for this session only: the saved on/off state is left alone.
                     SUSPENDED.add(m);
-                    dev.aqua.client.util.Problems.report("World effect " + m.id() + " failed; pausing it until restart", t);
-                    Aqua.notifications().warn(m.name(), "Hit an error and is paused until restart");
+                    dev.aqua.client.util.Problems.report("World effect " + m.id() + " failed; pausing it", t);
+                    Aqua.notifications().warn(m.name(), "Hit an error and is paused. Switch it off and on to try again");
                 }
             }
         }
@@ -337,6 +337,9 @@ public final class Hooks {
     private static net.minecraft.client.world.ClientWorld lastWorld;
 
     static void tick(MinecraftClient mc) {
+        if (!SUSPENDED.isEmpty()) {
+            SUSPENDED.removeIf(m -> !m.isEnabled());
+        }
         if (mc.world != lastWorld) {
             lastWorld = mc.world;
             for (Module m : Aqua.modules().all()) {

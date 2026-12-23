@@ -113,7 +113,8 @@ public final class Zoom extends Module {
         if (!held() || !scroll.on() || amount == 0) {
             return false;
         }
-        scrollFactor *= amount > 0 ? 1.2f : 1f / 1.2f;
+        // Trackpads send many small steps, mouse wheels whole ones.
+        scrollFactor *= (float) Math.pow(1.2, Math.max(-4, Math.min(4, amount)));
         scrollFactor = Math.max(0.3f, Math.min(4f, scrollFactor));
         return true;
     }
