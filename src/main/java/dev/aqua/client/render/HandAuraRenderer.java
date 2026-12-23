@@ -79,11 +79,23 @@ public final class HandAuraRenderer {
                 break;
             }
         }
-        if (front != null) {
+        if (front != null && thin(quads)) {
             silhouette(queue, matrices, front, c);
         } else {
             shell(queue, matrices, List.copyOf(quads), c);
         }
+    }
+
+    /** Whether this is a flat item (one sixteenth thick) and not a block. */
+    private static boolean thin(List<BakedQuad> quads) {
+        float min = 9, max = -9;
+        for (BakedQuad q : quads) {
+            for (int i = 0; i < 4; i++) {
+                min = Math.min(min, q.getPosition(i).z());
+                max = Math.max(max, q.getPosition(i).z());
+            }
+        }
+        return max - min < 0.2f;
     }
 
     private static boolean spansSquare(BakedQuad q) {
