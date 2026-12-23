@@ -132,6 +132,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             }
             return;
         }
+        // The release game starts with Minecraft's own 16 chunks, far too many to draw on a processor.
+        context.runOnClient(mc -> {
+            mc.options.getViewDistance().setValue(5);
+            mc.options.getSimulationDistance().setValue(5);
+        });
         boolean phase2 = Files.exists(marker);
         resultFile = stateDir.resolve(phase2 ? "aqua-test-results-phase2.txt" : "aqua-test-results-phase1.txt");
         if (phase2) {
