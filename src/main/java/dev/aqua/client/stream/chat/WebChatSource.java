@@ -23,6 +23,10 @@ public final class WebChatSource implements ChatSource {
     private static final int EVERY_TICKS = 8;
     private static final String MARK = "AQC1|";
 
+    /** YouTube's pop-out chat (the in-game test points these two at a local page). */
+    public static volatile String youtubePage = "https://www.youtube.com/live_chat?is_popout=1&v=";
+    public static volatile String tiktokPage = "https://www.tiktok.com/@%s/live";
+
     private final Platform platform;
     private final String url;
     private final String target;
@@ -47,7 +51,7 @@ public final class WebChatSource implements ChatSource {
     @Nullable
     public static WebChatSource youtube(String videoLink) {
         String id = YouTubeSource.videoId(videoLink);
-        return id == null ? null : new WebChatSource(Platform.YOUTUBE, "https://www.youtube.com/live_chat?is_popout=1&v=" + id, "video " + id);
+        return id == null ? null : new WebChatSource(Platform.YOUTUBE, youtubePage + id, "video " + id);
     }
 
     /** A TikTok user's live page, or null if the text is not a user name or link. */
@@ -60,7 +64,7 @@ public final class WebChatSource implements ChatSource {
         }
         s = s.split("[/?#]", 2)[0].toLowerCase(Locale.ROOT);
         return s.matches("[a-z0-9_.]{2,24}")
-                ? new WebChatSource(Platform.TIKTOK, "https://www.tiktok.com/@" + URLEncoder.encode(s, StandardCharsets.UTF_8) + "/live", "@" + s) : null;
+                ? new WebChatSource(Platform.TIKTOK, tiktokPage.replace("%s", URLEncoder.encode(s, StandardCharsets.UTF_8)), "@" + s) : null;
     }
 
     @Override

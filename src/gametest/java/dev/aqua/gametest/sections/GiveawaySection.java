@@ -64,6 +64,7 @@ public final class GiveawaySection extends Section {
             chatPage();
             joins();
             youtube();
+            pages();
             minecraft();
             drawing();
             shows();
@@ -283,6 +284,59 @@ public final class GiveawaySection extends Section {
             });
             web.stop(0);
         }
+    }
+
+    /** YouTube's and TikTok's public chat pages, stood in for by local pages with the same structure. */
+    private void pages() throws Exception {
+        if (!context.computeOnClient(mc -> dev.aqua.client.web.WebEngine.available())) {
+            context.runOnClient(mc -> StreamHub.liveChat().set(Platform.TIKTOK, true));
+            context.runOnClient(mc -> StreamHub.liveChat().tiktok.set("someone"));
+            waitUntil("without a browser the window says so", () -> ChatHub.get().source(Platform.TIKTOK) != null && ChatHub.get().source(Platform.TIKTOK).status() == ChatSource.Status.FAILED
+                    && ChatHub.get().source(Platform.TIKTOK).detail().contains("in-game browser"));
+            context.runOnClient(mc -> StreamHub.liveChat().set(Platform.TIKTOK, false));
+            return;
+        }
+        HttpServer web = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        web.createContext("/yt", ex -> html(ex, "<yt-live-chat-item-list-renderer><div id=items></div></yt-live-chat-item-list-renderer><script>var n=0;"
+                + "function add(a,m,t){var r=document.createElement('yt-live-chat-text-message-renderer');r.id='row'+n++;r.setAttribute('author-type',t);"
+                + "r.innerHTML='<span id=author-name></span><span id=message></span>';r.children[0].textContent=a;r.children[1].textContent=m;document.getElementById('items').appendChild(r);}"
+                + "add('Before','!join','');setTimeout(function(){for(var i=0;i<150;i++)add('Page_'+i,'!join','');add('Boss','!join','owner');},4000);</script>"));
+        web.createContext("/tt", ex -> html(ex, "<div data-e2e=chat-room id=room></div><script>setTimeout(function(){var r=document.createElement('div');r.setAttribute('data-e2e','chat-message');"
+                + "r.innerHTML='<span data-e2e=message-owner-name>tok_fan</span><div>!join</div>';document.getElementById('room').appendChild(r);},4000);</script>"));
+        web.start();
+        try {
+            String base = "http://127.0.0.1:" + web.getAddress().getPort();
+            dev.aqua.client.stream.chat.WebChatSource.youtubePage = base + "/yt?v=";
+            dev.aqua.client.stream.chat.WebChatSource.tiktokPage = base + "/tt?u=%s";
+            int before = context.computeOnClient(mc -> Giveaway.get().count(Platform.YOUTUBE));
+            context.runOnClient(mc -> {
+                LiveChat c = StreamHub.liveChat();
+                c.youtubeVia.set(LiveChat.Via.PAGE);
+                c.tiktok.set("@someone");
+                c.set(Platform.YOUTUBE, true);
+                c.set(Platform.TIKTOK, true);
+            });
+            waitUntil("viewers join through YouTube's chat page", () -> Giveaway.get().count(Platform.YOUTUBE) == before + 150);
+            is(context.computeOnClient(mc -> Giveaway.get().entries().stream().noneMatch(e -> e.name().equals("Before") || e.name().equals("Boss"))), "older rows and the owner do not count on the page either");
+            waitUntil("a viewer joins through a TikTok page", () -> Giveaway.get().count(Platform.TIKTOK) == 1);
+        } finally {
+            context.runOnClient(mc -> {
+                StreamHub.liveChat().set(Platform.YOUTUBE, false);
+                StreamHub.liveChat().set(Platform.TIKTOK, false);
+                StreamHub.liveChat().youtubeVia.set(LiveChat.Via.API);
+            });
+            dev.aqua.client.stream.chat.WebChatSource.youtubePage = "https://www.youtube.com/live_chat?is_popout=1&v=";
+            dev.aqua.client.stream.chat.WebChatSource.tiktokPage = "https://www.tiktok.com/@%s/live";
+            web.stop(0);
+        }
+    }
+
+    private static void html(com.sun.net.httpserver.HttpExchange ex, String body) throws java.io.IOException {
+        byte[] b = ("<!doctype html><meta charset=utf-8><title>chat</title>" + body).getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "text/html");
+        ex.sendResponseHeaders(200, b.length);
+        ex.getResponseBody().write(b);
+        ex.close();
     }
 
     private static String yt(String id, String user, String name, String text) {

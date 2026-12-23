@@ -98,7 +98,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             context.getInput().resizeWindow(Integer.getInteger("aqua.test.width", 1280), Integer.getInteger("aqua.test.height", 720));
             context.waitTicks(10);
             try (TestSingleplayerContext sp = createWorld(context)) {
-                sp.getClientWorld().waitForChunksRender();
+                sp.getClientWorld().waitForChunksRender(8000);
                 context.waitTicks(20);
                 for (String section : only.split(",")) {
                     if (dev.aqua.gametest.sections.Sections.ALL.containsKey(section.trim())) {
