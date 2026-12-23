@@ -466,6 +466,76 @@ public final class SpatialSection extends Section {
 
     private static final class FakePage implements dev.aqua.client.web.WebView {
         @Override
+        public boolean canGoBack() {
+            return false;
+        }
+
+        @Override
+        public boolean canGoForward() {
+            return false;
+        }
+
+        @Override
+        public void stop() {
+        }
+
+        @Override
+        public boolean muted() {
+            return false;
+        }
+
+        @Override
+        public void setVolume(float volume) {
+        }
+
+        @Override
+        public boolean visible() {
+            return false;
+        }
+
+        @Override
+        public boolean mobile() {
+            return false;
+        }
+
+        @Override
+        public boolean editing() {
+            return false;
+        }
+
+        @Override
+        public WebMedia media() {
+            return null;
+        }
+
+        @Override
+        public void playPause() {
+        }
+
+        @Override
+        public Cursor cursor() {
+            return null;
+        }
+
+        @Override
+        public WebDialog dialog() {
+            return null;
+        }
+
+        @Override
+        public String notice() {
+            return null;
+        }
+
+        @Override
+        public void onNewPage(@Nullable java.util.function.Consumer<WebView> handler) {
+        }
+
+        @Override
+        public void paste() {
+        }
+
+        @Override
         public boolean closed() {
             return false;
         }
