@@ -85,6 +85,17 @@ public final class Rig {
         return this;
     }
 
+    /** The points of the head at rest (x, y, z, ...), for fitting hats: its fixed parts and those hung directly on it. */
+    public float[] headPoints() {
+        return dev.aqua.client.cosmetic.BakedMesh.of(m -> {
+            for (Node n : nodes) {
+                if (n.bone == Bone.HEAD && n.parent == null) {
+                    n.build.accept(m);
+                }
+            }
+        }).points();
+    }
+
     public List<Node> nodes() {
         return nodes;
     }

@@ -465,6 +465,11 @@ public final class SpatialSection extends Section {
     }
 
     private static final class FakePage implements dev.aqua.client.web.WebView {
+        @Override
+        public boolean closed() {
+            return false;
+        }
+
         volatile String url = "";
         final java.util.List<String> log = new java.util.concurrent.CopyOnWriteArrayList<>();
         int w = 880, h = 534;

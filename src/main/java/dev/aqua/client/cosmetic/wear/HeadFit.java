@@ -1,6 +1,5 @@
 package dev.aqua.client.cosmetic.wear;
 
-import dev.aqua.client.cosmetic.BakedMesh;
 import dev.aqua.client.cosmetic.character.Characters;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,7 +24,7 @@ public record HeadFit(float top, float width, float face) {
     }
 
     private static HeadFit measure(Characters c) {
-        float[] p = BakedMesh.of(m -> c.def.head(m, 0)).points();
+        float[] p = c.rig().headPoints();
         int n = p.length / 3;
         // The top above the middle of the head, ignoring ears, antennas and single tufts.
         float[] mid = new float[n], side = new float[n], front = new float[n];

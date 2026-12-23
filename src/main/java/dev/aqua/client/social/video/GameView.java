@@ -110,7 +110,7 @@ public final class GameView implements VideoSource {
 
     private static void pass(CommandEncoder enc, GpuTextureView from, GpuTextureView to) {
         try (RenderPass p = enc.createRenderPass(() -> "Aqua call view", to, OptionalInt.empty())) {
-            p.setPipeline(AquaPipelines.POST_COPY);
+            p.setPipeline(AquaPipelines.KAWASE_DOWN);
             p.bindTexture("InSampler", from, RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false));
             p.draw(0, 3);
         }

@@ -1570,6 +1570,32 @@ public enum Icon {
 
     abstract void draw(Graphics2D g);
 
+    private static void speaker(Graphics2D g) {
+        Path2D p = new Path2D.Double();
+        p.moveTo(3, 9.5);
+        p.lineTo(6.5, 9.5);
+        p.lineTo(11.5, 5);
+        p.lineTo(11.5, 19);
+        p.lineTo(6.5, 14.5);
+        p.lineTo(3, 14.5);
+        p.closePath();
+        g.draw(p);
+    }
+
+    /** A line across an icon with a gap around it (off, muted). */
+    static void slash(Graphics2D g) {
+        Path2D p = new Path2D.Double();
+        p.moveTo(4, 3.6);
+        p.lineTo(20.4, 20);
+        java.awt.Composite old = g.getComposite();
+        g.setComposite(java.awt.AlphaComposite.Clear);
+        g.setStroke(new BasicStroke(5.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(p);
+        g.setComposite(old);
+        g.setStroke(stroke());
+        g.draw(p);
+    }
+
     static void star(Graphics2D g, double cx, double cy, double r, double inner) {
         Path2D p = new Path2D.Double();
         p.moveTo(cx, cy - r);

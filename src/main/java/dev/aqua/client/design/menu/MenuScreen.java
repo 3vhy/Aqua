@@ -491,6 +491,7 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
     public void releaseKeyboard() {
         gui.focus = null;
         gui.capturing = null;
+        closeSearch();
     }
 
     public boolean capturing() {
@@ -508,17 +509,7 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
         return new double[]{(r[0] + r[2] / 2f) * k, (r[1] + r[3] / 2f) * k};
     }
 
-    // The three methods below are what a window in the air asks of a screen with its own text fields.
-
-    public boolean wantsKeyboard() {
-        return gui.focus != null || gui.capturing != null;
-    }
-
-    public void releaseKeyboard() {
-        gui.focus = null;
-        closeSearch();
-    }
-
+    /** The size this screen likes as a window in the air. */
     public int[] airSize() {
         return new int[]{680, 420};
     }

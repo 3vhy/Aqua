@@ -185,26 +185,6 @@ public final class AquaPipelines {
                     .withoutBlend()
                     .build());
 
-    private static RenderPipeline postPass(String name, String define, boolean prev) {
-        RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
-                .withLocation(Identifier.of("aqua", "pipeline/" + name))
-                .withVertexShader(Identifier.ofVanilla("core/screenquad"))
-                .withFragmentShader(Identifier.of("aqua", "core/post_fx"))
-                .withSampler("InSampler")
-                .withoutBlend();
-        if (define != null) {
-            b.withShaderDefine(define);
-        }
-        if (prev) {
-            b.withSampler("PrevSampler");
-            b.withUniform("AquaMix", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER);
-        }
-        if ("GRADE".equals(define)) {
-            b.withUniform("AquaGrade", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER);
-        }
-        return RenderPipelines.register(b.build());
-    }
-
     /** The title screen's wallpapers, drawn into their own texture (see gui.home.Wallpaper). */
     public static final RenderPipeline WALLPAPER = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
