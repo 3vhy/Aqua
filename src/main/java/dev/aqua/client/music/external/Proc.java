@@ -21,7 +21,14 @@ final class Proc {
         Thread errors = new Thread(() -> copy(p.getErrorStream(), new ByteArrayOutputStream()), "Aqua media helper errors");
         errors.setDaemon(true);
         errors.start();
-        if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
+        boolean done;
+        try {
+            done = p.waitFor(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            p.destroyForcibly();
+            throw e;
+        }
+        if (!done) {
             p.destroyForcibly();
             throw new IOException(command.get(0) + " did not answer in time");
         }

@@ -314,6 +314,11 @@ public final class PlayerNametags extends Module {
     }
 
     @Override
+    public void onWorldChange() {
+        itemStates.clear();
+    }
+
+    @Override
     public void onTick() {
         // Letters and head pictures are prepared here, outside world drawing.
         if (mc.world == null || mc.player == null) {

@@ -99,7 +99,9 @@ public final class Dusk {
         long var10 = blend(Deep.of(var7[1]), var7[0], ease(sat(var8 * 1.18)));
         var10 = blend(var10, var7[2], Math.exp(-var8 * 5.5));
         var10 = blend(var10, var7[3], 0.26 * Math.exp(-var8 * 29.0) + 0.33 * Math.exp(-var8 * 270.0));
-        if (var3 < -0.15) {
+        // Below the horizon the clouds fade out instead of stopping at an edge.
+        double fade = ease(sat((var3 + 0.32) / 0.32));
+        if (fade <= 0) {
             return var10;
         } else {
             double var11 = noise(var1 * 3.0 + 2.0, var3 * 3.0 + 14.0, var5 * 3.0) * 0.68;
@@ -108,7 +110,7 @@ public final class Dusk {
             double var17 = Math.exp(-sq(var15 * 4.7)) * sat((var13 - 0.31) * 2.6);
             double var19 = sq(1.0 - Math.abs(noise(9.0 * var1 + var13, 12.0 * var3 + var13 * 5.0, 9.0 * var5) - 0.53));
             double var21 = noise(var1 * 34.0 + var11, var3 * 1.8, var5 * 34.0 + var11) * noise(6.0 * var1, var3 * 4.0, 6.0 * var5);
-            var10 = add(var10, var7[4], (0.05 + 0.42 * var19) * var17 + var21 * 0.23 * Math.exp(-sq((var8 - 0.12) * 6.8)) + 0.07 * var13);
+            var10 = add(var10, var7[4], ((0.05 + 0.42 * var19) * var17 + var21 * 0.23 * Math.exp(-sq((var8 - 0.12) * 6.8)) + 0.07 * var13) * fade);
             double var23 = star(var1, var3, var5, 53.0) + 0.56 * star(var1 + 1.317, var3, var5, 109.0);
             var10 = add(var10, 16773119, var23 * sat(var3 * 4.0 + 0.08));
             if (var0 == 1) {

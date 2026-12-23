@@ -34,21 +34,37 @@ public final class EmotesModule extends Module {
             restore = mc.options.getPerspective();
             mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
         }
-        if (e == null && restore != null) {
-            mc.options.setPerspective(restore);
-            restore = null;
+        if (e == null) {
+            back();
         }
-        if (e != null && mc.player != null && (mc.player.handSwinging || mc.player.isUsingItem())) {
+        if (e != null && mc.player != null && (mc.player.handSwinging || mc.player.isUsingItem() || mc.player.isDead()
+                || e.held() && Emotes.time() > 0.3f && moving())) {
             Emotes.stop();
         }
+    }
+
+    private boolean moving() {
+        var in = mc.player.input.playerInput;
+        return in.forward() || in.backward() || in.left() || in.right() || in.jump() || in.sneak() || mc.player.hasVehicle();
+    }
+
+    /** Back to the view you had, unless you pressed F5 meanwhile: then yours stays. */
+    private void back() {
+        if (restore != null && mc.options.getPerspective() == Perspective.THIRD_PERSON_FRONT) {
+            mc.options.setPerspective(restore);
+        }
+        restore = null;
+    }
+
+    @Override
+    public void onWorldChange() {
+        Emotes.clear();
+        back();
     }
 
     @Override
     protected void onDisable() {
         Emotes.stop();
-        if (restore != null) {
-            mc.options.setPerspective(restore);
-            restore = null;
-        }
+        back();
     }
 }

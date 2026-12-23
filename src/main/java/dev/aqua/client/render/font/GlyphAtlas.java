@@ -26,11 +26,10 @@ import java.util.List;
 
 /**
  * Anti-aliased glyph atlas for one font face at one physical pixel size. Glyphs are rasterised with
- * Java2D (headless) exactly once, packed into 512x512 pages and sampled with linear filtering, so text
+ * Java2D (headless) exactly once, packed into square pages (256 or 512 pixels) and sampled with linear filtering, so text
  * is crisp at every GUI scale. Must only be used on the render thread.
  */
 public final class GlyphAtlas {
-    private static final int PAGE = 512;
     private static final FontRenderContext FRC = new FontRenderContext(null, true, true);
     private static int textureCounter;
     /** Coverage gamma: light UI text on dark surfaces reads heavier and brighter with a slight boost. */
@@ -52,9 +51,9 @@ public final class GlyphAtlas {
         TextureSetup setup;
         boolean dirty;
 
-        Page(String name) {
-            this.image = new NativeImage(NativeImage.Format.RGBA, PAGE, PAGE, true);
-            this.image.fillRect(0, 0, PAGE, PAGE, 0x00FFFFFF);
+        Page(String name, int side) {
+            this.image = new NativeImage(NativeImage.Format.RGBA, side, side, true);
+            this.image.fillRect(0, 0, side, side, 0x00FFFFFF);
             this.texture = new NativeImageBackedTexture(() -> name, image);
             this.id = Identifier.of("aqua", "dynamic/" + name.toLowerCase().replaceAll("[^a-z0-9_]", "_"));
             MinecraftClient.getInstance().getTextureManager().registerTexture(id, texture);
@@ -83,6 +82,8 @@ public final class GlyphAtlas {
     static final java.util.function.Supplier<GpuSampler> LINEAR = () -> RenderSystem.getSamplerCache()
             .get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
 
+    /** Side of a page: small letters all fit a quarter of the space. */
+    private final int side;
     private final Font font;
     private final int pixelSize;
     private final String name;
@@ -101,6 +102,7 @@ public final class GlyphAtlas {
         boolean heavy = name.toLowerCase(java.util.Locale.ROOT).contains("bold");
         this.fallback = new Font(Font.SANS_SERIF, heavy ? Font.BOLD : Font.PLAIN, pixelSize);
         this.pixelSize = pixelSize;
+        this.side = pixelSize <= 18 ? 256 : 512;
         this.name = name;
         LineMetrics lm = font.getLineMetrics("Hgjy", FRC);
         this.ascent = lm.getAscent();
@@ -174,13 +176,13 @@ public final class GlyphAtlas {
         g2.drawGlyphVector(gv, -bounds.x + pad, -bounds.y + pad);
         g2.dispose();
 
-        if (penX + gw + 1 > PAGE) {
+        if (penX + gw + 1 > side) {
             penX = 1;
             penY += rowHeight + 1;
             rowHeight = 0;
         }
-        if (pages.isEmpty() || penY + gh + 1 > PAGE) {
-            pages.add(new Page(name + "_" + (textureCounter++)));
+        if (pages.isEmpty() || penY + gh + 1 > side) {
+            pages.add(new Page(name + "_" + (textureCounter++), side));
             penX = 1;
             penY = 1;
             rowHeight = 0;
@@ -194,8 +196,8 @@ public final class GlyphAtlas {
         }
         page.dirty = true;
         Glyph glyph = new Glyph(pages.size() - 1,
-                penX / (float) PAGE, penY / (float) PAGE,
-                (penX + gw) / (float) PAGE, (penY + gh) / (float) PAGE,
+                penX / (float) side, penY / (float) side,
+                (penX + gw) / (float) side, (penY + gh) / (float) side,
                 gw, gh, bounds.x - pad, bounds.y - pad, advance);
         penX += gw + 1;
         rowHeight = Math.max(rowHeight, gh);

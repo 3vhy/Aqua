@@ -25,6 +25,12 @@ public final class HandAuraRenderer {
 
     private HandAuraRenderer() {}
 
+    /** Item pictures may have changed (resource packs). */
+    public static void forget() {
+        MASKS.clear();
+        RINGS.clear();
+    }
+
     /** Set around the first-person item render (0 = off). */
     public static void begin(int argb) {
         color = argb;

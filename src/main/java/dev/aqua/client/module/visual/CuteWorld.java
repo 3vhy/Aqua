@@ -367,6 +367,10 @@ public final class CuteWorld extends Module implements WorldEffect {
 
     private static final Map<String, Integer> FACE_COLOUR = new HashMap<>();
 
+    public static void forgetFaces() {
+        FACE_COLOUR.clear();
+    }
+
     /**
      * The most common colour of a region of an entity texture (its skin, under the eyes and mouth), or 0
      * if the texture cannot be read (a dynamic player skin, for instance).

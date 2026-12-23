@@ -262,6 +262,8 @@ public final class MusicPlayer {
         return state() == State.PLAYING;
     }
 
+    private long resumedAt;
+
     public void play(int i) {
         play(i, 0);
     }
@@ -604,8 +606,11 @@ public final class MusicPlayer {
                         } else {
                             state = State.STOPPED;
                         }
+                    } else if (System.currentTimeMillis() - resumedAt > 3000) {
+                        // The game stops every sound when you change worlds or packs: carry on where it was.
+                        resumedAt = System.currentTimeMillis();
+                        play(index, positionMs());
                     } else {
-                        // Stopped externally (e.g. leaving a world).
                         state = State.STOPPED;
                     }
                 }

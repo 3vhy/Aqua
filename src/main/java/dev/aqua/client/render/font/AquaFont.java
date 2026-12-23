@@ -58,13 +58,13 @@ public final class AquaFont {
         return k == null ? 0f : k.get(a, b, px);
     }
 
-    /** Frees the GUI atlases (GUI scale change); the 64 px world-text atlases are kept. */
+    /** Frees the GUI atlases (GUI scale change); those for text in the world are kept. */
     public static void invalidate() {
         for (Int2ObjectOpenHashMap<GlyphAtlas> map : ATLASES.values()) {
             var it = map.int2ObjectEntrySet().iterator();
             while (it.hasNext()) {
                 var e = it.next();
-                if (e.getIntKey() != 64) {
+                if (!WORLD_SIZES.contains(e.getIntKey())) {
                     e.getValue().close();
                     it.remove();
                 }
@@ -72,12 +72,28 @@ public final class AquaFont {
         }
     }
 
-    /** Builds atlases for the sizes the UI uses at the current GUI scale (outside of frame rendering). */
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet WORLD_SIZES = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+    private static final java.util.ArrayDeque<Runnable> SOON = new java.util.ArrayDeque<>();
+
+    /** Builds the next prepared size, one a frame, so neither starting nor a new GUI scale stutters. */
+    public static void prewarmStep() {
+        Runnable next = SOON.poll();
+        if (next != null) {
+            next.run();
+        }
+    }
+
+    /** Has the sizes the UI uses at the current GUI scale built over the next frames. */
     public static void prewarm(float... guiSizes) {
         int scale = guiScale();
-        for (Weight w : Weight.values()) {
-            for (float s : guiSizes) {
-                atlas(w, Math.max(4, Math.round(s * scale)));
+        SOON.clear();
+        java.util.Set<Integer> sizes = new java.util.LinkedHashSet<>();
+        for (float s : guiSizes) {
+            sizes.add(Math.max(4, Math.round(s * scale)));
+        }
+        for (int px : sizes) {
+            for (Weight w : Weight.values()) {
+                SOON.add(() -> atlas(w, px));
             }
         }
     }
@@ -265,6 +281,7 @@ public final class AquaFont {
 
     /** Resolves a weight's atlas for world-space rendering (pixel size explicitly chosen). */
     public static GlyphAtlas worldAtlas(Weight w, int px) {
+        WORLD_SIZES.add(px);
         return atlas(w, px);
     }
 }

@@ -119,6 +119,18 @@ public final class AquaClient implements ClientModInitializer {
         });
         Hooks.registerWorldRendering();
         Hooks.registerDisconnectScreen();
+        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES).registerReloadListener(
+                new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener() {
+                    @Override
+                    public net.minecraft.util.Identifier getFabricId() {
+                        return net.minecraft.util.Identifier.of("aqua", "forget_pictures");
+                    }
+
+                    @Override
+                    public void reload(net.minecraft.resource.ResourceManager manager) {
+                        Hooks.resourcesReloaded();
+                    }
+                });
         LOGGER.info("Aqua Client {} initialised with {} modules", Aqua.VERSION, Aqua.modules.all().size());
     }
 
@@ -127,6 +139,7 @@ public final class AquaClient implements ClientModInitializer {
         Anim.frame();
         FrameStats.frame();
         MinecraftClient mc = MinecraftClient.getInstance();
+        AquaFont.prewarmStep();
         int scale = mc.getWindow().getScaleFactor();
         if (scale != lastScale) {
             lastScale = scale;

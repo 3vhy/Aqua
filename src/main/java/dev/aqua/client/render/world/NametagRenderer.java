@@ -40,7 +40,8 @@ public final class NametagRenderer {
     /** Cap height of the name, in nametag units (the game's own nametag letters are 7 units tall). */
     private static final float H = 7f;
     private static final AquaFont.Weight WEIGHT = AquaFont.Weight.BOLD;
-    private static final int ATLAS_PX = 64;
+    /** Letters for tags near you, and a smaller set for those further away (no shimmer when shrunk). */
+    private static final int NEAR_PX = 64, FAR_PX = 24;
     private static final int HEART_PINK = 0xFFFF5FB4;
     private static final int OUTLINE = 0x8C000000;
 
@@ -66,15 +67,22 @@ public final class NametagRenderer {
 
     /** Rasterises the letters a tag needs (called on the game thread, outside world drawing). */
     public static void prepare(PlayerNametags.Tag tag) {
-        GlyphAtlas atlas = AquaFont.worldAtlas(WEIGHT, ATLAS_PX);
+        prepare(AquaFont.worldAtlas(WEIGHT, NEAR_PX), tag);
+        prepare(AquaFont.worldAtlas(WEIGHT, FAR_PX), tag);
+        if (tag.skin() != null) {
+            HeadIcons.icon(tag.skin());
+        }
+    }
+
+    private static void prepare(GlyphAtlas atlas, PlayerNametags.Tag tag) {
         for (PlayerNametags.Run r : tag.name()) {
             atlas.prepare(r.text());
         }
         if (tag.health() != null) {
             atlas.prepare(tag.health());
         }
-        if (tag.skin() != null) {
-            HeadIcons.icon(tag.skin());
+        for (PlayerNametags.Run r : tag.extras()) {
+            atlas.prepare(r.text());
         }
     }
 
@@ -94,8 +102,15 @@ public final class NametagRenderer {
     public static void submit(OrderedRenderCommandQueue queue, MatrixStack matrices, Vec3d pos, int yOffset, PlayerNametags.Tag tag,
                               boolean notSneaking, CameraRenderState camera, float scale, boolean background) {
         drawn++;
-        GlyphAtlas atlas = AquaFont.worldAtlas(WEIGHT, ATLAS_PX);
-        float unit = H / (ATLAS_PX * 0.73f);
+        matrices.push();
+        matrices.translate(pos.x, pos.y + 0.5, pos.z);
+        float k = 0.025f * scale * tag.look().sizeAt();
+        // How tall a letter ends up on the screen decides which set of letters is used.
+        Matrix4f at = matrices.peek().getPositionMatrix();
+        double away = Math.sqrt(at.m30() * at.m30() + at.m31() * at.m31() + at.m32() * at.m32());
+        int px = H * k / WorldView.pixel(away) > FAR_PX * 0.73f ? NEAR_PX : FAR_PX;
+        GlyphAtlas atlas = AquaFont.worldAtlas(WEIGHT, px);
+        float unit = H / (px * 0.73f);
         // Layout, left to right, centred on the tag's middle line.
         float headS = tag.head() ? H * 1.75f : 0f;
         float gapHead = tag.head() ? H * 0.55f : 0f;
@@ -122,10 +137,7 @@ public final class NametagRenderer {
         float x0 = -total / 2f;
         float cy = yOffset + 4f;
 
-        matrices.push();
-        matrices.translate(pos.x, pos.y + 0.5, pos.z);
         matrices.multiply(camera.orientation);
-        float k = 0.025f * scale * tag.look().sizeAt();
         matrices.scale(k, -k, k);
 
         // Like the game's nametags: not sneaking = dim through walls + normal; sneaking = dimmed, not through walls.
@@ -220,11 +232,12 @@ public final class NametagRenderer {
         submitBatch(queue.getBatchingQueue(2), matrices, bars, false);
     }
 
+    /** Four diagonal copies make the outline; more only cost time. */
+    private static final float[][] OUTLINE_AT = {{-0.5f, -0.5f}, {0.5f, -0.5f}, {-0.5f, 0.5f}, {0.5f, 0.5f}};
+
     /** One run of text with a thin dark outline; returns the pen position after it. */
     private static float text(Batch b, GlyphAtlas atlas, float unit, String s, float x, float cy, int color, float a, boolean outline) {
         float baseY = cy + H / 2f;
-        float o = H * 0.075f;
-        float[][] offsets = {{-o, 0}, {o, 0}, {0, -o}, {0, o}, {-o, -o}, {o, -o}, {-o, o}, {o, o}};
         for (int pass = outline ? 0 : 1; pass < 2; pass++) {
             float pen = x;
             for (int i = 0; i < s.length(); i++) {
@@ -236,9 +249,9 @@ public final class NametagRenderer {
                     float gx1 = gx0 + g.width() * unit;
                     float gy1 = gy0 + g.height() * unit;
                     if (pass == 0) {
-                        for (float[] d : offsets) {
+                        for (float[] d : OUTLINE_AT) {
                             b.add(tex, new Quad(gx0 + d[0], gy0 + d[1], gx1 + d[0], gy1 + d[1], g.u0(), g.v0(), g.u1(), g.v1(),
-                                    Colors.fade(OUTLINE, a * 0.7f)));
+                                    Colors.fade(OUTLINE, a)));
                         }
                     } else {
                         b.add(tex, new Quad(gx0, gy0, gx1, gy1, g.u0(), g.v0(), g.u1(), g.v1(), Colors.fade(color, a)));

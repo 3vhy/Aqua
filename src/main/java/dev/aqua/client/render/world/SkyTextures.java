@@ -317,6 +317,7 @@ public final class SkyTextures {
         return sum / norm;
     }
 
+    /** Smooth step from 0 at {@code e0} to 1 at {@code e1} (which may be the smaller one). */
     private static float smooth(float e0, float e1, float x) {
         float t = Math.max(0f, Math.min(1f, (x - e0) / (e1 - e0)));
         return t * t * (3 - 2 * t);
@@ -329,58 +330,86 @@ public final class SkyTextures {
         return ((h ^ (h >>> 16)) & 0xFFFFFF) / (float) 0x1000000;
     }
 
-    /** Small points of light on a 3D grid. */
-    private static float stars(float x, float y, float z, float scale, float density) {
+    /**
+     * Points of light on a grid of {@code scale} cells per unit, {@code share} of them filled. Each is a soft
+     * disc just wider than a pixel of the finished sky, so it neither flickers nor disappears; few are bright.
+     */
+    private static float stars(float x, float y, float z, float scale, float share) {
         float sx = x * scale, sy = y * scale, sz = z * scale;
         int ix = (int) Math.floor(sx), iy = (int) Math.floor(sy), iz = (int) Math.floor(sz);
-        float h = hash(ix, iy, iz);
-        if (h > density) {
+        if (hash(ix, iy, iz) > share) {
             return 0f;
         }
-        float cx = ix + 0.25f + 0.5f * hash(iy, iz, ix), cy = iy + 0.25f + 0.5f * hash(iz, ix, iy), cz = iz + 0.25f + 0.5f * hash(ix + 7, iy, iz);
+        float cx = ix + 0.35f + 0.3f * hash(iy, iz, ix), cy = iy + 0.35f + 0.3f * hash(iz, ix, iy), cz = iz + 0.35f + 0.3f * hash(ix + 7, iy, iz);
+        float power = hash(ix, iz, iy + 3);
+        float r = (0.0021f + 0.0016f * power * power) * scale;
         float d = (float) Math.sqrt((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy) + (sz - cz) * (sz - cz));
-        return Math.max(0f, 1f - d * 9f) * (0.4f + 0.6f * hash(ix, iz, iy));
+        float k = Math.max(0f, 1f - d / r);
+        return k * (0.25f + 1.1f * power * power * power);
     }
 
+    /** A whole field of stars, from faint dust to a few bright ones, thinned by {@code veil}. */
+    private static long starField(long c, float x, float y, float z, float amount, float veil) {
+        float s = stars(x, y, z, 150f, 0.10f * amount) * 0.6f + stars(x + 3.1f, y, z, 95f, 0.05f * amount) + stars(x, y + 5.3f, z, 45f, 0.02f * amount) * 1.5f;
+        if (s <= 0f) {
+            return c;
+        }
+        // Hot blue and warm yellow stars among the white ones.
+        float tone = hash((int) Math.floor(x * 45), (int) Math.floor(y * 45), (int) Math.floor(z * 45));
+        int light = tone < 0.3f ? 0xFFBFD8FF : tone > 0.8f ? 0xFFFFE6C4 : 0xFFFFFFFF;
+        return Deep.mix(c, light, Math.min(1f, s * (1f - veil)));
+    }
+
+    /**
+     * Clouds of lit gas: folded over themselves, with dark dust in front, bright filaments where they are
+     * thickest, a second colour in the thin parts, and a glow along the horizon so the land has a backdrop.
+     */
     private static Shader nebula(SkyDome.Noise n, SkyDome.Noise n2, int deep, int mid, int bright, int cool) {
         return (x, y, z) -> {
-            float a = fbm(n, x * 1.6f, y * 1.6f, z * 1.6f, 5) * 0.5f + 0.5f;
-            float b = fbm(n2, x * 3.2f + 5f, y * 3.2f, z * 3.2f, 4) * 0.5f + 0.5f;
-            // Wispy ridges: bright filaments where the noise crosses its middle.
-            float ridge = 1f - Math.abs(fbm(n2, x * 2.4f, y * 2.4f + 3f, z * 2.4f, 5)) * 2.2f;
-            ridge = Math.max(0f, ridge);
-            ridge = ridge * ridge * ridge;
-            float cloud = smooth(0.42f, 0.8f, a);
-            long c = Deep.mix(deep, mid, cloud);
-            c = Deep.mix(c, bright, Math.min(1f, ridge * 0.85f * cloud + smooth(0.72f, 0.95f, b) * 0.35f));
-            c = Deep.mix(c, cool, smooth(0.6f, 0.95f, b) * (1f - cloud) * 0.45f);
-            float s = stars(x, y, z, 220f, 0.03f) + stars(x, y, z, 90f, 0.012f) * 1.3f;
-            c = Deep.mix(c, 0xFFFFFFFF, Math.min(1f, s * (1f - cloud * 0.6f)));
-            return c;
+            float wx = fbm(n2, x * 1.2f, y * 1.2f, z * 1.2f, 3), wy = fbm(n2, x * 1.2f + 4.1f, y * 1.2f + 1.7f, z * 1.2f, 3);
+            float px = x * 1.35f + wx * 1.1f, py = y * 1.7f + wy * 1.1f, pz = z * 1.35f + (wx - wy) * 0.8f;
+            float a = fbm(n, px, py, pz, 6) * 0.5f + 0.5f;
+            float wide = fbm(n, x * 0.8f + 9f, y * 0.8f, z * 0.8f, 2) * 0.5f + 0.5f;
+            float dust = smooth(0.52f, 0.78f, fbm(n2, px * 2.3f + 6f, py * 2.3f, pz * 2.3f, 4) * 0.5f + 0.5f);
+            float cloud = smooth(0.34f, 0.74f, a * 0.72f + wide * 0.34f);
+            float ridge = Math.max(0f, 1f - Math.abs(fbm(n2, px * 1.8f, py * 1.8f + 3f, pz * 1.8f, 5)) * 2.0f);
+            float low = (float) Math.exp(-Math.abs(y) * 4.2f);
+            long c = Deep.mix(deep, mid, 0.04f + 0.30f * low + 0.08f * wide);
+            c = Deep.mix(c, cool, smooth(0.45f, 0.8f, wide) * (1f - cloud) * 0.20f);
+            c = Deep.mix(c, mid, cloud * 0.9f);
+            c = Deep.mix(c, bright, cloud * cloud * (0.10f + 0.85f * ridge * ridge * ridge));
+            c = Deep.mix(c, cool, cloud * smooth(0.62f, 0.8f, a) * 0.38f);
+            c = Deep.mix(c, deep, dust * 0.55f * smooth(0.1f, 0.6f, cloud));
+            c = Deep.mix(c, bright, low * low * 0.16f);
+            if (y < 0f) {
+                c = Deep.mix(c, deep, Math.min(0.7f, -y * 1.6f));
+            }
+            return starField(c, x, y, z, 1f, cloud * 0.7f);
         };
     }
 
     private static Shader aurora(SkyDome.Noise n, SkyDome.Noise n2) {
         return (x, y, z) -> {
             long night = Deep.mix(0xFF02060C, 0xFF061A22, Math.max(0f, 1f - Math.abs(y) * 2.2f));
-            if (y < -0.05f) {
-                return Deep.mix(night, 0xFF010306, Math.min(1f, -y * 3f));
+            if (y < 0f) {
+                night = Deep.mix(night, 0xFF010306, Math.min(1f, -y * 2.5f));
             }
             double az = Math.atan2(z, x);
             float az1 = (float) Math.cos(az), az2 = (float) Math.sin(az);
             // Curtains: bands that wave along the horizon, rising into soft rays.
             float band = fbm(n, az1 * 1.3f, az2 * 1.3f, y * 0.4f, 4);
             float wave = (float) Math.sin(az * 3.0 + band * 6.0);
-            float curtain = smooth(0.15f, 0.9f, wave * 0.5f + 0.5f);
+            float curtain = smooth(0.02f, 0.95f, wave * 0.5f + 0.5f);
             float rays = 0.55f + 0.45f * (fbm(n2, az1 * 14f, az2 * 14f, 0.5f, 3) * 0.5f + 0.5f);
-            float height = smooth(0.0f, 0.12f, y) * (1f - smooth(0.28f, 0.75f, y + band * 0.18f));
+            // The lower edge of a curtain is its brightest line and waves up and down.
+            float foot = 0.10f + 0.09f * band + 0.03f * (float) Math.sin(az * 7.0 + band * 9.0);
+            float height = smooth(foot - 0.07f, foot + 0.05f, y) * (1f - smooth(foot + 0.16f, 0.8f + band * 0.2f, y));
             float k = curtain * rays * height;
             int green = 0xFF3CFFA2, teal = 0xFF22D3C5, violet = 0xFF9B5CFF;
             long col = Deep.mix(green, teal, smooth(0.25f, 0.55f, y));
             col = Deep.mix(col, violet, smooth(0.45f, 0.8f, y + band * 0.2f));
             long c = Deep.mix(night, col, Math.min(1f, k * 1.25f));
-            float s = stars(x, y, z, 200f, 0.035f);
-            c = Deep.mix(c, 0xFFFFFFFF, Math.min(1f, s * (1f - k)));
+            c = starField(c, x, y, z, 1f, Math.min(1f, k * 1.2f));
             return c;
         };
     }
@@ -450,13 +479,13 @@ public final class SkyTextures {
 
     /** Nocturne: a deep blue night, a faint milky band across it and many stars. */
     private static Shader nocturne(SkyDome.Noise n, SkyDome.Noise n2) {
-        float bx = 0.32f, by = 0.55f, bz = 0.77f;
+        float bx = 0.78f, by = 0.55f, bz = -0.30f;
         float bl = (float) Math.sqrt(bx * bx + by * by + bz * bz);
         float nx = bx / bl, ny = by / bl, nz = bz / bl;
         return (x, y, z) -> {
             float up = Math.max(0f, y);
-            long c = Deep.mix(0xFF101C40, 0xFF040818, smooth(0f, 0.8f, up));
-            c = Deep.mix(c, 0xFF1F2C5C, Math.max(0f, 1f - Math.abs(y) * 5f) * 0.6f);
+            long c = Deep.mix(0xFF1A2C62, 0xFF060B22, smooth(0f, 0.75f, up));
+            c = Deep.mix(c, 0xFF4C68B4, Math.exp(-Math.abs(y) * 9f) * 0.55f);
             if (y < 0f) {
                 c = Deep.mix(c, 0xFF02030A, Math.min(1f, -y * 2.5f));
             }
@@ -466,9 +495,8 @@ public final class SkyTextures {
             float lanes = fbm(n2, x * 6f, y * 6f, z * 6f, 4);
             float milk = band * smooth(0.35f, 0.85f, dust) * (0.75f - 0.5f * Math.max(0f, lanes));
             c = Deep.mix(c, 0xFF8A9AD8, Math.min(1f, milk * 0.85f));
-            float s = stars(x, y, z, 200f, 0.07f) * 1.3f + stars(x, y, z, 90f, 0.03f) * 1.6f + stars(x, y, z, 40f, 0.01f) * 2.0f;
-            s *= 0.6f + 0.8f * band;
-            c = Deep.mix(c, 0xFFF2F5FF, Math.min(1f, s));
+            c = Deep.mix(c, 0xFFD9C3E8, Math.min(1f, band * band * smooth(0.55f, 0.95f, dust) * 0.45f));
+            c = starField(c, x, y, z, 1.6f + 3.2f * band, 0f);
             return c;
         };
     }
@@ -480,7 +508,7 @@ public final class SkyTextures {
             float t2 = fbm(n2, x * 2.4f + 2f, y * 2.4f, z * 2.4f, 3) * 0.5f + 0.5f;
             float hue = 0.52f + t * 0.46f + y * 0.08f;
             hue -= (float) Math.floor(hue);
-            long c = Deep.hsv(hue, 0.34f, 0.97f);
+            long c = Deep.hsv(hue, 0.36f + 0.10f * Math.max(0f, y), 0.98f);
             c = Deep.mix(c, 0xFFFFFFFF, smooth(0.55f, 0.95f, t2) * 0.55f);
             c = Deep.mix(c, 0xFFFFF4FA, Math.max(0f, 1f - Math.abs(y) * 3.2f) * 0.55f);
             if (y < 0f) {
@@ -490,32 +518,40 @@ public final class SkyTextures {
         };
     }
 
-    /** Storm: low, heavy grey-blue clouds with lighter tears in them. */
+    /** Storm: heavy, billowing clouds with light breaking through where they thin out. */
     private static Shader storm(SkyDome.Noise n, SkyDome.Noise n2) {
         return (x, y, z) -> {
-            float k = 1.5f / (0.25f + Math.abs(y));
-            float c1 = fbm(n, x * k, y * 1.6f, z * k, 5) * 0.5f + 0.5f;
-            float ridge = 1f - Math.abs(fbm(n2, x * k * 1.7f, y * 2f, z * k * 1.7f, 4)) * 2f;
-            ridge = Math.max(0f, ridge);
-            long c = Deep.mix(0xFF121722, 0xFF2D3546, smooth(0.3f, 0.8f, c1));
-            c = Deep.mix(c, 0xFF56607A, ridge * ridge * ridge * 0.55f);
-            c = Deep.mix(c, 0xFF3C4558, Math.max(0f, 1f - Math.abs(y) * 4f) * 0.5f);
+            // Seen as a ceiling: the clouds crowd together towards the horizon.
+            float k = 1.15f / (0.30f + Math.abs(y));
+            float wx = fbm(n2, x * k * 0.7f, 0.3f, z * k * 0.7f, 3), wz = fbm(n2, x * k * 0.7f + 8f, 1.3f, z * k * 0.7f, 3);
+            float px = x * k + wx * 0.9f, pz = z * k + wz * 0.9f;
+            float mass = fbm(n, px, y * 0.6f, pz, 6) * 0.5f + 0.5f;
+            // The same clouds a little towards the light: the difference is their lit side.
+            float lit = mass - (fbm(n, px + 0.12f, y * 0.6f + 0.10f, pz + 0.05f, 5) * 0.5f + 0.5f);
+            long c = Deep.mix(0xFF3D4A61, 0xFF151B28, smooth(0.32f, 0.72f, mass));
+            c = Deep.mix(c, 0xFF8FA3C0, smooth(0.0f, 0.16f, lit) * 0.42f);
+            c = Deep.mix(c, 0xFFB9C9DC, smooth(0.42f, 0.22f, mass) * 0.45f);
+            c = Deep.mix(c, 0xFF66758E, Math.exp(-Math.abs(y) * 8f) * 0.65f);
             if (y < 0f) {
-                c = Deep.mix(c, 0xFF0B0E15, Math.min(1f, -y * 2.5f));
+                c = Deep.mix(c, 0xFF10141E, Math.min(1f, -y * 2.2f));
             }
             return c;
         };
     }
 
-    /** Snowfall: a bright, soft white overcast. */
+    /** Snowfall: pale, soft layers of cloud with a warm hint of sun low in the sky. */
     private static Shader snowfall(SkyDome.Noise n, SkyDome.Noise n2) {
         return (x, y, z) -> {
-            float k = 1.2f / (0.3f + Math.abs(y));
-            float cl = fbm(n, x * k, y * 1.4f, z * k, 5) * 0.5f + 0.5f;
-            long c = Deep.mix(0xFFC9D1DB, 0xFFEFF2F6, smooth(0.25f, 0.8f, cl));
-            c = Deep.mix(c, 0xFFFFFFFF, Math.max(0f, 1f - Math.abs(y) * 2.5f) * 0.7f);
+            float k = 1.0f / (0.34f + Math.abs(y));
+            float wx = fbm(n2, x * k * 0.6f, 0.3f, z * k * 0.6f, 3);
+            float cl = fbm(n, x * k + wx * 0.7f, y * 1.2f, z * k - wx * 0.7f, 6) * 0.5f + 0.5f;
+            long c = Deep.mix(0xFF9FB3CC, 0xFFF3F7FC, smooth(0.28f, 0.70f, cl));
+            c = Deep.mix(c, 0xFFFFFFFF, smooth(0.60f, 0.85f, cl) * 0.8f);
+            float sun = (float) Math.exp((x * 0.35f + y * 0.28f + z * 0.894f - 1f) * 9f);
+            c = Deep.mix(c, 0xFFFFF1DC, sun * 0.75f);
+            c = Deep.mix(c, 0xFFF4F6FA, Math.exp(-Math.abs(y) * 7f) * 0.7f);
             if (y < 0f) {
-                c = Deep.mix(c, 0xFFE4E8EE, Math.min(1f, -y * 2f));
+                c = Deep.mix(c, 0xFFDDE4ED, Math.min(1f, -y * 2f));
             }
             return c;
         };
@@ -530,12 +566,12 @@ public final class SkyTextures {
             float tongues = fbm(n, ax * 3.2f + wx, y * 1.4f - wx * 0.6f, azz * 3.2f, 5);
             float flame = Math.max(0f, 1f - Math.abs(tongues) * 2.6f);
             float height = 1.05f - Math.max(0f, y) * 0.85f;
-            float heat = Math.min(1f, flame * flame * height * 1.35f + Math.max(0f, 0.35f - Math.abs(y)) * 0.8f);
+            float heat = Math.min(1f, flame * flame * height * 1.35f + Math.max(0f, 0.30f - Math.abs(y)) * 0.55f);
             float smoke = fbm(n2, x * 3f, y * 3f, z * 3f, 4) * 0.5f + 0.5f;
             long c = Deep.mix(0xFF120302, 0xFF4A0B05, smooth(0.2f, 0.9f, smoke));
             c = Deep.mix(c, 0xFFB8260A, smooth(0.15f, 0.5f, heat));
             c = Deep.mix(c, 0xFFFF7A1A, smooth(0.45f, 0.8f, heat));
-            c = Deep.mix(c, 0xFFFFD98A, smooth(0.78f, 1f, heat));
+            c = Deep.mix(c, 0xFFFFD98A, smooth(0.82f, 1.1f, heat) * 0.85f);
             if (y < 0f) {
                 c = Deep.mix(c, 0xFF2A0603, Math.min(1f, -y * 1.6f));
             }

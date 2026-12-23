@@ -262,6 +262,9 @@ public abstract class Module {
     /** Called when the world goes away or is replaced (leaving, another server, another dimension), enabled or not. */
     public void onWorldChange() {}
 
+    /** Resource packs were loaded again: forget anything worked out from their pictures. */
+    public void onResourceReload() {}
+
     /** Called every client tick while enabled. */
     public void onTick() {}
 

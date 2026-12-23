@@ -33,8 +33,10 @@ public final class DiscordPresence extends Module {
             .describe("Hidden while Streamer Mode hides the server address"));
     private final BoolSetting showTime = add(new BoolSetting("show_time", "Show play time", true));
 
-    private Thread worker;
-    private volatile boolean running;
+    @org.jetbrains.annotations.Nullable
+    private volatile Thread worker;
+    /** What to show, worked out on the game thread. */
+    private volatile String details = "In the menus";
     private volatile String status = "Off";
     private final long started = System.currentTimeMillis() / 1000L;
 
@@ -53,19 +55,31 @@ public final class DiscordPresence extends Module {
             status = "Needs an application ID";
             Aqua.notifications().warn("Discord Presence", "Paste your Discord application ID in its settings");
         }
-        running = true;
-        worker = new Thread(this::loop, "Aqua Discord presence");
-        worker.setDaemon(true);
-        worker.start();
+        Thread t = new Thread(this::loop, "Aqua Discord presence");
+        t.setDaemon(true);
+        worker = t;
+        t.start();
     }
 
     @Override
     protected void onDisable() {
-        running = false;
-        if (worker != null) {
-            worker.interrupt();
+        Thread t = worker;
+        worker = null;
+        if (t != null) {
+            // Ends its wait or its reading; closing the connection clears the status in Discord.
+            t.interrupt();
         }
         status = "Off";
+    }
+
+    @Override
+    public void onTick() {
+        details = details();
+    }
+
+    /** False as soon as this thread is no longer the one in charge (switched off, or off and on again). */
+    private boolean running() {
+        return worker == Thread.currentThread();
     }
 
     private String details() {
@@ -84,7 +98,7 @@ public final class DiscordPresence extends Module {
     }
 
     private void loop() {
-        while (running) {
+        while (running()) {
             String id = appId.get().trim();
             if (!id.matches("\\d{5,24}")) {
                 sleep(2000);
@@ -103,22 +117,25 @@ public final class DiscordPresence extends Module {
                 ipc.read();
                 status = "Connected";
                 String lastSent = "";
-                while (running && id.equals(appId.get().trim())) {
-                    String d = details();
-                    if (!d.equals(lastSent)) {
+                while (running() && id.equals(appId.get().trim())) {
+                    String d = details;
+                    String key = d + showTime.on();
+                    if (!key.equals(lastSent)) {
                         ipc.send(1, activity(d).toString());
                         ipc.read();
-                        lastSent = d;
+                        lastSent = key;
                     }
                     sleep(5000);
                 }
             } catch (IOException e) {
-                status = "Disconnected";
-                sleep(10000);
+                if (running()) {
+                    status = "Disconnected";
+                    sleep(10000);
+                }
             } catch (RuntimeException e) {
                 Problems.report("Discord Presence failed", e);
                 status = "Failed";
-                running = false;
+                worker = null;
             }
         }
     }
