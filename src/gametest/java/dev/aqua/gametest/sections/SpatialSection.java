@@ -419,10 +419,17 @@ public final class SpatialSection extends Section {
         shot("vr_stars_glass");
         command("gamemode survival @a");
         ticks(3);
+        check(on(mc -> Windows.pointed() != null), "Before it the VR home is pointed at");
         command("damage @p 1 minecraft:generic");
+        // Windows let go for four real seconds, which are few ticks on a slow computer.
+        boolean free = false;
+        for (int i = 0; i < 20 && !free; i++) {
+            ticks(1);
+            free = on(mc -> Windows.pointed() == null);
+        }
+        check(free, "After damage the clicks belong to the game");
         ticks(40);
         check(on(mc -> !dev.aqua.client.spatial.vr.VrHome.enclosed()), "Taking damage brings the world back");
-        check(on(mc -> Windows.pointed() == null), "After damage the clicks belong to the game");
         command("gamemode creative @a");
         ticks(90);
         set("vr_mode", "place", "\"WORLD\"");
