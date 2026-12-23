@@ -343,6 +343,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             int[] size = context.computeOnClient(mc -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
             context.getInput().resizeWindow(1280, 720);
             for (String name : dev.aqua.gametest.sections.Sections.ALL.keySet()) {
+                if (name.equals("memory")) {
+                    continue;  // Ten minutes of measuring that say most in a game of their own: tools/quick_test.sh memory
+                }
                 // Each begins like a run of its own: nothing in the hands, every module as it was installed.
                 context.setScreen(() -> null);
                 context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));

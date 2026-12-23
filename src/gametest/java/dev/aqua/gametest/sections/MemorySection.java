@@ -34,8 +34,8 @@ public final class MemorySection extends Section {
                 context.takeScreenshot("memory");
             }
         });
-        for (String id : new String[] {"hud", "custom_hotbar", "wings", "cape", "halo", "hats", "pet", "character_skin", "three_d_hand", "custom_sky", "ambience",
-                "orbit", "particles", "chroma", "bokeh", "glass", "glass_floor", "cyberspace", "aqua_phone", "sky_lyrics", "christmas", "target_hud"}) {
+        for (String id : new String[] {"hud", "hotbar", "wings", "cape", "halo", "hats", "pet", "character_skin", "three_d_hand", "custom_sky", "ambience",
+                "orbit", "particles", "chroma", "bokeh", "glass", "glass_floor", "cyberspace", "phone", "sky_lyrics", "christmas", "target_hud"}) {
             if (context.computeOnClient(mc -> Aqua.modules().byId(id) == null)) {
                 System.out.println("[Memory] no module " + id);
                 continue;
