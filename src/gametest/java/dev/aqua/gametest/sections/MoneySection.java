@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.aqua.client.Aqua;
 import dev.aqua.client.donut.money.AuctionHost;
+import dev.aqua.client.donut.money.GamblingProfit;
 import dev.aqua.client.donut.money.Money;
 import dev.aqua.client.donut.money.PayCommand;
 import dev.aqua.client.donut.money.PayEffects;
@@ -14,6 +15,11 @@ import dev.aqua.client.donut.money.auction.Auction;
 import dev.aqua.client.donut.money.fx.MoneySound;
 import dev.aqua.client.donut.money.fx.Shows;
 import dev.aqua.client.donut.money.fx.Tier;
+import dev.aqua.client.donut.money.gamble.Fair;
+import dev.aqua.client.donut.money.gamble.Game;
+import dev.aqua.client.donut.money.gamble.GameArt;
+import dev.aqua.client.donut.money.gamble.Ledger;
+import dev.aqua.client.donut.money.gamble.Table;
 import dev.aqua.client.donut.money.ui.MoneyScreen;
 import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.minecraft.network.message.MessageType;
@@ -41,12 +47,28 @@ public final class MoneySection extends Section {
         context.runOnClient(mc -> {
             Aqua.modules().byId("payments").setEnabled(false, false);
             Payments.clear();
+            // A run that was cut short may have left an open auction or table on disk, and they come back.
+            Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString("{\"history\":[]}"));
+            Table.clear();
         });
         fakeServer();
-        reader();
-        payPage();
-        tiers();
-        auction();
+        // Every part runs even if one fails, so a run shows all that is wrong; the first failure still fails it.
+        Throwable first = null;
+        for (Runnable part : new Runnable[]{this::reader, this::payPage, this::tiers, this::auction, this::games, this::profit}) {
+            try {
+                part.run();
+            } catch (AssertionError | RuntimeException e) {
+                e.printStackTrace();
+                first = first == null ? e : first;
+                context.setScreen(() -> null);
+                size(1280, 720, 2);
+            }
+        }
+        if (first instanceof Error e) {
+            throw e;
+        } else if (first != null) {
+            throw (RuntimeException) first;
+        }
         noProblemsSince(before, "Money");
     }
 
@@ -334,6 +356,7 @@ public final class MoneySection extends Section {
     }
 
     private void auction() {
+        int clean = problems();
         PAID.clear();
         context.runOnClient(mc -> Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString("{\"history\":[]}")));
         command("item replace entity @p hotbar.0 with minecraft:netherite_sword[enchantments={\"minecraft:sharpness\":5}]");
@@ -399,9 +422,11 @@ public final class MoneySection extends Section {
         click("au.pause");
         check(auctionNow().state == Auction.State.RUNNING, "Resume carries on");
         context.setScreen(() -> null);
+        context.runOnClient(mc -> mc.inGameHud.getChatHud().clear(false));
         left(83_000);
         ticks(14);
         shot("money_auction_display");
+        check(problems() == clean, "The boards beside and above the item are drawn");
         left(6_000);
         pays("Tamsin", "$6.5M", Auction.Status.LEADING);
         check(auctionNow().remaining(System.currentTimeMillis()) > 12_000 && auctionNow().extended == 1, "A late bid extends the clock");
@@ -419,8 +444,11 @@ public final class MoneySection extends Section {
 
         // Leaving and coming back: what is on disk brings it back, paused for the time away, then carries on.
         com.google.gson.JsonObject disk = context.computeOnClient(mc -> Aqua.module(AuctionHost.class).saved());
-        context.runOnClient(mc -> Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString(disk.toString())));
-        check(context.computeOnClient(mc -> auctionNowRaw().away && auctionNowRaw().bids.size() == 11), "A restart finds the auction paused with all its bids");
+        // Loaded and looked at in one go: on the next tick it already carries on. Ten bids were made above.
+        check(context.computeOnClient(mc -> {
+            Aqua.module(AuctionHost.class).load(com.google.gson.JsonParser.parseString(disk.toString()));
+            return auctionNowRaw().away && auctionNowRaw().state == Auction.State.PAUSED && auctionNowRaw().bids.size() == 10;
+        }), "A restart finds the auction paused with all its bids");
         ticks(3);
         check(auctionNow().state == Auction.State.RUNNING && auctionNow().leader().player.equals("Tamsin") && auctionNow().remaining(System.currentTimeMillis()) > 50_000
                 && context.computeOnClient(mc -> Aqua.module(AuctionHost.class).stack().isOf(net.minecraft.item.Items.NETHERITE_SWORD)), "Back on the server it carries on with leader, time and item");
@@ -456,5 +484,209 @@ public final class MoneySection extends Section {
 
     private static Auction auctionNowRaw() {
         return Aqua.module(AuctionHost.class).auction();
+    }
+
+    // ------------------------------------------------------------------ games
+
+    /** What the next round will come to; only the test looks at the secret. */
+    private int coming(Game g) {
+        return context.computeOnClient(mc -> g.play(Table.fair().secret, Table.seed(), Table.fair().rounds + 1));
+    }
+
+    private int winningPick(Game g, boolean win) {
+        int r = coming(g);
+        for (int i = 0; i < g.picks.length; i++) {
+            if (g.wins(i, r) == win) {
+                return i;
+            }
+        }
+        throw new IllegalStateException();
+    }
+
+    private void rolled() {
+        // The animation runs on real time.
+        long end = System.currentTimeMillis() + (long) (GameArt.SECONDS * 1000) + 300;
+        context.waitFor(mc -> System.currentTimeMillis() > end, 1200);
+        ticks(2);
+    }
+
+    private void games() {
+        check(Fair.sha256("abc").equals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"), "The fingerprint is plain SHA-256");
+        int[] n = new int[6], w = new int[37];
+        for (int i = 0; i < 12_000; i++) {
+            n[Fair.pick("secret", "seed", i, 0, 6)]++;
+            w[Fair.pick("secret", "seed", i, 0, 37)]++;
+        }
+        boolean even = true;
+        for (int c : n) {
+            even &= Math.abs(c - 2000) < 200;
+        }
+        for (int c : w) {
+            even &= Math.abs(c - 324) < 90;
+        }
+        check(even, "Dice and wheel numbers are evenly spread over 12,000 draws");
+        for (Game g : Game.values()) {
+            for (int p = 0; p < g.picks.length; p++) {
+                int wins = 0, all = 0;
+                for (int r = 0; r < (g == Game.DICE ? 67 : g.results); r++) {
+                    if (g != Game.DICE || r / 10 >= 1 && r % 10 >= 1 && r % 10 <= 6) {
+                        all++;
+                        wins += g.wins(p, r) ? 1 : 0;
+                    }
+                }
+                double back = g.pays(p, 2.5) / 100.0 * wins / all;
+                check(wins == g.winning[p] && all == g.results && back <= 0.975001 && back > 0.96, g + " " + g.picks[p] + ": stated chance is exact, returns " + Math.round(back * 1000) / 10.0 + "%");
+            }
+        }
+
+        context.runOnClient(mc -> Table.clear());
+        PAID.clear();
+        set("gambling", "practice", "true");
+        enable("gambling", true);
+        open(MoneyScreen.Tab.GAMES);
+        int paid = log();
+        for (Game g : Game.values()) {
+            click("ga.game." + g.ordinal());
+            int p = winningPick(g, true), result = coming(g);
+            long chips = context.computeOnClient(mc -> Table.chips());
+            click("ga.pick." + p);
+            click("ga.stake.1000");
+            click("ga.play");
+            check(context.computeOnClient(mc -> Table.HISTORY.getLast().result()) == result && context.computeOnClient(mc -> Table.HISTORY.getLast().practice()), g + ": the result is the one fixed beforehand");
+            check(context.computeOnClient(mc -> Table.chips()) == chips - 1000 + 10L * g.pays(p, 2.5), g + ": a win pays the stated odds in chips");
+            if (g == Game.DICE) {
+                shot("money_games_rolling");
+            }
+            rolled();
+            shot("money_games_" + g.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        check(PAID.isEmpty() && log() == paid && context.computeOnClient(mc -> Table.LEDGER.entries().isEmpty()), "Practice sends nothing and is not counted as profit");
+
+        // Reveal and check.
+        String print = context.computeOnClient(mc -> Table.fair().fingerprint);
+        click("ga.fair");
+        click("ga.reveal");
+        ticks(3);
+        check(context.computeOnClient(mc -> Table.revealed().fingerprint.equals(print) && Fair.sha256(Table.revealed().secret).equals(print)), "The revealed secret fits the fingerprint shown before");
+        check(java.util.Arrays.equals(context.computeOnClient(mc -> Table.recheck(Table.revealed())), new int[]{3, 3}), "All three rounds can be worked out again");
+        check(!context.computeOnClient(mc -> Table.fair().fingerprint).equals(print), "The next rounds use a new secret");
+        shot("money_games_fair");
+        click("ga.fair");
+
+        // Real wagers: payments in, one press out.
+        click("ga.mode.1");
+        click("ga.game.0");
+        sp.getServer().runOnServer(s -> {
+            ServerPlayerEntity me = s.getPlayerManager().getPlayerList().get(0);
+            s.getPlayerManager().broadcast(SignedMessage.ofUnsigned(me.getUuid(), "Oakley paid you $9M"), me, MessageType.params(MessageType.CHAT, me));
+        });
+        system("Eve: Oakley paid you $9M");
+        check(context.computeOnClient(mc -> Table.WAITING.isEmpty()), "Player chat that imitates a payment is never a wager");
+        system("Eve paid you $2M");
+        system("Marlow paid you $1M");
+        system("Tamsin paid you $300K");
+        check(context.computeOnClient(mc -> Table.WAITING.size()) == 3, "Payments become waiting wagers");
+        click("ga.choose.Eve.2000000");
+        click("ga.pick." + winningPick(Game.COIN, true));
+        click("ga.real");
+        rolled();
+        check(PAID.isEmpty() && context.computeOnClient(mc -> Table.OWED.size() == 1 && Table.OWED.getFirst().owed == 3_900_000 && Table.LEDGER.entries().isEmpty()), "A win is only noted as owed: nothing is paid by itself");
+        click("ga.choose.Marlow.1000000");
+        click("ga.pick." + winningPick(Game.COIN, false));
+        click("ga.real");
+        rolled();
+        check(context.computeOnClient(mc -> Table.LEDGER.stats(0).profit()) == 1_000_000, "A lost wager is the table's profit");
+        shot("money_games_real");
+        click("ga.pay.Eve.2000000");
+        ticks(12);
+        check(PAID.equals(List.of("Eve 3900000")), "One press pays the winner with one /pay: " + PAID);
+        check(context.computeOnClient(mc -> Table.OWED.isEmpty() && Table.LEDGER.stats(0).profit() == 1_000_000 - 1_900_000), "The payout counts once the server confirms it");
+        long later = System.currentTimeMillis() + 500;
+        context.waitFor(mc -> System.currentTimeMillis() > later, 400);
+        click("ga.back.Tamsin.300000");
+        ticks(12);
+        check(PAID.equals(List.of("Eve 3900000", "Tamsin 300000")) && context.computeOnClient(mc -> Table.WAITING.isEmpty() && Table.LEDGER.entries().size() == 2), "Returning a wager is one /pay and no loss");
+        com.google.gson.JsonObject disk = context.computeOnClient(mc -> Table.toJson());
+        context.runOnClient(mc -> {
+            Table.clear();
+            Table.load(com.google.gson.JsonParser.parseString(disk.toString()));
+        });
+        check(context.computeOnClient(mc -> Table.LEDGER.stats(0).profit() == -900_000 && Table.HISTORY.size() == 5), "The log survives a restart");
+        set("gambling", "practice", "true");
+        enable("gambling", false);
+        context.setScreen(() -> null);
+    }
+
+    // ------------------------------------------------------------------ profit
+
+    private void profit() {
+        context.runOnClient(mc -> {
+            Table.clear();
+            Aqua.module(GamblingProfit.class).newSession();
+        });
+        set("gambling_profit", "players", "[]");
+        set("gambling_profit", "loss_limit", "\"3M\"");
+        enable("gambling_profit", true);
+        open(MoneyScreen.Tab.PROFIT);
+        system("You paid Eve $1M");
+        check(context.computeOnClient(mc -> Table.LEDGER.open().isEmpty() && Table.LEDGER.entries().isEmpty()), "Payments with untagged players are not bets");
+        type("pr.tag", "Eve");
+        click("pr.tag.add");
+        check(context.computeOnClient(mc -> Aqua.module(GamblingProfit.class).tagged("eve")), "A player can be tagged");
+        system("You paid Eve $1M");
+        check(context.computeOnClient(mc -> Table.LEDGER.open().size() == 1 && Table.LEDGER.stats(0).profit() == 0), "Money to a tagged player opens a bet");
+        system("Eve paid you $1.95M");
+        system("You paid Eve $2M");
+        system("You paid Eve $500K");
+        check(context.computeOnClient(mc -> Table.LEDGER.stats(0).equals(new Ledger.Stats(-1_050_000, 1, 1, 950_000, -2_000_000)) && Table.LEDGER.open().size() == 1),
+                "A payout closes a bet, a new bet settles the one before as lost");
+        type("pr.amount", "4m");
+        click("pr.won");
+        type("pr.amount", "2.5m");
+        click("pr.lost");
+        Ledger.Stats st = context.computeOnClient(mc -> Table.LEDGER.stats(Aqua.module(GamblingProfit.class).session()));
+        check(st.equals(new Ledger.Stats(450_000, 2, 2, 4_000_000, -2_500_000)) && st.winRate() == 50, "Results added by hand count: " + st);
+        check(!context.computeOnClient(mc -> Aqua.module(GamblingProfit.class).toldLoss()), "No loss reminder while ahead");
+        type("pr.amount", "4m");
+        click("pr.lost");
+        check(context.computeOnClient(mc -> Aqua.module(GamblingProfit.class).toldLoss()), "The loss reminder comes once the limit is reached");
+        int old = context.computeOnClient(mc -> Table.LEDGER.entries().size());
+        context.runOnClient(mc -> {
+            Table.LEDGER.add(System.currentTimeMillis(), "Marlow", 1_200_000, "Bet");
+            long[] more = {2_600_000, -1_000_000, 1_900_000, -750_000, -400_000, 3_250_000, -2_000_000, 950_000, 1_450_000, -600_000, 2_100_000, -900_000, 4_800_000, -1_300_000};
+            for (int i = 0; i < more.length; i++) {
+                Table.LEDGER.add(System.currentTimeMillis(), NAMES[i % NAMES.length], more[i], "Bet");
+            }
+        });
+        ticks(20);
+        context.getInput().setCursorPos(560, 420);
+        ticks(12);
+        shot("money_profit_page");
+        click("pr.untag.Eve");
+        check(context.computeOnClient(mc -> !Aqua.module(GamblingProfit.class).tagged("Eve")), "A tag can be taken off");
+        size(854, 480, 2);
+        open(MoneyScreen.Tab.PROFIT);
+        shot("money_profit_480");
+        open(MoneyScreen.Tab.GAMES);
+        shot("money_games_480");
+        size(1920, 1080, 3);
+        open(MoneyScreen.Tab.PROFIT);
+        shot("money_profit_1080");
+        size(1280, 720, 2);
+        context.setScreen(() -> null);
+        ticks(6);
+        context.runOnClient(mc -> mc.inGameHud.getChatHud().clear(false));
+        ticks(3);
+        shot("money_profit_hud");
+        check(context.computeOnClient(mc -> Table.LEDGER.entries().size()) == old + 15, "Looking changes nothing");
+        open(MoneyScreen.Tab.PROFIT);
+        click("pr.reset");
+        check(context.computeOnClient(mc -> !Table.LEDGER.entries().isEmpty()), "Reset asks first");
+        click("pr.reset.yes");
+        check(context.computeOnClient(mc -> Table.LEDGER.entries().isEmpty() && Table.LEDGER.stats(0).profit() == 0), "Reset clears the period");
+        context.setScreen(() -> null);
+        set("gambling_profit", "loss_limit", "\"0\"");
+        enable("gambling_profit", false);
+        enable("payments", false);
     }
 }

@@ -37,7 +37,9 @@ public final class MoneyScreen extends Screen {
         PAY("Pay", Icon.EXPORT, null, PayPage::new),
         PAYMENTS("Payments", Icon.LIST, "payments", PaymentsPage::new),
         EFFECTS("Pay effects", Icon.SPARKLES, "pay_tiers", EffectsPage::new),
-        AUCTION("Auction", Icon.TIMER, "auction_host", AuctionPage::new);
+        AUCTION("Auction", Icon.TIMER, "auction_host", AuctionPage::new),
+        GAMES("Games", Icon.ORBIT, "gambling", GamesPage::new),
+        PROFIT("Gambling profit", Icon.GAUGE, "gambling_profit", ProfitPage::new);
 
         public final String title;
         final Icon icon;
@@ -67,6 +69,16 @@ public final class MoneyScreen extends Screen {
     /** Whether a module being switched on came from the player (a key, or the menu's switch) and not from a loaded config. */
     public static boolean byHand(boolean notify, boolean inMenu) {
         return notify || inMenu;
+    }
+
+    /** Opens a page in a moment: the click that asked for it may still belong to another screen. */
+    public static void openSoon(Tab tab) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        mc.send(() -> {
+            if (mc.world != null && !(mc.currentScreen instanceof MoneyScreen)) {
+                mc.setScreen(new MoneyScreen(mc.currentScreen, tab));
+            }
+        });
     }
 
     public Tab tab() {

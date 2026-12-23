@@ -34,6 +34,8 @@ public final class DonutModules {
         m.add(new dev.aqua.client.donut.money.PayEffects());
         m.add(new dev.aqua.client.donut.money.AuctionHost());
         m.add(new dev.aqua.client.donut.money.AuctionHud());
+        m.add(new dev.aqua.client.donut.money.GamblingTable());
+        m.add(new dev.aqua.client.donut.money.GamblingProfit());
     }
 
     private static Module page(String id, String name, String line, String place, String... keywords) {

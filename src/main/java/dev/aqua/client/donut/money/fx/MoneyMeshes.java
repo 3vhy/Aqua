@@ -53,6 +53,12 @@ public final class MoneyMeshes {
         m.capsule(0, y, -2.75f, 0, y, 2.75f, r * 0.85f, around, rim);
     }
 
+    /** One gold face with the dollar sign ({@code side} 1 is towards +y), for the coin of the coin flip. */
+    public static void dollarFace(Mesh m, float side, int rim, int field, int seg) {
+        m.mat(Material.GOLD);
+        face(m, side, rim, field, seg);
+    }
+
     private static BakedMesh coin(Material mat, int rim, int field, int seg) {
         return BakedMesh.of(m -> {
             m.mat(mat);

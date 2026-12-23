@@ -86,14 +86,14 @@ public final class Banner {
     public static void metal(DrawContext ctx, String text, float x, float y, float size, Tier tier, float a) {
         float h = AquaFont.height(size, Weight.BOLD), w = AquaFont.width(text, size, Weight.BOLD) + 4;
         float cap = size * 0.76f, capTop = y + (h - cap) / 2f;
-        int strips = 7;
+        int strips = 10;
         // The whole word first: the strips over it may leave hairlines between them at odd scales.
         AquaFont.draw(ctx, text, x, y, size, Weight.BOLD, Colors.withAlpha(tier.light, a));
         for (int i = 0; i < strips; i++) {
             float y0 = i == 0 ? y : Math.round(capTop + cap * i / strips), y1 = i == strips - 1 ? y + h : Math.round(capTop + cap * (i + 1) / strips);
             float t = i / (strips - 1f);
-            // Light at the top, a darker band under the middle, light again at the foot: polished metal.
-            int c = t < 0.5f ? Colors.lerp(WHITE, tier.light, t * 2) : Colors.lerp(Colors.lerp(tier.light, tier.color, 0.85f), tier.light, (t - 0.5f) * 1.5f);
+            // One even fall from white to the tier's colour, in steps too small to see.
+            int c = Colors.lerp(WHITE, Colors.lerp(tier.light, tier.color, 0.45f), t * t * (3 - 2 * t));
             R2D.pushClip(ctx, x - 4, y0 - 0.5f, w + 8, y1 - y0 + 1);
             AquaFont.draw(ctx, text, x, y, size, Weight.BOLD, Colors.withAlpha(c, a));
             R2D.popClip(ctx);

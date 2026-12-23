@@ -102,7 +102,8 @@ public final class GlyphAtlas {
         boolean heavy = name.toLowerCase(java.util.Locale.ROOT).contains("bold");
         this.fallback = new Font(Font.SANS_SERIF, heavy ? Font.BOLD : Font.PLAIN, pixelSize);
         this.pixelSize = pixelSize;
-        this.side = pixelSize <= 18 ? 256 : 512;
+        // The largest letters are about one and a half times as tall and twice as wide as the size.
+        this.side = pixelSize <= 18 ? 256 : pixelSize <= 220 ? 512 : pixelSize <= 440 ? 1024 : 2048;
         this.name = name;
         LineMetrics lm = font.getLineMetrics("Hgjy", FRC);
         this.ascent = lm.getAscent();

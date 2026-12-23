@@ -188,6 +188,8 @@ public final class Catalog {
         put("pay", Icon.EXPORT, "Pick a player, pick an amount, confirm");
         put("pay_tiers", Icon.SPARKLES, "Coins and light when you are paid, bigger with the amount");
         put("auction_host", Icon.BROADCAST, "Your item spins in the air while the bids come in");
+        put("gambling", Icon.DISC, "Coin flip, dice and a wheel, with results anyone can check");
+        put("gambling_profit", Icon.GAUGE, "What you really won or lost");
         put("auction_hud", Icon.TIMER, "Item, countdown, bid and leader at the top");
         put("giveaway", Icon.BROADCAST, "Your chat types a word, and a show picks the winner");
         put("live_chat", Icon.CHAT, "Twitch, YouTube, TikTok or Minecraft chat, read only");

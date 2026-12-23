@@ -22,6 +22,8 @@ The largest update so far. Settings, configs, themes and keys from 1.4 carry ove
   menus; price alerts; money made this session.
 - **Payments, Pay and Pay Effects**: a log with a minimum and maximum, one-click pay, and effects that grow with the
   amount. **Auction Host**: a floating, spinning item with a big countdown; payments become bids.
+  **Gambling Table**: coin flip, dice and a wheel with results players can check, play chips by default.
+  **Gambling Profit**: what you really won or lost.
 - **Giveaways** with Twitch, YouTube, TikTok and Minecraft chat, a countdown at the top of the screen, and animated draws.
 - **Trapping**: timers, counters, zones and alerts that show things and never act.
 - **Christmas, Halloween and New Year.**
