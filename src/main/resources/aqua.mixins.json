@@ -24,6 +24,7 @@
     "HeldItemRendererMixin",
     "InGameOverlayRendererMixin",
     "InactivityFpsLimiterMixin",
+    "ItemLayerAccessor",
     "ItemLayerRenderStateMixin",
     "ItemModelManagerMixin",
     "ItemRenderStateMixin",
@@ -48,6 +49,8 @@
     "TextVisitFactoryMixin",
     "TextureTransformMixin",
     "TooltipBackgroundRendererMixin",
+    "WeaponItemMixin",
+    "WeaponStateMixin",
     "WeatherRenderingMixin",
     "WeightedBlockStateModelMixin",
     "WorldMixin"

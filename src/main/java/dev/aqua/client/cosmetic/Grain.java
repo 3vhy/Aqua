@@ -52,6 +52,8 @@ public final class Grain {
     public static final int MAGMA = 22;
     /** Light pulses running along Y. */
     public static final int FLOW = 23;
+    /** Wood grain running along X. */
+    public static final int WOOD_X = 24;
     /** Soft glow shell: additive, brightest facing the viewer, fading out at its rim. */
     public static final int HALO = 31;
 

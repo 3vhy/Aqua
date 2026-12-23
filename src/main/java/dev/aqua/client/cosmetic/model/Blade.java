@@ -101,7 +101,26 @@ public final class Blade {
             float t = Math.max(0f, Math.min(1f, from + (to - from) * v));
             point(t, first.w.at(t), first.h.at(t) * (2 * u - 1), o);
         });
+        if (ends) {
+            for (float t : new float[]{from, to}) {
+                for (int f = 0; f < facets.size(); f++) {
+                    Line a = lines.get(f), b = lines.get(f + 1);
+                    org.joml.Vector3f p = new org.joml.Vector3f(), q = new org.joml.Vector3f();
+                    point(t, a.w.at(t), a.h.at(t), p);
+                    point(t, b.w.at(t), b.h.at(t), q);
+                    m.mat(facets.get(f).mat).quad(p.x, p.y, -p.z, p.x, p.y, p.z, q.x, q.y, q.z, q.x, q.y, -q.z, facets.get(f).paint.at(0.5f, t), 1f);
+                }
+            }
+        }
         m.mat(keep);
+    }
+
+    private boolean ends;
+
+    /** Closes the cross section at both ends (for axe heads and the like). */
+    public Blade ends() {
+        ends = true;
+        return this;
     }
 
     /** The point across the blade at w, height h (of the half thickness). */

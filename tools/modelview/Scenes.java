@@ -2,6 +2,7 @@ package dev.aqua.client.cosmetic;
 
 import dev.aqua.client.cosmetic.model.Finish;
 import dev.aqua.client.cosmetic.model.KnifeModels;
+import dev.aqua.client.cosmetic.model.WeaponModels;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -59,6 +60,39 @@ final class Scenes {
         return l;
     }
 
+    static ModelViewer.Shot weapon(String style, String tier, String kind, float pull) {
+        WeaponModels.Style st = WeaponModels.Style.valueOf(style);
+        WeaponModels.Kind k = WeaponModels.Kind.valueOf(kind);
+        WeaponModels.Tier t = k == WeaponModels.Kind.MACE ? WeaponModels.Tier.CORE : k == WeaponModels.Kind.TRIDENT ? WeaponModels.Tier.PRISMARINE : WeaponModels.Tier.valueOf(tier);
+        List<ModelViewer.Part> l = new ArrayList<>();
+        l.add(part(m -> WeaponModels.build(m, k, st, t)));
+        boolean bow = k == WeaponModels.Kind.BOW;
+        if (bow || k == WeaponModels.Kind.CROSSBOW) {
+            BakedMesh limb = BakedMesh.of(m -> {
+                if (bow) {
+                    WeaponModels.bowLimb(m, st, t, pull);
+                } else {
+                    WeaponModels.crossbowLimb(m, st, t, pull);
+                }
+            });
+            l.add(new ModelViewer.Part(limb, new Matrix4f(), -1));
+            l.add(new ModelViewer.Part(limb, new Matrix4f().scale(1, -1, 1), -1));
+            float[] n = bow ? WeaponModels.bowNock(st, pull) : WeaponModels.crossbowNock(pull);
+            float sx = bow ? n[0] - 6.2f * pull : n[0] - (n[0] + 5.6f) * pull;
+            BakedMesh str = BakedMesh.of(m -> WeaponModels.string(m, st, t));
+            float z = bow ? 0 : 1.15f * pull;
+            for (int s = -1; s <= 1; s += 2) {
+                org.joml.Vector3f d = new org.joml.Vector3f(sx - n[0], -s * n[1], z);
+                l.add(new ModelViewer.Part(str, new Matrix4f().translate(n[0], s * n[1], 0).rotate(new org.joml.Quaternionf().rotationTo(new org.joml.Vector3f(0, 1, 0), new org.joml.Vector3f(d).normalize())).scale(1, d.length(), 1), -1));
+            }
+            if (pull > 0) {
+                l.add(new ModelViewer.Part(BakedMesh.of(m -> WeaponModels.arrow(m, st, t)), new Matrix4f().translate(sx, 0, bow ? 0 : 1.3f), -1));
+            }
+        }
+        boolean front = k == WeaponModels.Kind.SHIELD, sp = bow || k == WeaponModels.Kind.CROSSBOW;
+        return shot(style + " " + t + " " + kind, l, front ? -28 : sp ? 25 : 28, front ? 8 : sp && !bow ? 35 : 12, front ? 0 : sp ? 45 : -45);
+    }
+
     static List<ModelViewer.Shot> get(String name) {
         List<ModelViewer.Shot> out = new ArrayList<>();
         String[] a = name.split(":");
@@ -75,6 +109,15 @@ final class Scenes {
             case "finishes" -> {
                 for (String f : FINISHES) {
                     out.add(shot(f, knife(a.length > 1 ? a[1] : "KARAMBIT", f), 25, 8, -40));
+                }
+            }
+            case "weapon" -> { // weapon:STYLE,..:TIER,..:KIND,..
+                for (String st : a.length > 1 && !a[1].isEmpty() ? a[1].split(",") : new String[]{"CLASSIC", "KATANA", "ROYAL", "NEON", "CRYSTAL", "RUNIC"}) {
+                    for (String ti : a.length > 2 && !a[2].isEmpty() ? a[2].split(",") : new String[]{"IRON"}) {
+                        for (String ki : a.length > 3 ? a[3].split(",") : new String[]{"SWORD", "AXE", "PICKAXE", "SHOVEL", "HOE", "MACE", "SPEAR", "TRIDENT", "BOW", "CROSSBOW", "SHIELD"}) {
+                            out.add(weapon(st, ti, ki, a.length > 4 ? Float.parseFloat(a[4]) : 0f));
+                        }
+                    }
                 }
             }
             default -> throw new IllegalArgumentException(name);

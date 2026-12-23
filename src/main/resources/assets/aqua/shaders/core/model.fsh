@@ -110,16 +110,21 @@ float height = 0.0; // set by surfacePattern: relief in model pixels
 
 void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout float gloss, inout float emissive) {
     vec3 p = modelPos / patternScale;
+    int pat = pattern;
+    if (pat == 24) {
+        p = p.yxz;
+        pat = 3;
+    }
     float px = length(fwidth(p));
     vec2 q = facing(p, modelNormal);
-    if (pattern == 1) {
+    if (pat == 1) {
         float fine = 1.0 - smoothstep(0.02, 0.25, px);
         float s = noise(vec3(q.x * 26.0, q.y * 0.9, p.z * 3.0)) * 0.6 + noise(vec3(q.x * 61.0, q.y * 2.1, 3.0)) * 0.4;
         float big = fbm(vec3(q * vec2(1.4, 0.25), 5.0));
         albedo *= 0.90 + 0.10 * big + 0.13 * (s - 0.5) * fine;
         gloss = clamp(gloss + (s - 0.5) * 0.20 * fine + (big - 0.5) * 0.10, 0.0, 1.0);
         height = s * 0.004 * fine;
-    } else if (pattern == 2) {
+    } else if (pat == 2) {
         vec3 w = p * vec3(0.55, 0.34, 0.55);
         w += 1.7 * vec3(noise(p * 0.45), noise(p * 0.45 + 9.0), 0.0);
         float f = (w.x * 1.6 + w.y * 0.9 + fbm(w * 1.3) * 3.4) * 4.2;
@@ -130,21 +135,21 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         albedo *= mix(0.24, 1.05, k);
         gloss = mix(gloss * 0.58, gloss, k);
         height = k * 0.012 * aa;
-    } else if (pattern == 3) {
+    } else if (pat == 3) {
         float r = length(p.xz * vec2(1.0, 0.8) + vec2(noise(p * vec3(0.5, 0.10, 0.5)), noise(p * vec3(0.5, 0.10, 0.5) + 4.0)) * 1.3);
         float ring = sin(r * 13.0 + fbm(p * vec3(1.2, 0.18, 1.2)) * 7.0);
         float pores = smoothstep(0.62, 0.85, noise(vec3(p.x * 15.0, p.y * 1.1, p.z * 15.0)));
         albedo *= 0.80 + 0.22 * ring * 0.5 + 0.16 * fbm(p * vec3(2.5, 0.35, 2.5));
         albedo *= 1.0 - 0.38 * pores;
         height = -pores * 0.02 + ring * 0.006;
-    } else if (pattern == 4) {
+    } else if (pat == 4) {
         vec3 c = cells(p * 4.6);
         float edge = smoothstep(0.02, 0.26, c.y - c.x);
         float fine = 1.0 - smoothstep(0.05, 0.30, px);
         albedo *= mix(1.0, 0.70 + 0.34 * edge, fine) * (0.90 + 0.18 * fbm(p * 0.9));
         gloss *= mix(1.0, 0.75 + 0.35 * edge, fine);
         height = edge * 0.018 * fine;
-    } else if (pattern == 5) {
+    } else if (pat == 5) {
         vec2 t = q * 6.4;
         float fine = 1.0 - smoothstep(0.03, 0.16, px);
         float over = mod(floor(t.x) + floor(t.y), 2.0);
@@ -152,7 +157,7 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         float thread = over > 0.5 ? 1.0 - f.x * f.x : 1.0 - f.y * f.y;
         albedo *= mix(0.93, 0.76 + 0.30 * thread, fine) * (0.92 + 0.16 * fbm(p * 0.7));
         height = thread * 0.035 * fine;
-    } else if (pattern == 6) {
+    } else if (pat == 6) {
         vec2 t = q * 2.6;
         vec2 i = floor(t);
         float over = step(mod(i.x + i.y, 4.0), 1.5);
@@ -164,12 +169,12 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         float sheen = pow(clamp(0.5 + 0.5 * dot(N, normalize(over > 0.5 ? lightA + vec3(0.5, 0.0, 0.2) : lightA - vec3(0.5, 0.0, -0.2))), 0.0, 1.0), 3.0);
         albedo *= mix(0.85, (over > 0.5 ? 0.50 : 1.30) * tow * fibre * (0.55 + 0.9 * sheen), fine);
         height = tow * 0.012 * fine;
-    } else if (pattern == 7) {
+    } else if (pat == 7) {
         vec3 w = p * 0.34 + 0.9 * vec3(fbm(p * 0.30), fbm(p * 0.30 + 5.0), fbm(p * 0.30 + 11.0));
         float v = 1.0 - abs(2.0 * fbm(w * 2.1) - 1.0);
         float thin = smoothstep(0.92, 0.995, v), wide = smoothstep(0.55, 0.98, v);
         albedo = mix(albedo * (0.72 + 0.35 * wide), vec3(1.0), thin * 0.42 + wide * 0.03);
-    } else if (pattern == 8) {
+    } else if (pat == 8) {
         vec2 t = q * 0.30;
         vec2 i = floor(t);
         float line = 1.0, web = 0.0;
@@ -190,11 +195,11 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         gloss = mix(gloss, gloss * 0.6, web);
         metal *= 1.0 - web * 0.8;
         albedo *= 0.82 + 0.30 * fbm(p * 0.8);
-    } else if (pattern == 9) {
+    } else if (pat == 9) {
         vec3 c = cells(p * 1.15);
-        height = -smoothstep(0.75, 0.0, c.x) * 0.16;
+        height = -smoothstep(0.75, 0.0, c.x) * 0.075;
         albedo *= 0.93 + 0.09 * c.z;
-    } else if (pattern == 10) {
+    } else if (pat == 10) {
         float n = fbm(p * 1.1);
         float fine = 1.0 - smoothstep(0.03, 0.14, px);
         height = (n * 0.22 + fbm(p * 5.0) * 0.05) * (1.0 - smoothstep(0.1, 0.5, px));
@@ -204,7 +209,7 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         float tw = pow(max(dot(gl, normalize(V + N)), 0.0), 18.0) * smoothstep(0.16, 0.04, c.x);
         albedo += vec3(0.75, 0.88, 1.0) * tw * 1.4 * fine;
         emissive = max(emissive, tw * 0.8 * fine);
-    } else if (pattern == 11) {
+    } else if (pat == 11) {
         vec2 t = q * vec2(1.05, 1.35);
         float row = floor(t.y);
         // three rows overlap: the lowest one that covers this point wins
@@ -226,13 +231,13 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         albedo *= mix(1.0, (0.86 + 0.22 * id) * (1.10 - 0.55 * rim) * (0.86 + 0.24 * (1.0 - l)), fine);
         height = (1.0 - l * l) * 0.10 * fine;
         gloss = clamp(gloss + (id - 0.5) * 0.12, 0.0, 1.0);
-    } else if (pattern == 12) {
+    } else if (pat == 12) {
         float fine = 1.0 - smoothstep(0.04, 0.30, px);
         vec3 w = p + 0.35 * vec3(noise(p * 1.3), 0.0, noise(p * 1.3 + 8.0));
         float s = noise(w * vec3(9.0, 1.7, 9.0)) * 0.65 + noise(w * vec3(19.0, 3.4, 19.0)) * 0.35;
         albedo *= mix(0.95, 0.74 + 0.48 * s, fine) * (0.92 + 0.16 * fbm(p * 0.6));
         height = s * 0.05 * fine;
-    } else if (pattern == 13) {
+    } else if (pat == 13) {
         // Look a little way into the stone: two layers of facets, moving with the eye.
         vec3 into = -V * mat3(ModelViewMat);
         into = normalize(into) * 0.9;
@@ -247,7 +252,7 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         albedo += glitter * 0.22;
         emissive = clamp(emissive + crack * 0.12, 0.0, 1.0);
         height = a.z * 0.0;
-    } else if (pattern == 14) {
+    } else if (pat == 14) {
         float a = fbm(p * 0.62), b = fbm(p * 0.62 + 31.0), c = fbm(p * 0.70 + 57.0);
         vec3 base = albedo;
         albedo = mix(albedo, base * 0.42, smoothstep(0.485, 0.505, a));
@@ -257,7 +262,7 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         albedo = mix(albedo, vec3(0.52, 0.54, 0.57), worn * 0.75);
         metal = mix(metal * 0.35, 1.0, worn);
         gloss = mix(gloss * 0.55, 0.72, worn);
-    } else if (pattern == 15) {
+    } else if (pat == 15) {
         vec3 w = p * vec3(0.30, 0.20, 0.30);
         w += 1.5 * vec3(fbm(w * 1.2 + 3.0), fbm(w * 1.2 + 8.0), 0.0);
         float s = fbm(w * 1.7 + vec3(fbm(w * 2.0) * 1.6));
@@ -265,11 +270,11 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         float wisp = smoothstep(0.60, 0.80, fbm(w * 3.1 + 40.0));
         albedo = mix(albedo * 0.05, albedo * 1.12, k);
         albedo = mix(albedo, albedo * 1.4 + 0.10, wisp * k * 0.6);
-    } else if (pattern == 16) {
+    } else if (pat == 16) {
         float n = fbm(p * 1.2), s = noise(p * 6.5), t = noise(p * 13.0);
         albedo *= 0.72 + 0.34 * n + 0.20 * (s - 0.5) + 0.14 * (t - 0.5);
         height = (n * 0.30 + s * 0.06) * (1.0 - smoothstep(0.1, 0.6, px));
-    } else if (pattern == 17) {
+    } else if (pat == 17) {
         vec2 t = vec2(q.x + q.y, q.x - q.y) * 2.1;
         vec2 f = abs(fract(t) - 0.5) * 2.0;
         float fine = 1.0 - smoothstep(0.05, 0.28, px);
@@ -277,24 +282,24 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         float groove = smoothstep(0.0, 0.32, h);
         albedo *= mix(0.86, 0.45 + 0.62 * groove, fine);
         height = groove * 0.04 * fine;
-    } else if (pattern == 18) {
+    } else if (pat == 18) {
         float a = fbm(p * 0.42 + 3.0), b = fbm(p * 0.75 + 21.0);
         float t = clamp((a - 0.30) * 2.3 + (b - 0.5) * 0.55, 0.0, 1.0);
         vec3 straw = vec3(0.80, 0.52, 0.13), violet = vec3(0.32, 0.07, 0.44), blue = vec3(0.03, 0.14, 0.62), ice = vec3(0.30, 0.60, 0.82);
         vec3 c = t < 0.34 ? mix(straw, violet, smoothstep(0.10, 0.34, t)) : t < 0.62 ? mix(violet, blue, smoothstep(0.34, 0.50, t)) : mix(blue, ice, smoothstep(0.70, 1.0, t));
         albedo = mix(c, albedo * c * 2.0, 0.25) * (0.86 + 0.28 * b);
-    } else if (pattern == 19) {
+    } else if (pat == 19) {
         float nv = clamp(dot(N, V), 0.0, 1.0);
         float t = nv * 1.15 + dot(p, vec3(0.045, 0.032, 0.03)) + 0.35 * fbm(p * 0.35);
         vec3 c = mix(vec3(0.5), hue(t), 0.72);
         albedo = mix(albedo, pow(c, vec3(1.2)) * (0.45 + 0.9 * dot(albedo, vec3(0.333))), 0.46);
-    } else if (pattern == 20) {
+    } else if (pat == 20) {
         vec3 c = cells(p * 3.3);
         float bead = smoothstep(0.52, 0.10, c.x);
         float fine = 1.0 - smoothstep(0.06, 0.34, px);
         albedo *= mix(0.88, 0.60 + 0.52 * bead, fine);
         height = bead * 0.07 * fine;
-    } else if (pattern == 21) {
+    } else if (pat == 21) {
         vec3 w = p * 0.16 + 1.2 * vec3(fbm(p * 0.13), fbm(p * 0.13 + 6.0), 0.0);
         float n = fbm(w * 2.2);
         vec3 dust = mix(vec3(0.04, 0.05, 0.22), vec3(0.42, 0.10, 0.62), smoothstep(0.35, 0.62, n));
@@ -304,7 +309,7 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         float tw = 0.65 + 0.35 * sin(ModelOffset.z * 3.0 + c.z * 60.0);
         albedo = mix(albedo * 0.25, dust, 0.8) + star * tw * 1.3;
         emissive = max(emissive, clamp(star * tw + smoothstep(0.45, 0.75, n) * 0.35, 0.0, 1.0));
-    } else if (pattern == 22) {
+    } else if (pat == 22) {
         vec3 w = p + 0.5 * vec3(noise(p * 0.9), noise(p * 0.9 + 4.0), noise(p * 0.9 + 9.0));
         vec3 c = cells(w * 0.62);
         float crack = 1.0 - smoothstep(0.015, 0.10, c.y - c.x);
@@ -317,7 +322,7 @@ void surfacePattern(vec3 V, vec3 N, inout vec3 albedo, inout float metal, inout 
         emissive = clamp(crack + glow * 0.30, 0.0, 1.0) * beat;
         metal *= 1.0 - crack;
         height = -crack * 0.10 + c.x * 0.05;
-    } else if (pattern == 23) {
+    } else if (pat == 23) {
         float f = fract(p.y * 0.07 - ModelOffset.z * 0.55);
         float k = smoothstep(0.55, 0.95, f) * (1.0 - smoothstep(0.95, 1.0, f));
         albedo *= 0.80 + 0.9 * k;

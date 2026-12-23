@@ -141,14 +141,21 @@ public final class Animations extends Module {
         return new org.joml.Vector3f(lastItemPos[mainHand ? 0 : 1]);
     }
 
-    /** How far the butterfly knife's free handle is swung open (0..1) during its inspect, else 0. */
+    /** Progress of a knife's inspect in this frame (0..1), or -1: folding knives move their parts by it. */
+    public static float knifeInspectProgress() {
+        Animations a = Aqua.module(Animations.class);
+        return a == null || !a.inspectingKnife() ? -1f : a.inspectProgress(a.lastPartialTick);
+    }
+
+    /** How far the butterfly knife's handles are from fully open (0..1) during its inspect, else 0. */
     public static float butterflyOpen() {
         Animations a = Aqua.module(Animations.class);
-        if (a == null || !a.inspectingKnife() || a.inspectType != dev.aqua.client.module.cosmetic.Knives.Type.BUTTERFLY) {
+        float t = knifeInspectProgress();
+        if (t < 0f || a.inspectType != dev.aqua.client.module.cosmetic.Knives.Type.BUTTERFLY) {
             return 0f;
         }
-        float flip = Anim.clamp01((a.inspectProgress(a.lastPartialTick) - 0.1f) / 0.7f);
-        return (float) Math.abs(Math.sin(flip * Math.PI * 2));
+        float[] pose = dev.aqua.client.cosmetic.knife.KnifeMotion.inspect(a.inspectType, t);
+        return Math.max(Math.abs(pose[1]) / 180f, (float) Math.abs(Math.sin(Math.toRadians(pose[0] / 2))));
     }
 
     /**
@@ -164,7 +171,7 @@ public final class Animations extends Module {
                 m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(spin * l));
             }
             case BUTTERFLY -> {
-                // The handles flip open and shut (see butterflyOpen) while the knife turns once.
+                // The handles roll out, close and open again (see KnifeMotion) while the knife turns once.
                 float turn = Anim.easeInOutCubic(Anim.clamp01((t - 0.1f) / 0.7f)) * 360f;
                 m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(turn * l));
             }
@@ -174,7 +181,25 @@ public final class Animations extends Module {
                 m.translate(0f, (float) Math.sin(k * Math.PI) * 0.28f, 0f);
                 m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-360f * Anim.easeInOutCubic(k)));
             }
-            case STILETTO -> {
+            case KUNAI -> {
+                // Three quick spins around the ring.
+                float spin = Anim.easeInOutCubic(Anim.clamp01((t - 0.12f) / 0.6f)) * 1080f;
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-spin * l));
+            }
+            case SWITCH -> {
+                // Fold, show the closed handle, snap open (see KnifeMotion) with a small kick.
+                float side = Anim.easeInOutCubic(Anim.clamp01((t - 0.12f) / 0.2f)) - Anim.easeInOutCubic(Anim.clamp01((t - 0.52f) / 0.3f));
+                float kick = (float) Math.sin(Anim.clamp01((t - 0.54f) / 0.22f) * Math.PI);
+                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(50f * side * l));
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-14f * kick * l));
+            }
+            case BOWIE -> {
+                // A low toss with half a turn sideways, caught by the grip.
+                float k = Anim.clamp01((t - 0.2f) / 0.5f);
+                m.translate(0f, (float) Math.sin(k * Math.PI) * 0.2f, 0f);
+                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-360f * Anim.easeInOutCubic(k) * l));
+            }
+            case STILETTO, TANTO -> {
                 // Twirl around the blade.
                 float spin = Anim.easeInOutCubic(Anim.clamp01((t - 0.1f) / 0.6f)) * 540f;
                 m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(spin * l));

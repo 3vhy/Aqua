@@ -8,6 +8,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gl.ScissorState;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.world.FxLayers;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
@@ -67,6 +68,18 @@ public final class ModelBatch {
 
     public ModelBatch add(GpuMesh mesh) {
         return add(mesh, new Matrix4f(), 0xFFFFFFFF);
+    }
+
+    /** Hand Glow: two soft shells in this colour around everything added so far, drawn behind the model. */
+    public void submitAura(MatrixStack matrices, OrderedRenderCommandQueue queue, int color) {
+        for (float k : new float[]{1.06f, 1.12f}) {
+            ModelBatch shell = new ModelBatch().aura(Colors.fade(color, k > 1.1f ? 0.22f : 0.45f));
+            shell.pieces.addAll(pieces);
+            matrices.push();
+            matrices.scale(k, k, k);
+            shell.submit(matrices, queue);
+            matrices.pop();
+        }
     }
 
     public boolean isEmpty() {
