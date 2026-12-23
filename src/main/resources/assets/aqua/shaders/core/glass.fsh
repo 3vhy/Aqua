@@ -59,6 +59,9 @@ void main() {
     float refraction = extraParams.x / 64.0;
     float clarity = clamp(extraParams.z, 0.0, 1.0);
     float pxPerUnit = 1.0 / aa;
+    // Large panes are pages of text: words behind them must not compete, so they are frosted more.
+    float share = 2.0 * min(halfSize.x, halfSize.y) * pxPerUnit / screen.y;
+    clarity = mix(clarity, clarity * clarity, smoothstep(0.30, 0.55, share));
     vec2 outward = vec2(dFdx(d), dFdy(d)) / aa; // screen space, y up
 
     // The bezel: steep at the rim, flat towards the middle.
