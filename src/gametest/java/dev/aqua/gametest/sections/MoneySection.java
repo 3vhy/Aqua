@@ -90,7 +90,7 @@ public final class MoneySection extends Section {
             s.getPlayerManager().sendToAll(PlayerListS2CPacket.entryFromPlayer(fake));
         });
         command("time set 13200");
-        command("gamerule doDaylightCycle false");
+        command("gamerule advance_time false");
         command("weather clear");
         ticks(5);
     }

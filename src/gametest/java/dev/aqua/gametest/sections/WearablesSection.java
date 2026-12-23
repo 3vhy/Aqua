@@ -58,7 +58,7 @@ public final class WearablesSection extends Section {
     @Override
     protected void run() {
         int before = problems();
-        command("gamerule doDaylightCycle false");
+        command("gamerule advance_time false");
         command("time set 3000");
         command("weather clear");
         command("gamemode creative @a");

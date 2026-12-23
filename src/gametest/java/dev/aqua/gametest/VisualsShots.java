@@ -58,9 +58,9 @@ final class VisualsShots {
     /** A small scene: a few blocks, flowers, mobs that stand still, the player facing them. */
     static void scene(ClientGameTestContext context, TestSingleplayerContext sp) {
         var s = sp.getServer();
-        s.runCommand("gamerule doDaylightCycle false");
-        s.runCommand("gamerule doWeatherCycle false");
-        s.runCommand("gamerule doMobSpawning false");
+        s.runCommand("gamerule advance_time false");
+        s.runCommand("gamerule advance_weather false");
+        s.runCommand("gamerule spawn_mobs false");
         s.runCommand("time set 6000");
         s.runCommand("weather clear");
         s.runCommand("gamemode creative @a");

@@ -34,7 +34,7 @@ final class Showcase {
         context.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext sp = AquaClientGameTest.createWorldFor(context)) {
             sp.getServer().runCommand("time set noon");
-            sp.getServer().runCommand("gamerule doDaylightCycle false");
+            sp.getServer().runCommand("gamerule advance_time false");
             sp.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
             context.waitTicks(80);
             context.runOnClient(mc -> {

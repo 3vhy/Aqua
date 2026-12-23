@@ -82,7 +82,7 @@ public final class SkyLyricsWorldSection extends Section {
         float half = SkyLyrics.progress(l.get(1), "Next one", 18000, 14950), end = SkyLyrics.progress(l.get(1), "Next one", 18000, 17900);
         check(half > 2 && half < 6 && end == 8, "Lines without word times get an even estimate (" + half + ", " + end + ")");
 
-        command("gamerule doDaylightCycle false");
+        command("gamerule advance_time false");
         command("time set noon");
         command("weather clear");
         command("gamemode creative @a");

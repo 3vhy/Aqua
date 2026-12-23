@@ -211,7 +211,6 @@ public final class TrappingSection extends Section {
     private void tnt() {
         enable("tnt_timers", true);
         command("tp @a " + (x + 0.5) + " " + y + " " + (z - 6.5) + " 0 5");
-        command("gamerule tntExplodes false");
         command("gamerule tnt_explodes false");
         ticks(4);
         command("summon tnt " + (x + 0.5) + " " + y + " " + (z + 4.5) + " {fuse:75}");

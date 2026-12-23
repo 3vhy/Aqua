@@ -45,10 +45,10 @@ final class ModuleMatrix {
 
     static void run(ClientGameTestContext context, TestSingleplayerContext sp) {
         var s = sp.getServer();
-        s.runCommand("gamerule doDaylightCycle false");
-        s.runCommand("gamerule doWeatherCycle false");
-        s.runCommand("gamerule doMobSpawning false");
-        s.runCommand("gamerule doImmediateRespawn true");
+        s.runCommand("gamerule advance_time false");
+        s.runCommand("gamerule advance_weather false");
+        s.runCommand("gamerule spawn_mobs false");
+        s.runCommand("gamerule immediate_respawn true");
         s.runCommand("time set 6000");
         s.runCommand("summon minecraft:zombie ~2 ~ ~4 {NoAI:1b,Silent:1b,PersistenceRequired:1b}");
         s.runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");

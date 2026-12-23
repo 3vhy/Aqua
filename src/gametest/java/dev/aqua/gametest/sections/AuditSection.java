@@ -100,7 +100,7 @@ public final class AuditSection extends Section {
 
     /** The same quiet view every time: fixed noon, still mobs, only the modules a check switches on. */
     private void scene() {
-        for (String c : new String[]{"gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "time set 6000",
+        for (String c : new String[]{"gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false", "time set 6000",
                 "weather clear", "gamemode creative @a", "kill @e[type=!player]", "tp @a 0.5 -60 0.5 0 12", "fill -6 -61 3 6 -61 14 minecraft:grass_block",
                 "fill -6 -60 3 6 -50 14 minecraft:air", "fill 3 -60 9 4 -57 10 minecraft:amethyst_block", "setblock 0 -60 3 minecraft:stone_stairs[facing=south]",
                 "setblock 1 -60 3 minecraft:oak_planks", "fill -5 -60 8 -3 -58 9 minecraft:cherry_leaves",
@@ -356,7 +356,7 @@ public final class AuditSection extends Section {
         enable("death_waypoints", true);
         context.runOnClient(mc -> Aqua.modules().get(dev.aqua.client.module.qol.DeathWaypoints.class).clear());
         command("gamemode survival @a");
-        command("gamerule doImmediateRespawn true");
+        command("gamerule immediate_respawn true");
         command("spawnpoint @a 0 -60 -12");
         command("kill @p");
         ticks(30);
