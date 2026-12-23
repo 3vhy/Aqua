@@ -321,7 +321,7 @@ public final class SpatialSection extends Section {
     private void home(double px, double pz) {
         stand(px, pz - 3, new Vec3d(px, floor + 1.62, pz + 20));
         facing(0, 0);
-        context.getInput().pressKey(GLFW.GLFW_KEY_H);
+        context.getInput().pressKey(GLFW.GLFW_KEY_O);
         ticks(30);
         check(on(mc -> dev.aqua.client.spatial.vr.VrHome.active() && mc.currentScreen == null), "H opens the VR home");
         AirWindow launcher = named("Home"), bar = named("Bar");
@@ -370,11 +370,11 @@ public final class SpatialSection extends Section {
         check(world.panel.pos.equals(first) && on(mc -> !world.closing()), "Walking away leaves everything in place");
         stand(px, pz - 3, first);
         // Leave with the key and return.
-        context.getInput().pressKey(GLFW.GLFW_KEY_H);
+        context.getInput().pressKey(GLFW.GLFW_KEY_O);
         ticks(20);
         check(on(mc -> !world.visible() && !dev.aqua.client.spatial.vr.VrHome.active()), "H puts the home away");
         facing(0, 0);
-        context.getInput().pressKey(GLFW.GLFW_KEY_H);
+        context.getInput().pressKey(GLFW.GLFW_KEY_O);
         ticks(25);
         check(on(mc -> world.visible() && !world.closing()), "Opened again, the windows are back");
         // Surroundings.
@@ -417,7 +417,7 @@ public final class SpatialSection extends Section {
         ticks(10);
         facing(0, 8);
         shot("vr_home_glass");
-        context.getInput().pressKey(GLFW.GLFW_KEY_H);
+        context.getInput().pressKey(GLFW.GLFW_KEY_O);
         ticks(15);
         set("vr_mode", "look", "\"PANELS\"");
         context.runOnClient(mc -> Windows.closeAll(true));

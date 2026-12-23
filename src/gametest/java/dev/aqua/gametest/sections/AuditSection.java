@@ -23,8 +23,9 @@ public final class AuditSection extends Section {
         }
         int before = problems();
         scene();
-        for (String p : part.equals("all") ? new String[]{"options", "camera", "aim", "places", "picture", "sky", "world", "hand", "players", "tools", "robust"} : part.split("\\+")) {
+        for (String p : part.equals("all") ? new String[]{"keys", "options", "camera", "aim", "places", "picture", "sky", "world", "hand", "players", "tools", "robust"} : part.split("\\+")) {
             switch (p) {
+                case "keys" -> keys();
                 case "options" -> options();
                 case "camera" -> camera();
                 case "aim" -> aim();
@@ -41,6 +42,41 @@ public final class AuditSection extends Section {
         }
         context.runOnClient(mc -> mc.options.hudHidden = false);
         noProblemsSince(before, "Audit");
+    }
+
+    /** On a new install no key does two things. */
+    private void keys() {
+        java.util.List<String> twice = context.computeOnClient(mc -> {
+            java.util.Map<String, String> used = new java.util.HashMap<>();
+            java.util.List<String> l = new java.util.ArrayList<>();
+            java.util.function.BiConsumer<String, String> add = (key, by) -> {
+                String other = used.putIfAbsent(key, by);
+                if (other != null) {
+                    l.add(key + ": " + other + " and " + by);
+                }
+            };
+            for (var k : mc.options.allKeys) {
+                String key = k.getDefaultKey().getTranslationKey();
+                // Both only work in creative menus or for spectators, where Aqua's own keys may share them.
+                if (!key.equals("key.keyboard.unknown") && !k.getId().startsWith("key.saveToolbar") && !k.getId().startsWith("key.loadToolbar")
+                        && (k.getId().startsWith("key.aqua") || k.getId().startsWith("key."))) {
+                    add.accept(key, k.getId());
+                }
+            }
+            for (var m : Aqua.modules().all()) {
+                if (m.defaultBind().isBound()) {
+                    add.accept(net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(m.defaultBind().code()).getTranslationKey(), m.name());
+                }
+                for (var x : m.settings()) {
+                    if (x instanceof dev.aqua.client.setting.KeySetting && x.defaultValue().toString().startsWith("KEYSYM:")) {
+                        add.accept(net.minecraft.client.util.InputUtil.Type.KEYSYM.createFromCode(Integer.parseInt(x.defaultValue().toString().substring(7)))
+                                .getTranslationKey(), m.name() + " / " + x.name());
+                    }
+                }
+            }
+            return l;
+        });
+        check(twice.isEmpty(), "Every default key does one thing " + twice);
     }
 
     // ------------------------------------------------------------------ helpers

@@ -25,7 +25,7 @@ public final class DonutHub extends ScreenModule {
         super("donut_hub", "Donut SMP", "Auctions, orders, prices, stats and quick commands in one window. Prices come from api.donutsmp.net with your own key.",
                 Category.DONUT, p -> new MarketScreen("home", p), "donut", "hub", "auction", "market", "donutsmp");
         anyServer.describe("Commands and glass menus normally work only on donutsmp.net");
-        defaultKey(GLFW.GLFW_KEY_J);
+        defaultKey(GLFW.GLFW_KEY_I);
         KeyFinder.register();
     }
 

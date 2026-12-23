@@ -7,8 +7,8 @@ Any screen can be a glass window that stands in the world and stays where you le
 | Key | What it does |
 | --- | --- |
 | K | Opens the Aqua menu in the air, or puts it away |
-| J | Brings windows that are not pinned back in front of you |
-| N | Pointing on or off: whether your clicks go to windows |
+| . (period) | Brings windows that are not pinned back in front of you |
+| , (comma) | Pointing on or off: whether your clicks go to windows |
 
 - **Click**: look at something in a window and click. The white dot shows where you point. While you
   look at a window, nothing in the world is hit, used or placed. Beside it the game works as always.
@@ -24,7 +24,7 @@ Settings: distance, curve, always on top, frosted glass, glass darkness, refresh
 
 Inventories, chests, chat, signs, books and the pause menu always open on the monitor.
 
-## VR mode (`vr_mode`, key H)
+## VR mode (`vr_mode`, key O)
 
 A home that stands around you on your normal monitor. It stays in its place: open apps, turn round,
 walk away and come back, everything is where you left it.

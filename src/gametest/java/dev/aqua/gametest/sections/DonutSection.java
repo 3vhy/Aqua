@@ -328,7 +328,7 @@ public final class DonutSection extends Section {
     private void home() {
         context.runOnClient(mc -> mc.setScreen(null));
         ticks(2);
-        context.getInput().pressKey(GLFW.GLFW_KEY_J);
+        context.getInput().pressKey(GLFW.GLFW_KEY_I);
         ticks(16);
         check(context.computeOnClient(mc -> mc.currentScreen instanceof MarketScreen m && m.place().equals("home")), "J opens the Donut SMP window");
         away();
