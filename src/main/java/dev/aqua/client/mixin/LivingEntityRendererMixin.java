@@ -29,8 +29,7 @@ public abstract class LivingEntityRendererMixin {
                                 Operation<Void> original) {
         if (state instanceof PlayerEntityRenderState ps && model instanceof PlayerEntityModel pm) {
             Look look = Look.of(ps);
-            if (look != null && look.character() != null) {
-                CharacterRenderer.render(matrices, queue, pm, ps, look.character());
+            if (look != null && look.character() != null && CharacterRenderer.render(matrices, queue, pm, ps, look.character())) {
                 return;
             }
             dev.aqua.client.module.cosmetic.GlassSkin glass = look != null && dev.aqua.client.Aqua.modules() != null

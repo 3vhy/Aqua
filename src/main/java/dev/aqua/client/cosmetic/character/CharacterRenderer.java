@@ -1,18 +1,20 @@
 package dev.aqua.client.cosmetic.character;
 
 import dev.aqua.client.cosmetic.Mesh;
-import dev.aqua.client.render.world.FxLayers;
+import dev.aqua.client.cosmetic.ModelBatch;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
-
-import java.util.function.Consumer;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 /** Draws a 3D character in place of the player model, posed by the player model's animation. */
 public final class CharacterRenderer {
+    private static final int HURT = 0xFFFF8A80;
+    private static final double FAR = 24 * 24;
     private static long drawn;
 
     private CharacterRenderer() {}
@@ -22,37 +24,69 @@ public final class CharacterRenderer {
         return drawn;
     }
 
-    public static void render(MatrixStack ms, OrderedRenderCommandQueue queue, PlayerEntityModel model, PlayerEntityRenderState state,
-                              Characters character) {
+    /** @return false while the figure is still being built: draw the normal player for that moment */
+    public static boolean render(MatrixStack ms, OrderedRenderCommandQueue queue, PlayerEntityModel model, PlayerEntityRenderState state,
+                                 Characters character) {
         if (state.invisible) {
-            return;
+            return true;
+        }
+        Rig rig = character.rig();
+        boolean near = state.squaredDistanceToCamera < FAR;
+        if (!rig.ready(near)) {
+            return false;
         }
         drawn++;
         model.setAngles(state);
-        float t = state.age / 20f;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        float dark = mc.world != null ? mc.world.getAmbientDarkness() / 11f : 0f;
-        float light = Mesh.lightFactor(state.light, dark);
-        CharacterDef def = character.def;
-        ms.push();
-        ms.translate(0f, def.bob(t) / 16f, 0f);
-        part(ms, queue, null, light, m -> def.root(m, t));
-        part(ms, queue, model.body, light, m -> def.body(m, t));
-        part(ms, queue, model.head, light, m -> def.head(m, t));
-        part(ms, queue, model.rightArm, light, m -> def.rightArm(m, t));
-        part(ms, queue, model.leftArm, light, m -> def.leftArm(m, t));
-        part(ms, queue, model.rightLeg, light, m -> def.rightLeg(m, t));
-        part(ms, queue, model.leftLeg, light, m -> def.leftLeg(m, t));
-        ms.pop();
+        Matrix4fc[] bones = {new Matrix4f().scale(1f / 16f), bone(model.body), bone(model.head), bone(model.rightArm), bone(model.leftArm), bone(model.rightLeg), bone(model.leftLeg)};
+        // Parts are placed in blocks but modelled in pixels.
+        ModelBatch batch = new ModelBatch().light(light(state.light));
+        int tint = state.hurt || state.deathTime > 0 ? HURT : 0xFFFFFFFF;
+        rig.place(bones, pose(state), (n, at) -> batch.add(n.mesh(near), at, tint));
+        batch.submit(ms, queue);
+        return true;
     }
 
-    private static void part(MatrixStack ms, OrderedRenderCommandQueue queue, ModelPart p, float light, Consumer<Mesh> draw) {
-        ms.push();
-        if (p != null) {
-            p.applyTransform(ms);
+    /** The first-person arm: {@code ms} is at the arm's own place already. */
+    public static boolean arm(MatrixStack ms, OrderedRenderCommandQueue queue, Characters character, boolean right, int packedLight) {
+        Rig rig = character.rig();
+        if (!rig.ready(true)) {
+            return false;
         }
+        ModelBatch batch = new ModelBatch().light(light(packedLight));
+        rig.placeArm(right, RigPose.rest((System.currentTimeMillis() % 1_000_000L) / 1000f), (n, at) -> batch.add(n.mesh(true), at, 0xFFFFFFFF));
+        ms.push();
         ms.scale(1f / 16f, 1f / 16f, 1f / 16f);
-        queue.submitCustom(ms, FxLayers.SOLID, (entry, vc) -> draw.accept(new Mesh(entry, vc, light)));
+        batch.submit(ms, queue);
         ms.pop();
+        return true;
+    }
+
+    private static float light(int packed) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return Mesh.lightFactor(packed, mc.world != null ? mc.world.getAmbientDarkness() / 11f : 0f);
+    }
+
+    private static Matrix4f bone(ModelPart p) {
+        MatrixStack ms = new MatrixStack();
+        p.applyTransform(ms);
+        return new Matrix4f(ms.peek().getPositionMatrix()).scale(1f / 16f);
+    }
+
+    private static RigPose pose(PlayerEntityRenderState s) {
+        RigPose p = new RigPose();
+        p.idle(s.age / 20f, s.id);
+        p.walk = s.limbSwingAnimationProgress;
+        p.stride = Math.min(1f, s.limbSwingAmplitude);
+        p.headYaw = s.relativeHeadYaw;
+        p.headPitch = s.pitch;
+        p.glide = s.isGliding ? 1f : 0f;
+        p.swim = s.leaningPitch;
+        p.sit = s.hasVehicle ? 1f : 0f;
+        p.sneak = s.isInSneakingPose ? 1f : 0f;
+        if (s.sleepingDirection != null || s.deathTime > 0) {
+            p.blink = 1f;
+        }
+        Sway.of(s.id).step(s, p);
+        return p;
     }
 }

@@ -104,7 +104,7 @@ public final class Rig {
             if (n.parent != null) {
                 n.at.set(n.parent.at);
             } else {
-                n.at.set(all).mul(bones[n.bone.ordinal()]);
+                n.at.set(bones[Bone.ROOT.ordinal()] == null ? bones[n.bone.ordinal()] : lifted(all, bones, n.bone));
             }
             if (n.motion != null) {
                 n.at.translate(n.x, n.y, n.z);
@@ -113,6 +113,12 @@ public final class Rig {
             }
             out.piece(n, n.at);
         }
+    }
+
+    /** The bone moved by the whole figure's own movement, which is given in pixels of the root. */
+    private static Matrix4f lifted(Matrix4f all, Matrix4fc[] bones, Bone b) {
+        Matrix4fc root = bones[Bone.ROOT.ordinal()];
+        return new Matrix4f(root).mul(all).mul(new Matrix4f(root).invert()).mul(bones[b.ordinal()]);
     }
 
     /** Only one arm, for the first-person view. */

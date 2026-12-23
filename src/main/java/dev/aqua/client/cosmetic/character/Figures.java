@@ -16,7 +16,7 @@ final class Figures {
     static final Material CLOTH = new Material(0f, 0.16f, 0f, 0.38f, Grain.CLOTH, 0.55f);
     static final Material SILK = new Material(0.10f, 0.52f, 0f, 0.45f);
     static final Material LEATHER = new Material(0f, 0.40f, 0f, 0.18f, Grain.LEATHER, 0.9f);
-    static final Material SKIN = new Material(0f, 0.30f, 0f, 0.40f);
+    static final Material SKIN = new Material(0f, 0.30f, 0.16f, 0.45f);
     static final Material CERAMIC = new Material(0f, 0.86f, 0f, 0.22f);
     static final Material SLIME = new Material(0f, 0.97f, 0.10f, 0.55f);
     static final Material HAIR = new Material(0.12f, 0.58f, 0f, 0.42f);
@@ -158,6 +158,11 @@ final class Figures {
         }
     }
 
+    /** A flat-lying ring around a limb. */
+    static void hoop(Mesh m, float x, float y, float z, float r, float thick, int color) {
+        m.transformed(q -> q.translate(x, y, z).rotateX((float) Math.PI / 2)).torusZ(0, 0, 0, r, thick, 32, 8, color);
+    }
+
     /** A sleeve or bare arm from the shoulder to the wrist through {y, radius} rows. */
     static void arm(Mesh m, int s, int around, int top, int bottom, float... yr) {
         int n = yr.length / 2;
@@ -191,7 +196,7 @@ final class Figures {
             o.set(x * (1f + 0.10f * front), y, z < 0 ? z * len : z * w * 0.98f);
         });
         m.mat(new Material(0f, 0.25f, 0f, 0.1f));
-        soft(m, 0, 11.62f, (w * 0.98f - len) / 2, w * 1.09f, 0.40f, (len + w) / 2 * 1.05f, 3.2f, 30, sole, Colors.darken(sole, 0.2f));
+        soft(m, 0, 11.62f, (w * 0.98f - len) / 2, w * 1.02f, 0.36f, (len + w) / 2 * 1.01f, 2.3f, 32, sole, Colors.darken(sole, 0.2f));
     }
 
     /** A cloth ring around the neck: soft folds. */

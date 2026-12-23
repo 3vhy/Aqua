@@ -111,6 +111,13 @@ final class Scenes {
                     out.add(shot(f, knife(a.length > 1 ? a[1] : "KARAMBIT", f), 25, 8, -40));
                 }
             }
+            case "char" -> { // char:ID,..:yaw,yaw:pose
+                for (String id : a.length > 1 && !a[1].isEmpty() ? a[1].split(",") : new String[]{"DROPLET", "ROBO", "PENGUIN", "SEA_DRAGON", "GHOST", "KNIGHT", "SHARK", "SNOWMAN", "BLOB", "ASTRAL", "SAKURA", "SHADE"}) {
+                    for (String y : a.length > 2 && !a[2].isEmpty() ? a[2].split(",") : new String[]{"25", "205"}) {
+                        out.add(dev.aqua.client.cosmetic.character.RigScene.shot(id, Float.parseFloat(y), a.length > 3 ? a[3] : "stand"));
+                    }
+                }
+            }
             case "weapon" -> { // weapon:STYLE,..:TIER,..:KIND,..
                 for (String st : a.length > 1 && !a[1].isEmpty() ? a[1].split(",") : new String[]{"CLASSIC", "KATANA", "ROYAL", "NEON", "CRYSTAL", "RUNIC"}) {
                     for (String ti : a.length > 2 && !a[2].isEmpty() ? a[2].split(",") : new String[]{"IRON"}) {
