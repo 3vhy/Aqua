@@ -79,6 +79,12 @@ public final class WeatherCardWidget extends HudWidget {
         return (fahrenheit.on() ? Math.round(c * 9 / 5f + 32) : c) + "°";
     }
 
+    /** The card is composed in small units and drawn larger, so its captions stay readable. */
+    @Override
+    public float unitScale() {
+        return 1.35f;
+    }
+
     @Override
     public boolean hasContent() {
         return mc.world != null;

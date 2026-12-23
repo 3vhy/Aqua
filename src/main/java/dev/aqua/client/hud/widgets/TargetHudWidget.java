@@ -84,6 +84,12 @@ public final class TargetHudWidget extends HudWidget {
         return System.currentTimeMillis() - lastHit < SHOW_MS && (target.isAlive() || System.currentTimeMillis() - lastHit < 800);
     }
 
+    /** The card is composed in small units and drawn larger, so its captions stay readable. */
+    @Override
+    public float unitScale() {
+        return 1.4f;
+    }
+
     @Override
     public boolean hasContent() {
         shown.target(live());

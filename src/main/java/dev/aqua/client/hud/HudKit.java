@@ -180,6 +180,40 @@ public final class HudKit {
         R2D.icon(ctx, icon, x + (size - s) / 2f, y + (size - s) / 2f, s, Colors.withAlpha(l > 0.66f ? 0xFF15181E : WHITE, alpha));
     }
 
+    /** A card's heading: accent icon and title on one line {@link #HEAD} tall, with a rule under it. */
+    public static void header(DrawContext ctx, HudWidget w, Icon icon, String title, String right, float width, float alpha) {
+        float cy = HEAD / 2f + 1f;
+        icon(ctx, w, icon, CARD_PAD, cy - 7.5f, 15, Colors.withAlpha(w.accentColor(), alpha));
+        text(ctx, w, title, CARD_PAD + 23, cy, BODY, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
+        if (!right.isEmpty()) {
+            textRight(ctx, w, right, width - CARD_PAD, cy, SMALL, Weight.MEDIUM, Colors.withAlpha(muted(), alpha));
+        }
+        rule(ctx, CARD_PAD, HEAD, width - CARD_PAD * 2, alpha);
+    }
+
+    public static float headerWidth(String title, String right) {
+        return CARD_PAD * 2 + 23 + width(title, BODY, Weight.SEMIBOLD) + (right.isEmpty() ? 0 : 16 + width(right, SMALL, Weight.MEDIUM));
+    }
+
+    public static final float HEAD = 34f;
+
+    /** An item's count or wear, in the HUD's own type, over an icon drawn at (x, y). */
+    public static void itemOverlay(DrawContext ctx, net.minecraft.item.ItemStack st, float x, float y, float size, float alpha) {
+        if (st.isItemBarVisible()) {
+            float frac = st.getItemBarStep() / 13f;
+            int c = st.isDamageable() ? durabilityColor(1f - st.getDamage() / (float) st.getMaxDamage()) : st.getItemBarColor() | 0xFF000000;
+            Paint.fill(ctx, x + size * 0.1f, y + size - 2f, size * 0.8f, 3f, 1.5f, Colors.withAlpha(0xFF000000, 0.55f * alpha));
+            Paint.fill(ctx, x + size * 0.1f, y + size - 2f, Math.max(3f, size * 0.8f * frac), 3f, 1.5f, Colors.withAlpha(c, alpha));
+        }
+        if (st.getCount() > 1) {
+            String n = String.valueOf(st.getCount());
+            float s = size * 0.5f;
+            float tx = x + size + 1.5f - width(n, s, Weight.BOLD);
+            text(ctx, null, n, tx + 0.7f, y + size * 0.86f + 1.1f, s, Weight.BOLD, Colors.withAlpha(0xFF000000, 0.75f * alpha));
+            text(ctx, null, n, tx, y + size * 0.86f, s, Weight.BOLD, Colors.withAlpha(WHITE, alpha));
+        }
+    }
+
     /** An item {@code size} units square with its top-left at (x, y). */
     public static void item(DrawContext ctx, net.minecraft.item.ItemStack st, float x, float y, float size) {
         ctx.getMatrices().pushMatrix();
@@ -226,6 +260,14 @@ public final class HudKit {
         private final List<Part> parts = new ArrayList<>(8);
         private float height = PILL_H;
         private float pad = PAD;
+        private RowWidget.Size size = RowWidget.Size.STANDARD;
+        private String caption = "";
+        /** The width of the parts, measured once. */
+        private float measured = -1f;
+
+        static final float COMPACT_H = 24f;
+        static final float EXPANDED_H = 52f;
+        private static final float TILE = 32f;
 
         private Row(@Nullable HudWidget owner) {
             this.owner = owner;
@@ -234,6 +276,26 @@ public final class HudKit {
         private Row part(Kind k, String text, Icon icon, Identifier tex, float[] data, int color) {
             parts.add(new Part(k, text, icon, tex, data, color));
             return this;
+        }
+
+        Row size(RowWidget.Size s) {
+            size = s;
+            if (s == RowWidget.Size.COMPACT) {
+                height = COMPACT_H;
+            }
+            return this;
+        }
+
+        /** Called when every part is in. */
+        void done(String caption) {
+            this.caption = caption;
+            if (size == RowWidget.Size.COMPACT) {
+                parts.removeIf(p -> p.kind == Kind.GRAPH);
+            }
+        }
+
+        private boolean expanded() {
+            return size == RowWidget.Size.EXPANDED;
         }
 
         public Row height(float h) {
@@ -294,34 +356,48 @@ public final class HudKit {
             return part(Kind.SPACE, null, null, null, new float[]{px}, 0);
         }
 
+        /** Nothing yet but a leading icon: whether a separator is needed before the next value. */
+        public boolean empty() {
+            return parts.size() <= 1;
+        }
+
         /** A tiny live bar graph; values 0..1, oldest first. */
         public Row graph(float[] values) {
             return part(Kind.GRAPH, null, null, null, values, 0);
         }
 
         public float height() {
-            return height;
+            return expanded() ? EXPANDED_H : height;
         }
 
+        /** Size of the parts: the capsule's height, or larger values on the expanded card. */
         private float k() {
-            return height / PILL_H;
+            return expanded() ? 1.16f : height / PILL_H;
         }
 
         /** The width of the parts without the padding at the ends. */
         public float contentWidth() {
+            if (measured >= 0f) {
+                return measured;
+            }
             float w = 0;
             Part prev = null;
-            for (Part p : parts) {
+            for (int i = expanded() ? 1 : 0; i < parts.size(); i++) {
+                Part p = parts.get(i);
                 if (prev != null) {
                     w += spacing(prev, p);
                 }
                 w += partWidth(p);
                 prev = p;
             }
+            measured = w;
             return w;
         }
 
         public float width() {
+            if (expanded()) {
+                return 10 + TILE + 11 + Math.max(contentWidth(), HudKit.width(caption, CAPTION, Weight.MEDIUM)) + CARD_PAD;
+            }
             return contentWidth() + (padStart() + pad) * k();
         }
 
@@ -370,6 +446,19 @@ public final class HudKit {
         /** Draws the capsule {@code w} wide. */
         public float draw(DrawContext ctx, float x, float y, float w, boolean bg, float alpha) {
             float k = k();
+            if (expanded()) {
+                float h = EXPANDED_H;
+                if (bg && owner != null) {
+                    surface(ctx, owner, x, y, w, h, CARD_R, alpha);
+                }
+                Part lead = parts.isEmpty() ? null : parts.get(0);
+                int tone = lead != null && lead.color != 0 ? lead.color : owner != null ? owner.accentColor() : Tokens.accent();
+                HudKit.tile(ctx, lead != null && lead.icon != null ? lead.icon : owner != null ? owner.icon() : Icon.INFO, x + 10, y + (h - TILE) / 2f, TILE, tone, alpha);
+                float tx = x + 10 + TILE + 11;
+                text(ctx, owner, caption, tx, y + 16f, CAPTION, Weight.MEDIUM, Colors.withAlpha(HudKit.muted(), alpha));
+                drawParts(ctx, tx, x + w - CARD_PAD, y + 34f, alpha);
+                return w;
+            }
             if (bg && owner != null) {
                 surface(ctx, owner, x, y, w, height, PILL_R * k, alpha);
             }
@@ -385,7 +474,8 @@ public final class HudKit {
             int accent = Colors.withAlpha(owner != null ? owner.accentColor() : Tokens.accent(), alpha);
             float cx = x;
             Part prev = null;
-            for (Part p : parts) {
+            for (int i = expanded() ? 1 : 0; i < parts.size(); i++) {
+                Part p = parts.get(i);
                 if (prev != null) {
                     cx += spacing(prev, p);
                 }

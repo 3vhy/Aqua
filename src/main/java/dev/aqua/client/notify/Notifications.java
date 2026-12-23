@@ -109,8 +109,8 @@ public final class Notifications {
 
     // ------------------------------------------------------------------ cards (HUD pixels)
 
-    public static final float CARD_W = 250f;
-    public static final float CARD_H = 50f;
+    public static final float CARD_W = 290f;
+    public static final float CARD_H = 58f;
     private static final float GAP = 6f;
     private static final int MAX_SHOWN = 3;
 
@@ -185,11 +185,10 @@ public final class Notifications {
         float h = cardHeight(n);
         boolean bg = owner == null || owner.showBackground();
         if (bg) {
-            dev.aqua.client.design.Paint.shadow(ctx, x, y, w, h, 12, 14, 4, 0.3f * a);
             if (owner != null) {
-                dev.aqua.client.hud.HudKit.surface(ctx, owner, x, y, w, h, 12, a);
+                dev.aqua.client.hud.HudKit.surface(ctx, owner, x, y, w, h, dev.aqua.client.hud.HudKit.CARD_R, a);
             } else {
-                dev.aqua.client.render.Glass.hud(ctx, x, y, w, h, 12, Colors.fade(t.hudBg(0.85f), a));
+                dev.aqua.client.hud.HudKit.glass(ctx, x, y, w, h, dev.aqua.client.hud.HudKit.CARD_R, a, 0.7f, 1f);
             }
         }
         int tone = switch (n.kind) {
@@ -197,19 +196,16 @@ public final class Notifications {
             case DISABLED -> dev.aqua.client.design.Tokens.textSecondary();
             default -> owner != null ? owner.accentColor() : dev.aqua.client.design.Tokens.accent();
         };
-        float tile = 30;
+        float tile = 36;
         float ty = y + (CARD_H - tile) / 2f;
-        dev.aqua.client.design.Paint.glow(ctx, x + 10, ty, tile, tile, 9, 8, Colors.withAlpha(tone, 0.28f * a));
-        dev.aqua.client.design.Paint.fill(ctx, x + 10, ty, tile, tile, 9, Colors.withAlpha(tone, a));
-        int onTone = n.kind == Notification.Kind.WARNING ? 0xFF241A08 : 0xFFFFFFFF;
-        R2D.icon(ctx, n.icon, x + 10 + 7, ty + 7, 16, Colors.withAlpha(onTone, a));
-        float tx = x + 10 + tile + 11;
+        dev.aqua.client.hud.HudKit.tile(ctx, n.icon, x + 11, ty, tile, tone, a);
+        float tx = x + 11 + tile + 12;
         float maxW = w - (tx - x) - 12;
-        dev.aqua.client.hud.HudKit.text(ctx, owner, AquaFont.ellipsize(n.title, maxW, 14f, AquaFont.Weight.SEMIBOLD), tx, y + 18, 14f,
+        dev.aqua.client.hud.HudKit.text(ctx, owner, AquaFont.ellipsize(n.title, maxW, 16f, AquaFont.Weight.SEMIBOLD), tx, y + 20, 16f,
                 AquaFont.Weight.SEMIBOLD, Colors.withAlpha(dev.aqua.client.design.Tokens.textPrimary(), a));
         String sub = n.message.isEmpty() ? "" : Character.toUpperCase(n.message.charAt(0)) + n.message.substring(1);
-        dev.aqua.client.hud.HudKit.text(ctx, owner, AquaFont.ellipsize(sub, maxW, 11.5f, AquaFont.Weight.MEDIUM), tx, y + 33, 11.5f,
-                AquaFont.Weight.MEDIUM, Colors.withAlpha(n.kind == Notification.Kind.DISABLED ? dev.aqua.client.design.Tokens.textSecondary() : tone, a));
+        dev.aqua.client.hud.HudKit.text(ctx, owner, AquaFont.ellipsize(sub, maxW, 13f, AquaFont.Weight.MEDIUM), tx, y + 38, 13f,
+                AquaFont.Weight.MEDIUM, Colors.withAlpha(n.kind == Notification.Kind.DISABLED ? dev.aqua.client.hud.HudKit.muted() : tone, a));
         if (n.thumbnail != null) {
             float tw = w - 20;
             float th = h - CARD_H - 8;
@@ -217,7 +213,7 @@ public final class Notifications {
         }
         // Time left, as a thin line along the bottom.
         float p = 1f - Math.max(0f, Math.min(1f, progress));
-        dev.aqua.client.design.Paint.fill(ctx, tx, y + h - 6, (w - (tx - x) - 12) * p, 1.5f, 0.75f, Colors.withAlpha(tone, 0.85f * a));
+        dev.aqua.client.design.Paint.fill(ctx, tx, y + h - 4.5f, (w - (tx - x) - 12) * p, 1.5f, 0.75f, Colors.withAlpha(tone, 0.85f * a));
     }
 
     /**

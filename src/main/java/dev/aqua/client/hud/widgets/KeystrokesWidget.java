@@ -16,13 +16,12 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 
 /**
- * Your movement keys and mouse buttons as you press them. Minimal: just the letters, W above
- * A S D, then LMB and RMB with their clicks per second, and a thin line for Space; a pressed key
- * turns the accent colour and grows a little. Boxes: the same keys on small glass tiles.
+ * Your movement keys and mouse buttons as you press them. Keys: glass caps that sink and fill with
+ * the accent while held. Minimal: just the letters, with a soft shadow.
  */
 public final class KeystrokesWidget extends HudWidget {
     public enum Style implements EnumSetting.Displayable {
-        MINIMAL("Minimal"), BOXES("Boxes");
+        MINIMAL("Minimal"), BOXES("Glass keys");
         final String l;
 
         Style(String l) {
@@ -34,67 +33,56 @@ public final class KeystrokesWidget extends HudWidget {
         }
     }
 
-    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.MINIMAL));
+    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.BOXES));
     private final BoolSetting mouse = add(new BoolSetting("mouse", "Mouse buttons", true));
     private final BoolSetting cps = add(new BoolSetting("cps", "Clicks per second", true).describe("Under LMB and RMB").visibleWhen(mouse::on));
     private final BoolSetting space = add(new BoolSetting("space", "Space bar", true));
 
-    /** Distance between key centres. */
-    private static final float K = 44f;
-    private static final float KEY = 38f;
-    private static final float LETTER = 17f;
+    private static final float KEY = 52f;
+    private static final float GAP = 6f;
+    private static final float FULL = KEY * 3 + GAP * 2;
+    private static final float SPACE = 26f;
+
     private final Anim[] press = new Anim[7];
     /** A key lights up the moment it goes down and lets go quickly, so fast clicking stays readable. */
-    private static final float RELEASE_MS = 60f;
+    private static final float RELEASE_MS = 90f;
 
     public KeystrokesWidget() {
-        super("keystrokes", "Keystrokes", "Shows your movement keys and mouse buttons.", Icon.KEYBOARD, false, Anchor.BOTTOM_RIGHT, -16, -16,
+        super("keystrokes", "Keystrokes", "Shows your movement keys and mouse buttons.", Icon.KEYBOARD, false, Anchor.BOTTOM_RIGHT, -12, -12,
                 "keys", "wasd", "cps");
-        shadow.withDefault(true);
-        background.withDefault(false);
         hide(align);
         for (int i = 0; i < press.length; i++) {
             press[i] = new Anim(0f, RELEASE_MS);
         }
     }
 
-    /** Keys are read at a glance from the corner of your eye: drawn half as large again as the rest. */
-    @Override
-    public float unitScale() {
-        return 1.5f;
-    }
-
     private boolean boxes() {
         return style.is(Style.BOXES);
     }
 
+    /** The bare letters need their shadow. */
     @Override
-    public float width(boolean preview) {
-        return K * 2 + KEY;
+    public boolean textShadow() {
+        return super.textShadow() || !boxes();
     }
 
-    private float mouseRowH() {
-        return cps.on() ? 42 : 30;
+    @Override
+    public float width(boolean preview) {
+        return FULL;
+    }
+
+    private float mouseRow() {
+        return cps.on() ? 50f : 38f;
     }
 
     @Override
     public float height(boolean preview) {
-        float h = K + KEY;
-        if (mouse.on()) {
-            h += 8 + mouseRowH();
-        }
-        if (space.on()) {
-            h += boxes() ? 6 + 12 : 14;
-        }
-        return h;
+        return KEY * 2 + GAP + (mouse.on() ? GAP + mouseRow() : 0) + (space.on() ? GAP + SPACE : 0);
     }
 
     private static String keyName(KeyBinding kb, String fallback) {
         String s = kb.getBoundKeyLocalizedText().getString();
-        if (s.isEmpty()) {
-            return fallback;
-        }
-        return s.length() > 3 ? fallback : s.toUpperCase();
+        return s.isEmpty() || s.length() > 3 ? fallback : s.toUpperCase(java.util.Locale.ROOT);
     }
 
     /** How lit a key is: full at once while held, fading over {@link #RELEASE_MS} after. */
@@ -105,60 +93,61 @@ public final class KeystrokesWidget extends HudWidget {
         return anim.target(down).get();
     }
 
-    /** One key centred at (cx, cy): its tile (Boxes) and its label, which grows a little while held. */
-    private void key(DrawContext ctx, float cx, float cy, float w, float h, String label, String sub, Anim anim, boolean down, float alpha) {
-        float p = level(anim, down);
+    /** One key with its top-left at (x, y); {@code label} null draws the space bar's line. */
+    private void key(DrawContext ctx, float x, float y, float w, float h, String label, String sub, int slot, boolean down, float alpha) {
+        float p = level(press[slot], down);
         int acc = accentColor();
+        float cx = x + w / 2f;
+        float cy = y + h / 2f;
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(cx, cy);
+        float s = boxes() ? 1f - 0.05f * p : 1f + 0.10f * p;
+        ctx.getMatrices().scale(s, s);
+        ctx.getMatrices().translate(-cx, -cy);
+        int text = Tokens.textPrimary();
         if (boxes()) {
-            HudKit.surface(ctx, this, cx - w / 2f, cy - h / 2f, w, h, 8, alpha);
+            float r = Math.min(12f, h / 2f);
+            HudKit.surface(ctx, this, x, y, w, h, r, alpha);
             if (p > 0.01f) {
-                Paint.fill(ctx, cx - w / 2f, cy - h / 2f, w, h, 8, Colors.withAlpha(acc, 0.25f * p * alpha));
-                Paint.border(ctx, cx - w / 2f, cy - h / 2f, w, h, 8, 1f, Colors.withAlpha(acc, p * alpha));
+                Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(acc, 0xFFFFFFFF, 0.18f), 0.88f * p * alpha), Colors.withAlpha(acc, 0.80f * p * alpha));
+                Paint.borderV(ctx, x, y, w, h, r, 1.2f, Colors.withAlpha(0xFFFFFFFF, 0.55f * p * alpha), Colors.withAlpha(0xFFFFFFFF, 0.12f * p * alpha));
+            }
+        } else {
+            text = Colors.lerp(text, acc, p);
+        }
+        if (label == null) {
+            float lw = boxes() ? 40f : 46f;
+            int c = boxes() ? Colors.lerp(HudKit.muted(), 0xFFFFFFFF, p) : text;
+            Paint.fill(ctx, cx - lw / 2f, cy - 1.5f, lw, 3f, 1.5f, Colors.withAlpha(c, alpha));
+        } else {
+            boolean word = label.length() > 1;
+            HudKit.textCentered(ctx, this, label, cx, sub == null ? cy : cy - 8.5f, word ? 16f : 20f, Weight.SEMIBOLD, Colors.withAlpha(text, alpha));
+            if (sub != null) {
+                HudKit.textCentered(ctx, this, sub, cx, cy + 10.5f, HudKit.SMALL, Weight.MEDIUM,
+                        Colors.withAlpha(Colors.lerp(HudKit.muted(), 0xFFFFFFFF, boxes() ? p : 0f), alpha));
             }
         }
-        int c = Colors.lerp(Tokens.textPrimary(), acc, p);
-        float grow = 1f + 0.12f * p;
-        float size = (label.length() > 1 ? 15f : LETTER) * grow;
-        float ly = sub == null ? cy : cy - 7;
-        HudKit.textCentered(ctx, this, label, cx, ly, size, Weight.SEMIBOLD, Colors.withAlpha(c, alpha));
-        if (sub != null) {
-            HudKit.textCentered(ctx, this, sub, cx, cy + 10, 11f, Weight.MEDIUM, Colors.withAlpha(Tokens.textSecondary(), alpha * 0.9f));
-        }
+        ctx.getMatrices().popMatrix();
     }
 
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
         var o = mc.options;
-        float c0 = KEY / 2f;
-        key(ctx, c0 + K, c0, KEY, KEY, keyName(o.forwardKey, "W"), null, press[0], o.forwardKey.isPressed(), alpha);
-        key(ctx, c0, c0 + K, KEY, KEY, keyName(o.leftKey, "A"), null, press[1], o.leftKey.isPressed(), alpha);
-        key(ctx, c0 + K, c0 + K, KEY, KEY, keyName(o.backKey, "S"), null, press[2], o.backKey.isPressed(), alpha);
-        key(ctx, c0 + K * 2, c0 + K, KEY, KEY, keyName(o.rightKey, "D"), null, press[3], o.rightKey.isPressed(), alpha);
-        float y = K + KEY;
-        float full = K * 2 + KEY;
+        float step = KEY + GAP;
+        key(ctx, step, 0, KEY, KEY, keyName(o.forwardKey, "W"), null, 0, o.forwardKey.isPressed(), alpha);
+        key(ctx, 0, step, KEY, KEY, keyName(o.leftKey, "A"), null, 1, o.leftKey.isPressed(), alpha);
+        key(ctx, step, step, KEY, KEY, keyName(o.backKey, "S"), null, 2, o.backKey.isPressed(), alpha);
+        key(ctx, step * 2, step, KEY, KEY, keyName(o.rightKey, "D"), null, 3, o.rightKey.isPressed(), alpha);
+        float y = step * 2;
         if (mouse.on()) {
-            y += 8;
-            float mh = mouseRowH();
-            float mw = (full - 6) / 2f;
-            key(ctx, mw / 2f, y + mh / 2f, mw, mh, "LMB", cps.on() ? CpsTracker.left() + " CPS" : null, press[4], o.attackKey.isPressed(), alpha);
-            key(ctx, full - mw / 2f, y + mh / 2f, mw, mh, "RMB", cps.on() ? CpsTracker.right() + " CPS" : null, press[5], o.useKey.isPressed(), alpha);
-            y += mh;
+            float mw = (FULL - GAP) / 2f;
+            float mh = mouseRow();
+            key(ctx, 0, y, mw, mh, "LMB", cps.on() ? CpsTracker.left() + " CPS" : null, 4, o.attackKey.isPressed(), alpha);
+            key(ctx, mw + GAP, y, mw, mh, "RMB", cps.on() ? CpsTracker.right() + " CPS" : null, 5, o.useKey.isPressed(), alpha);
+            y += mh + GAP;
         }
         if (space.on()) {
-            float p = level(press[6], o.jumpKey.isPressed());
-            int acc = accentColor();
-            if (boxes()) {
-                y += 6;
-                HudKit.surface(ctx, this, 0, y, full, 12, 6, alpha);
-                Paint.fill(ctx, full / 2f - 16, y + 5, 32, 2, 1, Colors.withAlpha(Colors.lerp(Tokens.textSecondary(), acc, p), alpha));
-            } else {
-                float lw = 40 + 10 * p;
-                if (textShadow()) {
-                    Paint.fill(ctx, full / 2f - lw / 2f + 0.6f, y + 9, lw, 2.5f, 1.25f, Colors.withAlpha(0xFF000000, 0.4f * alpha));
-                }
-                Paint.fill(ctx, full / 2f - lw / 2f, y + 8, lw, 2.5f, 1.25f,
-                        Colors.withAlpha(Colors.lerp(Tokens.textSecondary(), acc, p), alpha * (0.7f + 0.3f * p)));
-            }
+            key(ctx, 0, y, FULL, SPACE, null, null, 6, o.jumpKey.isPressed(), alpha);
         }
     }
 }

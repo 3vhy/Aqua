@@ -61,6 +61,12 @@ public final class MusicWidget extends HudWidget {
         hide(align);
     }
 
+    /** The card is composed in small units and drawn larger, so its captions stay readable. */
+    @Override
+    public float unitScale() {
+        return 1.3f;
+    }
+
     @Override
     public boolean hasContent() {
         MusicPlayer.State st = MusicPlayer.get().state();

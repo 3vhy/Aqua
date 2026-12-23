@@ -3,16 +3,15 @@ package dev.aqua.client.hud.widgets;
 import dev.aqua.client.hud.Anchor;
 import dev.aqua.client.hud.HudData;
 import dev.aqua.client.hud.HudKit;
-import dev.aqua.client.hud.HudWidget;
+import dev.aqua.client.hud.RowWidget;
 import dev.aqua.client.render.Icon;
 import dev.aqua.client.setting.BoolSetting;
-import net.minecraft.client.gui.DrawContext;
 
 /**
  * A quiet row across the top: ping, server address, clock and frame rate, each an accent icon and
  * a value, with no background (top centre).
  */
-public final class StatusBarWidget extends HudWidget {
+public final class StatusBarWidget extends RowWidget {
     private final BoolSetting ping = add(new BoolSetting("ping", "Ping", true));
     private final BoolSetting server = add(new BoolSetting("server", "Server address", true));
     private final BoolSetting clock = add(new BoolSetting("clock", "Clock", true));
@@ -24,11 +23,12 @@ public final class StatusBarWidget extends HudWidget {
                 "status", "bar", "info bar", "top bar");
         background.withDefault(false);
         shadow.withDefault(true);
-        hide(align);
+        hide(size);
+        stretches = false;
     }
 
-    private HudKit.Row row(boolean preview) {
-        HudKit.Row r = HudKit.row(this).pad(6);
+    @Override
+    protected void build(HudKit.Row r, boolean preview) {
         boolean any = false;
         if (ping.on()) {
             String v = HudData.pingText(preview);
@@ -62,21 +62,5 @@ public final class StatusBarWidget extends HudWidget {
         if (!any) {
             r.muted("Status Bar");
         }
-        return r;
-    }
-
-    @Override
-    public float width(boolean preview) {
-        return row(preview).width();
-    }
-
-    @Override
-    public float height(boolean preview) {
-        return HudKit.PILL_H;
-    }
-
-    @Override
-    public void draw(DrawContext ctx, boolean preview, float alpha) {
-        row(preview).draw(ctx, 0, 0, true, alpha);
     }
 }

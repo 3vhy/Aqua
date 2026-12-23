@@ -1,7 +1,6 @@
 package dev.aqua.client.hud.widgets;
 
 import dev.aqua.client.Aqua;
-import dev.aqua.client.design.Paint;
 import dev.aqua.client.design.Tokens;
 import dev.aqua.client.hud.Anchor;
 import dev.aqua.client.hud.HudData;
@@ -59,9 +58,11 @@ public final class PositionWidget extends HudWidget {
     private final BoolSetting biome = add(new BoolSetting("biome", "Biome", false));
     private final BoolSetting speed = add(new BoolSetting("speed", "Speed (blocks/s)", false));
 
-    private static final float ROW = 20f;
-    private static final float PAD = 12f;
-    private static final float SIZE = 13.5f;
+    private static final float ROW = 23f;
+    private static final float PAD = 13f;
+    /** Where the values start, past the axis letters and the compass. */
+    private static final float TEXT = 23f;
+    private static final float SIZE = 15.5f;
 
     private Vec3d lastPos;
     private long lastTime;
@@ -70,9 +71,10 @@ public final class PositionWidget extends HudWidget {
     private String biomeName = "";
 
     public PositionWidget() {
-        super("position", "Coordinates", "Where you are and which way you face.", Icon.COMPASS, true, Anchor.TOP_LEFT, 10, 80,
+        super("position", "Coordinates", "Where you are and which way you face.", Icon.COMPASS, true, Anchor.TOP_LEFT, 10, 90,
                 "coordinates", "xyz", "position", "biome", "speed", "bps", "direction", "facing");
         hide(align);
+        stretches = true;
     }
 
     @Override
@@ -164,16 +166,16 @@ public final class PositionWidget extends HudWidget {
         for (String s : v) {
             w = Math.max(w, HudKit.width(s, SIZE, Weight.MEDIUM));
         }
-        float textX = PAD + 18;
+        float textX = PAD + TEXT;
         float need = textX + w + PAD;
         if (facing.on()) {
             Direction d = direction();
-            need = Math.max(need, PAD + 18 + HudKit.width(HudData.facingName(d) + "  " + HudData.facingAxis(d), SIZE, Weight.MEDIUM) + PAD);
+            need = Math.max(need, PAD + TEXT + HudKit.width(HudData.facingName(d) + "  " + HudData.facingAxis(d), SIZE, Weight.MEDIUM) + PAD);
         }
         for (String[] e : extras()) {
-            need = Math.max(need, PAD + HudKit.width(e[0], 11f, Weight.MEDIUM) + 10 + HudKit.width(e[1], 12.5f, Weight.MEDIUM) + PAD);
+            need = Math.max(need, PAD + HudKit.width(e[0], HudKit.SMALL, Weight.MEDIUM) + 10 + HudKit.width(e[1], HudKit.BODY, Weight.MEDIUM) + PAD);
         }
-        return Math.max(108, need);
+        return Math.max(128, need);
     }
 
     private float cardHeight() {
@@ -182,7 +184,7 @@ public final class PositionWidget extends HudWidget {
             h += 9 + ROW;
         }
         if (!extras().isEmpty()) {
-            h += extras().size() * 18f + (facing.on() ? 2 : 9);
+            h += extras().size() * 21f + (facing.on() ? 2 : 9);
         }
         return h + 6;
     }
@@ -200,10 +202,10 @@ public final class PositionWidget extends HudWidget {
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
         if (layout.is(Layout.INLINE)) {
-            inline().draw(ctx, 0, 0, true, alpha);
+            inline().draw(ctx, 0, 0, boxW(preview), true, alpha);
             return;
         }
-        float w = cardWidth();
+        float w = boxW(preview);
         float h = cardHeight();
         HudKit.surface(ctx, this, 0, 0, w, h, HudKit.CARD_R, alpha);
         int text = Colors.withAlpha(Tokens.textPrimary(), alpha);
@@ -213,29 +215,29 @@ public final class PositionWidget extends HudWidget {
         float y = 8 + ROW / 2f;
         for (int i = 0; i < 3; i++) {
             HudKit.text(ctx, this, letters[i], PAD, y, SIZE, Weight.SEMIBOLD, acc);
-            HudKit.text(ctx, this, v[i], PAD + 18, y, SIZE, Weight.MEDIUM, text);
+            HudKit.text(ctx, this, v[i], PAD + TEXT, y, SIZE, Weight.MEDIUM, text);
             y += ROW;
         }
         y -= ROW / 2f;
         if (facing.on()) {
             y += 4;
-            Paint.fill(ctx, PAD - 2, y, w - PAD * 2 + 4, 1f, 0, Colors.withAlpha(0xFFFFFFFF, 0.08f * alpha));
+            HudKit.rule(ctx, PAD, y, w - PAD * 2, alpha);
             y += 5 + ROW / 2f;
             Direction d = direction();
-            HudKit.icon(ctx, this, Icon.COMPASS, PAD - 1, y - 7.5f, 15, acc);
-            float x = PAD + 18;
+            HudKit.icon(ctx, this, Icon.COMPASS, PAD, y - 8f, 16, acc);
+            float x = PAD + TEXT;
             x += HudKit.text(ctx, this, HudData.facingName(d), x, y, SIZE, Weight.MEDIUM, text);
-            HudKit.text(ctx, this, HudData.facingAxis(d), x + 8, y, SIZE, Weight.MEDIUM, Colors.withAlpha(Tokens.textSecondary(), alpha));
+            HudKit.text(ctx, this, HudData.facingAxis(d), x + 8, y, SIZE, Weight.MEDIUM, Colors.withAlpha(HudKit.muted(), alpha));
             y += ROW / 2f;
         }
         List<String[]> ex = extras();
         if (!ex.isEmpty()) {
             y += facing.on() ? 2 : 9;
             for (String[] e : ex) {
-                y += 9;
-                HudKit.text(ctx, this, e[0], PAD, y, 11f, Weight.MEDIUM, Colors.withAlpha(Tokens.textSecondary(), alpha));
-                HudKit.textRight(ctx, this, e[1], w - PAD, y, 12.5f, Weight.MEDIUM, text);
-                y += 9;
+                y += 10.5f;
+                HudKit.text(ctx, this, e[0], PAD, y, HudKit.SMALL, Weight.MEDIUM, Colors.withAlpha(HudKit.muted(), alpha));
+                HudKit.textRight(ctx, this, e[1], w - PAD, y, HudKit.BODY, Weight.MEDIUM, text);
+                y += 10.5f;
             }
         }
     }

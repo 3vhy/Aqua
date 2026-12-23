@@ -20,6 +20,7 @@ public final class Sections {
         ALL.put("models", ModelsSection::new);
         ALL.put("wearables", WearablesSection::new);
         ALL.put("hotbar", HotbarSection::new);
+        ALL.put("hud", HudSection::new);
         ALL.put("effects", EffectsSection::new);
         ALL.put("giveaway", GiveawaySection::new);
         ALL.put("season", SeasonSection::new);
