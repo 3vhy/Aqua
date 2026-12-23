@@ -102,6 +102,15 @@ public final class AquaClient implements ClientModInitializer {
                 Aqua.notifications.warn("Aqua config", w);
             }
             MusicPlayer.get().rescan();
+            for (Module m : Aqua.modules.all()) {
+                if (m.isEnabled()) {
+                    try {
+                        m.onClientStarted();
+                    } catch (Throwable t) {
+                        dev.aqua.client.util.Problems.report("Module " + m.id() + " failed to start", t);
+                    }
+                }
+            }
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MusicPlayer.get().stop();

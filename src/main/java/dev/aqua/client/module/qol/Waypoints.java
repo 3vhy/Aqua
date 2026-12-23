@@ -3,24 +3,20 @@ package dev.aqua.client.module.qol;
 import dev.aqua.client.Aqua;
 import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
-import dev.aqua.client.render.Colors;
-import dev.aqua.client.render.font.AquaFont;
 import dev.aqua.client.render.world.Fx;
-import dev.aqua.client.render.world.FxLayers;
+import dev.aqua.client.render.world.Marker;
 import dev.aqua.client.render.world.WorldEffect;
-import dev.aqua.client.render.world.WorldText;
 import dev.aqua.client.setting.ActionSetting;
 import dev.aqua.client.setting.BoolSetting;
 import dev.aqua.client.setting.ColorSetting;
 import dev.aqua.client.setting.KeySetting;
 import dev.aqua.client.setting.NumberSetting;
 import dev.aqua.client.setting.StringSetting;
-import net.minecraft.client.render.VertexConsumer;
+import dev.aqua.client.util.Place;
 import net.minecraft.client.render.VertexConsumerProvider;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Waypoints (reference video): places you mark yourself, shown with a light beam, their name and
@@ -37,7 +33,7 @@ public final class Waypoints extends Module implements WorldEffect {
         return s.replace(ROW, " ").replace(FIELD, " ");
     }
 
-    private final StringSetting data = add(new StringSetting("data", "Saved waypoints", "", 20000).visibleWhen(() -> false));
+    private final StringSetting data = add(new StringSetting("data", "Saved waypoints", "", 20000).visibleWhen(() -> false).personal());
     private final StringSetting nextName = add(new StringSetting("name", "Name for new waypoints", "Home", 32));
     private final KeySetting addKey = add(new KeySetting("add_key", "Add waypoint key"));
     private final ActionSetting addNow = add(new ActionSetting("add", "Add waypoint here", "Add", this::addHere));
@@ -60,21 +56,15 @@ public final class Waypoints extends Module implements WorldEffect {
         }
     }
 
-    private String worldKey() {
-        if (mc.getCurrentServerEntry() != null) {
-            return "server:" + mc.getCurrentServerEntry().address.toLowerCase(Locale.ROOT);
-        }
-        if (mc.getServer() != null) {
-            return "world:" + mc.getServer().getSaveProperties().getLevelName();
-        }
-        return "unknown";
-    }
+    private String parsedFrom;
+    private List<Point> parsed = List.of();
+    private String hereKey;
+    private List<Point> here = List.of();
 
-    private String dim() {
-        return mc.world != null ? mc.world.getRegistryKey().getValue().toString() : "";
-    }
-
-    public List<Point> all() {
+    private List<Point> all() {
+        if (data.get().equals(parsedFrom)) {
+            return parsed;
+        }
         List<Point> l = new ArrayList<>();
         for (String row : data.get().split(ROW, -1)) {
             String[] f = row.split(FIELD, -1);
@@ -87,6 +77,9 @@ public final class Waypoints extends Module implements WorldEffect {
                 // skip a damaged row
             }
         }
+        parsedFrom = data.get();
+        parsed = l;
+        hereKey = null;
         return l;
     }
 
@@ -104,30 +97,29 @@ public final class Waypoints extends Module implements WorldEffect {
 
     /** Waypoints in the world and dimension you are in. */
     public List<Point> here() {
-        String w = worldKey(), d = dim();
-        List<Point> l = new ArrayList<>();
-        for (Point p : all()) {
-            if (p.world.equals(w) && p.dim.equals(d)) {
-                l.add(p);
-            }
+        List<Point> all = all();
+        String w = Place.world(), d = Place.dimension(), key = w + '|' + d;
+        if (!key.equals(hereKey)) {
+            hereKey = key;
+            here = all.stream().filter(p -> p.world.equals(w) && p.dim.equals(d)).toList();
         }
-        return l;
+        return here;
     }
 
     public void addHere() {
         if (mc.player == null) {
             return;
         }
-        List<Point> l = all();
+        List<Point> l = new ArrayList<>(all());
         String n = nextName.get().isBlank() ? "Waypoint" : nextName.get().trim();
-        int count = 1;
-        for (Point p : l) {
-            if (p.name.startsWith(n)) {
-                count++;
-            }
+        // The first free name: Home, Home 2, Home 3 ...
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        here().forEach(p -> taken.add(p.name));
+        String name = n;
+        for (int i = 2; taken.contains(name); i++) {
+            name = n + " " + i;
         }
-        String name = count > 1 ? n + " " + count : n;
-        l.add(new Point(name, Math.floor(mc.player.getX()) + 0.5, Math.floor(mc.player.getY()), Math.floor(mc.player.getZ()) + 0.5, dim(), worldKey()));
+        l.add(new Point(name, Math.floor(mc.player.getX()) + 0.5, Math.floor(mc.player.getY()), Math.floor(mc.player.getZ()) + 0.5, Place.dimension(), Place.world()));
         save(l);
         Aqua.notifications().info("Waypoint added", name);
     }
@@ -136,7 +128,7 @@ public final class Waypoints extends Module implements WorldEffect {
         if (mc.player == null) {
             return;
         }
-        List<Point> l = all();
+        List<Point> l = new ArrayList<>(all());
         Point best = null;
         double bd = Double.MAX_VALUE;
         for (Point p : here()) {
@@ -154,7 +146,7 @@ public final class Waypoints extends Module implements WorldEffect {
     }
 
     public void clearWorld() {
-        List<Point> l = all();
+        List<Point> l = new ArrayList<>(all());
         l.removeAll(here());
         save(l);
     }
@@ -164,20 +156,14 @@ public final class Waypoints extends Module implements WorldEffect {
         if (mc.world == null || mc.player == null) {
             return;
         }
-        VertexConsumer vc = vcp.getBuffer(FxLayers.GLOW);
         int c = color.color();
-        for (Point p : here()) {
-            double dist = Math.sqrt(mc.player.squaredDistanceTo(p.x, p.y, p.z));
-            if (dist > maxDistance.d()) {
+        List<Point> points = here();
+        for (int i = 0; i < points.size(); i++) {
+            Point p = points.get(i);
+            if (mc.player.squaredDistanceTo(p.x, p.y, p.z) > maxDistance.d() * maxDistance.d()) {
                 continue;
             }
-            if (beam.on()) {
-                fx.line(vc, p.x, p.y, p.z, p.x, p.y + 64, p.z, 0.12f, Colors.fade(c, 0.55f));
-            }
-            fx.ring(vc, p.x, p.y + 0.03, p.z, 0.6f, 0.08f, c, 28);
-            String label = p.name + (distance.on() ? "  •  " + (dist >= 1000 ? String.format(Locale.ROOT, "%.1fkm", dist / 1000) : Math.round(dist) + "m") : "");
-            float h = (float) Math.max(0.3, Math.min(8, dist * 0.03));
-            WorldText.draw(fx, vcp, label, p.x, p.y + 2.2 + h, p.z, h, AquaFont.Weight.SEMIBOLD, 0xFFFFFFFF, c, 0.6f);
+            Marker.draw(fx, vcp, p.name, p.x, p.y, p.z, c, beam.on() ? 180 : 0, distance.on(), 1f);
         }
     }
 }

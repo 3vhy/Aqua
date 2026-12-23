@@ -81,12 +81,6 @@ public final class Hooks {
 
     @SuppressWarnings("UnstableApiUsage")
     static void registerVanillaHudReplacements() {
-        HudElementRegistry.addFirst(Identifier.of(AquaClient.MOD_ID, "world_tint"), (ctx, tick) -> {
-            WorldTint t = on(WorldTint.class);
-            if (t != null && MinecraftClient.getInstance().world != null) {
-                t.draw(ctx);
-            }
-        });
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (ctx, tick) -> {
             CustomCrosshair c = on(CustomCrosshair.class);
             if (c != null) {
@@ -311,7 +305,7 @@ public final class Hooks {
             if (ar == null || ar.lastServer() == null) {
                 return;
             }
-            ar.onDisconnectedScreen();
+            ar.onDisconnectedScreen((net.minecraft.client.gui.screen.DisconnectedScreen) screen);
             int maxY = h / 2;
             for (net.minecraft.client.gui.widget.ClickableWidget b : net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen)) {
                 maxY = Math.max(maxY, b.getY() + b.getHeight());
@@ -340,7 +334,19 @@ public final class Hooks {
         }
     }
 
+    private static net.minecraft.client.world.ClientWorld lastWorld;
+
     static void tick(MinecraftClient mc) {
+        if (mc.world != lastWorld) {
+            lastWorld = mc.world;
+            for (Module m : Aqua.modules().all()) {
+                try {
+                    m.onWorldChange();
+                } catch (Throwable t) {
+                    dev.aqua.client.util.Problems.report("Module " + m.id() + " could not follow the world change", t);
+                }
+            }
+        }
     }
 
     /** Adds the Aqua badge (and Nametags' ping and distance) to player nametags. */
@@ -410,14 +416,35 @@ public final class Hooks {
         return day * 24000L + t.timeOfDay();
     }
 
+    private static boolean realWeather;
+
+    /** How hard it rains on the server, whatever Weather Changer shows (client thread). */
+    public static float serverRain(net.minecraft.client.world.ClientWorld world) {
+        realWeather = true;
+        try {
+            return world.getRainGradient(1f);
+        } finally {
+            realWeather = false;
+        }
+    }
+
+    public static float serverThunder(net.minecraft.client.world.ClientWorld world) {
+        realWeather = true;
+        try {
+            return world.getThunderGradient(1f);
+        } finally {
+            realWeather = false;
+        }
+    }
+
     public static Float rainOverride() {
         WeatherChanger w = on(WeatherChanger.class);
-        return w != null ? w.rain() : null;
+        return w != null && !realWeather ? w.rain() : null;
     }
 
     public static Float thunderOverride() {
         WeatherChanger w = on(WeatherChanger.class);
-        return w != null ? w.thunder() : null;
+        return w != null && !realWeather ? w.thunder() : null;
     }
 
     private static boolean atmospheric() {

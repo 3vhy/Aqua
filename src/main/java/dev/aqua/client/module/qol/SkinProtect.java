@@ -69,6 +69,11 @@ public final class SkinProtect extends Module {
     }
 
     @Override
+    public void onClientStarted() {
+        apply();
+    }
+
+    @Override
     protected void onDisable() {
         override = null;
         loadedFor = null;
@@ -77,7 +82,7 @@ public final class SkinProtect extends Module {
     /** Resolves the configured skin. Network lookups run off the render thread. */
     public void apply() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!isEnabled()) {
+        if (!isEnabled() || mc.getSkinProvider() == null || mc.getSession() == null) {
             return;
         }
         switch (source.get()) {

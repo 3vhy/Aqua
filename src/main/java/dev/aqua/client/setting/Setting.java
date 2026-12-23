@@ -16,6 +16,7 @@ public abstract class Setting<T> {
     protected T defaultValue;
     private BooleanSupplier visible = () -> true;
     private final List<Consumer<T>> listeners = new ArrayList<>();
+    private boolean personal;
     private Runnable dirtyHook = () -> {};
 
     protected Setting(String id, String name, T defaultValue) {
@@ -53,6 +54,17 @@ public abstract class Setting<T> {
     public <S extends Setting<T>> S onChange(Consumer<T> listener) {
         this.listeners.add(listener);
         return (S) this;
+    }
+
+    /** Marks a value as nobody else's business: left out of share codes, exported profiles and Copy Config. */
+    @SuppressWarnings("unchecked")
+    public <S extends Setting<T>> S personal() {
+        personal = true;
+        return (S) this;
+    }
+
+    public boolean isPersonal() {
+        return personal;
     }
 
     public boolean isVisible() {

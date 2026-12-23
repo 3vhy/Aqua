@@ -56,6 +56,7 @@ public final class GlassBlur {
         @Nullable GpuTexture clear;
         @Nullable GpuTextureView clearView;
         @Nullable TextureSetup setup;
+        int setupTop;
         boolean drawn;
         boolean everDrawn;
         // What the last blur was made from (for caching).
@@ -194,7 +195,9 @@ public final class GlassBlur {
             if (REQUESTED[Slot.WORLD.ordinal()]) {
                 // Performance mode reuses last frame's blur every other frame.
                 Target wt = TARGETS[Slot.WORLD.ordinal()];
-                if (!(lightMode() && (frame & 1) == 1 && wt.everDrawn)) {
+                // At very high frame rates the blur behind HUD glass is renewed 120 times a second, not more.
+                boolean recent = wt.everDrawn && wt.lastLevels == levelsFor(Slot.WORLD, fb) && System.nanoTime() - wt.lastNanos < 8_000_000L;
+                if (!recent && !(lightMode() && (frame & 1) == 1 && wt.everDrawn)) {
                     blur(wt, fb, levelsFor(Slot.WORLD, fb), false);
                 }
             }
@@ -275,6 +278,14 @@ public final class GlassBlur {
             t.srcW = sw;
             t.srcH = sh;
         }
+        build(t, sw, sh, levels);
+        if (t.setup == null || t.setupTop != top(levels)) {
+            t.setupTop = top(levels);
+            t.setup = TextureSetup.of(t.view[t.setupTop], sampler(), t.clearView, sampler());
+        }
+    }
+
+    private static void build(Target t, int sw, int sh, int levels) {
         if (t.built >= levels) {
             return;
         }
@@ -298,7 +309,11 @@ public final class GlassBlur {
             t.clearView = device.createTextureView(t.clear);
             enc.clearColorTexture(t.clear, 0xFF0C0717);
         }
-        t.setup = TextureSetup.of(t.view[0], sampler(), t.clearView, sampler());
+    }
+
+    /** Where the way back up stops: from three levels on, quarter size is already smoother than the eye can tell. */
+    private static int top(int levels) {
+        return levels >= 3 ? 1 : 0;
     }
 
     private static GpuSampler sampler() {
@@ -317,12 +332,16 @@ public final class GlassBlur {
         }
         CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
         pass(enc, AquaPipelines.KAWASE_DOWN, fb.getColorAttachmentView(), t.clearView);
-        GpuTextureView src = fb.getColorAttachmentView();
-        for (int i = 0; i < levels; i++) {
+        // The clear half-size copy is the first step of the chain too.
+        GpuTextureView src = t.clearView;
+        if (levels == 1) {
+            pass(enc, AquaPipelines.KAWASE_DOWN, fb.getColorAttachmentView(), t.view[0]);
+        }
+        for (int i = 1; i < levels; i++) {
             pass(enc, AquaPipelines.KAWASE_DOWN, src, t.view[i]);
             src = t.view[i];
         }
-        for (int i = levels - 1; i > 0; i--) {
+        for (int i = levels - 1; i > top(levels); i--) {
             pass(enc, AquaPipelines.KAWASE_UP, t.view[i], t.view[i - 1]);
         }
         t.drawn = true;

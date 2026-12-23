@@ -37,7 +37,6 @@ public final class PostFx {
     @Nullable private static GpuTextureView tempView;
     @Nullable private static GpuTextureView historyView;
     @Nullable private static GpuBuffer gradeBuf;
-    @Nullable private static GpuBuffer mixBuf;
     private static int w;
     private static int h;
     private static boolean historyFresh;
@@ -54,11 +53,11 @@ public final class PostFx {
         if (broken || mc.world == null || Aqua.modules() == null) {
             return;
         }
-        ColorGrading grade = Aqua.modules().get(ColorGrading.class);
         MotionBlur blur = Aqua.modules().get(MotionBlur.class);
-        boolean g = grade != null && dev.aqua.client.module.visual.Bokeh.active(grade);
-        boolean b = blur != null && blur.isEnabled();
-        if (!g && !b) {
+        float trail = blur != null && blur.isEnabled() ? blur.frameAmount() : 0f;
+        boolean grade = collect();
+        if (!grade && trail <= 0f) {
+            // Nothing to change this frame (standing still with only Motion Blur on costs nothing).
             historyFresh = true;
             return;
         }
@@ -67,30 +66,49 @@ public final class PostFx {
             ensure(fb.textureWidth, fb.textureHeight);
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
             GpuSampler s = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
-            GpuTextureView main = fb.getColorAttachmentView();
-            if (b) {
-                float amount = blur.frameAmount();
-                if (historyFresh) {
-                    pass(enc, AquaPipelines.POST_COPY, main, null, historyView, s, null, null);
-                    historyFresh = false;
-                }
-                pass(enc, AquaPipelines.POST_COPY, main, null, tempView, s, null, null);
-                writeMix(enc, amount);
-                pass(enc, AquaPipelines.POST_MIX, tempView, historyView, main, s, "AquaMix", mixBuf);
-                pass(enc, AquaPipelines.POST_COPY, main, null, historyView, s, null, null);
-            } else {
-                historyFresh = true;
+            enc.copyTextureToTexture(fb.getColorAttachment(), temp, 0, 0, 0, 0, 0, w, h);
+            PARAMS[11] = historyFresh ? 0f : trail;
+            writeGrade(enc, PARAMS);
+            pass(enc, AquaPipelines.POST_GRADE, tempView, historyView, fb.getColorAttachmentView(), s, "AquaGrade", gradeBuf);
+            if (trail > 0f) {
+                enc.copyTextureToTexture(fb.getColorAttachment(), history, 0, 0, 0, 0, 0, w, h);
             }
-            if (g) {
-                pass(enc, AquaPipelines.POST_COPY, main, null, tempView, s, null, null);
-                writeGrade(enc, dev.aqua.client.module.visual.Bokeh.parameters(grade));
-                pass(enc, AquaPipelines.POST_GRADE, tempView, null, main, s, "AquaGrade", gradeBuf);
-            }
+            historyFresh = trail <= 0f;
             frames++;
         } catch (Throwable e) {
             broken = true;
-            Problems.report("Color Grading / Motion Blur are unavailable on this system", e);
+            Problems.report("Color Grading, Bokeh, Haze and Motion Blur are unavailable on this system", e);
         }
+    }
+
+    /** Saturation, contrast, brightness, vignette; tint, strength; bokeh radius, focus, light, trail; haze and its strength. */
+    private static final float[] PARAMS = new float[16];
+
+    /** Gathers this frame's look; false when no module changes the picture. */
+    private static boolean collect() {
+        java.util.Arrays.fill(PARAMS, 0f);
+        PARAMS[0] = PARAMS[1] = 1f;
+        boolean any = false;
+        ColorGrading grade = Aqua.modules().get(ColorGrading.class);
+        if (grade != null && grade.isEnabled()) {
+            grade.write(PARAMS);
+            any = true;
+        }
+        dev.aqua.client.module.visual.Bokeh bokeh = Aqua.modules().get(dev.aqua.client.module.visual.Bokeh.class);
+        if (bokeh != null && bokeh.isEnabled()) {
+            bokeh.write(PARAMS);
+            any = true;
+        }
+        dev.aqua.client.module.visual.WorldTint haze = Aqua.modules().get(dev.aqua.client.module.visual.WorldTint.class);
+        if (haze != null && haze.isEnabled()) {
+            int c = haze.color();
+            PARAMS[12] = Colors.r(c);
+            PARAMS[13] = Colors.g(c);
+            PARAMS[14] = Colors.b(c);
+            PARAMS[15] = haze.strength();
+            any = true;
+        }
+        return any;
     }
 
     private static boolean worldBroken;
@@ -111,9 +129,8 @@ public final class PostFx {
             }
             ensure(fb.textureWidth, fb.textureHeight);
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
-            GpuSampler s = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
             GpuTextureView main = fb.getColorAttachmentView();
-            pass(enc, AquaPipelines.POST_COPY, main, null, tempView, s, null, null);
+            enc.copyTextureToTexture(fb.getColorAttachment(), temp, 0, 0, 0, 0, 0, w, h);
             WorldFx.draw(enc, tempView, fb.getDepthAttachmentView(), main);
         } catch (Throwable e) {
             worldBroken = true;
@@ -144,8 +161,7 @@ public final class PostFx {
         tempView = d.createTextureView(temp);
         historyView = d.createTextureView(history);
         if (gradeBuf == null) {
-            gradeBuf = d.createBuffer(() -> "Aqua grade UBO", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 48);
-            mixBuf = d.createBuffer(() -> "Aqua mix UBO", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 16);
+            gradeBuf = d.createBuffer(() -> "Aqua grade UBO", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 64);
         }
         w = fw;
         h = fh;
@@ -165,19 +181,13 @@ public final class PostFx {
 
     private static void writeGrade(CommandEncoder enc, float[] p) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            ByteBuffer bb = Std140Builder.onStack(stack, 48)
+            ByteBuffer bb = Std140Builder.onStack(stack, 64)
                     .putVec4(p[0], p[1], p[2], p[3])
                     .putVec4(p[4], p[5], p[6], p[7])
                     .putVec4(p[8], p[9], p[10], p[11])
+                    .putVec4(p[12], p[13], p[14], p[15])
                     .get();
             enc.writeToBuffer(gradeBuf.slice(), bb);
-        }
-    }
-
-    private static void writeMix(CommandEncoder enc, float amount) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            ByteBuffer bb = Std140Builder.onStack(stack, 16).putVec4(amount, 0, 0, 0).get();
-            enc.writeToBuffer(mixBuf.slice(), bb);
         }
     }
 

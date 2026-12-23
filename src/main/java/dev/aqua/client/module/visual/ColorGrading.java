@@ -44,8 +44,8 @@ public final class ColorGrading extends Module {
         return look.get() == Look.CUSTOM;
     }
 
-    /** {saturation, contrast, brightness, vignette, tintR, tintG, tintB, strength} */
-    public float[] params() {
+    /** Fills in {saturation, contrast, brightness, vignette, tintR, tintG, tintB, strength} (see PostFx). */
+    public void write(float[] p) {
         float sat, con, bri;
         int t;
         switch (look.get()) {
@@ -56,7 +56,13 @@ public final class ColorGrading extends Module {
             case NOIR -> { sat = 0f; con = 1.3f; bri = -0.03f; t = 0xFFFFFFFF; }
             default -> { sat = saturation.f(); con = contrast.f(); bri = brightness.f(); t = tint.color(); }
         }
-        return new float[]{sat, con, Math.max(-0.15f, Math.min(0.08f, bri)), vignette.f(),
-                ((t >> 16) & 255) / 255f, ((t >> 8) & 255) / 255f, (t & 255) / 255f, strength.f()};
+        p[0] = sat;
+        p[1] = con;
+        p[2] = Math.max(-0.15f, Math.min(0.08f, bri));
+        p[3] = vignette.f();
+        p[4] = ((t >> 16) & 255) / 255f;
+        p[5] = ((t >> 8) & 255) / 255f;
+        p[6] = (t & 255) / 255f;
+        p[7] = strength.f();
     }
 }

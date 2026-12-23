@@ -91,7 +91,7 @@ final class FrameProbe {
             while (rf.hasMoreEvents()) {
                 RecordedEvent e = rf.readEvent();
                 boolean a = e.getEventType().getName().equals("jdk.ObjectAllocationSample");
-                var thread = a ? e.getThread() : e.getThread("sampledThread");
+                var thread = e.hasField("sampledThread") ? e.getThread("sampledThread") : e.getThread();
                 if (thread == null || thread.getJavaName() == null || !thread.getJavaName().equals("Render thread") || e.getStackTrace() == null) {
                     continue;
                 }

@@ -17,7 +17,12 @@ public final class Zoom extends Module {
     private final BoolSetting sensitivity = add(new BoolSetting("sensitivity", "Lower mouse sensitivity", true));
     private final BoolSetting cinematic = add(new BoolSetting("cinematic", "Cinematic camera while zoomed", false));
 
-    private final Anim anim = new Anim(1f, 160f);
+    /** Zoom as a logarithm (0 = none), moved by a critically damped spring: quick to start, soft to land. */
+    private float level;
+    private float velocity;
+    private long lastNanos;
+    private long lastFrame = -1;
+    private boolean cinematicOn;
     private float scrollFactor = 1f;
     private boolean wasHeld;
     private boolean cinematicBefore;
@@ -40,22 +45,29 @@ public final class Zoom extends Module {
         boolean h = held();
         if (h && !wasHeld) {
             scrollFactor = 1f;
-            if (cinematic.on()) {
-                cinematicBefore = mc.options.smoothCameraEnabled;
-                mc.options.smoothCameraEnabled = true;
-            }
-        } else if (!h && wasHeld && cinematic.on()) {
-            mc.options.smoothCameraEnabled = cinematicBefore;
         }
         wasHeld = h;
+        cinematic(h && cinematic.on());
+    }
+
+    private void cinematic(boolean on) {
+        if (on == cinematicOn) {
+            return;
+        }
+        cinematicOn = on;
+        if (on) {
+            cinematicBefore = mc.options.smoothCameraEnabled;
+            mc.options.smoothCameraEnabled = true;
+        } else {
+            mc.options.smoothCameraEnabled = cinematicBefore;
+        }
     }
 
     @Override
     protected void onDisable() {
-        if (wasHeld && cinematic.on()) {
-            mc.options.smoothCameraEnabled = cinematicBefore;
-        }
+        cinematic(false);
         wasHeld = false;
+        level = velocity = 0f;
     }
 
     /** Multiplier applied to the vanilla field of view. */
@@ -63,16 +75,37 @@ public final class Zoom extends Module {
         if (!isEnabled()) {
             return 1f;
         }
-        float target = held() ? 1f / Math.max(1f, factor.f() * scrollFactor) : 1f;
-        anim.duration(smooth.on() ? speed.f() : 0f).target(target);
-        return anim.get();
+        if (lastFrame != Anim.frameId()) {
+            lastFrame = Anim.frameId();
+            long now = System.nanoTime();
+            float dt = Math.min(0.1f, (now - lastNanos) / 1.0e9f);
+            lastNanos = now;
+            float target = held() ? (float) Math.log(Math.max(1f, factor.f() * scrollFactor)) : 0f;
+            if (!smooth.on()) {
+                level = target;
+                velocity = 0f;
+            } else if (level != target || velocity != 0f) {
+                // Settles to within 1% in the chosen time, whatever the frame rate.
+                float w = 6.6f / (speed.f() / 1000f);
+                float x = level - target;
+                float t = (velocity + w * x) * dt;
+                float decay = (float) Math.exp(-w * dt);
+                velocity = (velocity - w * t) * decay;
+                level = target + (x + t) * decay;
+                if (Math.abs(level - target) < 0.0005f && Math.abs(velocity) < 0.005f) {
+                    level = target;
+                    velocity = 0f;
+                }
+            }
+        }
+        return level <= 0f ? 1f : (float) Math.exp(-level);
     }
 
     public float sensitivityFactor() {
         if (!isEnabled() || !sensitivity.on()) {
             return 1f;
         }
-        float f = anim.get();
+        float f = fovFactor();
         return f < 0.999f ? Math.max(0.1f, f) : 1f;
     }
 
