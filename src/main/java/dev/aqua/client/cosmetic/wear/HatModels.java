@@ -340,13 +340,14 @@ public final class HatModels {
                     (u, v, o) -> {
                         float q = earWidth(v, bunny) * wide * 0.66f, x = (u - 0.5f) * 2;
                         float vv = 0.06f + 0.80f * v;
-                        earBend(o.set(x * q, -vv * h, -0.60f + 0.16f * (1 - x * x)), vv, bunny, mo.up, s);
+                        earBend(o.set(x * q, -vv * h, -0.66f + 0.10f * (1 - x * x)), vv, bunny, mo.up, s);
                     }));
         }
     }
 
     private static float earWidth(float v, boolean bunny) {
-        return bunny ? (float) Math.pow(Math.sin(Math.PI * Math.min(1, 0.13 + 0.87 * v)), 0.6) * (0.72f + 0.35f * v)
+        v = Math.max(0, Math.min(1, v));
+        return bunny ? (float) Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, 0.13 + 0.87 * v))), 0.6) * (0.72f + 0.35f * v)
                 : (float) (Math.pow(1 - v, 0.72) * (1 + 0.35 * v));
     }
 
@@ -414,7 +415,7 @@ public final class HatModels {
         w.cutout(WearTex.FUR, m -> {
             m.surface(false, 0.02f, 0, 0.75f);
             m.sheet(26, 18, 0, 0, 1.5f, 1, (u, v) -> light, (u, v, o) -> {
-                float a = u * TAU, b = v * (float) Math.PI, r = 1.8f + 0.2f * (float) (Math.sin(a * 8 + b * 11) * Math.sin(b * 9 + a * 3) * Math.sin(b));
+                float a = u * TAU, b = v * (float) Math.PI, r = 1.8f + 0.2f * (float) (Math.sin(a * 13 + b * 5) * Math.sin(b * 17 - a * 6) * Math.sin(b));
                 o.set(sx + r * (float) (Math.sin(b) * Math.cos(a)), -13.5f - sy - r * (float) Math.cos(b), sz + r * (float) (Math.sin(b) * Math.sin(a)));
             });
         });
@@ -791,25 +792,22 @@ public final class HatModels {
         w.solid(m -> kept(m, "pharaoh#" + stripe + "#" + gold + emblem, b -> {
             Material cloth = new Material(0, 0.4f, 0, 0.35f), leaf = new Material(0.85f, 0.8f, 0.03f, 0.25f);
             // The cloth over the skull: pleats running from the brow over the top.
-            int bands = 18;
-            for (int side = 0; side < 2; side++) {
-                boolean golden = side == 1;
+            int bands = 21;
+            for (int i = 0; i < bands; i++) {
+                float v0 = (float) i / bands, step = 1f / bands;
+                boolean golden = i % 2 == 0;
                 b.mat(golden ? leaf : cloth);
-                b.surface(64, 36, (u, v) -> (Math.floorMod((int) (v * bands), 2) == 1) == golden ? golden ? gold : stripe : 0, (u, v, o) -> {
+                b.surface(56, 3, golden ? gold : stripe, (u, f, o) -> {
                     // Top (v = 0) to the shoulders (v = 1), open at the face below the band.
-                    float y = -9.6f + 10.4f * v;
-                    float dome = Math.min(1, v * 4.2f);
-                    float r = 5.15f * (float) Math.sqrt(1 - (1 - dome) * (1 - dome)) + 2.5f * (float) Math.pow(Math.max(0, v - 0.2f) / 0.8f, 1.5);
-                    float open = Math.max(0, Math.min(1, (v - 0.30f) * 14));
-                    float a = (float) Math.toRadians(-90 + 360 * u);
-                    if (open > 0) {
-                        float from = -90 + 42 * open;
-                        a = (float) Math.toRadians(from + (360 - 84 * open) * u);
-                    }
-                    float q = square(a, 5.5f - 1.6f * v);
-                    float pleat = 0.10f * (float) Math.sin(v * bands * TAU * 0.5f) * Math.min(1, v * 6);
-                    float back = (float) Math.max(0, Math.sin(a));
-                    o.set((float) Math.cos(a) * (r + pleat) * q, y - 0.0f + 1.2f * v * v * back, (float) Math.sin(a) * (r - 1.4f * v * v * back + pleat) * q);
+                    float v = v0 + step * Math.max(0, Math.min(1, f));
+                    float dome = Math.min(1, v * 3.1f), y = v < 0.323f ? -10.2f + 3.7f * (1 - (float) Math.sqrt(Math.max(0, 1 - dome * dome))) : -6.5f + 7.6f * (v - 0.323f) / 0.677f;
+                    float flare = Math.max(0, v - 0.30f) / 0.70f;
+                    float r = 5.1f * (float) Math.sqrt(Math.max(0, 1 - (1 - dome) * (1 - dome))) + 3.0f * (float) Math.sin(Math.min(1, flare * 1.05f) * 1.75f) * flare;
+                    float open = Math.max(0, Math.min(1, (v - 0.33f) * 14));
+                    float a = (float) Math.toRadians(-90 + 40 * open + (360 - 80 * open) * u);
+                    float q = square(a, 5.5f - 2.0f * v), back = (float) Math.max(0, Math.sin(a));
+                    float pleat = 0.13f * (float) Math.sin(Math.max(0, Math.min(1, f)) * Math.PI) * Math.min(1, v * 6);
+                    o.set((float) Math.cos(a) * (r + pleat) * q, y + 1.0f * flare * back, (float) Math.sin(a) * (r - 1.6f * flare * back + pleat) * q);
                 });
             }
             for (int s : SIDES) {
@@ -845,24 +843,24 @@ public final class HatModels {
             }
             if (emblem) {
                 // The cobra: a coiled body, a spread hood and a raised head.
-                b.mat(leaf).tube(new float[][]{{0, -9.7f, -1.2f, 0.28f}, {0.8f, -9.9f, -2.3f, 0.36f}, {-0.7f, -9.7f, -3.5f, 0.42f}, {0, -8.9f, -4.9f, 0.5f}, {0, -7.6f, -5.55f, 0.52f}, {0, -7.2f, -5.9f, 0.4f}}, 26, 9, gold);
-                b.surface(18, 12, (u, v) -> {
+                Mesh cobra = b.scaled(0.78f, 0.78f, 0.82f, 0, -7.2f, -5.0f);
+                cobra.mat(leaf).tube(new float[][]{{0, -9.7f, -1.2f, 0.28f}, {0.8f, -9.9f, -2.3f, 0.36f}, {-0.7f, -9.7f, -3.5f, 0.42f}, {0, -8.9f, -4.9f, 0.5f}, {0, -7.6f, -5.55f, 0.52f}, {0, -7.2f, -5.9f, 0.4f}}, 26, 9, gold);
+                cobra.surface(18, 12, (u, v) -> {
                     float x = Math.abs(u * 2 - 1);
                     return x < 0.28f ? (int) (v * 11) % 2 == 0 ? 0xFF17A2A0 : gold : x < 0.62f ? 0xFFC23B2A : gold;
                 }, (u, v, o) -> {
                     float x = u * 2 - 1, half = 1.75f * (float) Math.pow(Math.sin(Math.PI * (0.1 + 0.85 * v)), 0.8);
                     o.set(x * half, -6.6f - 4.6f * v, -5.75f - 0.55f * (1 - x * x) + 0.9f * (float) Math.sin(v * 2.6f) * 0.35f - 0.35f * v);
                 });
-                b.surface(18, 12, Colors.darken(gold, 0.15f), (u, v, o) -> {
+                cobra.surface(18, 12, Colors.darken(gold, 0.15f), (u, v, o) -> {
                     float x = u * 2 - 1, half = 1.75f * (float) Math.pow(Math.sin(Math.PI * (0.1 + 0.85 * v)), 0.8);
                     o.set(x * half, -6.6f - 4.6f * v, -5.55f + 0.25f * (1 - x * x) + 0.9f * (float) Math.sin(v * 2.6f) * 0.35f - 0.35f * v);
                 });
-                b.ellipsoid(0, -11.5f, -6.35f, 0.62f, 0.55f, 0.95f, 14, gold);
+                cobra.ellipsoid(0, -11.5f, -6.35f, 0.62f, 0.55f, 0.95f, 14, gold);
                 for (int s : SIDES) {
-                    b.mat(Material.GEM.withEmissive(0.6f)).sphere(s * 0.45f, -11.7f, -6.85f, 0.19f, 8, 0xFFFF3B30);
-                    b.mat(leaf);
+                    cobra.mat(Material.GEM.withEmissive(0.6f)).sphere(s * 0.45f, -11.7f, -6.85f, 0.19f, 8, 0xFFFF3B30);
+                    cobra.mat(leaf);
                 }
-                b.mat(leaf).surface(24, 8, gold, (u, v, o) -> ring(o, u, v, 0.95f, 0, 0.16f));
             }
         }));
     }
@@ -877,7 +875,7 @@ public final class HatModels {
      * @param lift extra height in pixels, size 1 is a ring a little wider than the head
      */
     public static void halo(WearCanvas w, Ring s, int c, float size, float lift, float tilt, float t) {
-        int core = Colors.lerp(c, 0xFFFFFFFF, 0.78f);
+        int core = Colors.lerp(c, 0xFFFFFFFF, 0.6f);
         float R = 4.9f * size, y = -10.4f - lift + 0.27f * (float) Math.sin(t * 2.1);
         Consumer<org.joml.Matrix4f> place = x -> {
             x.translate(0, y, 0);
@@ -896,7 +894,7 @@ public final class HatModels {
             }
             for (int k = 0; k < strands; k++) {
                 float ph = k * (float) Math.PI;
-                q.surface(s == Ring.CROWN || s == Ring.HELIX ? 120 : 72, 7, core, (u, v, o) -> strand(o, u, v, s, R, 0.23f * size, ph, t));
+                q.surface(s == Ring.CROWN || s == Ring.HELIX ? 120 : 72, 7, core, (u, v, o) -> strand(o, u, v, s, R, 0.17f * size, ph, t));
             }
             if (s == Ring.TWIN) {
                 q.transformed(x -> x.translate(0, -1.0f * size, 0).rotateX(0.10f * (float) Math.sin(t * 1.3f)).rotateZ(0.10f * (float) Math.cos(t * 1.1f)))
@@ -907,11 +905,11 @@ public final class HatModels {
             Mesh q = m.transformed(place);
             for (int k = 0; k < strands; k++) {
                 float ph = k * (float) Math.PI;
-                q.mat(new Material(0, 0.25f, 0, 0)).surface(s == Ring.CROWN || s == Ring.HELIX ? 96 : 60, 8, Colors.fade(c, 0.75f * breathe), (u, v, o) -> strand(o, u, v, s, R, 0.75f * size, ph, t));
-                q.mat(new Material(0, 0.05f, 0, 0)).surface(48, 8, Colors.fade(c, 0.30f * breathe), (u, v, o) -> strand(o, u, v, s, R, 1.7f * size, ph, t));
+                q.mat(new Material(0, 0.35f, 0, 0)).surface(s == Ring.CROWN || s == Ring.HELIX ? 96 : 60, 8, Colors.fade(c, 0.26f * breathe), (u, v, o) -> strand(o, u, v, s, R, 0.62f * size, ph, t));
+                q.mat(new Material(0, 0.2f, 0, 0)).surface(s == Ring.CROWN || s == Ring.HELIX ? 96 : 48, 8, Colors.fade(c, 0.075f * breathe), (u, v, o) -> strand(o, u, v, s, R, 1.5f * size, ph, t));
             }
             if (s == Ring.TWIN) {
-                q.transformed(x -> x.translate(0, -1.0f * size, 0)).mat(new Material(0, 0.2f, 0, 0)).surface(48, 8, Colors.fade(c, 0.5f * breathe), (u, v, o) -> ring(o, u, v, R * 0.74f, 0, 0.65f * size));
+                q.transformed(x -> x.translate(0, -1.0f * size, 0)).mat(new Material(0, 0.2f, 0, 0)).surface(48, 8, Colors.fade(c, 0.22f * breathe), (u, v, o) -> ring(o, u, v, R * 0.74f, 0, 0.5f * size));
             }
             if (s == Ring.ECLIPSE) {
                 // Flares that wander around the ring.
@@ -924,7 +922,7 @@ public final class HatModels {
             } else {
                 // A glint travelling along the ring.
                 float a = t * 0.9f;
-                q.mat(new Material(0, 0.4f, 0, 0)).ellipsoid((float) Math.cos(a) * R, 0, (float) Math.sin(a) * R, 1.1f * size, 1.1f * size, 1.1f * size, 12, Colors.fade(core, 0.55f));
+                q.mat(new Material(0, 0.4f, 0, 0)).ellipsoid((float) Math.cos(a) * R, 0, (float) Math.sin(a) * R, 1.1f * size, 1.1f * size, 1.1f * size, 12, Colors.fade(core, 0.4f));
             }
         });
     }
@@ -935,7 +933,7 @@ public final class HatModels {
             y = 0.62f * (float) Math.sin(a * 5 - t * 2.2f + phase);
             rr += 0.62f * (float) Math.cos(a * 5 - t * 2.2f + phase);
         } else if (s == Ring.CROWN) {
-            y = -1.9f * (float) Math.pow(Math.max(0, Math.cos(a * 7)), 3);
+            y = -1.7f * (float) Math.pow(0.5 + 0.5 * Math.cos(a * 7), 3);
         }
         ring(o, u, v, rr, y, r);
     }
