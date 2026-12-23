@@ -50,6 +50,10 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
+    // Opus voice codec in plain Java (calls), nested in the mod jar.
+    implementation "io.github.jaredmdobson:concentus:1.0.2"
+    include "io.github.jaredmdobson:concentus:1.0.2"
+
     // Optional Mod Menu integration: compile-only, never bundled.
     modCompileOnly "maven.modrinth:modmenu:${project.property('modmenu_version')}"
 
