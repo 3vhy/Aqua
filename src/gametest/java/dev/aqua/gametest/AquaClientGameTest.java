@@ -104,13 +104,6 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 dev.aqua.gametest.sections.TitleSection.withoutWorld(context, this::pass, w -> check(false, w));
             }
             try (TestSingleplayerContext sp = createWorld(context)) {
-                try {
-                    sp.getClientWorld().waitForChunksRender(true, 500);
-                } catch (AssertionError slow) {
-                    // On a busy machine chunk building can lag behind for minutes; the sections do not need every chunk.
-                    System.out.println("AQUA chunks still building: " + context.computeOnClient(mc -> mc.currentScreen + " | " + mc.isPaused() + " | "
-                            + mc.worldRenderer.isTerrainRenderComplete() + " | " + mc.worldRenderer.getChunksDebugString()));
-                }
                 context.waitTicks(20);
                 AssertionError first = null;
                 for (String section : only.split(",")) {
@@ -287,7 +280,6 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("02_menu_title_orbit");
 
         try (TestSingleplayerContext sp = createWorld(context)) {
-            sp.getClientWorld().waitForChunksRender(6000);
             context.runOnClient(mc -> ((dev.aqua.client.module.cosmetic.WorldJoinEffect) Aqua.modules().byId("world_join_effect")).trigger());
             context.waitTicks(36);
             context.takeScreenshot("03a_world_join_effect");
@@ -3839,10 +3831,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         int[] size = context.computeOnClient(mc -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
         context.getInput().resizeWindow(640, 360);
         TestSingleplayerContext sp = context.worldBuilder().adjustSettings(AquaClientGameTest::flat).create();
-        try {
-            sp.getClientWorld().waitForChunksRender(true, 1500);
-        } catch (AssertionError slow) {
-            System.out.println("[AquaTest] chunks are still being built");
+        // The harness's own wait also counts chunks beyond the view distance, which never come.
+        context.runOnClient(mc -> mc.options.getMaxFps().setValue(30));
+        context.waitFor(mc -> mc.world != null && mc.player != null && mc.currentScreen == null, 2400);
+        for (int calm = 0, i = 0; calm < 10 && i < 600; i++) {
+            context.waitTick();
+            calm = context.computeOnClient(mc -> mc.worldRenderer.isTerrainRenderComplete() && mc.worldRenderer.getCompletedChunkCount() > 0) ? calm + 1 : 0;
         }
         context.getInput().resizeWindow(size[0], size[1]);
         context.runOnClient(mc -> {
