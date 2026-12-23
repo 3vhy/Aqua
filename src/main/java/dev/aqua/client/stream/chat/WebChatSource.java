@@ -225,7 +225,9 @@ public final class WebChatSource implements ChatSource {
                 + "if(!n||!t)return;a.q.push([r.id||('r'+(a.i++)+n),n.slice(0,60),t.slice(0,240),r.getAttribute('author-type')||'',a.f?1:0]);"
                 + "if(a.q.length>1500)a.q.shift();});"
                 + "var c=document.querySelector('" + list + "')?1:0;if(c)a.f=false;"
-                + "if(a.b&&ack>=a.n)a.b=null;if(!a.b&&a.q.length){a.b=a.q.splice(0,30);a.n++;}"
+                + "if(a.b&&ack>=a.n)a.b=null;if(!a.b&&a.q.length){a.b=[];"
+                // Browsers cut titles off at about 4,000 characters.
+                + "while(a.q.length&&a.b.length<30&&JSON.stringify(a.b).length<3000)a.b.push(a.q.shift());a.n++;}"
                 + "document.title='" + MARK + "'+a.n+'|'+JSON.stringify({c:c,m:a.b||[]});}catch(e){}})(" + ack + ")";
     }
 }

@@ -51,7 +51,7 @@ public final class TwitchSource implements ChatSource {
             }
         }
         int cut = s.length();
-        for (char c : new char[]{'/', '?', '#', ' '}) {
+        for (char c : new char[]{'/', '?', '#'}) {
             int k = s.indexOf(c, s.startsWith("#") ? 1 : 0);
             if (k >= 0) {
                 cut = Math.min(cut, k);
@@ -274,7 +274,8 @@ public final class TwitchSource implements ChatSource {
         String trailing = colon < 0 ? "" : params.substring(colon == 0 ? 1 : colon + 2);
         switch (command) {
             case "PING" -> ws.sendText("PONG :" + trailing + "\r\n", true).exceptionally(e -> null);
-            case "ROOMSTATE", "366" -> {
+            // Only sent for a channel that exists (the name list is sent for any name).
+            case "ROOMSTATE" -> {
                 joined = true;
                 attempt = 0;
                 status = Status.LIVE;

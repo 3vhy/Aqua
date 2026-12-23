@@ -38,6 +38,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class GiveawaySection extends Section {
     private MockIrc irc;
+    /** Everything that failed: the section goes on to the end first, then fails with the whole list. */
+    private final List<String> failed = new ArrayList<>();
+
+    private void is(boolean ok, String what) {
+        if (ok) {
+            pass(what);
+        } else {
+            failed.add(what);
+            System.out.println("[Aqua] FAIL " + what);
+        }
+    }
 
     @Override
     protected void run() {
@@ -66,11 +77,13 @@ public final class GiveawaySection extends Section {
                 Aqua.module(LiveChat.class).setEnabled(false, false);
                 mc.setScreen(null);
             });
+            failed.forEach(f -> System.out.println("[Aqua] FAIL " + f));
             if (irc != null) {
                 irc.close();
             }
         }
         noProblemsSince(before, "giveaway");
+        check(failed.isEmpty(), "no giveaway check failed " + failed);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -94,7 +107,7 @@ public final class GiveawaySection extends Section {
             }
             return null;
         });
-        check(at != null, "control " + id + " is on screen");
+        is(at != null, "control " + id + " is on screen");
         context.getInput().setCursorPos(at[0], at[1]);
         ticks(1);
         context.getInput().pressMouse(0);
@@ -132,26 +145,26 @@ public final class GiveawaySection extends Section {
             }
             ticks(1);
         }
-        check(false, what);
+        is(false, what);
     }
 
     // ------------------------------------------------------------------ checks
 
     private void plainChecks() {
-        check(ChatText.clean("\u00A7chi\u202E \u0000there\n  you\uFE0F", 50).equals("hi there you"), "chat text is cleaned");
-        check(ChatText.clean("x".repeat(9000), 32).length() == 32, "chat text is cut");
-        check(ChatText.isCommand("!JOIN please", "!join") && !ChatText.isCommand("!joined", "!join") && ChatText.isCommand("!giveaway join", "!giveaway join"), "join words are matched whole");
-        check(TwitchSource.channelName("https://www.twitch.tv/Some_One?x=1").equals("some_one") && TwitchSource.channelName("two words!").isEmpty(), "Twitch channel names");
-        check("dQw4w9WgXcQ".equals(YouTubeSource.videoId("https://youtu.be/dQw4w9WgXcQ?t=1")) && YouTubeSource.videoId("@someone") == null, "YouTube links");
-        check("!join".equals(MinecraftChatSource.parse("[VIP] Steve \u00BB !join", "Steve"::equals)), "a server's chat format is read");
-        check(MinecraftChatSource.parse("Alex: I am Steve: !join", "Steve"::equals) == null, "nobody can enter somebody else");
+        is(ChatText.clean("\u00A7chi\u202E \u0000there\n  you\uFE0F", 50).equals("hi there you"), "chat text is cleaned");
+        is(ChatText.clean("x".repeat(9000), 32).length() == 32, "chat text is cut");
+        is(ChatText.isCommand("!JOIN please", "!join") && !ChatText.isCommand("!joined", "!join") && ChatText.isCommand("!giveaway join", "!giveaway join"), "join words are matched whole");
+        is(TwitchSource.channelName("https://www.twitch.tv/Some_One?x=1").equals("some_one") && TwitchSource.channelName("two words!").isEmpty(), "Twitch channel names");
+        is("dQw4w9WgXcQ".equals(YouTubeSource.videoId("https://youtu.be/dQw4w9WgXcQ?t=1")) && YouTubeSource.videoId("@someone") == null, "YouTube links");
+        is("!join".equals(MinecraftChatSource.parse("[VIP] Steve \u00BB !join", "Steve"::equals)), "a server's chat format is read");
+        is(MinecraftChatSource.parse("Alex: I am Steve: !join", "Steve"::equals) == null, "nobody can enter somebody else");
         for (Synth.Sfx s : Synth.Sfx.values()) {
             short[] pcm = Synth.render(s);
             int peak = 0;
             for (short v : pcm) {
                 peak = Math.max(peak, Math.abs(v));
             }
-            check(peak > 8000 && peak < 32700, "sound " + s + " is audible and does not clip");
+            is(peak > 8000 && peak < 32700, "sound " + s + " is audible and does not clip");
         }
     }
 
@@ -162,10 +175,10 @@ public final class GiveawaySection extends Section {
         click("page.chat");
         ticks(6);
         type("twitch", "https://twitch.tv/Aqua_Test");
-        check(status(Platform.TWITCH) == ChatSource.Status.OFF && irc.connections.get() == 0, "nothing connects before it is switched on");
+        is(status(Platform.TWITCH) == ChatSource.Status.OFF && irc.connections.get() == 0, "nothing connects before it is switched on");
         click("chat.twitch");
         waitUntil("Twitch chat connects without an account", () -> ChatHub.get().source(Platform.TWITCH) != null && ChatHub.get().source(Platform.TWITCH).status() == ChatSource.Status.LIVE);
-        check(irc.heard("NICK justinfan") && irc.heard("JOIN #aqua_test"), "anonymous login and the right channel");
+        is(irc.heard("NICK justinfan") && irc.heard("JOIN #aqua_test"), "anonymous login and the right channel");
         irc.say("7", "Maya", "hello everyone");
         irc.say("8", "Leo", "is it starting \u00A7ksoon?");
         irc.raw("PING :keepalive");
@@ -185,24 +198,24 @@ public final class GiveawaySection extends Section {
         click("time.2");
         irc.say("7", "Maya", "!join");
         ticks(10);
-        check(count() == 0, "joining does nothing before the start");
+        is(count() == 0, "joining does nothing before the start");
         click("start");
-        check(state() == Giveaway.State.OPEN, "Start opens the giveaway");
-        check(context.computeOnClient(mc -> Aqua.module(IslandCountdown.class).isEnabled() && Aqua.module(JoinFeed.class).isEnabled()), "the countdown and the list appear");
+        is(state() == Giveaway.State.OPEN, "Start opens the giveaway");
+        is(context.computeOnClient(mc -> Aqua.module(IslandCountdown.class).isEnabled() && Aqua.module(JoinFeed.class).isEnabled()), "the countdown and the list appear");
         context.runOnClient(mc -> mc.setScreen(null));
         irc.say("7", "Maya", "!join");
         irc.say("7", "Maya", "!join");
         irc.say("8", "Leo", "hello");
         waitUntil("a viewer joins", () -> Giveaway.get().count() == 1);
         ticks(12);
-        check(context.computeOnClient(mc -> Aqua.module(IslandCountdown.class).expanded()), "the island opens up");
+        is(context.computeOnClient(mc -> Aqua.module(IslandCountdown.class).expanded()), "the island opens up");
         shot("giveaway_island_join");
         irc.say("9", "Nightbot", "!join");
         irc.owner("10", "Aqua_Test", "!join");
         irc.say("8", "Leo", "!giveaway join please");
         waitUntil("second viewer", () -> Giveaway.get().count() == 2);
         ticks(8);
-        check(count() == 2, "helpers, the owner and doubles stay out");
+        is(count() == 2, "helpers, the owner and doubles stay out");
         long t0 = System.nanoTime();
         for (int i = 0; i < 500; i++) {
             irc.say("b" + i, "Viewer_" + i, "!join");
@@ -214,11 +227,11 @@ public final class GiveawaySection extends Section {
         ticks(34);
         shot("giveaway_island_burst");
         waitUntil("the island catches up", () -> Aqua.module(IslandCountdown.class).waiting() == 0);
-        check(context.computeOnClient(mc -> Aqua.module(IslandCountdown.class).joinedShown()) == 502, "everyone was announced");
+        is(context.computeOnClient(mc -> Aqua.module(IslandCountdown.class).joinedShown()) == 502, "everyone was announced");
         context.runOnClient(mc -> Giveaway.get().pause());
         irc.say("late", "Late", "!join");
         ticks(12);
-        check(count() == 502, "nobody joins while paused");
+        is(count() == 502, "nobody joins while paused");
         context.runOnClient(mc -> {
             Giveaway.get().resume();
             Giveaway.get().addTime(-112);
@@ -258,11 +271,11 @@ public final class GiveawaySection extends Section {
                 Giveaway.get().start(600);
             });
             waitUntil("a YouTube viewer joins", () -> Giveaway.get().count(Platform.YOUTUBE) == 1);
-            check(context.computeOnClient(mc -> Giveaway.get().entries().stream().noneMatch(e -> e.name().equals("early"))), "messages from before connecting do not count");
-            check(keys.stream().allMatch("test-key-1234567890"::equals), "the key goes in a header, never in an address");
+            is(context.computeOnClient(mc -> Giveaway.get().entries().stream().noneMatch(e -> e.name().equals("early"))), "messages from before connecting do not count");
+            is(keys.stream().allMatch("test-key-1234567890"::equals), "the key goes in a header, never in an address");
             String export = context.computeOnClient(mc -> StreamHub.liveChat().exportConfig() + StreamHub.giveaway().exportConfig());
-            check(!export.contains("test-key"), "the key is not in an exported config");
-            check(context.computeOnClient(mc -> StreamSecrets.masked(StreamSecrets.YOUTUBE_KEY)).endsWith("7890") , "the key is shown masked");
+            is(!export.contains("test-key"), "the key is not in an exported config");
+            is(context.computeOnClient(mc -> StreamSecrets.masked(StreamSecrets.YOUTUBE_KEY)).endsWith("7890") , "the key is shown masked");
         } finally {
             context.runOnClient(mc -> {
                 StreamHub.liveChat().set(Platform.YOUTUBE, false);
@@ -299,21 +312,21 @@ public final class GiveawaySection extends Section {
         ticks(4);
         shot("giveaway_pick_item");
         click("slot.0");
-        check(context.computeOnClient(mc -> !Giveaway.get().prize.item.isEmpty() && !mc.player.getInventory().getStack(0).isEmpty()), "the prize is a copy of the item");
+        is(context.computeOnClient(mc -> !Giveaway.get().prize.item.isEmpty() && !mc.player.getInventory().getStack(0).isEmpty()), "the prize is a copy of the item");
         ticks(10);
         shot("giveaway_studio_running");
         click("page.people");
         ticks(4);
         type("add", "Typed Name");
         click("addgo");
-        check(context.computeOnClient(mc -> Giveaway.get().count(Platform.MANUAL)) == 1, "a name can be added by hand");
+        is(context.computeOnClient(mc -> Giveaway.get().count(Platform.MANUAL)) == 1, "a name can be added by hand");
         type("search", "maya");
         int n = count();
         click("remove.Maya");
-        check(count() == n - 1, "and taken out");
+        is(count() == n - 1, "and taken out");
         irc.say("7", "Maya", "!join");
         ticks(12);
-        check(count() == n - 1, "someone removed cannot come back from chat");
+        is(count() == n - 1, "someone removed cannot come back from chat");
         type("search", "viewer_1");
         ticks(4);
         shot("giveaway_studio_people");
@@ -323,31 +336,31 @@ public final class GiveawaySection extends Section {
         click("page.giveaway");
         ticks(5);
         click("end");
-        check(state() == Giveaway.State.CLOSED, "End closes entries");
+        is(state() == Giveaway.State.CLOSED, "End closes entries");
         ticks(3);
         click("draw");
-        check(context.computeOnClient(mc -> mc.currentScreen instanceof DrawScreen && ShowRunner.get().active()), "the draw plays on the glass screen");
+        is(context.computeOnClient(mc -> mc.currentScreen instanceof DrawScreen && ShowRunner.get().active()), "the draw plays on the glass screen");
         Giveaway.Draw first = context.computeOnClient(mc -> Giveaway.get().lastDraw());
-        check(first != null && first.count() == n - 1, "drawn from everyone in the list");
+        is(first != null && first.count() == n - 1, "drawn from everyone in the list");
         click("skip");
         ticks(60);
         shot("giveaway_winner_card");
         click("redraw");
         Giveaway.Draw second = context.computeOnClient(mc -> Giveaway.get().lastDraw());
-        check(!second.winner().key().equals(first.winner().key()) && second.count() == n - 2, "a redraw picks someone else");
-        check(context.computeOnClient(mc -> Giveaway.get().draws().get(0).replaced()), "the first winner is marked as replaced");
+        is(!second.winner().key().equals(first.winner().key()) && second.count() == n - 2, "a redraw picks someone else");
+        is(context.computeOnClient(mc -> Giveaway.get().draws().get(0).replaced()), "the first winner is marked as replaced");
         click("skip");
         ticks(50);
         click("done");
         ticks(12);
         click("new");
-        check(state() == Giveaway.State.SETUP && count() == 0, "a new giveaway starts empty");
+        is(state() == Giveaway.State.SETUP && count() == 0, "a new giveaway starts empty");
         click("page.history");
         ticks(6);
         shot("giveaway_studio_history");
-        check(context.computeOnClient(mc -> Giveaway.get().history().get(0).draws().size()) == 2, "the history has both draws");
+        is(context.computeOnClient(mc -> Giveaway.get().history().get(0).draws().size()) == 2, "the history has both draws");
         StreamFiles.flush();
-        check(Files.size(StreamFiles.dir().resolve("giveaway_history.json")) > 100, "the history is saved");
+        is(Files.size(StreamFiles.dir().resolve("giveaway_history.json")) > 100, "the history is saved");
         fairness();
         context.runOnClient(mc -> mc.setScreen(null));
     }
@@ -366,7 +379,7 @@ public final class GiveawaySection extends Section {
             g.clearEntries();
             return w;
         });
-        check(wins.size() == 6 && wins.values().stream().allMatch(v -> v > 850 && v < 1150), "the draw is even: " + wins);
+        is(wins.size() == 6 && wins.values().stream().allMatch(v -> v > 850 && v < 1150), "the draw is even: " + wins);
     }
 
     // ------------------------------------------------------------------ the animations
@@ -429,19 +442,19 @@ public final class GiveawaySection extends Section {
             for (float t : MOMENTS.get(m)) {
                 at(t, "giveaway_" + m.name().toLowerCase(Locale.ROOT) + "_" + ++i);
             }
-            check(context.computeOnClient(mc -> ShowRunner.get().revealed() && ShowRunner.get().draw().winner().equals(Giveaway.get().lastDraw().winner())),
+            is(context.computeOnClient(mc -> ShowRunner.get().revealed() && ShowRunner.get().draw().winner().equals(Giveaway.get().lastDraw().winner())),
                     m + " ends on the winner that was drawn");
         }
         context.runOnClient(mc -> mc.setScreen(null));
         ticks(3);
-        check(!context.computeOnClient(mc -> ShowRunner.get().active()), "closing the screen ends the show");
+        is(!context.computeOnClient(mc -> ShowRunner.get().active()), "closing the screen ends the show");
         if (only != null && !only.isBlank()) {
             return;
         }
         people(5000);
         play(ShowMode.WHEEL, ShowPlace.OVERLAY);
         at(4f, "giveaway_overlay_5000");
-        check(context.computeOnClient(mc -> mc.currentScreen == null), "the overlay leaves the game in the player's hands");
+        is(context.computeOnClient(mc -> mc.currentScreen == null), "the overlay leaves the game in the player's hands");
         play(ShowMode.CASSEROLE, ShowPlace.WORLD);
         at(12f, "giveaway_world");
         context.runOnClient(mc -> ShowRunner.get().stop());
