@@ -161,7 +161,7 @@ public abstract class GlassScreen extends Screen {
     private void window(DrawContext ctx, float x, float y, float w, float h) {
         Glass.window(ctx, x, y, w, h, 24, kit.a);
         // Glass this clear needs a little shade under small text.
-        R2D.round(ctx, x, y, w, h, 24, Colors.withAlpha(Tokens.bgBase(), 0.30f * kit.a));
+        R2D.round(ctx, x, y, w, h, 24, Colors.withAlpha(Tokens.bgBase(), 0.22f * kit.a));
         boolean slim = w < 900;
         float side = slim ? 60 : 196;
         float sx = x + 10;
@@ -241,11 +241,10 @@ public abstract class GlassScreen extends Screen {
         float sel = gui.spring(id + "#sel", on ? 1f : 0f, Motion.SNAPPY).target(on).get01();
         R2D.round(kit.ctx, x, y, w, h, 11, kit.white(0.07f * hov * (1 - sel)));
         if (sel > 0.004f) {
-            int c = Tokens.accent();
-            R2D.roundGradientV(kit.ctx, x, y, w, h, 11, Colors.withAlpha(Colors.lerp(c, Kit.WHITE, 0.14f), 0.92f * sel * kit.a), Colors.withAlpha(c, 0.92f * sel * kit.a));
+            R2D.roundGradientV(kit.ctx, x, y, w, h, 11, kit.white(0.24f * sel), kit.white(0.15f * sel));
             R2D.outlineGradientV(kit.ctx, x, y, w, h, 11, 0.8f, R2D.ALL, kit.white(0.4f * sel), kit.white(0.06f * sel));
         }
-        int ink = Colors.lerp(Colors.lerp(kit.soft(), kit.text(), hov), Colors.withAlpha(Tokens.onAccent(), kit.a), sel);
+        int ink = Colors.lerp(Colors.lerp(kit.soft(), kit.text(), hov), kit.text(), sel);
         if (slim) {
             R2D.icon(kit.ctx, p.icon(), x + w / 2f - 9, y + h / 2f - 9, 18, ink);
             if (over) {

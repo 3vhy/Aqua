@@ -38,6 +38,12 @@ public final class Items {
         return CACHE.computeIfAbsent(g, Items::build);
     }
 
+    /** The item's name as the game writes it. */
+    public static String name(Market.Goods g) {
+        ItemStack st = stack(g);
+        return g.name().isBlank() ? st.getName().getString() : g.label();
+    }
+
     public static ItemStack icon(String id) {
         Identifier i = Identifier.tryParse(id.contains(":") ? id : "minecraft:" + id);
         return i != null && Registries.ITEM.containsId(i) ? new ItemStack(Registries.ITEM.get(i)) : new ItemStack(net.minecraft.item.Items.PAPER);
@@ -138,7 +144,7 @@ public final class Items {
 
     /** Broad groups for the auction filter. */
     public enum Group {
-        ALL("All"), ARMOUR("Armour"), WEAPONS("Weapons"), TOOLS("Tools"), BLOCKS("Blocks"), FOOD("Food & potions"), BOOKS("Books"),
+        ALL("All"), ARMOUR("Armour"), WEAPONS("Weapons"), TOOLS("Tools"), BLOCKS("Blocks"), FOOD("Food"), BOOKS("Books"),
         STORAGE("Shulkers"), SPAWNERS("Spawners");
 
         public final String label;

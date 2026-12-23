@@ -442,10 +442,15 @@ public final class Kit {
         ctx.getMatrices().translate(x, y);
         ctx.getMatrices().scale(size / 16f, size / 16f);
         ctx.drawItem(st, 0, 0);
-        if (count) {
-            ctx.drawStackOverlay(MinecraftClient.getInstance().textRenderer, st, 0, 0);
-        }
         ctx.getMatrices().popMatrix();
+        if (count && st.getCount() > 1) {
+            String n = String.valueOf(st.getCount());
+            float s = Math.max(10.5f, size * 0.34f);
+            float r = x + size + 3;
+            float cy = y + size - s * 0.35f;
+            right(n, r + 0.8f, cy + 0.9f, s, Weight.BOLD, black(0.75f));
+            right(n, r, cy, s, Weight.BOLD, Colors.withAlpha(WHITE, a));
+        }
     }
 
     /** Shows an item's real tooltip when the mouse is over the area. */

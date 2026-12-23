@@ -88,7 +88,7 @@ final class SellPage extends Page {
                 }
                 k.item(r.icon, 9, ry + 8, 26, false);
                 k.itemTip(r.icon, 6, ry + 5, 32, 32);
-                k.label(r.goods.label(), 46, ry + 15, 12.5f, Weight.SEMIBOLD, k.text(), rw - 170);
+                k.label(r.icon.getName().getString(), 46, ry + 15, 12.5f, Weight.SEMIBOLD, k.text(), rw - 170);
                 k.label(r.count + (r.typical == null ? "" : " at " + Amount.money(r.typical.each())), 46, ry + 30, 11, Weight.REGULAR, k.soft(), rw - 170);
                 k.right(r.typical == null ? "No sales seen" : Amount.money(r.typical.each() * r.count), rw - 12, ry + 21, r.typical == null ? 11.5f : 14, r.typical == null ? Weight.MEDIUM : Weight.BOLD,
                         r.typical == null ? k.faint() : k.text());

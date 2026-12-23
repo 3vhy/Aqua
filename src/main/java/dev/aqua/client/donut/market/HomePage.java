@@ -39,6 +39,8 @@ final class HomePage extends Page {
     @Override
     void draw(Kit k, float x, float y, float w, float h) {
         k.beginScroll("home", x, y, w, h);
+        // The clip must not cut the cards' right edge.
+        w -= 2;
         int cols = w > 700 ? 4 : 3;
         float cw = (w - (cols - 1) * 12) / cols;
         float ch = 118;

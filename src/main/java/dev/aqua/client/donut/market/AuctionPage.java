@@ -108,7 +108,7 @@ final class AuctionPage extends Page {
         float cy = y + 44;
         for (Items.Group g : Items.Group.values()) {
             float cw = Kit.chipWidth(g.label);
-            if (cx + cw > x + w - 140) {
+            if (cx + cw > x + w - 134) {
                 break;
             }
             if (k.chip("auction.group." + g.name().toLowerCase(java.util.Locale.ROOT), cx, cy, g.label, group == g)) {
@@ -185,7 +185,7 @@ final class AuctionPage extends Page {
             k.itemTip(st, 6, ry + 5, 40, 40);
             float priceW = roomy ? 150 : 112;
             float name = roomy ? w - 54 - priceW - 210 : w - 54 - priceW - 6;
-            k.label(g.label(), 54, ry + 18, 13, Weight.SEMIBOLD, k.text(), name);
+            k.label(Items.name(g), 54, ry + 18, 13, Weight.SEMIBOLD, k.text(), name);
             String sub = enchants(g);
             if (roomy) {
                 k.label(sub.isEmpty() ? g.count() > 1 ? g.count() + " pieces" : "Single" : sub, 54, ry + 34, 11, Weight.REGULAR, k.soft(), name);
@@ -211,7 +211,7 @@ final class AuctionPage extends Page {
 
     static String enchants(Market.Goods g) {
         if (g.enchants().isEmpty()) {
-            return g.contents().isEmpty() ? "" : g.contents().size() + " stacks inside";
+            return g.contents().isEmpty() ? "" : g.contents().size() + (g.contents().size() == 1 ? " stack inside" : " stacks inside");
         }
         StringJoiner j = new StringJoiner(", ");
         g.enchants().forEach((id, lvl) -> j.add(Market.pretty(id) + (lvl > 1 ? " " + roman(lvl) : "")));
@@ -237,7 +237,7 @@ final class AuctionPage extends Page {
             chosen = null;
             return;
         }
-        k.label(g.label(), px + 64, y + 28, 14.5f, Weight.SEMIBOLD, k.text(), pw - 64 - 32);
+        k.label(Items.name(g), px + 64, y + 28, 14.5f, Weight.SEMIBOLD, k.text(), pw - 64 - 32);
         k.head(l.sellerId(), l.seller(), px + 64, y + 42, 16);
         k.label(l.seller() + ", " + Amount.duration(l.endsAt() - System.currentTimeMillis()) + " left", px + 86, y + 50, 11.5f, Weight.MEDIUM, k.soft(), pw - 90);
 
@@ -247,7 +247,7 @@ final class AuctionPage extends Page {
         k.stat(px + half, y + 80, half - 6, g.count() > 1 ? "Each, of " + g.count() : "Usual price", g.count() > 1 ? Amount.money(l.each()) : t == null ? "Unknown" : Amount.money(t.each()),
                 k.text());
         List<Prices.Point> sold = Prices.history(g);
-        float chartH = Math.max(110, h - 330);
+        float chartH = Math.max(110, h - 292);
         float ky = y + 126;
         if (sold.isEmpty()) {
             k.pane(px, ky, pw, chartH, 14);
@@ -288,7 +288,7 @@ final class AuctionPage extends Page {
 
     /** What to type in the server's search to find this item. */
     static String searchFor(Market.Goods g) {
-        String l = g.label().replaceAll("[^\\p{L}\\p{N} '_-]", "").strip();
+        String l = Items.name(g).replaceAll("[^\\p{L}\\p{N} '_-]", "").strip();
         return l.isEmpty() || l.length() > 40 ? Market.pretty(g.id()) : l;
     }
 }

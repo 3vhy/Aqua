@@ -29,6 +29,11 @@ public class ScreenModule extends Module {
 
     @Override
     public void setEnabled(boolean on, boolean notify) {
+        if (on && isEnabled() && mc.currentScreen != shown) {
+            // Its screen was closed a moment ago: open it again.
+            shown = null;
+            super.setEnabled(false, false);
+        }
         // Opening a screen needs no "enabled" note.
         super.setEnabled(on, false);
     }

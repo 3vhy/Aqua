@@ -42,7 +42,7 @@ final class Chart {
         double pad = hi > lo ? (hi - lo) * 0.12 : Math.max(1, Math.abs(hi) * 0.1);
         double bottom = lo >= 0 ? Math.max(0, lo - pad) : lo - pad;
         double top = hi + pad;
-        double step = step((top - bottom) / 3);
+        double step = step((top - bottom) / 4);
         float left = 0;
         for (double v = Math.ceil(bottom / step) * step; v <= top; v += step) {
             left = Math.max(left, Kit.width(format.apply(v), 10.5f, Weight.MEDIUM));

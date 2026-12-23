@@ -23,6 +23,7 @@ public final class PriceWatch extends Module {
     private final Set<String> told = new HashSet<>();
     private int next;
     private long nextAt;
+    private long freshAt;
     private MarketStore.Watch asking;
 
     public PriceWatch() {
@@ -56,8 +57,11 @@ public final class PriceWatch extends Module {
             asking = null;
             return;
         }
-        if (now >= nextAt) {
-            asking = all.get(next++ % all.size());
+        // A new item is looked up straight away, the others in turn.
+        MarketStore.Watch fresh = all.stream().filter(w -> w.checked == 0).findFirst().orElse(null);
+        if (now >= nextAt || fresh != null && now >= freshAt) {
+            asking = fresh != null ? fresh : all.get(next++ % all.size());
+            freshAt = now + 3000;
             nextAt = now + Math.max(3000, (long) (every.d() * 1000 / all.size()));
             DonutApi.get().auctions(asking.search, DonutApi.Sort.LOWEST, 1);
         }

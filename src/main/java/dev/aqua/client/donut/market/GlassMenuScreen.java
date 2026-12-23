@@ -115,7 +115,7 @@ public final class GlassMenuScreen extends GenericContainerScreen {
         ctx.getMatrices().scale(unit, unit);
         kit.begin(ctx, open.get01(), (float) (unit * client.getWindow().getScaleFactor()));
         Glass.window(ctx, x, y, w, h, 24, kit.a);
-        R2D.round(ctx, x, y, w, h, 24, Colors.withAlpha(Tokens.bgBase(), 0.30f * kit.a));
+        R2D.round(ctx, x, y, w, h, 24, Colors.withAlpha(Tokens.bgBase(), 0.22f * kit.a));
 
         float right = x + w - 18;
         if (kit.round("menu.close", right - 32, y + 17, 32, Icon.CLOSE, "Close")) {
