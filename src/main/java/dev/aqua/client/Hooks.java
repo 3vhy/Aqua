@@ -505,6 +505,6 @@ public final class Hooks {
 
     public static float fogStart(float start) {
         CustomFog fog = on(CustomFog.class);
-        return fog != null && atmospheric() ? Math.min(start, fog.end(start)) : start;
+        return fog != null && atmospheric() ? fog.start(start) : start;
     }
 }
