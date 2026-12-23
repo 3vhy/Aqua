@@ -19,13 +19,23 @@ rm -rf "$DIR/options.txt" "$DIR/screenshots" "$DIR/saves" "$DIR/aqua-test-only.t
 printf "renderDistance:5\nsimulationDistance:5\nmaxFps:30\nonboardAccessibility:false\n" > "$DIR/options.txt"
 run() { timeout "${AQUA_TIMEOUT:-600}" xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon --console=plain -Dorg.gradle.jvmargs=-Xmx768m > build/quick-test.log 2>&1; }
 got=""
+# First come, first served: a ticket per waiting run, named by time and process.
+TICKET="$LOCKS/ticket.$(date +%s%N).$$"; : > "$TICKET"; trap 'rm -f "$TICKET"' EXIT
+first() {
+  local t; for t in "$LOCKS"/ticket.*; do
+    [ "$t" = "$TICKET" ] && return 0
+    kill -0 "${t##*.}" 2>/dev/null && return 1 || rm -f "$t"
+  done
+}
 while [ -z "$got" ]; do
+  first || { sleep 2; continue; }
   for i in $(seq 1 "${AQUA_GAMES:-2}"); do
     exec 8>"$LOCKS/game$i"
     if flock -n 8; then got=$i; break; fi
   done
   [ -n "$got" ] || sleep 2
 done
+rm -f "$TICKET"
 run; code=$?
 cat "$DIR/aqua-test-only.txt" 2>/dev/null
 [ $code -eq 0 ] || { echo "GAME EXIT $code"; grep -nE "FAIL|Exception|Error|Caused by|\[Aqua\]" build/quick-test.log | head -40; }
