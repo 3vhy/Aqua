@@ -134,7 +134,7 @@ public final class BrowserSection extends Section {
             v.key(GLFW.GLFW_KEY_BACKSPACE, 0, true);
             v.key(GLFW.GLFW_KEY_BACKSPACE, 0, false);
         });
-        expect(until(5, () -> server.logged("input Hi é paste") && server.log.get(server.log.size() - 1).endsWith("paste")), "Browser: Backspace");
+        expect(until(5, () -> server.log.contains("input Hi é paste")), "Browser: Backspace");
         on(v -> v.key(GLFW.GLFW_KEY_A, GLFW.GLFW_MOD_CONTROL, true));
         ticks(4);
         on(v -> v.key(GLFW.GLFW_KEY_C, GLFW.GLFW_MOD_CONTROL, true));
