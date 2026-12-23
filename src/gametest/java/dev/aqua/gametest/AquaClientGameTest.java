@@ -55,6 +55,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         flush();
     }
 
+    private final List<String> failed = new ArrayList<>();
+
     private void check(boolean ok, String what) {
         if (!ok) {
             results.add("FAIL  " + what);
@@ -120,6 +122,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                         context.setScreen(() -> null);
                     }
                 }
+                nothingFailed();
                 if (first != null) {
                     throw first;
                 }
@@ -183,7 +186,19 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     }
 
     private void newSection(String name, ClientGameTestContext context, TestSingleplayerContext sp) {
-        dev.aqua.gametest.sections.Sections.ALL.get(name).get().start(context, sp, this::pass, what -> check(false, what));
+        dev.aqua.gametest.sections.Sections.ALL.get(name).get().start(context, sp, this::pass, what -> {
+            // Noted, and the rest is still tested: one run then tells everything that is wrong.
+            results.add("FAIL  " + what);
+            flush();
+            System.out.println("[AquaTest] FAIL " + what);
+            failed.add(what);
+        });
+    }
+
+    private void nothingFailed() {
+        if (!failed.isEmpty()) {
+            throw new AssertionError("Aqua test failed: " + failed.size() + ": " + String.join(" | ", failed));
+        }
     }
 
     /** Copies the generated test-only music fixture into the game's music folder (if provided). */
@@ -314,6 +329,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.takeScreenshot("19_after_leaving_world");
         boolean back = context.computeOnClient(mc -> mc.world == null);
         check(back, "Left the world without crashing");
+        nothingFailed();
     }
 
     private void music(ClientGameTestContext context) {

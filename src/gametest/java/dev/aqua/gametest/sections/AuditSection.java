@@ -502,6 +502,19 @@ public final class AuditSection extends Section {
         sheet("sky");
     }
 
+    /** How much of the sky is greener than anything in it should be. */
+    private static double greenRain(java.awt.image.BufferedImage img) {
+        int n = 0, all = 0;
+        for (int y = 0; y < img.getHeight() * 0.35; y++) {
+            for (int x = 0; x < img.getWidth() * 0.75; x++) {
+                int c = img.getRGB(x, y), g = c >> 8 & 255;
+                all++;
+                n += g > (c >> 16 & 255) + 25 && g > (c & 255) + 25 ? 1 : 0;
+            }
+        }
+        return n / (double) all;
+    }
+
     // ------------------------------------------------------------------ the world
 
     private void world() {
@@ -529,7 +542,19 @@ public final class AuditSection extends Section {
         ticks(130);
         visible("weather_changer", "Weather Changer clears the rain", 40, 0, 0, 1, 1, 0.02);
         check(context.computeOnClient(mc -> dev.aqua.client.Hooks.serverRain(mc.world) > 0.9f), "Aqua still knows it really rains");
-        visible("custom_rain", "Custom Rain recolours rain", 6, 0, 0, 1, 1, 0.003);
+        // Rain never stands still, so its colour is counted instead: green, a colour Minecraft's rain never has.
+        set("custom_rain", "color", "{\"argb\":\"#FF00FF00\"}");
+        double plain = greenRain(picture("custom_rain_off"));
+        enable("custom_rain", true);
+        ticks(6);
+        var wet = picture("custom_rain_on");
+        tile(wet, "custom_rain");
+        enable("custom_rain", false);
+        ticks(6);
+        double again = greenRain(picture("custom_rain_after"));
+        check(greenRain(wet) > 0.02 && plain < 0.001 && again < 0.001, "Custom Rain falls in the chosen colour (" + pct(greenRain(wet)) + " green, before "
+                + pct(plain) + ", after " + pct(again) + ")");
+        context.runOnClient(mc -> Aqua.modules().byId("custom_rain").resetToDefaults());
         look(0, 30);
         enable("rain_splashes", true);
         ticks(30);
