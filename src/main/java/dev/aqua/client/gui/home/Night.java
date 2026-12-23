@@ -3,6 +3,7 @@ package dev.aqua.client.gui.home;
 import dev.aqua.client.design.Paint;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.R2D;
+import dev.aqua.client.render.Sprites;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.NativeImage;
@@ -61,14 +62,16 @@ public final class Night {
         R2D.rect(ctx, -2, h * HORIZON, w + 4, h * (1 - HORIZON) + 2, 0x08080A | a);
         // Stars twinkle and drift very slowly.
         float sxo = -px * 0.004f * w + drift * 0.2f, syo = -py * 0.004f * h;
+        Sprites stars = Sprites.begin(ctx);
         for (int i = 0; i < STARS; i++) {
             float x = ((sx[i] * w + sxo + t * 0.9f) % (w + 4) + w + 4) % (w + 4) - 2;
             float y = sy[i] * h + syo;
             float tw = 0.55f + 0.45f * (float) Math.sin(t * (0.8f + ss[i]) + sp[i]);
             float s = ss[i] * h / 576f;
             int c = Colors.withAlpha(0xFFFFFF, Math.min(1f, (0.25f + 0.75f * tw) * Math.min(1f, ss[i])) * alpha);
-            R2D.rect(ctx, x - s / 2f, y - s / 2f, s, s, c);
+            stars.add(Sprites.SQUARE, x, y, s / 2f, c);
         }
+        stars.end();
         // The moon: a white square with a wide soft halo.
         float mx = w * 0.8f - px * 0.008f * w + drift * 0.3f, my = h * 0.24f - py * 0.008f * h;
         float m = h * 0.084f;
@@ -88,15 +91,17 @@ public final class Night {
 
     /** Floating dust in front of everything (soft white specks rising slowly). */
     public static void dust(DrawContext ctx, float w, float h, float px, float py, float t, float alpha) {
+        Sprites dust = Sprites.begin(ctx);
         for (int i = 0; i < DUST; i++) {
             float y = ((dy[i] - t * dv[i]) % 1f + 1f) % 1f;
             float x = dx[i] + (float) Math.sin(t * 0.3f + dp[i]) * 0.012f;
             float fade = Math.min(1f, Math.min(y * 6f, (1f - y) * 6f));
             float r = ds[i] * h / 576f;
             float cx = x * w - px * 0.05f * w * (ds[i] / 3f), cy = y * h - py * 0.03f * h;
-            Paint.radial(ctx, cx, cy, r * 2.6f, Colors.withAlpha(0xFFFFFF, 0.10f * fade * alpha));
-            Paint.circle(ctx, cx, cy, r * 0.55f, Colors.withAlpha(0xFFFFFF, 0.55f * fade * alpha));
+            dust.add(Sprites.GLOW, cx, cy, r * 2.6f, Colors.withAlpha(0xFFFFFF, 0.10f * fade * alpha));
+            dust.add(Sprites.DOT, cx, cy, r * 0.55f, Colors.withAlpha(0xFFFFFF, 0.55f * fade * alpha));
         }
+        dust.end();
     }
 
     /** A dark vignette around the edges. */

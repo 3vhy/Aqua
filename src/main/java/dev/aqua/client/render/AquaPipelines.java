@@ -185,6 +185,52 @@ public final class AquaPipelines {
                     .withoutBlend()
                     .build());
 
+    private static RenderPipeline postPass(String name, String define, boolean prev) {
+        RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
+                .withLocation(Identifier.of("aqua", "pipeline/" + name))
+                .withVertexShader(Identifier.ofVanilla("core/screenquad"))
+                .withFragmentShader(Identifier.of("aqua", "core/post_fx"))
+                .withSampler("InSampler")
+                .withoutBlend();
+        if (define != null) {
+            b.withShaderDefine(define);
+        }
+        if (prev) {
+            b.withSampler("PrevSampler");
+            b.withUniform("AquaMix", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER);
+        }
+        if ("GRADE".equals(define)) {
+            b.withUniform("AquaGrade", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER);
+        }
+        return RenderPipelines.register(b.build());
+    }
+
+    /** The title screen's wallpapers, drawn into their own texture (see gui.home.Wallpaper). */
+    public static final RenderPipeline WALLPAPER = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/wallpaper"))
+                    .withVertexShader(Identifier.ofVanilla("core/screenquad"))
+                    .withFragmentShader(Identifier.of("aqua", "core/wallpaper"))
+                    .withUniform("AquaWallpaper", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER)
+                    .withoutBlend()
+                    .build());
+
+    /** Letters made of liquid glass: the frame's blur seen through a letter-shaped mask (Sampler2, see gui.home.GlassText). */
+    public static final RenderPipeline GLASS_TEXT = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/glass_text"))
+                    .withFragmentShader(Identifier.of("aqua", "core/glass_text"))
+                    .withSampler("Sampler1")
+                    .withSampler("Sampler2")
+                    .build());
+
+    /** The same letters without glass: plain, coloured by the vertex colour. */
+    public static final RenderPipeline TEXT_MASK = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/text_mask"))
+                    .withFragmentShader(Identifier.of("aqua", "core/text_mask"))
+                    .build());
+
     /** Forces class loading so the static pipelines are registered before shaders compile. */
     public static void init() {
     }

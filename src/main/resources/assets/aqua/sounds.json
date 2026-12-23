@@ -5,5 +5,13 @@
       "aqua:key_thock_2",
       "aqua:key_thock_3"
     ]
+  },
+  "season.bells": {
+    "sounds": [
+      {
+        "name": "aqua:key_thock_1",
+        "stream": true
+      }
+    ]
   }
 }

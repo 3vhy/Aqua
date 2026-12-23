@@ -50,11 +50,11 @@ public final class UiSettings {
         }
     }
 
-    public enum TitleBackground implements EnumSetting.Displayable {
-        NIGHT("Night landscape"), PANORAMA("Minecraft panorama"), FLAT("Flat dark");
+    public enum Headline implements EnumSetting.Displayable {
+        WORDMARK("Aqua"), CLOCK("Clock"), OFF("Nothing");
         final String label;
 
-        TitleBackground(String l) {
+        Headline(String l) {
             label = l;
         }
 
@@ -130,8 +130,14 @@ public final class UiSettings {
             .describe("The pause menu on a glass card, with Aqua Settings, starred-module toggles and what is playing"));
     public final BoolSetting vanillaStyle = add(new BoolSetting("vanilla_style", "Aqua-style Minecraft menus", true)
             .describe("Buttons, sliders, text boxes and item tooltips in every Minecraft menu use Aqua's style"));
-    public final EnumSetting<TitleBackground> titleBackground = add(new EnumSetting<>("title_scene", "Title background",
-            TitleBackground.NIGHT).describe("Behind the Aqua title screen: the night landscape with the AQUA letters, Minecraft's panorama (darkened) or flat dark").visibleWhen(customTitle::on));
+    public final EnumSetting<dev.aqua.client.gui.home.Wallpaper.Picture> titleWallpaper = add(new EnumSetting<>("title_wallpaper", "Wallpaper",
+            dev.aqua.client.gui.home.Wallpaper.Picture.FLOW).describe("Behind the title screen and Minecraft's menus while no world is open").visibleWhen(customTitle::on));
+    public final EnumSetting<dev.aqua.client.gui.home.Wallpaper.Light> titleLight = add(new EnumSetting<>("title_light", "Wallpaper light",
+            dev.aqua.client.gui.home.Wallpaper.Light.AUTO).describe("Colours for day, dusk or night, or whichever it is right now").visibleWhen(customTitle::on));
+    public final EnumSetting<Headline> titleHeadline = add(new EnumSetting<>("title_headline", "Title letters", Headline.WORDMARK)
+            .describe("The large glass letters on the title screen").visibleWhen(customTitle::on));
+    public final BoolSetting titleCharacter = add(new BoolSetting("title_character", "Character on the title screen", true)
+            .describe("Your own character walks around on the title screen").visibleWhen(customTitle::on));
     public final NumberSetting menuScale = add(new NumberSetting("menu_scale", "Menu scale", 1.0, 0.75, 1.25, 0.05).unit("x"));
     public final BoolSetting menuDim = add(new BoolSetting("menu_dim", "Dim world behind menu", true));
     public final BoolSetting menuDock = add(new BoolSetting("menu_dock", "Dock", true)

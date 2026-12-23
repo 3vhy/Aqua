@@ -97,6 +97,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.options.getMaxFps().setValue(30));
             context.getInput().resizeWindow(Integer.getInteger("aqua.test.width", 1280), Integer.getInteger("aqua.test.height", 720));
             context.waitTicks(10);
+            if (java.util.Arrays.asList(only.split(",")).contains("title")) {
+                // The title screen without a world, as players see it at start.
+                dev.aqua.gametest.sections.TitleSection.withoutWorld(context, this::pass, w -> check(false, w));
+            }
             try (TestSingleplayerContext sp = createWorld(context)) {
                 try {
                     sp.getClientWorld().waitForChunksRender(true, 500);
@@ -2937,9 +2941,21 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.waitTicks(12);
         boolean listed = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.AquaPauseScreen p && p.quickToggleIds().contains("hit_fx"));
         context.takeScreenshot("76_pause_menu_quick_toggle");
+        float[] sw = context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.gui.AquaPauseScreen p ? p.controlCenter("quick_hit_fx") : null);
+        boolean was = context.computeOnClient(mc -> Aqua.modules().byId("hit_fx").isEnabled());
+        if (sw != null) {
+            double gs = context.computeOnClient(mc -> (double) mc.getWindow().getScaleFactor());
+            context.getInput().setCursorPos(sw[0] * gs, sw[1] * gs);
+            context.waitTicks(3);
+            context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            context.waitTicks(3);
+        }
+        boolean switched = context.computeOnClient(mc -> Aqua.modules().byId("hit_fx").isEnabled()) != was;
+        context.runOnClient(mc -> Aqua.modules().byId("hit_fx").setEnabled(was, false));
         context.setScreen(() -> null);
         context.runOnClient(mc -> Aqua.ui().toggleStar("hit_fx"));
         check(listed, "A module set to 'In pause menu' gets a quick switch on the pause menu");
+        check(switched, "Clicking the quick switch toggles the module");
     }
 
     /** Whether the knife skin is drawn in the main hand during the next few frames. */
@@ -3281,11 +3297,21 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             double scale = context.computeOnClient(mc -> mc.getWindow().getScaleFactor());
             int guiH = context.computeOnClient(mc -> mc.getWindow().getScaledHeight());
             int guiW = context.computeOnClient(mc -> mc.getWindow().getScaledWidth());
-            // Mouse on "Singleplayer" (first item of the list).
-            boolean compact = guiH < 300;
-            double margin = guiW < 320 ? 16 : guiW < 640 ? 24 : 40;
-            double itemY = compact ? 16 + 26 + 12 + 8 : 36 + 42 + 24 + 10;
-            context.getInput().setCursorPos((margin + 10) * scale, itemY * scale);
+            // Mouse on "Singleplayer" (first in the dock).
+            float[][] at = context.computeOnClient(mc -> {
+                var t = (dev.aqua.client.gui.AquaTitleScreen) mc.currentScreen;
+                float[][] r = new float[t.items().size()][];
+                for (int i = 0; i < r.length; i++) {
+                    r[i] = t.itemCenter(i);
+                }
+                return r;
+            });
+            boolean inside = true;
+            for (float[] q : at) {
+                inside &= q[0] > 8 && q[0] < guiW - 8 && q[1] > 8 && q[1] < guiH - 8;
+            }
+            check(inside, "Every title screen entry is on screen at " + c[0] + "x" + c[1] + " GUI " + c[2]);
+            context.getInput().setCursorPos(at[0][0] * scale, at[0][1] * scale);
             context.waitTicks(6);
             context.takeScreenshot("02_title_" + c[0] + "x" + c[1] + "_gui" + c[2]);
         }

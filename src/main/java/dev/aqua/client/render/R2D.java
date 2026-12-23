@@ -171,6 +171,17 @@ public final class R2D {
                 x, y, x + size, y + size, u0, v0, u0 + span, v0 + span, color, ctx.scissorStack.peekLast()));
     }
 
+    /**
+     * An icon that changes size smoothly (a magnified dock tile): drawn from the atlas for
+     * {@code atlasPx} pixels instead of making a new atlas for every size on the way.
+     */
+    public static void iconScaled(DrawContext ctx, Icon icon, float x, float y, float size, int atlasPx, int color) {
+        IconAtlas atlas = IconAtlas.get(Math.max(6, atlasPx));
+        float u0 = atlas.u0(icon), v0 = atlas.v0(icon), span = atlas.span();
+        ctx.state.addSimpleElement(TexQuadState.of(RenderPipelines.GUI_TEXTURED, atlas.setup(), pose(ctx),
+                x, y, x + size, y + size, u0, v0, u0 + span, v0 + span, color, ctx.scissorStack.peekLast()));
+    }
+
     /** Draws a registered texture with linear filtering (for smooth logo scaling). */
     public static void texture(DrawContext ctx, Identifier id, float x, float y, float w, float h, int color) {
         AbstractTexture tex = MinecraftClient.getInstance().getTextureManager().getTexture(id);

@@ -1269,6 +1269,54 @@ public enum Icon {
             g.draw(p);
             g.fill(new java.awt.geom.Ellipse2D.Double(6.8, 13, 3, 3));
         }
+    },
+    /** A fir tree. */
+    TREE {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(12, 2.5);
+            p.lineTo(16.5, 8.5);
+            p.lineTo(14.5, 8.5);
+            p.lineTo(19, 14);
+            p.lineTo(16.5, 14);
+            p.lineTo(20, 18.5);
+            p.lineTo(4, 18.5);
+            p.lineTo(7.5, 14);
+            p.lineTo(5, 14);
+            p.lineTo(9.5, 8.5);
+            p.lineTo(7.5, 8.5);
+            p.closePath();
+            g.draw(p);
+            g.draw(new Line2D.Double(12, 18.5, 12, 21.5));
+        }
+    },
+    /** A pumpkin with a face. */
+    PUMPKIN {
+        void draw(Graphics2D g) {
+            g.draw(new Ellipse2D.Double(3, 6.5, 18, 14));
+            g.draw(new Line2D.Double(12, 6.5, 13.5, 3));
+            Path2D p = new Path2D.Double();
+            p.moveTo(7, 12.5);
+            p.lineTo(10, 12.5);
+            p.lineTo(8.5, 10);
+            p.closePath();
+            p.moveTo(14, 12.5);
+            p.lineTo(17, 12.5);
+            p.lineTo(15.5, 10);
+            p.closePath();
+            g.fill(p);
+            g.draw(new Arc2D.Double(8, 12, 8, 5, 180, 180, Arc2D.OPEN));
+        }
+    },
+    /** A bursting firework. */
+    FIREWORK {
+        void draw(Graphics2D g) {
+            for (int i = 0; i < 8; i++) {
+                double a = Math.PI * i / 4, c = Math.cos(a), s = Math.sin(a), far = i % 2 == 0 ? 9.5 : 7.5;
+                g.draw(new Line2D.Double(12 + c * 4, 12 + s * 4, 12 + c * far, 12 + s * far));
+            }
+            g.fill(new Ellipse2D.Double(10.7, 10.7, 2.6, 2.6));
+        }
     };
 
     abstract void draw(Graphics2D g);
