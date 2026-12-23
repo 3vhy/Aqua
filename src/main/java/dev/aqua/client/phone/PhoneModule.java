@@ -123,6 +123,11 @@ public final class PhoneModule extends Module {
         return isOut() && wheel.on() && mc.currentScreen == null && !isHeld(hotbar);
     }
 
+    /** True if this key means "the wheel changes the hotbar" right now. */
+    public static boolean ownsKey(KeySetting k) {
+        return instance != null && instance.isOut() && instance.wheel.on() && instance.hotbar.keybind().sameAs(k.keybind());
+    }
+
     private static boolean isHeld(KeySetting k) {
         var b = k.keybind();
         if (!b.isBound()) {

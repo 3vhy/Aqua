@@ -15,6 +15,7 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
 - **YouTube:** Aqua no longer changes anything inside YouTube's pages, because its player may stop a video when they are
   changed. If a video still stops, a bar offers to carry on at the same second, to sign in, or to open it in your own
   browser.
+- The giveaway window opens with **\\** (backslash). Z was also the phone's hotbar key.
 - Tails, scarves and capes of 3D skins no longer jerk when the character is drawn twice in one frame.
 
 ## 2.0.1: Donut SMP without a key, and a phone you can see

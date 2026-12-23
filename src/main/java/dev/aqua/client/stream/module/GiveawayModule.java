@@ -40,7 +40,7 @@ public final class GiveawayModule extends Module implements GiveawayRules, Scree
     private static final List<String> HELPERS = List.of("nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "sery_bot", "soundalerts", "tangiabot", "kofistreambot",
             "pokemoncommunitygame", "botrixoficial");
 
-    public final KeySetting openKey = add(new KeySetting("open_key", "Open the giveaway window").withDefault("KEYSYM:90"));
+    public final KeySetting openKey = add(new KeySetting("open_key", "Open the giveaway window").withDefault("KEYSYM:92"));
     public final ActionSetting open = add(new ActionSetting("open", "Giveaway window", "Open", this::openStudio));
     public final ListSetting keywords = add(new ListSetting("keywords", "Words that join", List.of("!join", "!giveaway join"), 8, 32)
             .normalizer(s -> ChatText.clean(s, 32).toLowerCase(Locale.ROOT)).placeholder("!join"));
@@ -72,7 +72,8 @@ public final class GiveawayModule extends Module implements GiveawayRules, Scree
 
     @Override
     public void onKeySetting(KeySetting key) {
-        if (key == openKey && mc.currentScreen == null) {
+        // Saved settings from before 2.0.2 may still have the key the phone uses for the hotbar.
+        if (key == openKey && mc.currentScreen == null && !dev.aqua.client.phone.PhoneModule.ownsKey(key)) {
             openStudio();
         }
     }
