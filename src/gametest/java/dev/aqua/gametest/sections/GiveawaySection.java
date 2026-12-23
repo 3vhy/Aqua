@@ -329,7 +329,7 @@ public final class GiveawaySection extends Section {
             });
             dev.aqua.client.stream.chat.WebChatSource.youtubePage = "https://www.youtube.com/live_chat?is_popout=1&v=";
             dev.aqua.client.stream.chat.WebChatSource.tiktokPage = "https://www.tiktok.com/@%s/live";
-            dev.aqua.client.web.WebAddress.allowLoopback(0);
+            dev.aqua.client.web.WebAddress.forgetLoopback(web.getAddress().getPort());
             web.stop(0);
         }
     }

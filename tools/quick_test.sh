@@ -37,6 +37,11 @@ while [ -z "$got" ]; do
 done
 rm -f "$TICKET"
 run; code=$?
+# Fabric's test tool ends the game when the computer stalls for ten seconds while the world loads: not a result.
+for again in 1 2; do
+  [ $code -ne 0 ] && grep -q "Network synchronizer in invalid state" build/quick-test.log && ! grep -q "AquaTest\] FAIL" build/quick-test.log || break
+  echo "The test tool stalled; running again"; rm -rf "$DIR/saves" "$DIR/screenshots" "$DIR/aqua-test-only.txt"; run; code=$?
+done
 cat "$DIR/aqua-test-only.txt" 2>/dev/null
 [ $code -eq 0 ] || { echo "GAME EXIT $code"; grep -nE "FAIL|Exception|Error|Caused by|\[Aqua\]" build/quick-test.log | head -40; }
 exit $code
