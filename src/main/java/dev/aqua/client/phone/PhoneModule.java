@@ -74,7 +74,7 @@ public final class PhoneModule extends Module {
     public final KeySetting previous = add(key("key_previous", "Previous video / page up", GLFW.GLFW_KEY_U));
     public final KeySetting touch = add(key("key_touch", "Touch the screen (hold)", GLFW.GLFW_KEY_V)
             .describe("While held: the mouse moves a finger on the phone, click taps, the wheel scrolls. You can keep walking."));
-    public final KeySetting hotbar = add(key("key_hotbar", "Wheel for the hotbar (hold)", GLFW.GLFW_KEY_LEFT_ALT)
+    public final KeySetting hotbar = add(key("key_hotbar", "Wheel for the hotbar (hold)", GLFW.GLFW_KEY_Z)
             .describe("While held, the wheel changes your hotbar slot instead of scrolling the phone in your hand"));
     public final StringSetting wallpaper = add(new StringSetting("wallpaper", "Wallpaper", Wallpapers.Design.TIDE.name(), 400)).visibleWhen(() -> false);
 

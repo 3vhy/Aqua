@@ -274,12 +274,12 @@ public final class PhoneSection extends Section {
         int[] slot = {context.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot())};
         check(slot[0] == 3, "The wheel leaves the hotbar alone while the phone is out");
         check(scrolled() > before + 100, "The wheel scrolls the phone in the hand");
-        context.getInput().holdKey(GLFW.GLFW_KEY_LEFT_ALT);
+        context.getInput().holdKey(GLFW.GLFW_KEY_Z);
         ticks(2);
         context.getInput().scroll(-1);
         ticks(2);
-        context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_ALT);
-        check(context.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()) == 4, "With Left Alt held the wheel changes the slot");
+        context.getInput().releaseKey(GLFW.GLFW_KEY_Z);
+        check(context.computeOnClient(mc -> mc.player.getInventory().getSelectedSlot()) == 4, "With Z held the wheel changes the slot");
         set("phone", "hand_wheel", "false");
         context.getInput().scroll(-1);
         ticks(2);

@@ -9,7 +9,7 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
   clearly under the usual one are green, and after you close a menu you are back in Aqua's window.
 - **The phone in your hand is always fully on the screen**, at every field of view and window shape, and the fingers no
   longer cover the apps.
-- **The mouse wheel scrolls the phone in your hand.** Hold Left Alt to change the hotbar slot with it (both can be
+- **The mouse wheel scrolls the phone in your hand.** Hold Z to change the hotbar slot with it (both can be
   changed in the phone's settings).
 - The HUD is no longer drawn on top of chests, inventories and server menus.
 

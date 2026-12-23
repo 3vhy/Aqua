@@ -62,7 +62,7 @@ sha256sum aqua-client-2.0.1+mc1.21.11.jar
 | VR mode | O |
 | Phone: take out / open in front of you | H / N |
 | Phone: touch the screen (hold), next, previous | V, J, U |
-| Phone in hand: scroll it; hotbar with the wheel (hold) | Mouse wheel; Left Alt |
+| Phone in hand: scroll it; hotbar with the wheel (hold) | Mouse wheel; Z |
 | Donut SMP window | I |
 | Giveaway window | G |
 | Call: answer, hang up, mute | `=`, `-`, M |

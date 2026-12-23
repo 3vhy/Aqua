@@ -10,7 +10,7 @@ A phone you hold in your left hand while you play. Module **Aqua Phone** (`phone
 | --- | --- |
 | **H** | Take the phone out or put it away |
 | **N** | Open it in front of you, with mouse and keyboard. Escape closes it |
-| **Mouse wheel** | Scrolls the phone in your hand. Hold **Left Alt** to change your hotbar slot with it, or use the number keys |
+| **Mouse wheel** | Scrolls the phone in your hand. Hold **Z** to change your hotbar slot with it, or use the number keys |
 | **V** (hold) | Use it while walking: the mouse moves a finger, a click taps, the wheel scrolls |
 | **J** / **U** | Next or previous: short video, page, song or photo |
 
