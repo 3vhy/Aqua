@@ -177,6 +177,27 @@ public final class Catalog {
         put("arrow_panel", Icon.EXPORT, "Arrows by kind, and the power of your shot");
         put("trap_kit", Icon.LAYERS, "Totems, pearls, charges and cooldowns");
         put("death_alerts", Icon.SKULL, "Told when a player has died");
+        put("phone", Icon.HANDSET, "A real phone in your hand, with apps, games and the web");
+        put("web_browser", Icon.GLOBE, "Real web pages inside the game");
+        put("web_mini", Icon.WEB_MINI, "Keep watching in a corner while you play");
+        put("calls", Icon.CALL, "Messages, voice and video with friends on any server");
+        put("call_window", Icon.VIDEO_CAM, "Your friend's picture while you talk");
+        put("air_windows", Icon.FLOAT, "Glass windows that stay where you leave them");
+        put("vr_mode", Icon.EYE, "A home around you, with every app on glass");
+        put("payments", Icon.LIST, "Every payment in and out, searchable");
+        put("pay", Icon.EXPORT, "Pick a player, pick an amount, confirm");
+        put("pay_tiers", Icon.SPARKLES, "Coins and light when you are paid, bigger with the amount");
+        put("auction_host", Icon.BROADCAST, "Your item spins in the air while the bids come in");
+        put("auction_hud", Icon.TIMER, "Item, countdown, bid and leader at the top");
+        put("giveaway", Icon.BROADCAST, "Your chat types a word, and a show picks the winner");
+        put("live_chat", Icon.CHAT, "Twitch, YouTube, TikTok or Minecraft chat, read only");
+        put("giveaway_island", Icon.TIMER, "Countdown and entries at the top of the screen");
+        put("giveaway_feed", Icon.LIST, "The latest people who joined");
+        put("christmas", Icon.TREE, "Snow, fairy lights, bells and a Santa hat");
+        put("halloween", Icon.PUMPKIN, "Pumpkins, bats and a witch's hat");
+        put("new_year", Icon.FIREWORK, "Fireworks and a countdown to midnight");
+        put("season_countdown", Icon.CALENDAR, "Days left until the next holiday");
+        put("weapon_models", Icon.SWORDS, "Swords, bows, shields and tools as detailed 3D models");
     }
 
     public static Icon icon(Module m) {

@@ -62,6 +62,7 @@ public final class GlassBlur {
         // What the last blur was made from (for caching).
         int lastLevels;
         long lastNanos;
+        boolean reused;
         double camX = Double.NaN;
         double camY;
         double camZ;
@@ -327,6 +328,7 @@ public final class GlassBlur {
         ensure(t, fb, levels);
         if (mayReuse && canReuse(t, levels)) {
             t.drawn = true;
+            t.reused = true;
             cacheHits++;
             return;
         }
@@ -348,6 +350,7 @@ public final class GlassBlur {
         t.everDrawn = true;
         t.lastLevels = levels;
         t.lastNanos = System.nanoTime();
+        t.reused = false;
         rememberCamera(t);
         captures++;
     }
@@ -356,7 +359,8 @@ public final class GlassBlur {
         if (!t.everDrawn || t.lastLevels != levels || Double.isNaN(t.camX)) {
             return false;
         }
-        if (System.nanoTime() - t.lastNanos > CACHE_REFRESH_NANOS) {
+        // Every capture serves at least two frames, so the saving also holds where frames are slow.
+        if (t.reused && System.nanoTime() - t.lastNanos > CACHE_REFRESH_NANOS) {
             return false;
         }
         MinecraftClient mc = MinecraftClient.getInstance();
