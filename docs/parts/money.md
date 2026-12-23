@@ -54,4 +54,14 @@ A small card on screen and a page: profit for the session, today and all time, w
 Many servers have rules about gambling. Check yours first.
 
 ## Limits and files
+The clock of a hosted auction runs on your computer; if the game is closed the auction pauses.
+
 Up to 5,000 payments, 3,000 gambling results and 100 finished auctions are kept, in `config/aqua/money` on this computer. Nothing is sent anywhere except the chat messages and commands you press.
+
+## Network use
+None of its own. Player heads come from the skins the game has already loaded.
+
+## Round 2 ideas
+- Slots, higher or lower, and blackjack at the table; bets on single numbers of the wheel.
+- Letting friends who also use Aqua see the floating auction.
+- Exporting the payment log and the gambling results.

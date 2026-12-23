@@ -42,7 +42,7 @@ final class GamesPage implements MoneyScreen.Page {
     }
 
     private static String chance(double c) {
-        return String.format(Locale.ROOT, c < 10 ? "%.1f%%" : "%.0f%%", c);
+        return String.format(Locale.ROOT, c == Math.rint(c) ? "%.0f%%" : "%.1f%%", c);
     }
 
     private float since() {
@@ -89,12 +89,19 @@ final class GamesPage implements MoneyScreen.Page {
         }
         float cy = y + 48, lw = w * 0.52f, foot = 66, stage = h - 48 - foot - 12;
 
+        if (round != null && round.practice() != practice && !rolling) {
+            // Switched in the settings: a result never stands under the wrong label.
+            round = null;
+        }
+
         // The stage.
         k.group(x, cy, lw, stage);
         float art = Math.min(lw - 40, stage - 112);
         Paint.radial(k.ctx, x + lw / 2f, cy + 24 + art / 2f, art * 0.62f, 0x26BFE0FF);
         int rest = game == Game.COIN ? 0 : game == Game.DICE ? 34 : 0;
-        GameArt.draw(k.ctx, game, round != null ? round.result() : rest, since(), x + lw / 2f, cy + 24 + art / 2f, art);
+        boolean wheel = game == Game.WHEEL;
+        // The wheel fills its square, so it is a little smaller and lower, clear of the practice label.
+        GameArt.draw(k.ctx, game, round != null ? round.result() : rest, since(), x + lw / 2f, cy + (wheel ? 30 : 24) + art / 2f, wheel ? art * 0.92f : art);
         float ry = cy + stage - 60;
         if (round == null) {
             k.textCentre(practice ? "Practice with play chips" : "Pick a wager to play", x + lw / 2f, ry, 20, Weight.BOLD, Kit.TEXT);
@@ -145,7 +152,7 @@ final class GamesPage implements MoneyScreen.Page {
         if (k.button("ga.fair", fair ? "Close" : "Check", fair ? Icon.CLOSE : Icon.SHIELD, x + w - 114, fy + 6, 100, 32, Kit.Style.PLAIN, true)) {
             fair = !fair;
         }
-        k.fit("The host keeps " + m.edge.format() + " on average. Many servers have rules about gambling: check yours first. The table never asks for or sends money by itself.",
+        k.fit("The host keeps " + m.edge.format() + " on average. Many servers have rules about gambling: check yours first. Paying is always your click.",
                 x + 2, y + h - 8, w, 12.5f, Weight.REGULAR, Kit.FAINT);
     }
 

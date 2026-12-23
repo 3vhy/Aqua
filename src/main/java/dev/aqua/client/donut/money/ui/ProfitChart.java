@@ -105,7 +105,9 @@ public final class ProfitChart {
             k.text(a, tx + 13, ty + 36, 12.5f, Weight.MEDIUM, Kit.SOFT);
         } else {
             float lw = Kit.width(Money.signed(v[at]), 14, Weight.BOLD);
-            k.text(Money.signed(v[at]), Math.min(px + pw - lw, cx), cy < py + 22 ? cy + 18 : cy - 16, 14, Weight.BOLD, Kit.TEXT);
+            // On the side the line does not come from, unless there is no room there.
+            boolean below = v[at] < v[at - 1] ? cy + 26 < py + ph : cy < py + 22;
+            k.text(Money.signed(v[at]), Math.min(px + pw - lw, cx), below ? cy + 18 : cy - 16, 14, Weight.BOLD, Kit.TEXT);
         }
     }
 }

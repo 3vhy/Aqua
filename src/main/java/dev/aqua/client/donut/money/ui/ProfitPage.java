@@ -102,7 +102,7 @@ final class ProfitPage implements MoneyScreen.Page {
         if (hidden > 0) {
             k.text("+" + hidden, px + 2, fy + 60, 13, Weight.SEMIBOLD, Kit.SOFT);
         } else if (m.players.get().isEmpty()) {
-            k.fit("Their payments count as bets", px, fy + 61, end - px, 13, Weight.REGULAR, Kit.FAINT);
+            k.fit("Nobody tagged yet", px, fy + 61, end - px, 13, Weight.REGULAR, Kit.FAINT);
         }
         float hx = x + half + 12;
         k.group(hx, fy, half, foot - 24);

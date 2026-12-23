@@ -75,14 +75,15 @@ public final class GameArt {
 
     private static final BakedMesh WHEEL = BakedMesh.of(m -> {
         // Lies flat with its axis along y, like the coin; seen from +y.
-        m.mat(Material.LACQUER).lathe(0, 0, new float[][]{{8.9f, 0.4f}, {9.2f, 0.95f}, {9.9f, 1.0f}, {10.3f, 0.5f}, {10.3f, -0.6f}}, 74, 0xFF5B3018);
+        m.mat(Material.LACQUER).lathe(0, 0, new float[][]{{8.9f, -0.59f}, {8.9f, 0.4f}, {8.9f, 0.4f}, {9.2f, 0.95f}, {9.9f, 1.0f}, {10.3f, 0.5f}, {10.3f, -0.6f}}, 74, 0xFF5B3018);
         int n = Game.AROUND.length;
         m.mat(Material.PLASTIC);
         for (int i = 0; i < n; i++) {
             double a0 = Math.PI * 2 * (i - 0.5) / n, a1 = Math.PI * 2 * (i + 0.5) / n;
             int v = Game.AROUND[i], c = v == 0 ? GREEN : Game.red(v) ? RED : BLACK;
             float s0 = (float) Math.sin(a0), c0 = -(float) Math.cos(a0), s1 = (float) Math.sin(a1), c1 = -(float) Math.cos(a1);
-            m.quad(s0 * 8.9f, 0.4f, c0 * 8.9f, s1 * 8.9f, 0.4f, c1 * 8.9f, s1 * 5.0f, 0.12f, c1 * 5.0f, s0 * 5.0f, 0.12f, c0 * 5.0f, c, 1f);
+            // Wound so that the pockets face up, towards the light and the viewer.
+            m.quad(s0 * 5.0f, 0.12f, c0 * 5.0f, s1 * 5.0f, 0.12f, c1 * 5.0f, s1 * 8.9f, 0.4f, c1 * 8.9f, s0 * 8.9f, 0.4f, c0 * 8.9f, c, 1f);
         }
         m.mat(Material.GOLD);
         for (int i = 0; i < n; i++) {
@@ -145,7 +146,7 @@ public final class GameArt {
                     ms.pushMatrix();
                     ms.translate(cx, cy);
                     ms.rotate(wheel + i * step);
-                    R2D.textCentered(ctx, Integer.toString(Game.AROUND[i]), 0, -8.1f * unit, 0.98f * unit, Weight.BOLD, 0xFFFFFFFF);
+                    R2D.textCentered(ctx, Integer.toString(Game.AROUND[i]), 0, -8.1f * unit, 0.86f * unit, Weight.BOLD, 0xFFFFFFFF);
                     ms.popMatrix();
                 }
                 float r = (9.0f - 2.6f * ease((k - 0.45f) / 0.5f)) * unit, bx = cx + (float) Math.sin(ball) * r, by = cy - (float) Math.cos(ball) * r;
