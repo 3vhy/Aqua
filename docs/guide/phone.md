@@ -2,6 +2,8 @@
 
 A phone you hold in your left hand while you play. Module **Aqua Phone** (`phone`), on by default. The phone stays put away until you take it out.
 
+![The phone in the left hand](../screenshots/v2/phone_hand.jpg)
+
 ## Keys
 
 | Key | What it does |
@@ -21,12 +23,16 @@ All keys can be changed on the phone (Settings, Keys) or in the Aqua menu.
 - Hold an icon to move or remove apps. In the full view, drag beside the phone to turn it round.
 - Settings on the phone: model, colour, wallpaper, dark or light, text size, place in the hand, keys.
 
+![The Duo, open](../screenshots/v2/phone_duo.jpg)
+
 ## Apps
 
 - **Web**: Browser, YouTube, Shorts, TikTok, Instagram, Google, Maps, Discord, Twitch, Reddit, Wikipedia and Minecraft Wiki. They are the real websites, shown by the Web Browser engine (see its page for what it needs). You sign in on the site itself. You can add any site to the home screen from the Browser.
 - **Phone, Messages, Video, Friends**: see Calls and Messages.
 - **Built in**: Music (Aqua's player), Camera (real pictures of the world, also selfies, saved in `screenshots`), Photos, Notes, Calculator, Clock (alarms, stopwatch, timer), Calendar, Weather (of the Minecraft world), Compass (north, your position and one mark you set yourself).
 - **Games**: 2048, Snake, Blocks, Busy Bee and Mines, with saved best scores. Arrow keys, swipes or taps.
+
+![Some of the apps](../screenshots/v2/phone_apps.jpg)
 
 ## App Store
 
@@ -41,6 +47,8 @@ Small web apps that install with one click: Sketch, Beats, Pairs and Five Letter
 A Fabric mod can add apps written in Java: implement `dev.aqua.client.phone.PhoneAddon`, name it in the entry point `aqua:phone` and register apps with `PhoneApps.register`. Aqua never downloads such mods; you put them in `mods` yourself.
 
 **Aqua Arcade** (`addons/arcade`) is such a mod, with Bricks, Pong and Meteors. Build it with `./gradlew arcadeJar`; the result is `build/libs/aqua-arcade-<version>.jar`.
+
+![App Store and the arcade games](../screenshots/v2/phone_store_and_arcade.jpg)
 
 ## Network use
 
