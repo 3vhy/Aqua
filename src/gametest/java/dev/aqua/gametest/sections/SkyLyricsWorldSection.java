@@ -12,38 +12,57 @@ import java.util.Locale;
 
 /** Sky Lyrics stays where it was put: measured in the picture, not only in the numbers. */
 public final class SkyLyricsWorldSection extends Section {
-    /** Where the text's middle should be on a 1:1 picture (x, y in pixels), or null when it is out of view. */
-    private double[] expected(int w, int h) {
+    /** Focal length of the picture in pixels. */
+    private static double focal(net.minecraft.client.MinecraftClient mc, int h) {
+        return h / 2.0 / Math.tan(Math.toRadians(mc.options.getFov().getValue() / 2.0));
+    }
+
+    /** Where a point of the world is on the picture (x, y in pixels), or null when it is behind the camera. */
+    private double[] project(Vec3d p, int w, int h) {
         return context.computeOnClient(mc -> {
-            Vec3d a = Aqua.modules().get(SkyLyrics.class).anchor();
             var cam = mc.gameRenderer.getCamera();
-            Vec3d d = a.subtract(cam.getCameraPos());
-            var q = new org.joml.Quaternionf(cam.getRotation()).conjugate();
-            var v = new org.joml.Vector3f((float) d.x, (float) d.y, (float) d.z).rotate(q);
-            double f = h / 2.0 / Math.tan(Math.toRadians(mc.options.getFov().getValue() / 2.0));
+            Vec3d d = p.subtract(cam.getCameraPos());
+            var v = new org.joml.Vector3f((float) d.x, (float) d.y, (float) d.z).rotate(new org.joml.Quaternionf(cam.getRotation()).conjugate());
+            double f = focal(mc, h);
             return v.z >= 0 ? null : new double[]{w / 2.0 + v.x * f / -v.z, h / 2.0 - v.y * f / -v.z};
         });
     }
 
-    /** Centre and number of the text's pixels (pure green) in a screenshot. */
+    /** The point of the world seen at a pixel, at a known distance. */
+    private Vec3d unproject(double x, double y, int w, int h, double distance) {
+        return context.computeOnClient(mc -> {
+            var cam = mc.gameRenderer.getCamera();
+            var v = new org.joml.Vector3f((float) (x + 0.5 - w / 2.0), (float) (h / 2.0 - y - 0.5), (float) -focal(mc, h)).normalize((float) distance).rotate(cam.getRotation());
+            return cam.getCameraPos().add(v.x, v.y, v.z);
+        });
+    }
+
+    /** The text's pixels (pure green) in a screenshot: x and y of the leftmost and of the rightmost one, count, picture size. */
     private double[] found(Path shot) {
         try {
             var img = javax.imageio.ImageIO.read(shot.toFile());
-            double x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+            double x0 = 1e9, x1 = -1, y0 = 0, y1 = 0;
             int n = 0;
-            for (int y = 0; y < img.getHeight(); y++) {
-                for (int x = 0; x < img.getWidth(); x++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                int col = 0, sum = 0;
+                for (int y = 0; y < img.getHeight(); y++) {
                     int c = img.getRGB(x, y);
                     if (((c >> 16) & 255) < 60 && ((c >> 8) & 255) > 215 && (c & 255) < 60) {
-                        n++;
-                        x0 = Math.min(x0, x);
-                        x1 = Math.max(x1, x);
-                        y0 = Math.min(y0, y);
-                        y1 = Math.max(y1, y);
+                        col++;
+                        sum += y;
                     }
                 }
+                if (col > 0) {
+                    n += col;
+                    if (x < x0) {
+                        x0 = x;
+                        y0 = sum / (double) col;
+                    }
+                    x1 = x;
+                    y1 = sum / (double) col;
+                }
             }
-            return new double[]{(x0 + x1) / 2, (y0 + y1) / 2, n, img.getWidth(), img.getHeight()};
+            return new double[]{x0, y0, x1, y1, n, img.getWidth(), img.getHeight()};
         } catch (java.io.IOException e) {
             throw new RuntimeException(e);
         }
@@ -83,22 +102,31 @@ public final class SkyLyricsWorldSection extends Section {
         Vec3d fixed = context.computeOnClient(mc -> Aqua.modules().get(SkyLyrics.class).anchor());
         double[][] views = {{0.5, 0.5, 30, -26}, {0.5, 0.5, 10, -26}, {0.5, 0.5, 55, -10}, {0.5, 0.5, 30, -50}, {24.5, 0.5, 40, -22}, {-20.5, 30.5, 20, -24}, {0.5, -40.5, 25, -18}};
         double worst = 0, moved = 0;
+        Vec3d left = null, right = null;
         for (int i = 0; i < views.length; i++) {
             double[] v = views[i];
             look(v[0], v[1], (float) v[2], (float) v[3]);
             double[] got = found(context.takeScreenshot("sky_fixed_" + i));
-            double[] want = expected((int) got[3], (int) got[4]);
+            int w = (int) got[5], h = (int) got[6];
             Vec3d now = context.computeOnClient(mc -> Aqua.modules().get(SkyLyrics.class).anchor());
             moved = Math.max(moved, now.distanceTo(fixed));
-            double off = want == null ? 999 : Math.hypot(got[0] - want[0], got[1] - want[1]);
-            double tol = got[3] * 0.03;
-            dev.aqua.client.AquaClient.LOGGER.info("[sky] view {} text at {},{} expected {} pixels {}", i, got[0], got[1], want == null ? "-" : want[0] + "," + want[1], got[2]);
-            check(got[2] > 300 && off < tol, String.format(Locale.ROOT, "Sky Lyrics, view %d (yaw %.0f, pitch %.0f, at %.0f %.0f): text %.0f px from where a fixed object would be", i, v[2], v[3], v[0], v[1], off));
+            if (i == 0) {
+                // Both ends of the text as points of the world, taken from this first picture alone.
+                double far = context.computeOnClient(mc -> now.distanceTo(mc.gameRenderer.getCamera().getCameraPos()));
+                left = unproject(got[0], got[1], w, h, far);
+                right = unproject(got[2], got[3], w, h, far);
+                double[] mid = project(now, w, h);
+                check(Math.abs((got[0] + got[2]) / 2 - mid[0]) < w * 0.01, "The text is centred where you looked when placing it");
+            }
+            double[] l0 = project(left, w, h), r0 = project(right, w, h);
+            double off = l0 == null || r0 == null ? 999 : Math.max(Math.hypot(got[0] - l0[0], got[1] - l0[1]), Math.hypot(got[2] - r0[0], got[3] - r0[1]));
+            dev.aqua.client.AquaClient.LOGGER.info(String.format(Locale.ROOT, "[sky] view %d ends seen at %.0f,%.0f and %.0f,%.0f, fixed points at %.0f,%.0f and %.0f,%.0f, %.0f pixels", i, got[0], got[1], got[2], got[3], l0 == null ? -1 : l0[0], l0 == null ? -1 : l0[1], r0 == null ? -1 : r0[0], r0 == null ? -1 : r0[1], got[4]));
+            check(got[4] > 300 && off < w * 0.02, String.format(Locale.ROOT, "Sky Lyrics, view %d (yaw %.0f, pitch %.0f, at %.0f %.0f): an end of the text is %.0f px from where a fixed object would be", i, v[2], v[3], v[0], v[1], off));
             worst = Math.max(worst, off);
         }
         check(moved < 0.01, String.format(Locale.ROOT, "Turning and walking never moves the text in the world (%.4f blocks)", moved));
         look(0.5, 0.5, 210, -26);
-        check(found(context.takeScreenshot("sky_fixed_behind"))[2] < 20, "Turning your back on the text, it is gone: it does not follow the view");
+        check(found(context.takeScreenshot("sky_fixed_behind"))[4] < 20, "Turning your back on the text, it is gone: it does not follow the view");
 
         // Like the moon: same bearing from anywhere.
         set("sky_lyrics", "stay", "\"SKY\"");
@@ -106,7 +134,7 @@ public final class SkyLyricsWorldSection extends Section {
         double[] a = found(context.takeScreenshot("sky_moon_a"));
         look(60.5, 45.5, 30, -26);
         double[] b = found(context.takeScreenshot("sky_moon_b"));
-        check(Math.hypot(a[0] - b[0], a[1] - b[1]) < 4, "Like the moon: the same direction 75 blocks away");
+        check(a[4] > 300 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 4 && Math.hypot(a[2] - b[2], a[3] - b[3]) < 4, "Like the moon: the same direction 75 blocks away");
         set("sky_lyrics", "stay", "\"WORLD\"");
 
         // Terrain in front hides it, unless asked not to.
@@ -114,10 +142,10 @@ public final class SkyLyricsWorldSection extends Section {
         context.runOnClient(mc -> Aqua.modules().get(SkyLyrics.class).placeHere());
         command("fill -30 -60 12 10 -25 13 minecraft:stone");
         ticks(20);
-        double hidden = found(context.takeScreenshot("sky_behind_hill"))[2];
+        double hidden = found(context.takeScreenshot("sky_behind_hill"))[4];
         set("sky_lyrics", "terrain", "false");
         ticks(3);
-        double through = found(context.takeScreenshot("sky_through_hill"))[2];
+        double through = found(context.takeScreenshot("sky_through_hill"))[4];
         check(hidden < through * 0.5 && through > 300, "Hidden behind terrain, or shown through it when asked (" + hidden + " / " + through + " px)");
         set("sky_lyrics", "terrain", "true");
         command("fill -30 -60 12 10 -25 13 minecraft:air");

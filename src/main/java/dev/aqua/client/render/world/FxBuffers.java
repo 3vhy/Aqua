@@ -40,8 +40,22 @@ public final class FxBuffers {
         return PROVIDER;
     }
 
-    /** Draws everything recorded since the last flush. */
+    /**
+     * Draws everything recorded since the last flush: solid things first, then see-through ones, then light,
+     * so a glow in front of a model is not painted over by it.
+     */
     public static void flush() {
+        VertexConsumerProvider.Immediate im = immediate();
+        for (RenderLayer layer : BUFFERS.keySet()) {
+            if (layer.getRenderPipeline().getBlendFunction().isEmpty()) {
+                im.draw(layer);
+            }
+        }
+        for (RenderLayer layer : BUFFERS.keySet()) {
+            if (layer.isTranslucent()) {
+                im.draw(layer);
+            }
+        }
         immediate().draw();
     }
 }

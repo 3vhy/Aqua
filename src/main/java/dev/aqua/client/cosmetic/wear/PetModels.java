@@ -100,9 +100,9 @@ public final class PetModels {
             return;
         }
         m.mat(WET).ellipsoid(x, y, z, r, r * 1.12f * open, r * 0.55f, 14, iris);
-        m.ellipsoid(x, y + r * 0.05f, z - r * 0.18f, r * 0.68f, r * 0.82f * open, r * 0.45f, 12, 0xFF0C0A12);
-        m.mat(Material.GLOW).ellipsoid(x + r * 0.32f, y - r * 0.42f * open, z - r * 0.52f, r * 0.26f, r * 0.28f * open, r * 0.12f, 8, 0xFFFFFFFF);
-        m.ellipsoid(x - r * 0.28f, y + r * 0.36f * open, z - r * 0.52f, r * 0.13f, r * 0.14f * open, r * 0.08f, 6, 0xFFDDE8FF);
+        m.ellipsoid(x, y + r * 0.05f, z - r * 0.26f, r * 0.68f, r * 0.82f * open, r * 0.45f, 12, 0xFF0C0A12);
+        m.mat(Material.GLOW).ellipsoid(x + r * 0.32f, y - r * 0.42f * open, z - r * 0.62f, r * 0.26f, r * 0.28f * open, r * 0.12f, 8, 0xFFFFFFFF);
+        m.ellipsoid(x - r * 0.28f, y + r * 0.36f * open, z - r * 0.62f, r * 0.13f, r * 0.14f * open, r * 0.08f, 6, 0xFFDDE8FF);
     }
 
     // ------------------------------------------------------------------ the first three
@@ -258,7 +258,7 @@ public final class PetModels {
                     q.ellipsoid(0, 0, 0, 2.35f, 1.95f, 1.9f, 24, (u, v) -> v > 0.62f ? pale : coat);
                     for (int s : SIDES) {
                         q.surface(12, 8, pale, (u, v, o) -> { // cheek ruffs, swept back to a point
-                            float a = u * TAU, r = 0.95f * (float) Math.pow(1 - v, 0.6);
+                            float a = u * TAU, r = 0.95f * (float) Math.pow(Math.max(0, 1 - v), 0.6);
                             o.set(s * (1.25f + 1.75f * v), 0.62f + sin(a) * r - 0.1f * v, -0.35f + (float) Math.cos(a) * r * 0.8f + 0.7f * v);
                         });
                     }
