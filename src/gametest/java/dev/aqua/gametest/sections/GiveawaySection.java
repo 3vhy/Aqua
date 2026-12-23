@@ -306,6 +306,8 @@ public final class GiveawaySection extends Section {
         web.start();
         try {
             String base = "http://127.0.0.1:" + web.getAddress().getPort();
+            // The browser refuses pages on this computer, except the port the test names.
+            dev.aqua.client.web.WebAddress.allowLoopback(web.getAddress().getPort());
             dev.aqua.client.stream.chat.WebChatSource.youtubePage = base + "/yt?v=";
             dev.aqua.client.stream.chat.WebChatSource.tiktokPage = base + "/tt?u=%s";
             int before = context.computeOnClient(mc -> Giveaway.get().count(Platform.YOUTUBE));
@@ -327,6 +329,7 @@ public final class GiveawaySection extends Section {
             });
             dev.aqua.client.stream.chat.WebChatSource.youtubePage = "https://www.youtube.com/live_chat?is_popout=1&v=";
             dev.aqua.client.stream.chat.WebChatSource.tiktokPage = "https://www.tiktok.com/@%s/live";
+            dev.aqua.client.web.WebAddress.allowLoopback(0);
             web.stop(0);
         }
     }
