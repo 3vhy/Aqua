@@ -2,6 +2,12 @@
   "required": true,
   "package": "dev.aqua.gametest.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["HeldModifiersMixin", "HeldModifiersMouseMixin"],
-  "injectors": {"defaultRequire": 1}
+  "client": [
+    "HeldModifiersMixin",
+    "HeldModifiersMouseMixin",
+    "ScreenshotLeakMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
