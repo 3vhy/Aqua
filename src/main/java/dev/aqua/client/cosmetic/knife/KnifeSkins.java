@@ -6,7 +6,6 @@ import dev.aqua.client.cosmetic.Mesh;
 import dev.aqua.client.cosmetic.ModelBatch;
 import dev.aqua.client.cosmetic.ModelCache;
 import dev.aqua.client.cosmetic.model.Finish;
-import dev.aqua.client.cosmetic.model.GloveModel;
 import dev.aqua.client.cosmetic.model.KnifeModels;
 import dev.aqua.client.donut.money.fx.MeshView;
 import dev.aqua.client.module.cosmetic.Knives;
@@ -103,19 +102,6 @@ public final class KnifeSkins {
         if (add(batch, type, finish, Aqua.theme().accent(), Aqua.theme().accent2(), 1f, at, 0, 0)) {
             MeshView.batch(ctx, cx, cy, Math.max(w, h) / 2 + 2, scale, m -> m.scale(1f, -1f, -1f), batch);
         }
-    }
-
-    /** Adds the gloved hand (see {@link KnifeMotion#arm}); {@code open} is 0 for a fist. */
-    public static void hand(ModelBatch batch, float open, int accent, Matrix4f glove, Matrix4f arm) {
-        for (int i = 0; i <= GloveModel.STEPS; i++) {
-            // All steps are built up front, so an opening hand never waits for one.
-            int step = i;
-            GpuMesh g = part("glove" + i, "", accent, 0, 1f, m -> GloveModel.hand(m, (float) step / GloveModel.STEPS, accent));
-            if (i == Math.round(Math.max(0f, Math.min(1f, open)) * GloveModel.STEPS)) {
-                batch.add(g, glove, -1);
-            }
-        }
-        batch.add(part("arm", "", accent, 0, 1f, m -> GloveModel.arm(m, accent)), arm, -1);
     }
 
     private static GpuMesh part(String part, String finish, int c1, int c2, float detail, Consumer<Mesh> b) {

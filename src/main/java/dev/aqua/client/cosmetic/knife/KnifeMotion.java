@@ -1,7 +1,6 @@
 package dev.aqua.client.cosmetic.knife;
 
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
@@ -151,7 +150,7 @@ public final class KnifeMotion {
 
     static {
         Clip karambitDraw = new Clip(0.95f, "0 x:.10 y:-.70 lean:-20 twist:-30 spin:-560 open:.8 | .34 y:.20 x:-.10 lean:10 twist:10 | .58 y:.18 lean:0 | .66 spin:14 open:.8 | .80 spin:0 open:0 y:-.012 lean:-5 twist:0 | .9 y:.002 lean:1");
-        Clip karambitInspect = new Clip(3.2f, UP + "0 lean:0 tilt:0 twist:0 | .13 lean:-8 tilt:-20 twist:10 | .26 twist:30 lean:2 | .28 open:0 spin:0 | .32 open:.85 | .36 y:.27 x:-.24 | .40 lean:-16 twist:-10 tilt:-12 | .60 spin:-1080 open:.85 lean:-10 y:.27 x:-.24 | .66 open:0 lean:-20 y:.17 x:-.21 | "
+        Clip karambitInspect = new Clip(3.2f, UP + "0 lean:0 tilt:0 twist:0 | .13 lean:-8 tilt:-20 twist:10 | .26 twist:30 lean:2 | .28 open:0 spin:0 toss:0 | .32 open:.85 | .35 y:.10 x:-.24 toss:.24 | .40 lean:-16 twist:-10 tilt:-12 | .62 spin:-1080 open:.85 lean:-10 y:.10 x:-.24 toss:.24 | .68 open:0 lean:-20 y:.17 x:-.21 toss:0 | "
                 + ".77 lean:-6 twist:-138 tilt:-24 | .90 twist:-158 lean:4 tilt:-22 | 1 spin:-1080");
         put("KARAMBIT", hold(.43f, -.36f, -.82f, 34, 24, 160, .046f, .3f, -3.2f).pivot(1.15f, -8.0f).draw(karambitDraw).inspect(karambitInspect));
 
@@ -259,8 +258,6 @@ public final class KnifeMotion {
 
     // ------------------------------------------------------------------ poses
 
-    /** Turn of the fist around the grip, seen from the camera: the same for every knife, whichever way its edge points. */
-    public static final float HAND_TURN = -20;
 
     private static float rad(float deg) {
         return (float) Math.toRadians(deg);
@@ -280,19 +277,32 @@ public final class KnifeMotion {
         knife.identity().translate(0, p[TOSS], 0).mul(hand).translate(h.pivotX, h.pivotY, 0).rotateZ(rad(p[SPIN])).rotateX(rad(p[FLIP])).rotateY(rad(p[ROLL])).translate(-h.pivotX, -h.pivotY, 0);
     }
 
+    /** Size of the arm against the game's own model, and how much longer it is, so that its end stays out of view. */
+    private static final float ARM = 0.62f, ARM_LONG = 1.5f, ARM_LONGEST = 2.4f;
+
     /**
-     * The places of glove and forearm that go with {@link #place}. The glove turns with the knife, the forearm
-     * always comes from the elbow, out of view at the lower right.
+     * Where the player's own blocky arm goes with {@link #place}: the grip runs through its end, and the
+     * arm always comes from the elbow, out of view at the lower right.
      *
-     * @param hand  from {@link #place}
-     * @param glove,arm receive the matrices
+     * @param hand from {@link #place}
+     * @param slim the narrow arm of some skins
+     * @param arm  receives the matrix; it takes the space of the right arm's model part (blocks, y towards
+     *             the hand, origin at the shoulder)
      */
-    public static void arm(Hold h, float[] p, Matrix4f hand, Matrix4f glove, Matrix4f arm) {
-        glove.set(hand).translate(h.gripX, h.gripY, 0).rotateY(rad(-h.twist + HAND_TURN));
-        float[] w = dev.aqua.client.cosmetic.model.GloveModel.WRIST;
-        Vector3f wrist = glove.transformPosition(new Vector3f(w[0], w[1], w[2]));
-        Vector3f to = new Vector3f(h.x + 0.40f + 0.45f * p[X], h.y - 0.34f + 0.6f * p[Y], h.z + 0.62f + 0.6f * p[Z]).sub(wrist).normalize();
-        arm.identity().translate(wrist).rotate(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), to)).scale(glove.getScale(new Vector3f()).x);
+    public static void arm(Hold h, float[] p, Matrix4f hand, boolean slim, Matrix4f arm) {
+        Vector3f grip = hand.transformPosition(new Vector3f(h.gripX, h.gripY, 0));
+        Vector3f y = new Vector3f(h.x + 0.40f + 0.45f * p[X], h.y - (h.z < -1 ? 0.62f : 0.34f) + 0.6f * p[Y], h.z + 0.62f + 0.6f * p[Z]).sub(grip).normalize().negate();
+        // Just long enough to leave the picture at the bottom, whatever the pose.
+        float shown = (0.8f * grip.z - grip.y) / Math.min(-0.05f, -y.y + 0.8f * y.z);
+        float longer = Math.max(ARM_LONG, Math.min(ARM_LONGEST, shown / (ARM * 9.5f / 16f)));
+        // The arm turns with the grip; where the two point the same way, a fixed direction takes over.
+        Vector3f z = hand.transformDirection(new Vector3f(0, 1, 0)).normalize();
+        z.fma(-z.dot(y), y);
+        Vector3f steady = new Vector3f(0, 1, 0).fma(-y.y, y).normalize();
+        z.fma(0.25f, steady).normalize().negate();
+        Vector3f x = y.cross(z, new Vector3f());
+        arm.set(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, grip.x, grip.y, grip.z, 1)
+                .scale(ARM, ARM * longer, ARM).translate((slim ? 0.5f : 1f) / 16f, -(10f - 2.2f / longer) / 16f, 0);
     }
 
     /** From pose a to b, k = 0..1. Turns take the short way round. */

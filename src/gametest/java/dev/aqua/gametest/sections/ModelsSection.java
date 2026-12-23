@@ -94,11 +94,17 @@ public final class ModelsSection extends Section {
             perspective(Perspective.FIRST_PERSON);
         }
         // Left-handed: mirrored, hand included.
-        context.runOnClient(mc -> mc.options.getMainArm().setValue(net.minecraft.util.Arm.LEFT));
+        context.runOnClient(mc -> {
+            mc.options.getMainArm().setValue(net.minecraft.util.Arm.LEFT);
+            mc.options.sendClientSettings();
+        });
         context.waitFor(mc -> mc.player.getMainArm() == net.minecraft.util.Arm.LEFT, 200);
         ticks(20);
         shot("m_knife_left_handed");
-        context.runOnClient(mc -> mc.options.getMainArm().setValue(net.minecraft.util.Arm.RIGHT));
+        context.runOnClient(mc -> {
+            mc.options.getMainArm().setValue(net.minecraft.util.Arm.RIGHT);
+            mc.options.sendClientSettings();
+        });
         // The menu: an item from the hotbar, its knife and its finish.
         context.runOnClient(mc -> Aqua.modules().get(Knives.class).setLook("minecraft:stick", Knives.Type.BUTTERFLY, Knives.Finish.GALAXY));
         context.setScreen(() -> new dev.aqua.client.design.menu.MenuScreen(null));

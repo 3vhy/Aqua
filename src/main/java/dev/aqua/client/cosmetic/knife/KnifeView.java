@@ -220,18 +220,13 @@ public final class KnifeView {
         p[KnifeMotion.Y] -= 0.7f * lowered;
         p[KnifeMotion.TILT] += 20 * lowered;
 
-        Matrix4f grip = new Matrix4f(), knife = new Matrix4f(), glove = new Matrix4f(), arm = new Matrix4f();
+        Matrix4f grip = new Matrix4f(), knife = new Matrix4f();
         KnifeMotion.place(h, p, module.sizeOf(), grip, knife);
         float level = Mesh.lightFactor(light, 0f);
         ModelBatch batch = new ModelBatch().light(level).glint(module.shines(stack, main) ? 1f : 0f);
         int c1 = Aqua.theme().accent(), c2 = Aqua.theme().accent2();
         if (!KnifeSkins.add(batch, held.type(), held.finish().name(), c1, c2, 1f, knife, p[KnifeMotion.FOLD], p[KnifeMotion.FOLD2])) {
             return false;
-        }
-        ModelBatch hands = new ModelBatch().light(level);
-        if (module.glove() && !player.isInvisible()) {
-            KnifeMotion.arm(h, p, grip, glove, arm);
-            KnifeSkins.hand(hands, p[KnifeMotion.OPEN], c1, glove, arm);
         }
         boolean right = main == (player.getMainArm() == Arm.RIGHT);
         matrices.push();
@@ -254,10 +249,37 @@ public final class KnifeView {
             batch.submitAura(matrices, queue, aura);
         }
         batch.submit(matrices, queue);
-        hands.submit(matrices, queue);
+        if (module.arm() && !player.isInvisible()) {
+            arm(player, h, p, grip, right, matrices, queue, light);
+        }
         matrices.pop();
         Knives.countDrawn(main);
         return true;
+    }
+
+    /** The player's own arm with their skin, drawn by the game (or as their 3D Skin's arm). */
+    @SuppressWarnings("unchecked")
+    private static void arm(AbstractClientPlayerEntity player, KnifeMotion.Hold h, float[] p, Matrix4f grip, boolean right, MatrixStack matrices,
+                            OrderedRenderCommandQueue queue, int light) {
+        var skin = player.getSkin();
+        Matrix4f at = new Matrix4f();
+        KnifeMotion.arm(h, p, grip, skin.model() == net.minecraft.entity.player.PlayerSkinType.SLIM, at);
+        // The left hand is a mirror image; its arm is the left one, so it is mirrored back.
+        float side = right ? 1f : -1f;
+        at.scale(side, 1f, 1f);
+        // The game puts the arm part at the shoulder, turned a little; undo both.
+        at.rotateZ(-0.1f * side).translate(side * 5f / 16f, -2f / 16f, 0);
+        var renderer = (net.minecraft.client.render.entity.PlayerEntityRenderer<AbstractClientPlayerEntity>)
+                (Object) MinecraftClient.getInstance().getEntityRenderDispatcher().getPlayerRenderer(player);
+        matrices.push();
+        matrices.multiplyPositionMatrix(at);
+        matrices.peek().getNormalMatrix().mul(at.normal(new org.joml.Matrix3f()));
+        if (right) {
+            renderer.renderRightArm(matrices, queue, light, skin.body().texturePath(), player.isModelPartVisible(net.minecraft.entity.player.PlayerModelPart.RIGHT_SLEEVE));
+        } else {
+            renderer.renderLeftArm(matrices, queue, light, skin.body().texturePath(), player.isModelPartVisible(net.minecraft.entity.player.PlayerModelPart.LEFT_SLEEVE));
+        }
+        matrices.pop();
     }
 
     private static float follow(float v, float to, float speed, float dt) {

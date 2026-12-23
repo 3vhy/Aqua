@@ -2,7 +2,6 @@ package dev.aqua.client.cosmetic;
 
 import dev.aqua.client.cosmetic.knife.KnifeMotion;
 import dev.aqua.client.cosmetic.model.Finish;
-import dev.aqua.client.cosmetic.model.GloveModel;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -12,7 +11,12 @@ import java.util.Map;
 
 /** One moment of a knife animation, seen like in the game. */
 final class KnifeScene {
-    private static final Map<Integer, BakedMesh> HANDS = new HashMap<>();
+    /** Stands in for the player's arm: skin at the hand's end, a sleeve, and red where the shoulder would show. */
+    private static final BakedMesh ARM = BakedMesh.of(m -> {
+        m.box(-3, 6, -2, 1, 10, 2, 0xFFC68E6B);
+        m.box(-3.02f, -1.9f, -2.02f, 1.02f, 6, 2.02f, 0xFF3FA3A0);
+        m.box(-3, -2, -2, 1, -1.9f, 2, 0xFFFF0000);
+    });
     private static final Map<String, List<ModelViewer.Part>> KNIVES = new HashMap<>();
 
     static List<ModelViewer.Part> parts(String id, Finish f, KnifeMotion.Hold h, float[] p) {
@@ -30,11 +34,9 @@ final class KnifeScene {
         } else {
             l.add(new ModelViewer.Part(k.get(0).mesh(), knife, -1));
         }
-        int step = Math.round(Math.max(0, Math.min(1, p[KnifeMotion.OPEN])) * GloveModel.STEPS);
-        Matrix4f glove = new Matrix4f(), arm = new Matrix4f();
-        KnifeMotion.arm(h, p, hand, glove, arm);
-        l.add(new ModelViewer.Part(HANDS.computeIfAbsent(step, s -> BakedMesh.of(m -> GloveModel.hand(m, (float) s / GloveModel.STEPS, 0xFF3D8BFF))), glove, -1));
-        l.add(new ModelViewer.Part(HANDS.computeIfAbsent(-1, s -> BakedMesh.of(m -> GloveModel.arm(m, 0xFF3D8BFF))), arm, -1));
+        Matrix4f arm = new Matrix4f();
+        KnifeMotion.arm(h, p, hand, false, arm);
+        l.add(new ModelViewer.Part(ARM, arm.scale(1f / 16f), -1));
         return l;
     }
 }

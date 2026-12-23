@@ -15,7 +15,7 @@ choice from before keeps working as the default.
 - The butterfly knife and the switchblade really open, close and spin when you draw or inspect them.
 - *Pull-out animation* (on): every knife has its own way of coming out. Each also has two swings, a use move and an
   inspect of its own. They only change the picture: damage, reach and attack speed are the game's.
-- *Gloved hand* (on) shows the hand that holds it, *Pull-out sound* (on) a quiet click only you hear.
+- *Show my arm* (on) shows your own arm, with your skin, holding it; *Pull-out sound* (on) a quiet click only you hear.
 - *Enchanted shine* (off) adds a moving shine if the sword is enchanted.
 
 ## 3D Weapons (`weapon_models`, Player)

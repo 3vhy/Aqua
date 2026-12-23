@@ -110,13 +110,6 @@ final class Scenes {
                     out.add(shot(id + " 3/4", k, 48, 18, -30));
                 }
             }
-            case "hand" -> {
-                for (float o : new float[]{0, 0.5f, 1}) {
-                    for (float y : new float[]{-25, 60, 150}) {
-                        out.add(shot("open " + o, List.of(part(m -> dev.aqua.client.cosmetic.model.GloveModel.hand(m, o, 0xFF3D8BFF))), y, 10, 0));
-                    }
-                }
-            }
             case "clip" -> { // clip:KNIFE,..:draw|a|b|stab|inspect|hold:frames[:finish]
                 int n = Integer.parseInt(a[3]);
                 for (String id : a[1].isEmpty() ? KNIVES : a[1].split(",")) {

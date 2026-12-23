@@ -26,7 +26,7 @@ import org.joml.Quaternionf;
 
 /**
  * Knife and sword skins: draws a knife in place of any item you choose, in your own hands. In first person it
- * comes with a gloved hand and its own animations (see {@link dev.aqua.client.cosmetic.knife.KnifeView}). Only
+ * comes with the player's own arm and its own animations (see {@link dev.aqua.client.cosmetic.knife.KnifeView}). Only
  * the picture changes - the item, its damage, reach, cooldown and hit detection stay exactly vanilla, and other
  * players still see the real item.
  */
@@ -106,7 +106,7 @@ public final class Knives extends Module {
     private final NumberSetting size = add(new NumberSetting("size", "Size", 1.0, 0.7, 1.3, 0.05).unit("x"));
     private final BoolSetting flourish = add(new BoolSetting("draw_flourish", "Pull-out animation", true)
             .describe("Every knife has its own way of coming out when you switch to it"));
-    private final BoolSetting glove = add(new BoolSetting("glove", "Gloved hand", true).describe("Show the hand that holds the knife in first person"));
+    private final BoolSetting arm = add(new BoolSetting("arm", "Show my arm", true).describe("Your own arm, with your skin, holds the knife in first person"));
     private final BoolSetting drawSound = add(new BoolSetting("draw_sound", "Pull-out sound", true).describe("A quiet click of metal as the knife comes out. Only you hear it"));
     private final BoolSetting shine = add(new BoolSetting("shine", "Enchanted shine", false)
             .describe("Show the enchantment shine on the knife when the item is enchanted"));
@@ -242,8 +242,8 @@ public final class Knives extends Module {
         return drawSound.on();
     }
 
-    public boolean glove() {
-        return glove.on();
+    public boolean arm() {
+        return arm.on();
     }
 
     public float sizeOf() {
