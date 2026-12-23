@@ -5,7 +5,7 @@ screen shows who came in, and the winner is drawn fairly and shown with an anima
 
 ## How to use
 
-1. Turn on **Giveaway** (Streaming) and press **G**, or press **Open** in its settings.
+1. Turn on **Giveaway** (Streaming) and press **Z**, or press **Open** in its settings.
 2. **Live chats**: switch on the chats you want to read.
 3. **Giveaway**: give it a title and a prize (words, or an item from your inventory shown in 3D), choose the
    words that join and the time, and press **Start**.

@@ -40,7 +40,7 @@ public final class GiveawayModule extends Module implements GiveawayRules, Scree
     private static final List<String> HELPERS = List.of("nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "sery_bot", "soundalerts", "tangiabot", "kofistreambot",
             "pokemoncommunitygame", "botrixoficial");
 
-    public final KeySetting openKey = add(new KeySetting("open_key", "Open the giveaway window").withDefault("KEYSYM:71"));
+    public final KeySetting openKey = add(new KeySetting("open_key", "Open the giveaway window").withDefault("KEYSYM:90"));
     public final ActionSetting open = add(new ActionSetting("open", "Giveaway window", "Open", this::openStudio));
     public final ListSetting keywords = add(new ListSetting("keywords", "Words that join", List.of("!join", "!giveaway join"), 8, 32)
             .normalizer(s -> ChatText.clean(s, 32).toLowerCase(Locale.ROOT)).placeholder("!join"));

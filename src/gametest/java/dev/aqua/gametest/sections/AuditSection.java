@@ -68,7 +68,9 @@ public final class AuditSection extends Section {
             java.util.List<String> l = new java.util.ArrayList<>();
             java.util.function.BiConsumer<String, String> add = (key, by) -> {
                 String other = used.putIfAbsent(key, by);
-                if (other != null) {
+                // Minecraft may share its own keys with itself.
+                boolean game = by.startsWith("key.") && !by.startsWith("key.aqua") && (other == null || other.startsWith("key.") && !other.startsWith("key.aqua"));
+                if (other != null && !game) {
                     l.add(key + ": " + other + " and " + by);
                 }
             };
@@ -76,7 +78,8 @@ public final class AuditSection extends Section {
                 String key = k.getDefaultKey().getTranslationKey();
                 // Both only work in creative menus or for spectators, where Aqua's own keys may share them.
                 if (!key.equals("key.keyboard.unknown") && !k.getId().startsWith("key.saveToolbar") && !k.getId().startsWith("key.loadToolbar")
-                        && (k.getId().startsWith("key.aqua") || k.getId().startsWith("key."))) {
+                        // These need F3 held.
+                        && k.getId().startsWith("key.") && !k.getId().startsWith("key.debug.")) {
                     add.accept(key, k.getId());
                 }
             }
