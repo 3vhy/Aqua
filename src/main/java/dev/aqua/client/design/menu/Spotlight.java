@@ -293,7 +293,8 @@ final class Spotlight {
         Paint.icon(ctx, Icon.SEARCH, px + 20, py + fh / 2f - 10, 20, Colors.withAlpha(Tokens.textSecondary(), a));
         if (!closing) {
             handleKeys(g);
-            if (g.focus == null && g.capturing == null) {
+            // Enter may just have closed it: then the field must not take the keyboard back.
+            if (!closing && g.focus == null && g.capturing == null) {
                 g.focus(FIELD);
             }
         }

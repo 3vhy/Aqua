@@ -302,7 +302,7 @@ public final class MenuSection extends Section {
 
     private void air() {
         open();
-        check(ask(m -> m.probe().control("main.air")) == null, "No button for the air while that is not available");
+        check(ask(m -> m.probe().control("main.air")) != null, "The title bar has the button for the air");
         AtomicReference<Screen> sent = new AtomicReference<>();
         menu(m -> m.probe().airHook(sent::set));
         press("main.air");
@@ -383,13 +383,14 @@ public final class MenuSection extends Section {
         context.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_CONTROL);
         ticks(10);
         check(context.computeOnClient(mc -> Aqua.config().profiles()).size() == all.size() + 1, "Ctrl+V imports the code");
-        menu(m -> m.openTab(Tab.SETTINGS));
-        menu(m -> m.openTab(Tab.CONFIGS));
-        press("cfg.card.Calm");
+        // The imported config is the one shown now.
+        List<String> before = all;
+        String added = context.computeOnClient(mc -> Aqua.config().profiles()).stream().filter(n -> !before.contains(n)).findFirst().orElseThrow();
         press("cfg.del");
-        check(context.computeOnClient(mc -> Aqua.config().profiles()).contains("Calm"), "Delete asks first");
+        check(context.computeOnClient(mc -> Aqua.config().profiles()).contains(added), "Delete asks first");
         press("cfg.del");
-        check(!context.computeOnClient(mc -> Aqua.config().profiles()).contains("Calm"), "A second click deletes it");
+        List<String> after = context.computeOnClient(mc -> Aqua.config().profiles());
+        check(!after.contains(added) && after.contains("Calm"), "A second click deletes it, and only it (" + after + ")");
         press("cfg.card.Night fights");
         press("cfg.load");
         check(context.computeOnClient(mc -> Aqua.config().activeProfile()).equals("Night fights"), "Use this switches to it");
