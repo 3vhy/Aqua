@@ -179,7 +179,7 @@ public final class SpatialSection extends Section {
 
         // --- clicks beside it reach the world
         stand(px, pz, place);
-        BlockPos edge = wall.add(5, 1, 0);
+        BlockPos edge = wall.add(4, 1, -1);  // The glass is at (4, 2): beside the window and within reach.
         command("setblock " + edge.getX() + " " + edge.getY() + " " + (edge.getZ() - 1) + " glass");
         ticks(3);
         context.runOnClient(mc -> look(mc, Vec3d.ofCenter(edge.add(0, 0, -1))));
