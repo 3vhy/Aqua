@@ -726,7 +726,7 @@ public final class KnifeModels {
         float[][] frame = Shapes.smooth(new float[][]{{-0.95f, 0.7f}, {-1.05f, -1f}, {-0.95f, -4f}, {-1.05f, -7f}, {-0.6f, -8.9f}, {0.6f, -8.9f}, {1.05f, -7f}, {0.9f, -4.4f}, {1.15f, -1.6f}, {1.5f, -0.5f}, {1.05f, 0.7f}, {0, 0.95f}}, 5);
         for (int s = -1; s <= 1; s += 2) {
             plate(m, f.metalMat, frame, s * 0.34f, s * 0.50f, 0.05f, f.metal);
-            float[][] scale = Shapes.smooth(new float[][]{{-0.92f, -1.6f}, {-0.86f, -4f}, {-0.95f, -7f}, {-0.55f, -8.0f}, {0.55f, -8.0f}, {0.95f, -7f}, {0.82f, -4.4f}, {1.0f, -1.9f}, {0, -1.45f}}, 5);
+            float[][] scale = Shapes.smooth(new float[][]{{-0.92f, -1.6f}, {-0.86f, -4f}, {-0.98f, -7f}, {-0.55f, -8.72f}, {0.55f, -8.72f}, {0.98f, -7f}, {0.82f, -4.4f}, {1.0f, -1.9f}, {0, -1.45f}}, 5);
             Shapes.plate(m.mat(f.gripMat), scale, s * 0.5f, s * 0.84f, 0.16f, 3, 0.14f, f.grip, f.grip);
             float[][] bolster = Shapes.smooth(new float[][]{{-0.92f, 0.62f}, {-1.0f, -1.3f}, {0, -1.2f}, {1.05f, -1.6f}, {1.4f, -0.5f}, {1.0f, 0.62f}, {0, 0.86f}}, 5);
             Shapes.plate(m.mat(f.metalMat), bolster, s * 0.5f, s * 0.84f, 0.16f, 3, 0.10f, f.metal, f.metal);
