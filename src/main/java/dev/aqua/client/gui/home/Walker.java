@@ -35,6 +35,9 @@ public final class Walker {
     private static final float GRAVITY = 26f;
 
     private final Stage stage = new Stage("walker", 4.6f, 3.6f, 0.7f);
+    /** Marks this figure as you; no entity in a world has this id. */
+    public static final int ID = Integer.MIN_VALUE + 7;
+
     private final PlayerEntityRenderState state = new PlayerEntityRenderState();
     private final WalkPose pose = new WalkPose();
     private final CameraRenderState camera = new CameraRenderState();
@@ -233,7 +236,7 @@ public final class Walker {
     private void pose() {
         PlayerEntityRenderState s = state;
         s.entityType = EntityType.PLAYER;
-        s.id = Integer.MIN_VALUE + 7;
+        s.id = ID;
         s.skinTextures = Me.skin();
         s.width = 0.6f;
         s.height = 1.8f;

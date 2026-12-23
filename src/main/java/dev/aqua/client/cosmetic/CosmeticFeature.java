@@ -54,7 +54,7 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
         HeadFit fit = HeadFit.of(look.character());
         // The season's hat (Santa, ...) takes the place of the chosen one on your own head.
         var player = net.minecraft.client.MinecraftClient.getInstance().player;
-        boolean own = player == null || state.id == player.getId();
+        boolean own = player == null || state.id == player.getId() || state.id == dev.aqua.client.gui.home.Walker.ID;
         boolean season = own && dev.aqua.client.season.Seasons.hat(matrices, queue, model.head, lf, motion.time());
         PharaohHeaddress ph = Aqua.modules().get(PharaohHeaddress.class);
         if (look.hat() != null && !season || look.halo() || ph != null && ph.isEnabled()) {
