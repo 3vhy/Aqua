@@ -395,7 +395,7 @@ public final class SocialSection extends Section {
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         ticks(4);
         check(current().isEmpty() && SocialClient.call() != null, "Leaving the app does not end the call");
-        context.getInput().pressKey(GLFW.GLFW_KEY_J);
+        context.getInput().pressKey(GLFW.GLFW_KEY_EQUAL);
         check(until(() -> SocialClient.call().active() && bo.phase(Call.Phase.ACTIVE), 60), "The answer key takes the call");
         check(until(() -> bo.frames.size() > 60, 120) && opened.get() == 1, "This player's voice reaches the friend");
         VoiceCodec.Decoder d = new VoiceCodec.Decoder();
@@ -525,7 +525,7 @@ public final class SocialSection extends Section {
         bo.core.calls().sendPicture(new byte[]{(byte) 0xFF, (byte) 0xD8, 1, 2, 3, 4, 5, 6});
         ticks(6);
         shot("social_pip_game");
-        context.getInput().pressKey(GLFW.GLFW_KEY_J);
+        context.getInput().pressKey(GLFW.GLFW_KEY_EQUAL);
         ticks(10);
         check(current().equals("facetime"), "The key opens the call again");
         click("show");

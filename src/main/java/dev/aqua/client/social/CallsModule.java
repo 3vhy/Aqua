@@ -28,8 +28,8 @@ public final class CallsModule extends Module {
     public CallsModule() {
         super("calls", "Calls and Messages", "Aqua friends on any server: messages, voice and video. Uses the network only after you enter a relay address and connect.",
                 Category.PHONE, true, "friends", "phone", "voice", "video", "chat", "relay", "message", "call", "facetime");
-        answer.withDefault("KEYSYM:74");
-        hangUp.withDefault("KEYSYM:75");
+        answer.withDefault("KEYSYM:61");
+        hangUp.withDefault("KEYSYM:45");
         mute.withDefault("KEYSYM:77");
         Voice.settings = () -> new Voice.Sound(ringtone.get(), volume.f(), speaker());
     }
