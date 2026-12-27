@@ -37,6 +37,36 @@ public final class KeybindManager {
     public final KeyBinding musicNext = KeyBindingHelper.registerKeyBinding(
             new KeyBinding("key.aqua.music_next", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
 
+    private static final boolean IRIS = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris");
+
+    /**
+     * Iris opens its shader menu with O and turns shaders off with K. Next to Iris, VR mode and the menu in the
+     * air therefore begin on ] and [ instead, so that one key does one thing.
+     */
+    public static int vrKey() {
+        return IRIS ? GLFW.GLFW_KEY_RIGHT_BRACKET : GLFW.GLFW_KEY_O;
+    }
+
+    /** The first key of the menu in the air; see {@link #vrKey()}. */
+    public static int airKey() {
+        return IRIS ? GLFW.GLFW_KEY_LEFT_BRACKET : GLFW.GLFW_KEY_K;
+    }
+
+    /** For a profile saved before those keys moved: takes the new ones, unless you had picked others. */
+    public static void moveFromIris() {
+        if (!IRIS) {
+            return;
+        }
+        Keybind vr = Aqua.module(dev.aqua.client.spatial.vr.VrMode.class).bind();
+        if (vr.matches(InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O)) {
+            vr.set(InputUtil.Type.KEYSYM, vrKey());
+        }
+        dev.aqua.client.setting.KeySetting air = Aqua.module(dev.aqua.client.spatial.AirWindows.class).openKey;
+        if (air.matches(InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K)) {
+            air.setKey(InputUtil.Type.KEYSYM, airKey());
+        }
+    }
+
     public List<KeyBinding> aquaVanillaBinds() {
         return List.of(menu, zoom, freelook, emoteWheel, inspect, hudEditor, musicToggle, musicNext);
     }

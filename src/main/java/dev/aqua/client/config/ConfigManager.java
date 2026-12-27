@@ -216,6 +216,9 @@ public final class ConfigManager {
                 }
             }
         }
+        if (!o.has("irisKeys")) {
+            dev.aqua.client.module.KeybindManager.moveFromIris();
+        }
         if (o.has("hud") && o.get("hud").isJsonObject()) {
             Aqua.hud().fromJson(o.getAsJsonObject("hud"));
         }
@@ -314,6 +317,9 @@ public final class ConfigManager {
         p.addProperty("format", "aqua-profile");
         p.addProperty("version", PROFILE_VERSION);
         p.addProperty("name", name);
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris")) {
+            p.addProperty("irisKeys", true);  // its keys were looked at once; what you choose from now on stays
+        }
         JsonObject mods = new JsonObject();
         for (Module m : Aqua.modules().all()) {
             JsonObject mo = new JsonObject();

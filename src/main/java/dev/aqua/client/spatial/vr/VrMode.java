@@ -7,7 +7,6 @@ import dev.aqua.client.setting.BoolSetting;
 import dev.aqua.client.setting.EnumSetting;
 import dev.aqua.client.setting.NumberSetting;
 import dev.aqua.client.spatial.SpatialStyle;
-import org.lwjgl.glfw.GLFW;
 
 /** The VR home: on while the module is on. */
 public final class VrMode extends Module {
@@ -60,7 +59,7 @@ public final class VrMode extends Module {
     public VrMode() {
         super("vr_mode", "VR Mode", "A home around you with apps on glass windows. Works on a normal monitor and with a headset through Vivecraft",
                 Category.PHONE, false, "quest", "oculus", "vision", "headset", "home", "browser", "google", "youtube", "cinema", "3d", "vivecraft");
-        defaultKey(GLFW.GLFW_KEY_O);
+        defaultKey(dev.aqua.client.module.KeybindManager.vrKey());
     }
 
     static VrMode get() {

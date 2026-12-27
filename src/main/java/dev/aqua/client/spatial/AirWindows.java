@@ -30,7 +30,7 @@ public final class AirWindows extends Module {
         }
     }
 
-    public final KeySetting openKey = add(new KeySetting("open_key", "Open the menu in the air").withDefault("KEYSYM:" + GLFW.GLFW_KEY_K));
+    public final KeySetting openKey = add(new KeySetting("open_key", "Open the menu in the air").withDefault("KEYSYM:" + dev.aqua.client.module.KeybindManager.airKey()));
     public final KeySetting recentreKey = add(new KeySetting("recentre_key", "Bring windows back in front").withDefault("KEYSYM:" + GLFW.GLFW_KEY_PERIOD));
     public final KeySetting pointerKey = add(new KeySetting("pointer_key", "Pointing on / off").withDefault("KEYSYM:" + GLFW.GLFW_KEY_COMMA));
     public final EnumSetting<Pointer> pointer = add(new EnumSetting<>("pointer", "Click windows", Pointer.LOOK)

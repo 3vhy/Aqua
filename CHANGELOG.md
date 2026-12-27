@@ -2,6 +2,12 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
+## 2.0.3: keys that no longer clash with Iris
+
+- **With Iris installed**, VR mode opens with **]** and the menu in the air with **[**. They used O and K, which Iris also
+  uses, so O opened the shader menu on top of the VR home and K switched your shaders off. Keys you picked yourself stay as
+  they are, and without Iris nothing changes.
+
 ## 2.0.2: knives for any item, and wings that grow from the back
 
 - **CS Knife works on any item.** Open its page, click an item from your hotbar, then a knife and a finish. Every item

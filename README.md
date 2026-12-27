@@ -33,7 +33,7 @@ each server before you play, because no client mod is approved everywhere.
    In the official launcher this creates a profile called `fabric-loader-1.21.11`.
 2. Start that profile once and then close the game. This creates the `mods` folder.
 3. Download **Fabric API** for 1.21.11 (from Modrinth or CurseForge) and put its `.jar` in your `mods` folder.
-4. Put `aqua-client-2.0.2+mc1.21.11.jar` in the same `mods` folder:
+4. Put `aqua-client-2.0.3+mc1.21.11.jar` in the same `mods` folder:
    * Windows: `%APPDATA%\.minecraft\mods`
    * macOS: `~/Library/Application Support/minecraft/mods`
    * Linux: `~/.minecraft/mods`
@@ -44,10 +44,10 @@ each server before you play, because no client mod is approved everywhere.
 wherever it is opened or hosted. It checks the jar's SHA-256 before the download starts. After
 rebuilding the jar, regenerate it with `python3 tools/make_download_page.py`.
 
-To check the download, compare its SHA-256 checksum with `aqua-client-2.0.2+mc1.21.11.jar.sha256`:
+To check the download, compare its SHA-256 checksum with `aqua-client-2.0.3+mc1.21.11.jar.sha256`:
 
 ```bash
-sha256sum aqua-client-2.0.2+mc1.21.11.jar
+sha256sum aqua-client-2.0.3+mc1.21.11.jar
 ```
 
 ---
@@ -58,13 +58,13 @@ sha256sum aqua-client-2.0.2+mc1.21.11.jar
 |---|---|
 | Open / close the Aqua menu | Right Shift |
 | Search in the menu | Ctrl + Space, `/`, or just type |
-| The menu as a window in the air | K (`.` brings windows back in front of you, `,` turns pointing on or off) |
-| VR mode | O |
+| The menu as a window in the air | K, or `[` if you have Iris (`.` brings windows back in front of you, `,` turns pointing on or off) |
+| VR mode | O, or `]` if you have Iris |
 | Phone: take out / open in front of you | H / N |
 | Phone: touch the screen (hold), next, previous | V, J, U |
 | Phone in hand: scroll it; hotbar with the wheel (hold) | Mouse wheel; Z |
 | Donut SMP window | I |
-| Giveaway window | G |
+| Giveaway window | `\` |
 | Call: answer, hang up, mute | `=`, `-`, M |
 | Zoom (hold, scroll to adjust) | C |
 | Freelook (hold) | Left Alt |
@@ -300,7 +300,7 @@ restored, and an in-game notification tells you. Profiles can be shared as a tex
 ./gradlew build
 ```
 
-The output is `build/libs/aqua-client-2.0.2+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
+The output is `build/libs/aqua-client-2.0.3+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
 file. Toolchain versions are pinned in `gradle.properties`: Minecraft 1.21.11, Yarn
 1.21.11+build.6, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, Loom 1.14.10, Gradle 9.2.1 and
 Java 21.

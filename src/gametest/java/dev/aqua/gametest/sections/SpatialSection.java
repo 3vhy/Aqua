@@ -125,11 +125,11 @@ public final class SpatialSection extends Section {
         ticks(10);
 
         // --- the Aqua menu, opened with its key
-        context.getInput().pressKey(GLFW.GLFW_KEY_K);
+        context.getInput().pressKey(dev.aqua.client.module.KeybindManager.airKey());
         ticks(30);
         AirWindow menu = top();
         check(menu != null && on(mc -> mc.currentScreen == null && menu.content instanceof ScreenContent c && c.screen() instanceof MenuScreen),
-                "K opens the Aqua menu on a window in the air and the game goes on");
+                "Its key opens the Aqua menu on a window in the air and the game goes on");
         if (menu == null) {
             return;
         }
@@ -263,7 +263,7 @@ public final class SpatialSection extends Section {
             mc.player.setPitch(0);
         });
         ticks(12);
-        context.getInput().pressKey(GLFW.GLFW_KEY_K);
+        context.getInput().pressKey(dev.aqua.client.module.KeybindManager.airKey());
         ticks(25);
         AirWindow menu = top();
         click(menu, menu.panel.w / 2 + AirWindow.CHROME_W / 2 - 22, menu.panel.h + AirWindow.CHROME_GAP + 19);
@@ -322,9 +322,11 @@ public final class SpatialSection extends Section {
     private void home(double px, double pz) {
         stand(px, pz - 3, new Vec3d(px, floor + 1.62, pz + 20));
         facing(0, 0);
-        context.getInput().pressKey(GLFW.GLFW_KEY_O);
+        context.getInput().pressKey(dev.aqua.client.module.KeybindManager.vrKey());
         ticks(30);
-        check(on(mc -> dev.aqua.client.spatial.vr.VrHome.active() && mc.currentScreen == null), "H opens the VR home");
+        check(on(mc -> dev.aqua.client.spatial.vr.VrHome.active() && mc.currentScreen == null), "Its key opens the VR home and nothing else");
+        check(on(mc -> Aqua.keybinds().conflicts(Aqua.modules().get(dev.aqua.client.spatial.vr.VrMode.class).bind(),
+                Aqua.modules().get(dev.aqua.client.spatial.vr.VrMode.class)).isEmpty()), "No other mod uses the key of the VR home");
         AirWindow launcher = named("Home"), bar = named("Bar");
         facing(0, 8);
         shot("vr_home_panels");
@@ -382,11 +384,11 @@ public final class SpatialSection extends Section {
         check(world.panel.pos.equals(first) && on(mc -> !world.closing()), "Walking away leaves everything in place");
         stand(px, pz - 3, first);
         // Leave with the key and return.
-        context.getInput().pressKey(GLFW.GLFW_KEY_O);
+        context.getInput().pressKey(dev.aqua.client.module.KeybindManager.vrKey());
         ticks(20);
-        check(on(mc -> !world.visible() && !dev.aqua.client.spatial.vr.VrHome.active()), "H puts the home away");
+        check(on(mc -> !world.visible() && !dev.aqua.client.spatial.vr.VrHome.active()), "The key puts the home away");
         facing(0, 0);
-        context.getInput().pressKey(GLFW.GLFW_KEY_O);
+        context.getInput().pressKey(dev.aqua.client.module.KeybindManager.vrKey());
         ticks(25);
         check(on(mc -> world.visible() && !world.closing()), "Opened again, the windows are back");
         // Surroundings.
@@ -438,7 +440,7 @@ public final class SpatialSection extends Section {
         ticks(10);
         facing(0, 8);
         shot("vr_home_glass");
-        context.getInput().pressKey(GLFW.GLFW_KEY_O);
+        context.getInput().pressKey(dev.aqua.client.module.KeybindManager.vrKey());
         ticks(15);
         set("vr_mode", "look", "\"PANELS\"");
         context.runOnClient(mc -> Windows.closeAll(true));

@@ -352,6 +352,14 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 sp.getServer().runCommand("gamemode creative @a");
                 sp.getServer().runCommand("clear @a");
                 sp.getServer().runCommand("effect clear @a");
+                context.runOnClient(mc -> {
+                    if (mc.player.isDead()) {
+                        mc.player.requestRespawn();
+                    }
+                });
+                context.waitTicks(3);
+                sp.getServer().runCommand("effect give @a minecraft:instant_health 1 10");
+                sp.getServer().runCommand("effect give @a minecraft:saturation 1 20");
                 settings(context, installed);
                 context.waitTicks(5);
                 newSection(name, context, sp);
