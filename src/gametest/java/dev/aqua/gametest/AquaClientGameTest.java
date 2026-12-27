@@ -3134,7 +3134,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         org.joml.Vector3f off0 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(false));
         org.joml.Vector3f main0 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(true));
         context.getInput().pressKey(o -> Aqua.keybinds().inspect);
-        context.waitTicks(12);
+        // 0.9 s in: the first handle is all the way round and the second is moving. (At 0.6 s it only just begins to open.)
+        context.waitTicks(18);
         float open = context.computeOnClient(mc -> dev.aqua.client.module.visual.Animations.butterflyOpen());
         context.takeScreenshot("39_knife_inspect_butterfly");
         org.joml.Vector3f off1 = context.computeOnClient(mc -> Aqua.modules().get(A).lastItemPos(false));
