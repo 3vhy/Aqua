@@ -53,7 +53,7 @@ import java.util.Map;
  */
 public final class HudEditorScreen extends Screen {
     private static final float SNAP = 6f;
-    private static final String[] LEFT_COLUMN = {"watermark", "performance", "position", "clock", "memory", "network", "cps", "session_timer",
+    private static final String[] LEFT_COLUMN = {"watermark", "performance", "position", "clock", "memory", "speed", "network", "cps", "session_timer",
             "account", "keystrokes", "server_address"};
     private static final String[] RIGHT_COLUMN = {"module_list", "effects", "music_card"};
     private static final String[] TOP_CENTRE = {"status_bar", "compass", "island"};

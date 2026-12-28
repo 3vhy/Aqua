@@ -128,6 +128,7 @@ public final class Catalog {
         put("position", Icon.COMPASS, "Where you stand, and which way you look");
         put("network", Icon.WIFI, "How far away the server feels");
         put("clock", Icon.CLOCK, "The hour, in the corner of your eye");
+        put("speed", Icon.GAUGE, "How fast you are really going");
         put("memory", Icon.MEMORY, "How full Minecraft's memory is");
         put("region_map", Icon.GLOBE, "Which part of the world you stand in");
         put("keybinds", Icon.COMMAND, "Your bound modules and their keys");

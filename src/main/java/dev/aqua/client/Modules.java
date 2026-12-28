@@ -24,6 +24,7 @@ final class Modules {
         m.add(new AccountWidget());
         m.add(new PerformanceWidget());
         m.add(new MemoryWidget());
+        m.add(new dev.aqua.client.hud.widgets.SpeedWidget());
         m.add(new RegionMapWidget());
         m.add(new PositionWidget());
         m.add(new NetworkWidget());
