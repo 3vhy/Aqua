@@ -76,6 +76,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        PacketWakeup.start();
         Path gameDir = FabricLoader.getInstance().getGameDir();
         String state = System.getProperty("aqua.test.stateDir");
         Path stateDir = state != null ? Path.of(state) : gameDir;
