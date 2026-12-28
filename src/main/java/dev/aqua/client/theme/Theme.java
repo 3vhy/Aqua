@@ -5,17 +5,31 @@ import dev.aqua.client.render.Colors;
 /** Aqua colour palette. All colours are opaque ARGB; translucency is applied at use sites. */
 public record Theme(String name, int background, int panel, int elevated, int accent, int accent2, int text, int muted) {
 
-    /** The default: a neutral dark glass with a clear blue accent. */
+    /** Near-black glass with a violet tint and a violet to magenta accent (see {@code design.Tokens}): the default. */
+    public static final Theme LILAC = new Theme("Lilac", 0xFF05040A, 0xFF0C0717, 0xFF130926, 0xFFA208F8, 0xFFCE25F9, 0xFFF4F0FA, 0xFFA9A2B8);
+    public static final Theme ROSE = tinted("Rose", 0xFFF0268F, 0xFFFF6FB5);
+    public static final Theme CRIMSON = tinted("Crimson", 0xFFE3203F, 0xFFFF5C6C);
+    public static final Theme SUNSET = tinted("Sunset", 0xFFF5762A, 0xFFFFA45E);
+    public static final Theme GOLD = tinted("Gold", 0xFFE2A828, 0xFFFFD36B);
+    public static final Theme MINT = tinted("Mint", 0xFF27C97F, 0xFF7BEBB4);
+    public static final Theme AQUA = tinted("Aqua", 0xFF14B8C6, 0xFF66E6E8);
+    public static final Theme OCEAN = tinted("Ocean", 0xFF2F6BF0, 0xFF6C9BFF);
+    public static final Theme ICE = tinted("Ice", 0xFFA9BBE6, 0xFFDDE6FF);
+    public static final Theme MONO = tinted("Mono", 0xFFE6E8EE, 0xFFFFFFFF);
+    /** The neutral grey glass with a blue accent that Aqua 2.0 came with. */
     public static final Theme CRYSTAL = new Theme("Crystal", 0xFF111215, 0xFF1B1C21, 0xFF292B31, 0xFF2F8BFF, 0xFF6CB8FF, 0xFFF6F7F9, 0xFFB1B5BF);
-    /** The default until 2.0: near-black with a blue-purple tint and a violet accent (see {@code design.Tokens}). */
-    public static final Theme NEBULA = new Theme("Nebula", 0xFF05040A, 0xFF0C0717, 0xFF130926, 0xFFA208F8, 0xFFCE25F9, 0xFFF4F0FA, 0xFFA9A2B8);
-    public static final Theme AQUA = new Theme("Aqua", 0xFF101820, 0xFF18232D, 0xFF22323F, 0xFF52E4F2, 0xFFA8F3FF, 0xFFF2FAFC, 0xFF98ADB9);
-    public static final Theme MONO = new Theme("Mono", 0xFF111214, 0xFF1A1B1E, 0xFF26282C, 0xFFE6EAEE, 0xFFFFFFFF, 0xFFF4F5F6, 0xFF9A9EA6);
-    public static final Theme MINT = new Theme("Mint", 0xFF0F1813, 0xFF16231B, 0xFF213328, 0xFF5BE38C, 0xFFB6F5CC, 0xFFF1FBF4, 0xFF94B3A0);
     public static final Theme SAKURA = new Theme("Sakura", 0xFF160F14, 0xFF21161D, 0xFF2E1F29, 0xFFFF5FAE, 0xFFFFB8DA, 0xFFFDF2F7, 0xFFB79AAA);
     public static final Theme AMETHYST = new Theme("Amethyst", 0xFF120F1A, 0xFF1B1726, 0xFF272135, 0xFFB48CFF, 0xFFDCC9FF, 0xFFF6F2FF, 0xFFA69CBD);
     public static final Theme EMBER = new Theme("Ember", 0xFF17110E, 0xFF221915, 0xFF30231C, 0xFFFF8A4C, 0xFFFFC9A8, 0xFFFCF4EF, 0xFFB8A193);
-    public static final Theme[] PRESETS = {CRYSTAL, NEBULA, AQUA, MONO, MINT, SAKURA, AMETHYST, EMBER};
+    /** The accents offered as round swatches, in their order. */
+    public static final Theme[] ACCENTS = {LILAC, ROSE, CRIMSON, SUNSET, GOLD, MINT, AQUA, OCEAN, ICE, MONO};
+    public static final Theme[] PRESETS = {LILAC, ROSE, CRIMSON, SUNSET, GOLD, MINT, AQUA, OCEAN, ICE, MONO, CRYSTAL, SAKURA, AMETHYST, EMBER};
+
+    /** Near-black glass that takes a breath of its accent, as {@link #LILAC} does of violet. */
+    public static Theme tinted(String name, int accent, int accent2) {
+        return new Theme(name, Colors.lerp(0xFF060508, accent, 0.025f), Colors.lerp(0xFF0B090F, accent, 0.045f), Colors.lerp(0xFF14111A, accent, 0.075f),
+                accent, accent2, Colors.lerp(0xFFFFFFFF, accent, 0.05f), Colors.lerp(0xFFA8A6B2, accent, 0.10f));
+    }
 
     /** Window / large surface colour with the client's standard translucency. */
     public int windowBg(float opacity) {

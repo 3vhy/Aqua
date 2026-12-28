@@ -17,9 +17,26 @@ final class Groups {
     }
 
     private final Map<String, Float> heights = new HashMap<>();
+    /** On a panel the rows lie straight on its glass, under a small label. */
+    private final boolean bare;
+
+    Groups() {
+        this(false);
+    }
+
+    Groups(boolean bare) {
+        this.bare = bare;
+    }
 
     /** Draws one group; returns its bottom. {@code pad} is the space above and below the body. */
     float draw(Gui g, String key, @Nullable String title, float x, float y, float w, float pad, Body body) {
+        if (bare) {
+            if (title != null) {
+                dev.aqua.client.design.Paint.sectionLabel(g.ctx, title, x, y + 7, g.alpha);
+                y += 20;
+            }
+            return body.draw(g, x, y + pad, w) + pad;
+        }
         if (title != null) {
             Skin.heading(g.ctx, title, x + 4, y, g.alpha);
             y += 24;

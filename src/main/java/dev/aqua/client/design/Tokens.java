@@ -8,7 +8,7 @@ import dev.aqua.client.theme.Theme;
  * Aqua's design tokens: every colour, radius and size the interface uses, in one place. Sizes are
  * logical pixels of a 1920x1080 layout (see {@link Logical}).
  *
- * <p>Surfaces and text come from the chosen theme (the Nebula theme is exactly the values
+ * <p>Surfaces and text come from the chosen theme (the Lilac theme is exactly the values
  * below). Everything accent-coloured, the gradient, glows, active pills, toggles, slider fills and
  * icon tiles, follows the single accent colour the player picks, so changing one colour recolours
  * the menus, the HUD and the world effects together.
@@ -16,7 +16,7 @@ import dev.aqua.client.theme.Theme;
 public final class Tokens {
     private Tokens() {}
 
-    // ------------------------------------------------------------------ fixed values (Nebula)
+    // ------------------------------------------------------------------ fixed values (Lilac)
 
     public static final int BG_BASE = 0xFF05040A;
     public static final int BG_PANEL = 0xFF0C0717;
@@ -45,7 +45,7 @@ public final class Tokens {
 
     /** Accent presets offered by the colour picker and the Settings page (default first). */
     public static final int[] ACCENT_PRESETS = {
-            0xFF2F8BFF, 0xFFA208F8, 0xFF5B2EFF, 0xFFE040FB, 0xFFFF5FA2, 0xFFFF4D5E, 0xFFFF9F2E, 0xFF34C773, 0xFF35C2FF, 0xFFFFFFFF
+            0xFFA208F8, 0xFFF0268F, 0xFFE3203F, 0xFFF5762A, 0xFFE2A828, 0xFF27C97F, 0xFF14B8C6, 0xFF2F6BF0, 0xFFA9BBE6, 0xFFE6E8EE
     };
 
     // ------------------------------------------------------------------ shape and spacing (logical px)
@@ -72,7 +72,7 @@ public final class Tokens {
     }
 
     private static boolean nebulaSurfaces(Theme t) {
-        return t.background() == Theme.NEBULA.background() && t.elevated() == Theme.NEBULA.elevated();
+        return t.background() == Theme.LILAC.background() && t.elevated() == Theme.LILAC.elevated();
     }
 
     public static int bgBase() {
@@ -102,10 +102,10 @@ public final class Tokens {
 
     public static int textMuted() {
         Theme t = theme();
-        return t.muted() == Theme.NEBULA.muted() && nebulaSurfaces(t) ? TEXT_MUTED : Colors.lerp(t.muted(), t.background(), 0.35f);
+        return t.muted() == Theme.LILAC.muted() && nebulaSurfaces(t) ? TEXT_MUTED : Colors.lerp(t.muted(), t.background(), 0.35f);
     }
 
-    /** True while the violet Nebula surfaces are in use (their hand-picked fixed colours apply). */
+    /** True while the violet Lilac surfaces are in use (their hand-picked fixed colours apply). */
     public static boolean violet() {
         return nebulaSurfaces(theme());
     }
@@ -151,11 +151,10 @@ public final class Tokens {
     }
 
     /**
-     * The accent at a glow's strength (35%..50% alpha is the usual range). Nebula glows like neon; every
-     * other theme keeps to a soft halo.
+     * The accent at a glow's strength (35%..50% alpha is the usual range).
      */
     public static int glow(float alpha) {
-        return Colors.withAlpha(accent(), violet() ? alpha : alpha * 0.45f);
+        return Colors.withAlpha(accent(), alpha);
     }
 
     private static void refresh() {

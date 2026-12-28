@@ -47,7 +47,7 @@ final class MusicPanel {
         boolean wide = w >= 520;
         float cs = wide ? 188 : Math.min(220, w - 40);
         float h = wide ? cs + 32 : cs + 218;
-        Skin.card(ctx, x, y, w, h, 20, 0, 0.8f, Tab.MUSIC.bottom, a);
+        Skin.card(ctx, x, y, w, h, 20, 0, 0.8f, Tokens.accent(), a);
         float cx = wide ? x + 16 : x + (w - cs) / 2f;
         cover(ctx, on && tr != null ? mp.cover() : null, cx, y + 16, cs, a);
         float tx = wide ? cx + cs + 26 : x + 20;
@@ -119,7 +119,7 @@ final class MusicPanel {
             R2D.texture(ctx, cover, x, y, s, s, Colors.withAlpha(0xFFFFFF, a));
             return;
         }
-        Paint.gradientV(ctx, x, y, s, s, 16, Colors.withAlpha(Tab.MUSIC.top, a), Colors.withAlpha(Tab.MUSIC.bottom, a));
+        Paint.gradientV(ctx, x, y, s, s, 16, Colors.withAlpha(Tokens.accent(), a), Colors.withAlpha(Tokens.gradientStart(), a));
         R2D.pushClip(ctx, x, y, s, s);
         Paint.radial(ctx, x + s * 0.8f, y + s * 0.12f, s * 0.7f, Colors.withAlpha(0xFFFFFFFF, 0.28f * a));
         R2D.popClip(ctx);
@@ -195,7 +195,7 @@ final class MusicPanel {
                 if (cur || hov > 0.01f) {
                     Paint.fill(ctx, x + 5, y + 3, w - 10, rowH - 6, 9, cur ? Colors.withAlpha(Tokens.accent(), 0.26f * a) : Colors.withAlpha(0xFFFFFFFF, 0.06f * hov * a));
                 }
-                Skin.tile(ctx, cur && mp.isPlaying() ? Icon.PLAY : Icon.NOTE, x + 13, y + 9, 28, cur ? Tab.MUSIC.top : 0xFF8D93A1, cur ? Tab.MUSIC.bottom : 0xFF5C626F, a);
+                Skin.tile(ctx, cur && mp.isPlaying() ? Icon.PLAY : Icon.NOTE, x + 13, y + 9, 28, a);
                 String time = !tk.supported() ? "Unsupported" : (tk.durationMs() > 0 ? Session.format(tk.durationMs()) : "");
                 float rw = Type.BODY.width(time) + 14;
                 Type.BODY.drawRight(ctx, time, x + w - 14, y + rowH / 2f, Colors.withAlpha(tk.supported() ? Tokens.textSecondary() : 0xFFFFB547, a));

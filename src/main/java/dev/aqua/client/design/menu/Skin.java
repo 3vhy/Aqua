@@ -44,6 +44,21 @@ final class Skin {
         glass(ctx, x, y, w, h, r, a, 0.26f, 0.55f);
     }
 
+    /** A settings panel: glass so deep that the page under it is only a glimmer. */
+    static void panel(DrawContext ctx, float x, float y, float w, float h, float r, float a) {
+        if (a <= 0.003f) {
+            return;
+        }
+        Paint.shadow(ctx, x, y, w, h, r, 60, 22, 0.55f * a);
+        int base = Tokens.bgPanel();
+        if (Aqua.ui().glass()) {
+            R2D.glass(ctx, x, y, w, h, r, R2D.ALL, 0.22f, Colors.fade(WHITE, a), Colors.withAlpha(base, a));
+        }
+        float t = Aqua.ui().glass() ? 0.80f : 0.985f;
+        Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(base, Tokens.accent(), 0.10f), t * a), Colors.withAlpha(Colors.lerp(base, Tokens.accent(), 0.03f), (t + 0.06f) * a));
+        Paint.borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(Colors.lerp(WHITE, Tokens.accent(), 0.25f), 0.34f * a), Colors.withAlpha(WHITE, 0.09f * a));
+    }
+
     /** Lists and dialogs that float over other content: nearly solid, because text lies under them. */
     static void popup(DrawContext ctx, float x, float y, float w, float h, float r, float a) {
         Paint.shadow(ctx, x, y, w, h, r, 34, 12, 0.45f * a);
@@ -78,12 +93,6 @@ final class Skin {
         Paint.borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(WHITE, light * a), Colors.withAlpha(WHITE, light * 0.32f * a));
     }
 
-    /** The sidebar: a second sheet of glass resting on the window. */
-    static void sidebar(DrawContext ctx, float x, float y, float w, float h, float r, float a) {
-        Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(WHITE, 0.085f * a), Colors.withAlpha(WHITE, 0.045f * a));
-        Paint.borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(WHITE, 0.17f * a), Colors.withAlpha(WHITE, 0.05f * a));
-    }
-
     /** The ground of a grouped inset list. */
     static void group(DrawContext ctx, float x, float y, float w, float h, float a) {
         Paint.fill(ctx, x, y, w, h, GROUP_R, Colors.withAlpha(WHITE, 0.055f * a));
@@ -105,29 +114,18 @@ final class Skin {
 
     // ------------------------------------------------------------------ icons
 
-    /** A coloured rounded icon tile, as an app or a settings section has. */
-    static void tile(DrawContext ctx, Icon icon, float x, float y, float size, int top, int bottom, float a) {
-        float r = size * 0.27f;
-        Paint.gradientV(ctx, x, y, size, size, r, Colors.withAlpha(top, a), Colors.withAlpha(bottom, a));
-        Paint.borderV(ctx, x, y, size, size, r, Math.max(0.7f, size / 44f), Colors.withAlpha(WHITE, 0.40f * a), Colors.withAlpha(WHITE, 0.05f * a));
-        float is = size * 0.60f;
-        Paint.icon(ctx, icon, x + (size - is) / 2f, y + (size - is) / 2f, is, Colors.withAlpha(WHITE, a));
+    /** A quiet icon tile of glass. */
+    static void tile(DrawContext ctx, Icon icon, float x, float y, float size, float a) {
+        float r = size * 0.29f;
+        Paint.fill(ctx, x, y, size, size, r, Colors.withAlpha(WHITE, 0.075f * a));
+        Paint.borderV(ctx, x, y, size, size, r, 1f, Colors.withAlpha(WHITE, 0.14f * a), Colors.withAlpha(WHITE, 0.05f * a));
+        float is = size * 0.54f;
+        Paint.icon(ctx, icon, x + (size - is) / 2f, y + (size - is) / 2f, is, Colors.withAlpha(Colors.lerp(Tokens.textSecondary(), Tokens.textPrimary(), 0.35f), a));
     }
 
-    /** A module's tile: grey glass while off, its category's colours while on. */
-    static void moduleTile(DrawContext ctx, Icon icon, float x, float y, float size, int top, int bottom, float on, float a) {
-        float r = size * 0.27f;
-        float is = size * 0.56f;
-        if (on < 0.997f) {
-            float o = (1f - on) * a;
-            Paint.fill(ctx, x, y, size, size, r, Colors.withAlpha(WHITE, 0.09f * o));
-            Paint.borderV(ctx, x, y, size, size, r, 1f, Colors.withAlpha(WHITE, 0.14f * o), Colors.withAlpha(WHITE, 0.05f * o));
-        }
-        if (on > 0.003f) {
-            Paint.gradientV(ctx, x, y, size, size, r, Colors.withAlpha(top, on * a), Colors.withAlpha(bottom, on * a));
-            Paint.borderV(ctx, x, y, size, size, r, 1f, Colors.withAlpha(WHITE, 0.40f * on * a), Colors.withAlpha(WHITE, 0.05f * on * a));
-        }
-        Paint.icon(ctx, icon, x + (size - is) / 2f, y + (size - is) / 2f, is, Colors.withAlpha(Colors.lerp(Tokens.textSecondary(), WHITE, on), a));
+    /** A module's tile: grey glass while off, the lit accent while on. */
+    static void moduleTile(DrawContext ctx, Icon icon, float x, float y, float size, float on, float a) {
+        Paint.iconTile(ctx, icon, x, y, size, on, a);
     }
 
     // ------------------------------------------------------------------ text
@@ -139,10 +137,12 @@ final class Skin {
 
     // ------------------------------------------------------------------ controls
 
+    static final float SEGMENT_H = 34;
+
     static float segmentedWidth(String[] labels) {
-        float w = 4;
+        float w = 6;
         for (String l : labels) {
-            w += Type.BODY_MEDIUM.width(l) + 24;
+            w += Type.BODY_MEDIUM.width(l) + 28;
         }
         return w;
     }
@@ -151,29 +151,30 @@ final class Skin {
     static int segmented(Gui g, String id, float x, float cy, float w, String[] labels, int index) {
         DrawContext ctx = g.ctx;
         float a = g.alpha;
-        float h = 28;
+        float h = SEGMENT_H;
         float y = cy - h / 2f;
-        Paint.fill(ctx, x, y, w, h, 9, Colors.withAlpha(BLACK, 0.20f * a));
-        Paint.borderV(ctx, x, y, w, h, 9, 1f, Colors.withAlpha(BLACK, 0.16f * a), Colors.withAlpha(WHITE, 0.10f * a));
-        float natural = segmentedWidth(labels) - 4;
-        float spare = (w - 4 - natural) / labels.length;
+        Paint.gradientV(ctx, x, y, w, h, h / 2f, Colors.withAlpha(WHITE, 0.085f * a), Colors.withAlpha(WHITE, 0.06f * a));
+        Paint.borderV(ctx, x, y, w, h, h / 2f, 1f, Colors.withAlpha(WHITE, 0.13f * a), Colors.withAlpha(WHITE, 0.07f * a));
+        float natural = segmentedWidth(labels) - 6;
+        float spare = (w - 6 - natural) / labels.length;
         float[] left = new float[labels.length + 1];
-        left[0] = x + 2;
+        left[0] = x + 3;
         for (int i = 0; i < labels.length; i++) {
-            left[i + 1] = left[i] + Type.BODY_MEDIUM.width(labels[i]) + 24 + spare;
+            left[i + 1] = left[i] + Type.BODY_MEDIUM.width(labels[i]) + 28 + spare;
         }
         int shown = Math.max(0, Math.min(labels.length - 1, index));
         float px = g.spring(id + "#x", left[shown] - x, Motion.SNAPPY).target(left[shown] - x).get() + x;
         float pw = g.spring(id + "#w", left[shown + 1] - left[shown], Motion.SNAPPY).target(left[shown + 1] - left[shown]).get();
-        Paint.shadow(ctx, px, y + 2, pw, h - 4, 7, 5, 1, 0.25f * a);
-        Paint.gradientV(ctx, px, y + 2, pw, h - 4, 7, Colors.withAlpha(WHITE, 0.24f * a), Colors.withAlpha(WHITE, 0.17f * a));
+        Paint.glow(ctx, px, y + 3, pw, h - 6, (h - 6) / 2f, 9, Tokens.glow(0.30f * a));
+        Paint.gradientH(ctx, px, y + 3, pw, h - 6, (h - 6) / 2f, Colors.withAlpha(Tokens.gradientEnd(), a), Colors.withAlpha(Tokens.gradientStart(), a));
+        Paint.borderV(ctx, px, y + 3, pw, h - 6, (h - 6) / 2f, 1f, Colors.withAlpha(WHITE, 0.30f * a), Colors.withAlpha(WHITE, 0.08f * a));
         int out = index;
         for (int i = 0; i < labels.length; i++) {
             float lw = left[i + 1] - left[i];
             boolean over = g.hover(left[i], y, lw, h);
             g.place(id + "#" + i, left[i], y, lw, h);
             Type.BODY_MEDIUM.drawCentered(ctx, Type.BODY_MEDIUM.fit(labels[i], lw - 6), left[i] + lw / 2f, cy,
-                    Colors.withAlpha(i == shown || over ? Tokens.textPrimary() : Tokens.textSecondary(), a));
+                    Colors.withAlpha(i == shown ? Tokens.onAccent() : over ? Tokens.textPrimary() : Tokens.textSecondary(), a));
             if (g.click(left[i], y, lw, h) && i != index) {
                 UiSounds.click(1.05f);
                 out = i;
@@ -237,6 +238,6 @@ final class Skin {
         }
         float th = Math.max(34, h * h / content);
         float ty = y + (h - th) * Math.max(0f, Math.min(1f, scroll / max));
-        Paint.fill(ctx, x, ty, 5, th, 2.5f, Colors.withAlpha(WHITE, 0.26f * a));
+        Paint.fill(ctx, x, ty, 3.5f, th, 1.75f, Colors.withAlpha(WHITE, 0.24f * a));
     }
 }

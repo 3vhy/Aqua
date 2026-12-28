@@ -2,13 +2,13 @@ package dev.aqua.client.module;
 
 import dev.aqua.client.render.Icon;
 
-/** The menu's module categories, in the order of the sidebar. */
+/** The menu's module categories, in the order of the ring. */
 public enum Category {
-    RENDER("Render", "See the world in a different light", Icon.EYE),
+    RENDER("Render", "The world, in your own light", Icon.EYE),
     PLAYER("Player", "Your hands, your moves, your look", Icon.USER),
     UTILITY("Utility", "Small comforts that stay out of the way", Icon.WRENCH),
-    HUD("HUD", "Everything worth a glance", Icon.GRID),
-    COSMETICS("Cosmetics", "Wear a little light", Icon.SPARKLES),
+    HUD("HUD", "All you need, at a glance", Icon.GRID),
+    COSMETICS("Cosmetics", "What you wear, and how it moves", Icon.SPARKLES),
     PHONE("Phone & VR", "Apps, web, calls and spatial windows", Icon.PHONE),
     DONUT("Donut SMP", "Auctions, shop, payments and gambling", Icon.DONUT),
     TRAPPING("Trapping", "Trap status, targets, minecarts and arrows", Icon.CROSSHAIR),

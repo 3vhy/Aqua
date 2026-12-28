@@ -86,7 +86,6 @@ final class ProfilePage implements Page {
                 {Stats.words(Stats.longestMs()), "Longest session"}, {on + " of " + Aqua.modules().all().size(), "Modules on"},
                 {String.valueOf(Friends.all().size() + Social.friends().size()), "Friends"}};
         Icon[] icons = {Icon.TIMER, Icon.CLOCK, Icon.PLAY, Icon.STAR, Icon.GRID, Icon.HEART};
-        Tab[] tones = {Tab.HUD, Tab.PROFILE, Tab.PLAYER, Tab.UTILITY, Tab.RENDER, Tab.FRIENDS};
         int cols = w >= 380 ? 3 : 2;
         float gap = 10;
         float cw = (w - gap * (cols - 1)) / cols;
@@ -96,7 +95,7 @@ final class ProfilePage implements Page {
             float cy = y + (i / cols) * (h + gap);
             Skin.card(g.ctx, cx, cy, cw, h, 14, 0, 0, 0, a);
             Type.SECTION_TITLE.draw(g.ctx, Type.SECTION_TITLE.fit(tiles[i][0], cw - 24), cx + 13, cy + 33, Colors.withAlpha(Tokens.textPrimary(), a));
-            Paint.icon(g.ctx, icons[i], cx + 13, cy + 13, 13, Colors.withAlpha(tones[i].top, a));
+            Paint.icon(g.ctx, icons[i], cx + 13, cy + 13, 13, Colors.withAlpha(Tokens.accent(), a));
             Type.BODY.draw(g.ctx, Type.BODY.fit(tiles[i][1], cw - 42), cx + 32, cy + 12, Colors.withAlpha(Tokens.textSecondary(), a));
         }
         return y + (tiles.length + cols - 1) / cols * (h + gap) - gap;
@@ -162,7 +161,7 @@ final class ProfilePage implements Page {
         });
         float right = groups.draw(g, "stars", "Starred", two ? x + cw + 18 : x, two ? y : left + Groups.GAP, cw, 4, (gg, px, py, pw) -> {
             if (stars.isEmpty()) {
-                return empty(gg, "Star a module on its page to keep it here", px, py, pw);
+                return empty(gg, "Star a module in its settings to keep it here", px, py, pw);
             }
             for (Module m : stars) {
                 py = module(gg, "star.", m, px, py, pw, null, -1);
@@ -190,7 +189,7 @@ final class ProfilePage implements Page {
         if (hov > 0.01f) {
             Paint.fill(ctx, x - 8, y + 2, w + 16, h - 4, 10, Colors.withAlpha(0xFFFFFFFF, 0.06f * hov * a));
         }
-        Skin.tile(ctx, Catalog.icon(m), x, y + 9, 30, t != null ? t.top : Tokens.accent(), t != null ? t.bottom : Tokens.accent(), a);
+        Skin.tile(ctx, Catalog.icon(m), x, y + 9, 30, a);
         float right = 0;
         if (value != null) {
             right = Type.BODY.width(value) + 10;
@@ -204,7 +203,7 @@ final class ProfilePage implements Page {
         Type.ROW.drawMid(ctx, Type.ROW.fit(m.name(), w - 42 - right), x + 42, y + (share >= 0 ? 17 : h / 2f), Colors.withAlpha(Tokens.textPrimary(), a));
         if (share >= 0) {
             Paint.fill(ctx, x + 42, y + 32, w - 42, 4, 2, Colors.withAlpha(0xFFFFFFFF, 0.08f * a));
-            Paint.fill(ctx, x + 42, y + 32, Math.max(4, (w - 42) * share), 4, 2, Colors.withAlpha(t != null ? t.top : Tokens.accent(), a));
+            Paint.fill(ctx, x + 42, y + 32, Math.max(4, (w - 42) * share), 4, 2, Colors.withAlpha(Tokens.accent(), a));
         }
         if (g.click(x - 8, y, w + 16, h)) {
             UiSounds.click(1.05f);

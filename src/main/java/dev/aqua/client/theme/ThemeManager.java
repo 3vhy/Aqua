@@ -7,7 +7,10 @@ import dev.aqua.client.render.Colors;
 /** Holds the active palette (a preset or a user-defined custom palette). */
 public final class ThemeManager {
     /** The theme new installs and resets start with. */
-    public static final Theme DEFAULT = Theme.CRYSTAL;
+    public static final Theme DEFAULT = Theme.LILAC;
+
+    /** Counts the times the default look changed: a config that still has the old default moves on to the new one, once. */
+    private static final int LOOK = 3;
 
     private String presetName = DEFAULT.name();
     private Theme custom = DEFAULT.withName("Custom");
@@ -89,6 +92,7 @@ public final class ThemeManager {
     public JsonObject toJson() {
         JsonObject o = new JsonObject();
         o.addProperty("preset", presetName);
+        o.addProperty("look", LOOK);
         JsonObject c = new JsonObject();
         c.addProperty("background", Colors.hex(custom.background(), false));
         c.addProperty("panel", Colors.hex(custom.panel(), false));
@@ -115,7 +119,7 @@ public final class ThemeManager {
                         col(c, "accent", d.accent()), col(c, "accent2", d.accent2()), col(c, "text", d.text()), col(c, "muted", d.muted()));
             }
             if (o.has("preset")) {
-                String p = o.get("preset").getAsString();
+                String p = current(o.get("preset").getAsString(), o.has("look") ? o.get("look").getAsInt() : 0);
                 presetName = DEFAULT.name();
                 active = DEFAULT;
                 if ("Custom".equals(p)) {
@@ -133,6 +137,14 @@ public final class ThemeManager {
         } catch (Exception e) {
             reset();
         }
+    }
+
+    /** Today's name for a preset saved by an earlier version. */
+    public static String current(String preset, int look) {
+        if (preset.equals("Nebula") || look < LOOK && preset.equals("Crystal")) {
+            return Theme.LILAC.name();
+        }
+        return preset;
     }
 
     private static int col(JsonObject o, String key, int def) {

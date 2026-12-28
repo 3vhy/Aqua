@@ -103,7 +103,7 @@ final class ControlCentre {
                 continue;
             }
             Tab t = Tab.of(m.category());
-            if (round(g, "cc.m." + id, Catalog.icon(m), x + 12, ry, 36, m.isEnabled(), t != null ? t.bottom : Tokens.accent(), null)) {
+            if (round(g, "cc.m." + id, Catalog.icon(m), x + 12, ry, 36, m.isEnabled(), Tokens.accent(), null)) {
                 ModulesPage.toggle(m);
             }
             Type.BODY_MEDIUM.draw(ctx, Type.BODY_MEDIUM.fit(m.name(), half - 68), x + 58, ry + 3, Colors.withAlpha(Tokens.textPrimary(), a));
@@ -204,7 +204,7 @@ final class ControlCentre {
         if (cover != null) {
             R2D.texture(ctx, cover, x + 12, y + 12, cs, cs, Colors.withAlpha(0xFFFFFF, a));
         } else {
-            Skin.tile(ctx, Icon.NOTE, x + 12, y + 12, cs, Tab.MUSIC.top, Tab.MUSIC.bottom, a);
+            Skin.tile(ctx, Icon.NOTE, x + 12, y + 12, cs, a);
         }
         String title = tr != null ? tr.title() : "Not playing";
         String sub = tr != null ? (tr.artist().isEmpty() ? "Unknown artist" : tr.artist()) : "Open Music";
@@ -226,7 +226,7 @@ final class ControlCentre {
         if (g.click(x, y, w, h - 48)) {
             UiSounds.click(1.05f);
             close();
-            menu.openApp(Tab.MUSIC);
+            menu.openTab(Tab.MUSIC);
         }
     }
 
@@ -266,7 +266,7 @@ final class ControlCentre {
                 close();
                 menu.openSettings(m);
             }
-            if (round(g, "cc.star." + m.id(), Catalog.icon(m), ix, iy, 40, m.isEnabled(), t != null ? t.bottom : Tokens.accent(),
+            if (round(g, "cc.star." + m.id(), Catalog.icon(m), ix, iy, 40, m.isEnabled(), Tokens.accent(),
                     Type.HINT.fit(m.name(), step - 4))) {
                 ModulesPage.toggle(m);
             }

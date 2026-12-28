@@ -77,7 +77,7 @@ final class FriendsPage implements Page {
         boolean on = st != Social.State.OFF;
         // You: name, number, and the network's switch.
         float h = 92;
-        Skin.card(ctx, x, y, w, h, 18, 0, on ? 0.8f : 0, Tab.FRIENDS.top, a);
+        Skin.card(ctx, x, y, w, h, 18, 0, on ? 0.8f : 0, Tokens.accent(), a);
         Avatar.draw(ctx, x + 46, y + h / 2f, 56, a);
         int dot = switch (st) {
             case ONLINE -> Friends.COLOR;
@@ -254,7 +254,7 @@ final class FriendsPage implements Page {
         Icon[] icons = {Icon.GLOBE, Icon.SERVER, Icon.CHAT};
         return groups.draw(g, "about", "What it gives you", x, y, w, 6, (gg, px, py, pw) -> {
             for (int i = 0; i < lines.length; i++) {
-                Skin.tile(gg.ctx, icons[i], px, py + 9, 34, Tab.FRIENDS.top, Tab.FRIENDS.bottom, gg.alpha);
+                Skin.tile(gg.ctx, icons[i], px, py + 9, 34, gg.alpha);
                 Type.ROW.draw(gg.ctx, Type.ROW.fit(lines[i][0], pw - 50), px + 48, py + 8, Colors.withAlpha(Tokens.textPrimary(), gg.alpha));
                 Type.BODY.draw(gg.ctx, Type.BODY.fit(lines[i][1], pw - 50), px + 48, py + 28, Colors.withAlpha(Tokens.textSecondary(), gg.alpha));
                 py += 52;

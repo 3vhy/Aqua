@@ -30,7 +30,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * One module, opened over its page: a header with its icon, name and switch, a live 3D preview for
+ * One module, opened over its page in a {@link Panel}: its switch, a live 3D preview for
  * looks worn by the player, a picture grid where the module has styles, its settings in grouped lists,
  * and what every module has (module list, toggle message, pause menu, key, copy, paste and reset).
  */
@@ -40,13 +40,13 @@ final class ModulePage implements Page {
             "cape/style", "kill_effects/effect", "custom_sky/mode");
     /** Modules whose look shows on the player model in the preview. */
     private static final Set<String> PREVIEW = Set.of("character_skin", "wings", "hats", "cape", "halo", "glass", "pharaoh_headdress");
-    private static final float MAX_W = 700;
+    private static final float MAX_W = 760;
 
     final Module module;
     private final MenuScreen menu;
     private final String pre;
     private final Rows rows;
-    private final Groups groups = new Groups();
+    private final Groups groups = new Groups(true);
     private final Turntable table;
     private long resetConfirm;
     @Nullable private String focusSetting;
@@ -93,19 +93,6 @@ final class ModulePage implements Page {
         float s = scrollTo;
         scrollTo = -1;
         return s;
-    }
-
-    @Override
-    public float toolbar(Gui g, float right, float cy) {
-        boolean starred = Aqua.ui().isStarred(module.id());
-        if (Skin.toolButton(g, pre + "tool.star", right - 30, cy, Icon.STAR, starred ? "Take it off the pause menu and Control Centre"
-                : "Put it on the pause menu and in Control Centre", starred)) {
-            Aqua.ui().toggleStar(module.id());
-        }
-        if (starred) {
-            Paint.circle(g.ctx, right - 5, cy + 9, 2.4f, Colors.withAlpha(Tokens.accent(), g.alpha));
-        }
-        return right - 34;
     }
 
     // ------------------------------------------------------------------ content
@@ -162,37 +149,26 @@ final class ModulePage implements Page {
         return y;
     }
 
+    /** The switch, and what the module does in full. */
     private float header(Gui g, float x, float y, float w, float a) {
         DrawContext ctx = g.ctx;
-        Tab place = Tab.of(module.category());
-        int top = place != null ? place.top : Tokens.gradientEnd();
-        int bottom = place != null ? place.bottom : Tokens.gradientStart();
-        List<String> lines = Rows.wrap(Type.BODY, module.description(), w - 40);
-        String handled = module.handledBy();
-        float h = 100 + lines.size() * 16 + (handled != null ? 26 : 0);
-        float on = Math.max(0f, Math.min(1f, g.onSpring(pre + "tile", module.isEnabled())));
-        Skin.card(ctx, x, y, w, h, 18, 0, on, top, a);
-        float tile = 56;
-        Skin.moduleTile(ctx, Catalog.icon(module), x + 20, y + 20, tile, top, bottom, on, a);
-        float tx = x + 20 + tile + 16;
-        float sw = 50;
-        float tw = x + w - 20 - sw - 16 - tx;
-        Type.SECTION_TITLE.draw(ctx, Type.SECTION_TITLE.fit(module.name(), tw), tx, y + 24, Colors.withAlpha(Tokens.textPrimary(), a));
-        Type.BODY.draw(ctx, Type.BODY.fit(Catalog.line(module), tw), tx, y + 51, Colors.withAlpha(Tokens.textSecondary(), a));
-        if (Switch.draw(g, pre + "enabled", x + w - 20 - sw, y + 34, sw, 28, module.isEnabled())) {
+        float b = rows.row(g, x, y, w, w - 80, "Enabled", "Turn " + module.name() + " on or off", false, a);
+        if (Switch.draw(g, pre + "enabled", x + w - 46, y + Rows.ROW / 2f - 13, 46, 26, module.isEnabled())) {
             ModulesPage.toggle(module);
         }
-        float ly = y + 88;
-        for (String line : lines) {
-            Type.BODY.draw(ctx, line, x + 20, ly, Colors.withAlpha(Tokens.textSecondary(), a));
-            ly += 16;
+        y = b + 12;
+        for (String line : Rows.wrap(Type.BODY, module.description(), w)) {
+            Type.BODY.draw(ctx, line, x, y, Colors.withAlpha(Tokens.textSecondary(), a));
+            y += 17;
         }
+        String handled = module.handledBy();
         if (handled != null) {
-            Paint.icon(ctx, Icon.INFO, x + 20, ly + 7, 13, Colors.withAlpha(0xFFFFB547, a));
-            Type.BODY_MEDIUM.draw(ctx, Type.BODY_MEDIUM.fit(handled + " is installed and already does this", w - 60), x + 40, ly + 6,
+            Paint.icon(ctx, Icon.INFO, x, y + 7, 13, Colors.withAlpha(0xFFFFB547, a));
+            Type.BODY_MEDIUM.draw(ctx, Type.BODY_MEDIUM.fit(handled + " is installed and already does this", w - 30), x + 20, y + 6,
                     Colors.withAlpha(0xFFFFC978, a));
+            y += 26;
         }
-        return y + h;
+        return y;
     }
 
     // ------------------------------------------------------------------ module options

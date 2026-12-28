@@ -354,8 +354,7 @@ final class KeysPage implements Page {
         }
         Tab t = Tab.of(m.category());
         float b = rows.row(g, x + 38, y, w - 38, m.name(), conf.isEmpty() ? null : "Also: " + String.join(", ", conf), false, g.alpha);
-        Skin.moduleTile(g.ctx, Catalog.icon(m), x, b - Rows.ROW / 2f - 13, 26, t != null ? t.top : Tokens.accent(), t != null ? t.bottom : Tokens.accent(),
-                m.isEnabled() ? 1 : 0, g.alpha);
+        Skin.moduleTile(g.ctx, Catalog.icon(m), x, b - Rows.ROW / 2f - 13, 26, m.isEnabled() ? 1 : 0, g.alpha);
         Controls.moduleKey(g, "keys.km." + m.id(), x + w, b - Rows.ROW / 2f, m);
         return b;
     }

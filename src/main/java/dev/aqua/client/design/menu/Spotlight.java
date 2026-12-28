@@ -87,7 +87,7 @@ final class Spotlight {
         boolean glass = Aqua.ui().glass();
         out.add(new Action(glass ? "Use the solid look" : "Use the glass look", glass ? "No blur, for slower computers" : "See the world through the menu", Icon.DROP,
                 () -> Aqua.ui().style.set(glass ? UiSettings.Style.SOLID : UiSettings.Style.GLASS)));
-        out.add(new Action("Reset window positions", "Every window back to its first place", Icon.RESET, menu::resetWindows));
+        out.add(new Action("Back to the orbit", "Every place, around Aqua", Icon.ORBIT, menu::showOrbit));
         for (String p : Aqua.config().profiles()) {
             if (!p.equals(Aqua.config().activeProfile())) {
                 out.add(new Action("Load config " + p, "Switches every module to it", Icon.LAYERS, () -> {
@@ -289,7 +289,7 @@ final class Spotlight {
         if (closing) {
             g.blocked = true;
         }
-        Skin.window(ctx, px, py, pw, fh + listH, 24, a, 1f);
+        Skin.panel(ctx, px, py, pw, fh + listH, 26, a);
         Paint.icon(ctx, Icon.SEARCH, px + 20, py + fh / 2f - 10, 20, Colors.withAlpha(Tokens.textSecondary(), a));
         if (!closing) {
             handleKeys(g);
@@ -417,14 +417,14 @@ final class Spotlight {
         float right = x + w - 14;
         boolean handled = false;
         if (r.action() != null) {
-            Skin.tile(ctx, r.action().icon(), x + 8, y + 8, tile, 0xFF9DA3AF, 0xFF5C626F, a);
+            Skin.tile(ctx, r.action().icon(), x + 8, y + 8, tile, a);
             Type.ROW.draw(ctx, Type.ROW.fit(r.action().name(), w - 100), x + 8 + tile + 14, y + 7, Colors.withAlpha(Tokens.textPrimary(), a));
             Type.BODY.draw(ctx, Type.BODY.fit(r.action().line(), w - 100), x + 8 + tile + 14, y + 26, Colors.withAlpha(Tokens.textSecondary(), a));
             if (index == selected) {
                 Type.HINT.drawRight(ctx, "Enter", right, y + h / 2f, Colors.withAlpha(Tokens.textMuted(), a));
             }
         } else if (r.tab() != null) {
-            Skin.tile(ctx, r.tab().icon, x + 8, y + 8, tile, r.tab().top, r.tab().bottom, a);
+            Skin.tile(ctx, r.tab().icon, x + 8, y + 8, tile, a);
             Type.ROW.draw(ctx, r.tab().label, x + 8 + tile + 14, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
             Type.BODY.draw(ctx, r.tab().tagline, x + 8 + tile + 14, y + 27, Colors.withAlpha(Tokens.textSecondary(), a));
             Paint.icon(ctx, Icon.CHEVRON_RIGHT, right - 12, y + h / 2f - 6, 12, Colors.withAlpha(Tokens.textMuted(), a));
@@ -432,7 +432,7 @@ final class Spotlight {
             Module m = r.module();
             float on = Math.max(0f, Math.min(1f, g.onSpring("search.tile." + m.id(), m.isEnabled())));
             Tab home = Tab.of(m.category());
-            Skin.moduleTile(ctx, Catalog.icon(m), x + 8, y + 8, tile, home != null ? home.top : Tokens.accent(), home != null ? home.bottom : Tokens.accent(), on, a);
+            Skin.moduleTile(ctx, Catalog.icon(m), x + 8, y + 8, tile, on, a);
             float tw = w - tile - 40 - Tokens.TOGGLE_W - 20;
             Type.ROW.draw(ctx, Type.ROW.fit(m.name(), tw), x + 8 + tile + 14, y + 8, Colors.withAlpha(Tokens.textPrimary(), a));
             Type.BODY.draw(ctx, Type.BODY.fit(Catalog.line(m), tw), x + 8 + tile + 14, y + 27, Colors.withAlpha(Tokens.textSecondary(), a));

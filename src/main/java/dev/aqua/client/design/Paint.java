@@ -139,25 +139,18 @@ public final class Paint {
         if (alpha <= 0.003f) {
             return;
         }
-        // As in the reference: a dark, nearly solid card; being on shows in the icon and switch, so the
-        // card itself only takes a faint violet edge.
-        float r = 18;
-        shadow(ctx, x, y, w, h, r, 20, 7, 0.32f * alpha);
-        boolean violet = Tokens.violet();
-        int top = Colors.lerp(violet ? 0xFF1A1426 : Colors.lerp(Tokens.bgPanel(), Tokens.cardTop(), 0.55f), WHITE, 0.03f * hover);
-        int bottom = Colors.lerp(violet ? 0xFF110C1A : Colors.lerp(Tokens.bgPanel(), Tokens.bgBase(), 0.35f), WHITE, 0.015f * hover);
+        float r = Math.min(20, h / 4.5f);
+        shadow(ctx, x, y, w, h, r, 20 + 8 * hover, 7 + 2 * hover, (0.24f + 0.12f * hover) * alpha);
+        int top = Colors.lerp(Colors.lerp(Tokens.bgPanel(), Tokens.cardTop(), 0.75f), WHITE, 0.045f + 0.035f * hover);
+        int bottom = Colors.lerp(Colors.lerp(Tokens.bgPanel(), Tokens.bgBase(), 0.35f), WHITE, 0.02f + 0.02f * hover);
+        gradientV(ctx, x, y, w, h, r, Colors.withAlpha(top, 0.60f * alpha), Colors.withAlpha(bottom, 0.66f * alpha));
+        // Being on lights the card from its icon outwards.
         if (on > 0.003f) {
-            top = Colors.lerp(top, Tokens.accent(), 0.035f * on);
+            gradientH(ctx, x, y, w, h, r, Colors.withAlpha(Tokens.accent(), 0.15f * on * alpha), Colors.withAlpha(Tokens.accent(), 0.045f * on * alpha));
         }
-        gradientV(ctx, x, y, w, h, r, Colors.withAlpha(top, 0.9f * alpha), Colors.withAlpha(bottom, 0.9f * alpha));
-        // Lit top edge, inside the border.
-        borderV(ctx, x + 1, y + 1, w - 2, h - 2, r - 1, 1f, Colors.fade(Tokens.CARD_HIGHLIGHT, alpha * (1f + hover)), 0);
-        int edge = Colors.withAlpha(WHITE, (0.075f + 0.05f * hover) * alpha);
-        if (on > 0.003f) {
-            border(ctx, x, y, w, h, r, 1f, Colors.lerp(edge, Colors.withAlpha(Tokens.gradientEnd(), 0.22f * alpha), on));
-        } else {
-            border(ctx, x, y, w, h, r, 1f, edge);
-        }
+        int edge = Colors.lerp(WHITE, Tokens.gradientEnd(), 0.55f * on);
+        borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(edge, (0.13f + 0.13f * hover + 0.34f * on) * alpha),
+                Colors.withAlpha(edge, (0.055f + 0.06f * hover + 0.12f * on) * alpha));
     }
 
     /** Modal sheet: the panel colour at 92%, 1 px border, big soft shadow. */
@@ -217,8 +210,10 @@ public final class Paint {
 
     /** Toggle switch (36x20): grey track off, accent gradient on, white knob that slides. */
     public static void toggle(DrawContext ctx, float x, float y, float on, float hover, float alpha) {
-        float w = Tokens.TOGGLE_W;
-        float h = Tokens.TOGGLE_H;
+        toggle(ctx, x, y, Tokens.TOGGLE_W, Tokens.TOGGLE_H, on, hover, alpha);
+    }
+
+    public static void toggle(DrawContext ctx, float x, float y, float w, float h, float on, float hover, float alpha) {
         float r = h / 2f;
         float t = Math.max(0f, Math.min(1f, on));
         fill(ctx, x, y, w, h, r, Colors.fade(Colors.lerp(Tokens.toggleOff(), WHITE, hover * 0.08f), (1f - t * 0.999f) * alpha));
@@ -227,10 +222,10 @@ public final class Paint {
             gradientH(ctx, x, y, w, h, r, Colors.withAlpha(Tokens.gradientStart(), t * alpha), Colors.withAlpha(Tokens.gradientEnd(), t * alpha));
         }
         border(ctx, x, y, w, h, r, 1f, Colors.withAlpha(WHITE, (0.06f + 0.06f * hover) * alpha));
-        float knob = h - 6f;
+        float knob = h - 7f;
         // The knob may overshoot a little with a bouncy spring; keep it inside the track.
-        float kx = x + 3f + (w - 6f - knob) * Math.max(-0.04f, Math.min(1.04f, on));
-        shadow(ctx, kx, y + 3f, knob, knob, knob / 2f, 4, 1, 0.35f * alpha);
+        float kx = x + 3.5f + (w - 7f - knob) * Math.max(-0.04f, Math.min(1.04f, on));
+        shadow(ctx, kx, y + 3.5f, knob, knob, knob / 2f, 4, 1, 0.35f * alpha);
         circle(ctx, kx + knob / 2f, y + h / 2f, knob / 2f, Colors.withAlpha(Tokens.KNOB, alpha));
     }
 

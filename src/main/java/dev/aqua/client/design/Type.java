@@ -16,6 +16,8 @@ public enum Type {
     SECTION_TITLE(20, Weight.BOLD, 0f),
     /** Large centred title under the orbit (category name). */
     DISPLAY(34, Weight.BOLD, 0f),
+    /** The name at the top of a settings panel. */
+    PANEL_TITLE(25, Weight.SEMIBOLD, 0f),
     CARD_TITLE(18, Weight.SEMIBOLD, 0f),
     CARD_DESC(14, Weight.REGULAR, 0f),
     BODY(12, Weight.REGULAR, 0f),

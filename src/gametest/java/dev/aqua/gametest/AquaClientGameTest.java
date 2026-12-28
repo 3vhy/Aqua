@@ -603,27 +603,27 @@ public final class AquaClientGameTest implements FabricClientGameTest {
     private void menuPages(ClientGameTestContext context) {
         context.setScreen(() -> new MenuScreen(null));
         context.waitTicks(15);
-        boolean main = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.probe().open(null) && m.sheetModule() == null);
-        check(main, "The menu opens with its main window");
+        boolean main = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.onOrbit() && m.sheetModule() == null);
+        check(main, "The menu opens on the orbit");
         context.takeScreenshot("04_menu_window");
-        // The arrow keys walk down and up the sidebar.
+        // The arrow keys walk through the places in the bar.
         context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(Tab.PLAYER));
-        context.getInput().pressKey(GLFW.GLFW_KEY_DOWN);
+        context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
         context.waitTicks(4);
         String down = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).currentTab().name());
-        context.getInput().pressKey(GLFW.GLFW_KEY_UP);
-        context.getInput().pressKey(GLFW.GLFW_KEY_UP);
+        context.getInput().pressKey(GLFW.GLFW_KEY_LEFT);
+        context.getInput().pressKey(GLFW.GLFW_KEY_LEFT);
         context.waitTicks(12);
         String up = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).currentTab().name());
-        check(down.equals("UTILITY") && up.equals("RENDER"), "The arrow keys move through the sidebar (" + down + ", then " + up + ")");
+        check(down.equals("UTILITY") && up.equals("RENDER"), "The arrow keys move through the places (" + down + ", then " + up + ")");
         context.takeScreenshot("04b_menu_arrow_keys");
-        // A click on a place in the sidebar opens it.
-        double[] hud = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).probe().control("side.HUD"));
+        // A click on a place in the bar opens it.
+        double[] hud = context.computeOnClient(mc -> ((MenuScreen) mc.currentScreen).control("tab.HUD"));
         context.getInput().setCursorPos(hud[0], hud[1]);
         context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         context.waitTicks(15);
         boolean opened = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && m.currentTab() == Tab.HUD);
-        check(opened, "A click in the sidebar opens the place");
+        check(opened, "A click in the bar opens the place");
         int n = 5;
         for (Tab tab : Tab.values()) {
             context.runOnClient(mc -> ((MenuScreen) mc.currentScreen).openTab(tab));
@@ -3542,9 +3542,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         // The 1.2.0 (Dusk) accent: brighter violet, with its own hand-picked gradient.
         String grad = context.computeOnClient(mc -> dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientStart(0xFFA208F8), false)
                 + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.gradientEnd(0xFFA208F8), false)
-                + "|" + dev.aqua.client.render.Colors.hex(dev.aqua.client.theme.Theme.NEBULA.accent(), false)
+                + "|" + dev.aqua.client.render.Colors.hex(dev.aqua.client.theme.Theme.LILAC.accent(), false)
                 + "|" + dev.aqua.client.render.Colors.hex(dev.aqua.client.design.Tokens.accent(), false));
-        check(grad.equals("#7500E8#CE25F9|#A208F8|#2F8BFF"), "The new default accent is #2F8BFF; Nebula keeps #A208F8 with its #7500E8 → #CE25F9 gradient (" + grad + ")");
+        check(grad.equals("#7500E8#CE25F9|#A208F8|#A208F8"), "The default accent is Lilac, #A208F8 with its #7500E8 → #CE25F9 gradient (" + grad + ")");
 
         // 1080p
         context.getInput().resizeWindow(1920, 1080);

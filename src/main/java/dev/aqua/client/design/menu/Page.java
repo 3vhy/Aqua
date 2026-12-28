@@ -1,15 +1,20 @@
 package dev.aqua.client.design.menu;
 
 /**
- * One place in the menu: a category of modules, a module's settings, or an app such as Themes. A page
- * is laid out from the size it is given, so it works in the wide main window, in a small window of
- * its own and in a portrait column.
+ * One place in the menu: a category of modules, a module's settings, or a page such as Themes. A page
+ * is laid out from the size it is given, so it works on a wide screen, in a panel and in a portrait
+ * column.
  */
 interface Page {
-    /** The title in the window's title bar. */
+    /** The title of the page. */
     String title();
 
-    /** Draws this page's controls in the title bar, right-aligned at {@code right}; returns where they start. */
+    /** The quiet line at the bottom of the menu while this page shows. */
+    default String hint() {
+        return "Esc for the orbit";
+    }
+
+    /** Draws this page's controls beside its title, right-aligned at {@code right}; returns where they start. */
     default float toolbar(Gui g, float right, float cy) {
         return right;
     }

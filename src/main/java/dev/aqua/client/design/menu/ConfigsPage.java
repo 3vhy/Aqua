@@ -2,32 +2,39 @@ package dev.aqua.client.design.menu;
 
 import dev.aqua.client.Aqua;
 import dev.aqua.client.config.ConfigManager;
+import dev.aqua.client.design.Logical;
 import dev.aqua.client.design.Motion;
 import dev.aqua.client.design.Paint;
+import dev.aqua.client.design.Spring;
 import dev.aqua.client.design.Tokens;
 import dev.aqua.client.design.Type;
 import dev.aqua.client.gui.UiSounds;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.Icon;
+import dev.aqua.client.social.ui.Picture;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.input.KeyInput;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 
-/** Whole set-ups saved side by side: each shows its own sky, colours and HUD; share one as a code or a file. */
+/** Whole set-ups saved side by side, each with a photo of the world as it looked; share one as a code or a file. */
 final class ConfigsPage implements Page {
-    private enum Sheet { NONE, CREATE, IMPORT, RENAME }
+    private enum Sheet { NONE, CREATE, IMPORT }
 
     private final MenuScreen menu;
     private final Groups groups = new Groups();
-    @Nullable private String selected;
     private Sheet sheet = Sheet.NONE;
-    private long deleteConfirm;
     private List<String> profiles = List.of();
     private int age;
 
@@ -46,26 +53,29 @@ final class ConfigsPage implements Page {
             sheet = Sheet.NONE;
             return true;
         }
-        if (selected != null) {
-            selected = null;
-            return true;
-        }
         return false;
     }
 
     @Override
+    public String hint() {
+        return "Click a config to look inside  ·  Right-click for more  ·  Ctrl+V to import  ·  Esc for the orbit";
+    }
+
+    @Override
     public float toolbar(Gui g, float right, float cy) {
-        float nw = Controls.buttonWidth("New", Icon.PLUS);
+        float nw = Controls.buttonWidth("New config", Icon.PLUS);
         right -= nw;
-        if (Controls.button(g, "cfg.new", right, cy - 16, nw, 32, "New", Icon.PLUS, Controls.Style.ACCENT)) {
+        g.place("cfg.new", right, cy - 18, nw, 36);
+        if (Controls.button(g, "cfg.new", right, cy - 18, nw, 36, "New config", Icon.PLUS, Controls.Style.ACCENT)) {
             sheet = sheet == Sheet.CREATE ? Sheet.NONE : Sheet.CREATE;
             if (sheet == Sheet.CREATE) {
                 g.setText("cfg.newname", "");
                 g.focus("cfg.newname");
             }
         }
-        right -= 40;
-        if (Skin.toolButton(g, "cfg.import", right, cy, Icon.IMPORT, "Import a config", sheet == Sheet.IMPORT)) {
+        float iw = Controls.buttonWidth("Import", Icon.IMPORT);
+        right -= iw + 10;
+        if (Controls.button(g, "cfg.import", right, cy - 18, iw, 36, "Import", Icon.IMPORT, Controls.Style.GLASS)) {
             sheet = sheet == Sheet.IMPORT ? Sheet.NONE : Sheet.IMPORT;
         }
         return right;
@@ -75,29 +85,18 @@ final class ConfigsPage implements Page {
         age = 0;
     }
 
-    /** When to scroll up to the config that was clicked; a moment later, so a double click still lands on its card. */
-    private long showAt;
-
-    @Override
-    public float takeScroll() {
-        if (showAt != 0 && System.currentTimeMillis() > showAt) {
-            showAt = 0;
-            return 0;
-        }
-        return -1;
-    }
-
     @Override
     public float render(Gui g, float x, float y, float w) {
         float a = g.alpha;
         ConfigManager cfg = Aqua.config();
-        if (age++ % 40 == 0) {
+        boolean look = age++ % 40 == 0;
+        if (look) {
             profiles = cfg.profiles();
             ConfigCard.refresh(profiles);
+            profiles.forEach(p -> ConfigPhoto.of(p, true));
         }
         // Ctrl+V anywhere on the page (no field focused) imports a config code.
-        MenuWindow front = menu.front();
-        if (g.focus == null && front != null && front.tab() == Tab.CONFIGS) {
+        if (g.focus == null && menu.showing(Tab.CONFIGS)) {
             for (KeyInput k : g.keys) {
                 if (k.isPaste()) {
                     importCode(MinecraftClient.getInstance().keyboard.getClipboard());
@@ -105,23 +104,19 @@ final class ConfigsPage implements Page {
             }
         }
         String active = cfg.activeProfile();
-        String focus = selected != null && profiles.contains(selected) ? selected : active;
         if (sheet == Sheet.CREATE) {
-            y = groups.draw(g, "create", "New config", x, y, w, 14, this::create) + Groups.GAP;
+            y = groups.draw(g, "create", null, x, y, w, 14, this::create) + ModulesPage.GAP;
         } else if (sheet == Sheet.IMPORT) {
-            y = groups.draw(g, "import", "Import", x, y, w, 14, this::importer) + Groups.GAP;
+            y = groups.draw(g, "import", null, x, y, w, 14, this::importer) + ModulesPage.GAP;
         }
-        y = hero(g, cfg, focus, focus.equals(active), x, y, w, a) + Groups.GAP;
-        Skin.heading(g.ctx, "Library", x + 4, y, a);
-        Type.BODY.drawRight(g.ctx, w > 420 ? "Double-click to use one" : profiles.size() + " saved", x + w - 4, y + 8, Colors.withAlpha(Tokens.textMuted(), a));
-        y += 26;
-        int cols = Math.max(2, Math.min(4, (int) ((w + 14) / 214)));
-        float gap = 14;
+        y = bar(g, active, x, y, w, a) + ModulesPage.GAP;
+        int cols = Lens.columns(w);
+        float gap = 17;
         float cw = (w - gap * (cols - 1)) / cols;
-        float ch = cw * 0.56f + 58;
+        float ch = Math.min(230, cw * 0.513f);
         for (int i = 0; i < profiles.size(); i++) {
             String p = profiles.get(i);
-            card(g, p, p.equals(active), p.equals(focus), x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch, a);
+            card(g, p, p.equals(active), x + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch, a);
         }
         return y + (profiles.size() + cols - 1) / cols * (ch + gap);
     }
@@ -142,7 +137,7 @@ final class ConfigsPage implements Page {
             } else {
                 Aqua.notifications().success("Config created", name);
                 sheet = Sheet.NONE;
-                selected = name;
+                ConfigPhoto.want(name, true);
                 changed();
             }
         }
@@ -186,8 +181,7 @@ final class ConfigsPage implements Page {
         String name = Aqua.config().importCode(code == null ? "" : code.strip(), null);
         if (name != null) {
             Aqua.notifications().success("Added to your library", name);
-            selected = name;
-            sheet = Sheet.NONE;
+                        sheet = Sheet.NONE;
             changed();
             return true;
         }
@@ -195,127 +189,38 @@ final class ConfigsPage implements Page {
         return false;
     }
 
-    // ------------------------------------------------------------------ the config in use, or the picked one
+    // ------------------------------------------------------------------ the config in use
 
-    private float hero(Gui g, ConfigManager cfg, String name, boolean inUse, float x, float y, float w, float a) {
+    private float bar(Gui g, String name, float x, float y, float w, float a) {
         DrawContext ctx = g.ctx;
-        boolean wide = w >= 560;
-        ConfigCard c = ConfigCard.of(name);
-        float pw = wide ? Math.min(320, w * 0.42f) : w - 24;
-        float ph = wide ? 176 : Math.min(190, pw * 0.5f);
-        float h = wide ? ph + 24 : ph + 24 + 150;
-        Skin.card(ctx, x, y, w, h, 18, 0, inUse ? 0.9f : 0, c != null ? c.theme().accent() : Tokens.accent(), a);
-        ConfigCard.draw(ctx, c, x + 12, y + 12, pw, ph, 12, a);
-        float tx = wide ? x + pw + 32 : x + 16;
-        float ty = wide ? y + 20 : y + ph + 24;
-        float tw = wide ? w - pw - 50 : w - 32;
-        String chip = inUse ? "In use" : "Saved";
-        float cw = Type.CHIP.width(chip) + 20;
-        Paint.fill(ctx, tx, ty, cw, 20, 10, inUse ? Colors.withAlpha(0xFF2BB673, 0.9f * a) : Colors.withAlpha(0xFFFFFFFF, 0.14f * a));
-        Type.CHIP.drawCentered(ctx, chip, tx + cw / 2f, ty + 10, Colors.withAlpha(0xFFFFFFFF, a));
-        if (sheet == Sheet.RENAME) {
-            boolean[] go = {false};
-            Controls.textBox(g, "cfg.rename", tx, ty + 26, Math.min(tw, 260), 34, name, "Name", 32, null, null, v -> go[0] = true);
-            if (go[0]) {
-                String to = g.text("cfg.rename");
-                if (cfg.rename(name, to)) {
-                    Aqua.notifications().success("Renamed", to);
-                    if (name.equals(selected)) {
-                        selected = to;
-                    }
-                    changed();
-                } else {
-                    Aqua.notifications().warn("Could not rename it", "Use 1–32 letters, numbers, spaces, - or _, and a name not taken");
-                }
-                sheet = Sheet.NONE;
-            }
-        } else {
-            Type.PAGE_TITLE.draw(ctx, Type.PAGE_TITLE.fit(name, tw), tx, ty + 22, Colors.withAlpha(Tokens.textPrimary(), a));
-        }
-        int on = inUse ? enabledCount() : c != null ? c.on() : -1;
-        Type.BODY.draw(ctx, on < 0 ? "Saved config" : on + " modules on  ·  " + (c != null ? c.theme().name() : "") + " theme", tx, ty + 64, Colors.withAlpha(Tokens.textSecondary(), a));
-        if (c != null && wide) {
-            float ix = tx;
-            for (Module m : c.modules()) {
-                Tab t = Tab.of(m.category());
-                if (t != null && ix + 28 <= tx + tw) {
-                    Skin.tile(ctx, Catalog.icon(m), ix, ty + 86, 26, t.top, t.bottom, a);
-                    if (g.hover(ix, ty + 86, 26, 26)) {
-                        g.tooltip(m.name());
-                    }
-                    ix += 32;
-                }
-            }
-        }
-        float by = wide ? y + h - 12 - 40 : ty + 92;
-        float bx = tx;
-        if (!inUse) {
-            float lw = Controls.buttonWidth("Use this", null);
-            if (Controls.button(g, "cfg.load", bx, by, lw, 36, "Use this", null, Controls.Style.ACCENT)) {
-                use(cfg, name);
-            }
-            bx += lw + 8;
-        }
-        float s = 36;
-        if (Controls.iconButton(g, "cfg.code.copy", bx, by, s, Icon.COPY, "Copy config code")) {
-            String code = cfg.exportCode(name);
-            if (code != null) {
-                MinecraftClient.getInstance().keyboard.setClipboard(code);
-                Aqua.notifications().success("Config code copied", name + " · " + code.length() + " characters");
-            }
-        }
-        bx += s + 6;
-        if (Controls.iconButton(g, "cfg.file", bx, by, s, Icon.EXPORT, "Save as a file")) {
-            Path f = cfg.exportFile(name);
-            if (f != null) {
-                Aqua.notifications().success("Saved", "config/aqua/exports/" + f.getFileName());
-            }
-        }
-        bx += s + 6;
-        if (Controls.iconButton(g, "cfg.dup", bx, by, s, Icon.LAYERS, "Duplicate")) {
-            String n = cfg.duplicate(name, cfg.uniqueName(name + " copy"));
-            if (n != null) {
-                Aqua.notifications().success("Duplicated", n);
-                selected = n;
-                changed();
-            }
-        }
-        bx += s + 6;
-        if (Controls.iconButton(g, "cfg.ren", bx, by, s, Icon.EDIT, "Rename")) {
-            sheet = Sheet.RENAME;
-            g.setText("cfg.rename", name);
-            g.focus("cfg.rename");
-        }
-        bx += s + 6;
-        if (!inUse) {
-            boolean confirming = System.currentTimeMillis() < deleteConfirm;
-            if (Controls.iconButton(g, "cfg.del", bx, by, s, Icon.TRASH, confirming ? "Click again to delete" : "Delete")) {
-                if (confirming) {
-                    if (cfg.delete(name)) {
-                        Aqua.notifications().info("Deleted", name);
-                    }
-                    selected = null;
-                    deleteConfirm = 0;
-                    changed();
-                } else {
-                    deleteConfirm = System.currentTimeMillis() + 3000;
-                }
-            }
-            if (confirming) {
-                Paint.border(ctx, bx, by, s, s, s / 2f, 1.8f, Colors.withAlpha(Tokens.DANGER, a));
-            }
+        float h = 68;
+        Paint.card(ctx, x, y, w, h, 0, 0, a);
+        picture(ctx, name, x + 12, y + 12, 44, 44, 13, a);
+        Type.CARD_TITLE.draw(ctx, Type.CARD_TITLE.fit(name, w - 260), x + 71, y + 13, Colors.withAlpha(Tokens.textPrimary(), a));
+        Type.CARD_DESC.draw(ctx, "In use  ·  " + enabledCount() + " modules", x + 71, y + 37, Colors.withAlpha(Tokens.textSecondary(), a));
+        String saved = "Everything saved";
+        float sw = Type.CARD_DESC.width(saved);
+        if (w > 420) {
+            Type.CARD_DESC.drawMid(ctx, saved, x + w - 16 - sw, y + h / 2f, Colors.withAlpha(Tokens.textPrimary(), 0.9f * a));
+            Paint.icon(ctx, Icon.CHECK_ROUND, x + w - 16 - sw - 24, y + h / 2f - 8, 16, Colors.withAlpha(Tokens.textSecondary(), a));
         }
         return y + h;
     }
 
-    private void use(ConfigManager cfg, String name) {
-        cfg.switchTo(name);
-        Aqua.notifications().success("\"" + name + "\" is now in use", "Your modules switched to it");
-        selected = null;
-        changed();
+    /** The config's photo, or its sky and colours until there is one. */
+    static void picture(DrawContext ctx, String name, float x, float y, float w, float h, float r, float a) {
+        Identifier photo = ConfigPhoto.of(name, false);
+        if (photo == null) {
+            ConfigCard.draw(ctx, ConfigCard.of(name), x, y, w, h, r, a);
+            return;
+        }
+        Picture.cover(ctx, photo, ConfigPhoto.W / (float) ConfigPhoto.H, false, x, y, w, h, r, a);
+        Paint.borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(0xFFFFFFFF, 0.22f * a), Colors.withAlpha(0xFFFFFFFF, 0.06f * a));
     }
 
-    private void card(Gui g, String name, boolean inUse, boolean picked, float x, float y, float w, float h, float a) {
+    // ------------------------------------------------------------------ cards
+
+    private void card(Gui g, String name, boolean inUse, float x, float y, float w, float h, float a) {
         String id = "cfg.card." + name;
         g.place(id, x, y, w, h);
         if (!g.visible(x, y, w, h)) {
@@ -324,32 +229,294 @@ final class ConfigsPage implements Page {
         DrawContext ctx = g.ctx;
         boolean over = g.hover(x, y, w, h);
         float hov = g.hoverFade(id, over);
-        float sel = g.spring(id + "#sel", picked ? 1f : 0f, Motion.SNAPPY).target(picked).get01();
+        float on = g.spring(id + "#on", inUse ? 1f : 0f, Motion.SNAPPY).target(inUse).get01();
+        float r = 20;
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(0, -2.6f * hov);
+        Paint.card(ctx, x, y, w, h, hov, on, a);
+        int ground = Colors.lerp(Colors.lerp(Tokens.bgPanel(), Tokens.bgBase(), 0.35f), Tokens.accent(), 0.05f * on);
+        float ph = h * 0.66f;
+        Identifier photo = ConfigPhoto.of(name, false);
+        if (photo != null) {
+            Picture.cover(ctx, photo, ConfigPhoto.W / (float) ConfigPhoto.H, false, x, y, w, ph + r, r, a);
+        } else {
+            ConfigCard.draw(ctx, ConfigCard.of(name), x, y, w, ph + r, r, a);
+        }
+        // The picture sinks into the glass below it.
+        Paint.gradientV(ctx, x, y + ph * 0.42f, w, ph * 0.58f + r, 0, Colors.withAlpha(ground, 0f), Colors.withAlpha(ground, 0.97f * a));
+        Paint.fill(ctx, x + 1, y + ph + r - 0.5f, w - 2, h - ph - r - 0.5f, 0, Colors.withAlpha(ground, 0.97f * a));
+        float ty = y + h - 49;
+        float room = w - 32 - (inUse ? 92 : 78);
+        Type.CARD_TITLE.draw(ctx, Type.CARD_TITLE.fit(name, room), x + 16, ty, Colors.withAlpha(Tokens.textPrimary(), a));
         ConfigCard c = ConfigCard.of(name);
-        Skin.card(ctx, x, y, w, h, 15, hov, sel, Tokens.accent(), a);
-        float ih = h - 58;
-        ConfigCard.draw(ctx, c, x + 6, y + 6, w - 12, ih, 10, a);
-        Type.ROW.draw(ctx, Type.ROW.fit(name, w - (inUse ? 44 : 24)), x + 12, y + ih + 14, Colors.withAlpha(Tokens.textPrimary(), a));
-        int on = inUse ? enabledCount() : c != null ? c.on() : -1;
-        Type.BODY.draw(ctx, on < 0 ? "Saved config" : on + " modules on", x + 12, y + ih + 34, Colors.withAlpha(Tokens.textSecondary(), a));
+        int n = inUse ? enabledCount() : c != null ? c.on() : -1;
+        Type.BODY.draw(ctx, Type.BODY.fit((n < 0 ? "" : n + " modules  ·  ") + "saved " + when(c), room), x + 16, ty + 24, Colors.withAlpha(Tokens.textSecondary(), a));
+        float bw = inUse ? 82 : 62;
+        float bx = x + w - 16 - bw;
+        float by = y + h - 46;
+        boolean load = false;
         if (inUse) {
-            Paint.circle(ctx, x + w - 22, y + ih + 32, 9, Colors.withAlpha(0xFF2BB673, a));
-            Paint.icon(ctx, Icon.CHECK, x + w - 27, y + ih + 27, 10, Colors.withAlpha(0xFFFFFFFF, a));
+            Paint.fill(ctx, bx, by, bw, 30, 15, Colors.withAlpha(0xFF000000, 0.25f * a));
+            Paint.border(ctx, bx, by, bw, 30, 15, 1f, Colors.withAlpha(0xFFFFFFFF, 0.24f * a));
+            Paint.icon(ctx, Icon.CHECK, bx + 13, by + 9, 12, Colors.withAlpha(Tokens.textPrimary(), a));
+            Type.BODY_MEDIUM.drawMid(ctx, "In use", bx + 32, by + 15, Colors.withAlpha(Tokens.textPrimary(), a));
+        } else if (hov > 0.01f) {
+            g.alpha = a * hov;
+            load = Controls.button(g, id + ".load", bx, by, bw, 30, "Load", null, Controls.Style.ACCENT);
+            g.alpha = a;
         }
-        if (sel > 0.01f) {
-            Paint.border(ctx, x, y, w, h, 15, 2f, Colors.withAlpha(Tokens.accent(), sel * a));
+        boolean share = false;
+        boolean more = false;
+        if (hov > 0.01f) {
+            g.alpha = a * hov;
+            share = round(g, id + ".share", x + w - 78, y + 14, Icon.SHARE, "Copy its code");
+            more = round(g, id + ".more", x + w - 44, y + 14, Icon.MORE, "More");
+            g.alpha = a;
         }
-        boolean twice = g.doubled;
-        if (g.click(x, y, w, h) || g.rightClick(x, y, w, h)) {
+        ctx.getMatrices().popMatrix();
+        if (load) {
+            use(name);
+        } else if (share) {
+            share(name);
+        } else if (more || g.rightClick(x, y, w, h)) {
             UiSounds.click(1.05f);
-            selected = name;
-            showAt = System.currentTimeMillis() + 400;
-            if (sheet == Sheet.RENAME) {
-                sheet = Sheet.NONE;
+            g.overlay = new Menu(name, inUse, g.absX(g.mx), g.absY(g.my));
+        } else if (g.click(x, y, w, h)) {
+            UiSounds.click(1.05f);
+            menu.openPanel(new Panel(Icon.LAYERS, name, inUse ? "The config in use" : "Saved " + when(c), new Inside(name), "cfg.inside.", null));
+        }
+    }
+
+    private static boolean round(Gui g, String id, float x, float y, Icon icon, String tip) {
+        float s = 28;
+        g.place(id, x, y, s, s);
+        boolean over = g.hover(x, y, s, s);
+        float hov = g.hoverFade(id, over);
+        Paint.circle(g.ctx, x + s / 2, y + s / 2, s / 2, Colors.withAlpha(Colors.lerp(0xFF000000, Tokens.accent(), 0.5f * hov), 0.55f * g.alpha));
+        Paint.icon(g.ctx, icon, x + 7, y + 7, 14, Colors.withAlpha(0xFFFFFFFF, 0.95f * g.alpha));
+        if (over) {
+            g.tooltip(tip);
+        }
+        return g.click(x, y, s, s);
+    }
+
+    /** "today", "yesterday" or a number of days. */
+    private static String when(@Nullable ConfigCard c) {
+        if (c == null || c.saved() <= 0) {
+            return "earlier";
+        }
+        ZoneId z = ZoneId.systemDefault();
+        long days = ChronoUnit.DAYS.between(Instant.ofEpochMilli(c.saved()).atZone(z).toLocalDate(), LocalDate.now(z));
+        return days <= 0 ? "today" : days == 1 ? "yesterday" : days + " days ago";
+    }
+
+    // ------------------------------------------------------------------ what can be done with one
+
+    private void use(String name) {
+        Aqua.config().switchTo(name);
+        Aqua.notifications().success("\"" + name + "\" is now in use", "Your modules switched to it");
+        ConfigPhoto.want(name, false);
+        changed();
+    }
+
+    private static void share(String name) {
+        String code = Aqua.config().exportCode(name);
+        if (code != null) {
+            MinecraftClient.getInstance().keyboard.setClipboard(code);
+            Aqua.notifications().success("Config code copied", name + " · " + code.length() + " characters");
+        }
+    }
+
+    private static void file(String name) {
+        Path f = Aqua.config().exportFile(name);
+        if (f != null) {
+            Aqua.notifications().success("Saved", "config/aqua/exports/" + f.getFileName());
+        }
+    }
+
+    private void duplicate(String name) {
+        String n = Aqua.config().duplicate(name, Aqua.config().uniqueName(name + " copy"));
+        if (n != null) {
+            ConfigPhoto.copied(name, n);
+            Aqua.notifications().success("Duplicated", n);
+            changed();
+        }
+    }
+
+    private void delete(String name) {
+        if (Aqua.config().delete(name)) {
+            ConfigPhoto.deleted(name);
+            Aqua.notifications().info("Deleted", name);
+            changed();
+        }
+    }
+
+    private void rename(String name, String to) {
+        if (to.equals(name)) {
+            return;
+        }
+        if (Aqua.config().rename(name, to)) {
+            ConfigPhoto.moved(name, to);
+            Aqua.notifications().success("Renamed", to);
+            changed();
+        } else {
+            Aqua.notifications().warn("Could not rename it", "Use 1–32 letters, numbers, spaces, - or _, and a name not taken");
+        }
+    }
+
+    /** The list that opens at the mouse on a right click. */
+    private final class Menu implements Gui.Overlay {
+        private static final float ROW = 34;
+        private record Item(String id, String label, Icon icon) {}
+
+        private final String name;
+        private final List<Item> items = new ArrayList<>();
+        private final float x;
+        private final float y;
+        private final Spring appear = new Spring(0f, Motion.SNAPPY).target(1f);
+        private boolean sure;
+
+        Menu(String name, boolean inUse, float mx, float my) {
+            this.name = name;
+            if (!inUse) {
+                items.add(new Item("load", "Load", Icon.CHECK));
             }
-            if (twice && !inUse) {
-                use(Aqua.config(), name);
+            items.add(new Item("inside", "Look inside", Icon.EYE));
+            items.add(new Item("share", "Copy code", Icon.COPY));
+            items.add(new Item("file", "Save as a file", Icon.EXPORT));
+            items.add(new Item("dup", "Duplicate", Icon.LAYERS));
+            if (!inUse) {
+                items.add(new Item("del", "Delete", Icon.TRASH));
             }
+            x = Math.max(8, Math.min(Logical.width() - 208, mx));
+            y = Math.max(8, Math.min(Logical.height() - items.size() * ROW - 20, my));
+        }
+
+        @Override
+        public boolean contains(float px, float py) {
+            return px >= x && py >= y && px < x + 200 && py < y + items.size() * ROW + 12;
+        }
+
+        @Override
+        public void render(Gui g) {
+            float a = appear.get01() * g.alpha;
+            Skin.popup(g.ctx, x, y, 200, items.size() * ROW + 12, 16, a);
+            for (int i = 0; i < items.size(); i++) {
+                Item it = items.get(i);
+                float ry = y + 6 + i * ROW;
+                String id = "cfg.menu." + it.id;
+                g.place(id, x + 6, ry, 188, ROW);
+                float hov = g.hoverFade(id, g.hover(x + 6, ry, 188, ROW));
+                boolean del = it.id.equals("del");
+                Paint.fill(g.ctx, x + 6, ry + 1, 188, ROW - 2, 11, Colors.withAlpha(del ? Tokens.DANGER : Tokens.accent(), (del ? 0.28f : 0.34f) * hov * a));
+                int ink = del ? Colors.lerp(Tokens.DANGER, 0xFFFFFFFF, 0.25f) : Tokens.textPrimary();
+                Paint.icon(g.ctx, it.icon, x + 17, ry + ROW / 2f - 7, 14, Colors.withAlpha(ink, 0.9f * a));
+                Type.BODY_MEDIUM.drawMid(g.ctx, del && sure ? "Click again to delete" : it.label, x + 42, ry + ROW / 2f, Colors.withAlpha(ink, a));
+                if (g.click(x + 6, ry, 188, ROW)) {
+                    UiSounds.click(1.05f);
+                    if (del && !sure) {
+                        sure = true;
+                        continue;
+                    }
+                    g.overlay = null;
+                    switch (it.id) {
+                        case "load" -> use(name);
+                        case "inside" -> menu.openPanel(new Panel(Icon.LAYERS, name, "Saved " + when(ConfigCard.of(name)), new Inside(name), "cfg.inside.", null));
+                        case "share" -> share(name);
+                        case "file" -> file(name);
+                        case "dup" -> duplicate(name);
+                        default -> delete(name);
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ inside one config
+
+    /** A config opened in a panel: its photo, its name, what is on in it, and everything to do with it. */
+    private final class Inside implements Page {
+        private String name;
+        private long deleteConfirm;
+
+        Inside(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String title() {
+            return name;
+        }
+
+        @Override
+        public float render(Gui g, float x, float y, float w) {
+            DrawContext ctx = g.ctx;
+            float a = g.alpha;
+            boolean inUse = name.equals(Aqua.config().activeProfile());
+            float ph = Math.min(230, w * 0.38f);
+            picture(ctx, name, x, y, w, ph, 18, a);
+            y += ph + 16;
+            float rw = inUse ? 0 : Controls.buttonWidth("Use this", null) + 10;
+            boolean[] go = {false};
+            Controls.textBox(g, "cfg.rename", x, y, w - rw, 38, name, "Name", 32, Icon.EDIT, null, v -> go[0] = true);
+            if (go[0]) {
+                String to = g.text("cfg.rename").strip();
+                rename(name, to);
+                if (Aqua.config().profiles().contains(to)) {
+                    name = to;
+                }
+            }
+            if (!inUse && Controls.button(g, "cfg.load", x + w - rw + 10, y, rw - 10, 38, "Use this", null, Controls.Style.ACCENT)) {
+                use(name);
+            }
+            y += 54;
+            ConfigCard c = ConfigCard.of(name);
+            List<Module> on = inUse ? Aqua.modules().all().stream().filter(Module::isEnabled).sorted(Lens::compare).toList() : c != null ? c.modules() : List.of();
+            Paint.sectionLabel(ctx, on.size() + " modules on", x, y + 7, a);
+            y += 24;
+            float cx = x;
+            for (Module m : on) {
+                float cw = Type.BODY_MEDIUM.width(m.name()) + 42;
+                if (cx + cw > x + w && cx > x) {
+                    cx = x;
+                    y += 38;
+                }
+                Paint.fill(ctx, cx, y, cw, 30, 15, Colors.withAlpha(0xFFFFFFFF, 0.07f * a));
+                Paint.border(ctx, cx, y, cw, 30, 15, 1f, Colors.withAlpha(0xFFFFFFFF, 0.08f * a));
+                Paint.icon(ctx, Catalog.icon(m), cx + 11, y + 8, 14, Colors.withAlpha(Tokens.gradientEnd(), a));
+                Type.BODY_MEDIUM.drawMid(ctx, m.name(), cx + 31, y + 15, Colors.withAlpha(Tokens.textPrimary(), a));
+                cx += cw + 8;
+            }
+            y += on.isEmpty() ? 0 : 46;
+            Paint.hairline(ctx, x, y, w, a);
+            y += 16;
+            String[] ids = {"cfg.code.copy", "cfg.file", "cfg.dup", "cfg.del"};
+            String[] labels = {"Copy code", "Save file", "Duplicate", System.currentTimeMillis() < deleteConfirm ? "Sure?" : "Delete"};
+            Icon[] icons = {Icon.COPY, Icon.EXPORT, Icon.LAYERS, Icon.TRASH};
+            int n = inUse ? 3 : 4;
+            int per = w < 460 ? 2 : n;
+            float bw = (w - 10 * (per - 1)) / per;
+            for (int i = 0; i < n; i++) {
+                boolean del = i == 3;
+                if (Controls.button(g, ids[i], x + i % per * (bw + 10), y + i / per * 46, bw, 36, labels[i], icons[i],
+                        del && System.currentTimeMillis() < deleteConfirm ? Controls.Style.DANGER : Controls.Style.GLASS)) {
+                    switch (i) {
+                        case 0 -> share(name);
+                        case 1 -> file(name);
+                        case 2 -> duplicate(name);
+                        default -> {
+                            if (System.currentTimeMillis() < deleteConfirm) {
+                                delete(name);
+                                menu.closeSheet();
+                            } else {
+                                deleteConfirm = System.currentTimeMillis() + 3000;
+                            }
+                        }
+                    }
+                }
+            }
+            return y + (n + per - 1) / per * 46 - 6;
         }
     }
 

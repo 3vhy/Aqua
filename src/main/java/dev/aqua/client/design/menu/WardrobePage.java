@@ -31,7 +31,7 @@ final class WardrobePage implements Page {
 
     @Override
     public String title() {
-        return "Wardrobe";
+        return "Closet";
     }
 
     private float scrollTo = -1;
@@ -129,9 +129,9 @@ final class WardrobePage implements Page {
         String id = "wear.mod." + m.id();
         float hov = g.hoverFade(id, g.hover(x, y, w, h));
         float on = Math.max(0f, Math.min(1f, g.onSpring(id, m.isEnabled())));
-        int top = t != null ? t.top : Tokens.accent();
+        int top = Tokens.accent();
         Skin.card(g.ctx, x, y, w, h, 14, hov, on * 0.6f, top, a);
-        Skin.moduleTile(g.ctx, Catalog.icon(m), x + 12, y + 12, 34, top, t != null ? t.bottom : Tokens.accent(), on, a);
+        Skin.moduleTile(g.ctx, Catalog.icon(m), x + 12, y + 12, 34, on, a);
         float tx = x + 58;
         float room = w - 58 - 96;
         Type.ROW.draw(g.ctx, Type.ROW.fit(m.name(), room), tx, y + 11, Colors.withAlpha(Tokens.textPrimary(), a));

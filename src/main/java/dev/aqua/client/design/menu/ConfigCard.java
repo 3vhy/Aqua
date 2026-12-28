@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * What a saved config looks like, read from its own file away from the client thread: its theme, how
  * many modules are on and which, its sky, and where its HUD elements sit. Drawn as a tiny screen.
  */
-record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextures.Kind sky, List<float[]> hud) {
+record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextures.Kind sky, List<float[]> hud, long saved) {
     private static final Map<String, ConfigCard> READY = new ConcurrentHashMap<>();
     private static final Map<String, Long> STAMPS = new ConcurrentHashMap<>();
 
@@ -52,7 +52,7 @@ record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextur
                     }
                     long at = Files.getLastModifiedTime(files.get(i)).toMillis();
                     if (!Long.valueOf(at).equals(STAMPS.get(list.get(i)))) {
-                        READY.put(list.get(i), read(JsonParser.parseString(Files.readString(files.get(i))).getAsJsonObject(), all));
+                        READY.put(list.get(i), read(JsonParser.parseString(Files.readString(files.get(i))).getAsJsonObject(), all, at));
                         STAMPS.put(list.get(i), at);
                     }
                 } catch (Exception e) {
@@ -63,7 +63,7 @@ record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextur
         });
     }
 
-    private static ConfigCard read(JsonObject o, List<Module> all) {
+    private static ConfigCard read(JsonObject o, List<Module> all, long at) {
         JsonObject mods = o.has("modules") && o.get("modules").isJsonObject() ? o.getAsJsonObject("modules") : new JsonObject();
         List<Module> on = new ArrayList<>();
         for (Module m : all) {
@@ -98,16 +98,16 @@ record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextur
                 }
             }
         }
-        return new ConfigCard(theme(o), on.size(), List.copyOf(show.subList(0, Math.min(6, show.size()))), sky, hud);
+        return new ConfigCard(theme(o), on.size(), List.copyOf(show), sky, hud, at);
     }
 
     private static Theme theme(JsonObject o) {
-        Theme d = Theme.CRYSTAL;
+        Theme d = Theme.LILAC;
         if (!o.has("theme") || !o.get("theme").isJsonObject()) {
             return d;
         }
         JsonObject t = o.getAsJsonObject("theme");
-        String preset = t.has("preset") ? t.get("preset").getAsString() : d.name();
+        String preset = t.has("preset") ? dev.aqua.client.theme.ThemeManager.current(t.get("preset").getAsString(), t.has("look") ? t.get("look").getAsInt() : 0) : d.name();
         for (Theme p : Theme.PRESETS) {
             if (p.name().equals(preset)) {
                 return p;
@@ -127,7 +127,7 @@ record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextur
 
     /** The tiny screen: the config's sky, a line of ground, and its HUD where it really is. */
     static void draw(DrawContext ctx, @Nullable ConfigCard c, float x, float y, float w, float h, float r, float a) {
-        Theme t = c != null ? c.theme : Theme.CRYSTAL;
+        Theme t = c != null ? c.theme : Theme.LILAC;
         Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(t.background(), t.accent(), 0.66f), a), Colors.withAlpha(Colors.lerp(t.background(), t.accent2(), 0.42f), a));
         Identifier pic = c != null && c.sky != null ? SkyTextures.thumbnail(c.sky) : null;
         if (pic != null) {

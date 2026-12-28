@@ -129,10 +129,7 @@ public final class Controls {
     static float choiceWidth(EnumSetting<?> s, float max) {
         Enum<?>[] values = s.values();
         if (values.length >= 2 && values.length <= 4) {
-            float w = 4;
-            for (Enum<?> v : values) {
-                w += Type.BODY_MEDIUM.width(EnumSetting.display(v)) + 24;
-            }
+            float w = Skin.segmentedWidth(java.util.Arrays.stream(values).map(EnumSetting::display).toArray(String[]::new));
             if (w <= max) {
                 return w;
             }

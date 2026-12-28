@@ -14,6 +14,39 @@ import java.awt.geom.RoundRectangle2D;
  * rasterised per pixel size by {@link IconAtlas}.
  */
 public enum Icon {
+    MORE {
+        void draw(Graphics2D g) {
+            for (int i = 0; i < 3; i++) {
+                g.fill(new Ellipse2D.Double(3.6 + i * 6.4, 10, 4, 4));
+            }
+        }
+    },
+    SHARE {
+        void draw(Graphics2D g) {
+            g.draw(new Line2D.Double(12, 3.5, 12, 14.5));
+            Path2D p = new Path2D.Double();
+            p.moveTo(8, 7.4);
+            p.lineTo(12, 3.4);
+            p.lineTo(16, 7.4);
+            g.draw(p);
+            p = new Path2D.Double();
+            p.moveTo(5, 12);
+            p.lineTo(5, 20);
+            p.lineTo(19, 20);
+            p.lineTo(19, 12);
+            g.draw(p);
+        }
+    },
+    CHECK_ROUND {
+        void draw(Graphics2D g) {
+            g.draw(new Ellipse2D.Double(3, 3, 18, 18));
+            Path2D p = new Path2D.Double();
+            p.moveTo(8, 12.4);
+            p.lineTo(11, 15.2);
+            p.lineTo(16.2, 9.4);
+            g.draw(p);
+        }
+    },
     DROP {
         void draw(Graphics2D g) {
             Path2D p = new Path2D.Double();
