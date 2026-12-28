@@ -104,7 +104,11 @@ public final class PlaceAnimation extends Module implements WorldEffect {
 
     /** Whether the chunk mesher should leave this block out (any thread). */
     public static boolean hidden(BlockPos pos) {
-        boolean h = !HIDDEN.isEmpty() && HIDDEN.contains(pos.asLong());
+        return !HIDDEN.isEmpty() && hidden(pos.asLong());
+    }
+
+    public static boolean hidden(long pos) {
+        boolean h = !HIDDEN.isEmpty() && HIDDEN.contains(pos);
         if (h) {
             SKIPPED.incrementAndGet();
         }

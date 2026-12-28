@@ -264,8 +264,11 @@ public final class EffectsSection extends Section {
         set("place_animation", "duration_ms", "1200");
         for (String s : new String[]{"SMOOTH_SCALE", "ELASTIC", "GLOW"}) {
             set("place_animation", "mode", "\"" + s + "\"");
+            int before = context.computeOnClient(mc -> dev.aqua.client.module.visual.PlaceAnimation.skipped());
             context.getInput().pressKey(o -> o.useKey);
             ticks(5);
+            int left = context.computeOnClient(mc -> dev.aqua.client.module.visual.PlaceAnimation.skipped()) - before;
+            check(left > 0, "Place Animation " + s + ": the finished block is not in the world yet while it grows (" + left + ")");
             shot("e_place_" + s.toLowerCase(Locale.ROOT));
             ticks(25);
             command("fill -3 -60 1 3 -56 4 minecraft:air");

@@ -4,13 +4,6 @@ import dev.aqua.client.module.Category;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.setting.ColorSetting;
 import dev.aqua.client.setting.EnumSetting;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.BlockRenderView;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Water Colour (R6 "Realistic Water", adapted): recolours water surfaces. Only the colour changes:
@@ -37,7 +30,6 @@ public final class WaterColour extends Module {
             .visibleWhen(() -> preset.is(Preset.CUSTOM)));
 
     private static volatile int colour;
-    private static boolean registered;
 
     public WaterColour() {
         super("water_colour", "Water Colour", "Recolours water (looks only; underwater visibility is unchanged).", Category.RENDER, false,
@@ -65,7 +57,6 @@ public final class WaterColour extends Module {
 
     @Override
     protected void onEnable() {
-        register();
         refresh();
     }
 
@@ -88,34 +79,8 @@ public final class WaterColour extends Module {
         refresh();
     }
 
-    /** Wraps the vanilla water renderers once; while off they return the normal biome colour. */
-    private static void register() {
-        if (registered) {
-            return;
-        }
-        registered = true;
-        for (var fluid : new net.minecraft.fluid.Fluid[]{Fluids.WATER, Fluids.FLOWING_WATER}) {
-            FluidRenderHandler vanilla = FluidRenderHandlerRegistry.INSTANCE.get(fluid);
-            if (vanilla == null) {
-                continue;
-            }
-            FluidRenderHandlerRegistry.INSTANCE.register(fluid, new FluidRenderHandler() {
-                @Override
-                public net.minecraft.client.texture.Sprite[] getFluidSprites(@Nullable BlockRenderView view, @Nullable BlockPos pos, FluidState state) {
-                    return vanilla.getFluidSprites(view, pos, state);
-                }
-
-                @Override
-                public void reloadTextures(net.minecraft.client.texture.SpriteAtlasTexture atlas) {
-                    vanilla.reloadTextures(atlas);
-                }
-
-                @Override
-                public int getFluidColor(@Nullable BlockRenderView view, @Nullable BlockPos pos, FluidState state) {
-                    int c = colour;
-                    return c != 0 ? c & 0xFFFFFF : vanilla.getFluidColor(view, pos, state);
-                }
-            });
-        }
+    /** The colour of all water, with the top byte set; 0 while this is off. */
+    public static int colour() {
+        return colour;
     }
 }

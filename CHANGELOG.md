@@ -2,7 +2,7 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
-## 2.0.3: Aqua next to Iris
+## 2.0.3: Aqua next to Iris and Sodium
 
 - **With Iris installed**, VR mode opens with **]** and the menu in the air with **[**. They used O and K, which Iris also
   uses, so O opened the shader menu on top of the VR home and K switched your shaders off. Keys you picked yourself stay as
@@ -11,6 +11,8 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
   Iris; now only while a shader pack is really on.
 - **Knives, weapons, characters, wings, hats, capes and the phone are now drawn while a shader pack is on.** Before, the pack
   left them out. Fine surface patterns and soft glows are simpler while a pack is on.
+- **Water Colour, No Block Rotation and Place Animation work with Sodium.** Sodium draws the world in its own way and went
+  around them: water stayed blue, grass stayed turned, and a block you placed was there before it had grown.
 
 ## 2.0.2: knives for any item, and wings that grow from the back
 

@@ -525,6 +525,7 @@ public final class AuditSection extends Section {
         look(0, 18);
         ticks(20);
         visible("water_colour", "Water Colour recolours water", 25, 0.3, 0.45, 0.7, 0.9, 0.05);
+        visible("no_block_rotation", "No Block Rotation lays the grass one way", 25, 0, 0.45, 1, 0.9, 0.05);
         visible("cute_world", "Cute World changes the world", 25, 0, 0, 1, 1, 0.05);
         visible("cyberspace", "Cyberspace draws its world", 25, 0, 0, 1, 1, 0.3);
         visible("glass_floor", "Glass Floor reflects on the ground", 10, 0, 0.45, 1, 1, 0.05);
