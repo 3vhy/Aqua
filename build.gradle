@@ -182,6 +182,8 @@ def gametestJar = tasks.register('gametestJar', Jar) {
 def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
     dependsOn gametestJar
     inputFile = gametestJar.flatMap { it.archiveFile }
+    // The tests use Aqua's own classes; without them inherited names (such as a screen's width) stay untranslated.
+    classpath.from(sourceSets.main.output, sourceSets.arcade.output)
     archiveClassifier = 'gametest'
     addNestedDependencies = false
 }

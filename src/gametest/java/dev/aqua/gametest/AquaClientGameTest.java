@@ -342,7 +342,15 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             Map<String, String> settings = settings(context);
             int[] size = context.computeOnClient(mc -> new int[] {mc.getWindow().getWidth(), mc.getWindow().getHeight()});
             context.getInput().resizeWindow(1280, 720);
+            // Developer shortcut after a run that stopped halfway: AQUA_TEST_FROM=<section> leaves out the sections before it.
+            String from = System.getenv("AQUA_TEST_FROM");
+            boolean started = from == null || !dev.aqua.gametest.sections.Sections.ALL.containsKey(from);
             for (String name : dev.aqua.gametest.sections.Sections.ALL.keySet()) {
+                started |= name.equals(from);
+                if (!started) {
+                    System.out.println("[AquaTest] NOT RUN " + name + " (AQUA_TEST_FROM=" + from + ")");
+                    continue;
+                }
                 if (name.equals("memory")) {
                     continue;  // Ten minutes of measuring that say most in a game of their own: tools/quick_test.sh memory
                 }
