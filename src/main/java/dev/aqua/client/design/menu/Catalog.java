@@ -130,7 +130,7 @@ public final class Catalog {
         put("clock", Icon.CLOCK, "The hour, in the corner of your eye");
         put("speedometer", Icon.GAUGE, "How fast you are really going");
         put("memory", Icon.MEMORY, "How full Minecraft's memory is");
-        put("region_map", Icon.GLOBE, "Which part of the world you stand in");
+        put("region_map", Icon.GLOBE, "Donut SMP's regions, you and your waypoints");
         put("keybinds", Icon.COMMAND, "Your bound modules and their keys");
         put("effects", Icon.FLASK, "Every potion, and the time it has left");
         put("module_list", Icon.LIST, "What's on, neatly stacked");

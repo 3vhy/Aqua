@@ -21,7 +21,8 @@ printf "renderDistance:5\nsimulationDistance:5\nmaxFps:30\nonboardAccessibility:
 run() { timeout "${AQUA_TIMEOUT:-600}" xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon --console=plain -Dorg.gradle.jvmargs=-Xmx768m > build/quick-test.log 2>&1; }
 got=""
 # First come, first served: a ticket per waiting run, named by time and process.
-TICKET="$LOCKS/ticket.$(date +%s%N).$$"; : > "$TICKET"; trap 'rm -f "$TICKET"' EXIT
+# AQUA_FIRST=1 goes to the front of the queue.
+TICKET="$LOCKS/ticket.${AQUA_FIRST:+0}$(date +%s%N).$$"; : > "$TICKET"; trap 'rm -f "$TICKET"' EXIT
 first() {
   local t; for t in "$LOCKS"/ticket.*; do
     [ "$t" = "$TICKET" ] && return 0

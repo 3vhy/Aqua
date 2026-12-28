@@ -104,7 +104,7 @@ Where you stand, and which way you look	Где ты и куда смотришь
 How far away the server feels	Как далеко до сервера
 The hour, in the corner of your eye	Который час, краем глаза
 How full Minecraft's memory is	Сколько памяти занято
-Which part of the world you stand in	В какой части мира ты стоишь
+Donut SMP's regions, you and your waypoints	Регионы Donut SMP, ты и твои метки
 Your bound modules and their keys	Твои модули и их клавиши
 Every potion, and the time it has left	Все зелья и сколько им осталось
 What's on, neatly stacked	Что включено, ровным списком
@@ -681,3 +681,11 @@ Ribbon	Лента
 Orbit	Орбита
 Weather Card	Карточка погоды
 Speedometer	Спидометр
+Donut regions across	Регионов Donut в ширину
+Grid regions across	Клеток в ширину
+Region numbers	Номера регионов
+Waypoint names	Названия меток
+Nearest listed	Ближайших в списке
+512-block regions	Регионы по 512 блоков
+Automatic	Автоматически
+Map	Карта

@@ -33,3 +33,12 @@ It is all kept in `config/aqua/donut` on this computer.
 - An auction you saw a while ago may be sold by now.
 - The parts that read the server were tested against a stand-in for its menus and messages, not on the live server. If a
   menu there is written differently, that page stays empty and the menu itself still works. Command names can be changed in the Donut SMP module.
+
+## Region Map
+
+A HUD element (switch it on under *HUD* or on the Donut SMP home page) with the server's nine by nine regions of 50,000 blocks, each in
+the colour of its place, with its number. The arrow is you. Your waypoints are pins with names, your last death is red, and below the map
+the nearest ones are listed with distance and the way to turn. *Donut regions across* zooms in around you. It works in the Overworld.
+
+It knows only your own position and the places you saved. Streamer Mode hides both. The numbers follow the players' map by
+Miep/StackingDev; if Donut SMP moves a region, Aqua has to be updated.

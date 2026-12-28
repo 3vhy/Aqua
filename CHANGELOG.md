@@ -20,7 +20,9 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
 - **Closet:** drag a piece onto yourself, save looks, take a photo. Emotes have songs.
 - **Configs** have a photo of your world. **Discover** has nine looks made for Aqua, and looks other players share if you use
   a relay. Only looks are shared and taken over: never texts, macros, keys or player names.
-- **HUD** in the new style, with a region map, memory, speed and HUD Hider. Open the chat to move elements.
+- **HUD** in the new style, with memory, a speedometer and HUD Hider. Open the chat to move elements.
+- **Region Map:** Donut SMP's 81 regions with their numbers and places (NA East, EU Central, Asia ...), you, your waypoints and your last
+  death on it, and the nearest waypoints with distance and direction. On other servers it shows Minecraft's 512-block regions.
 - **New hotbar, inventory screens and name tags** in the same glass.
 - **Fullbright**, in your own worlds; on servers only if you switch that on, because some do not allow it.
 - Fixed: an effect that breaks can no longer take the game down with it.

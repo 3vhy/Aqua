@@ -95,6 +95,10 @@ public final class Waypoints extends Module implements WorldEffect {
         data.set(b.toString());
     }
 
+    public int color() {
+        return color.color();
+    }
+
     /** Waypoints in the world and dimension you are in. */
     public List<Point> here() {
         List<Point> all = all();

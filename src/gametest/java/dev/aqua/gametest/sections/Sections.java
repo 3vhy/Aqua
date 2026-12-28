@@ -32,6 +32,7 @@ public final class Sections {
         ALL.put("sky_lyrics_world", SkyLyricsWorldSection::new);
         ALL.put("materials", MaterialsSection::new);
         ALL.put("audit", AuditSection::new);
+        ALL.put("region_map", RegionMapSection::new);
         ALL.put("money", MoneySection::new);
         ALL.put("memory", MemorySection::new);
     }

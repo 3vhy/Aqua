@@ -92,6 +92,22 @@ public final class DeathWaypoints extends Module implements WorldEffect {
         data.set(b.toString());
     }
 
+    public int color() {
+        return color.color();
+    }
+
+    /** Where you last died in this world, if that was in the dimension you are in; else null. */
+    @org.jetbrains.annotations.Nullable
+    public Vec3d last() {
+        String w = Place.world();
+        for (Death d : all()) {
+            if (d.world.equals(w)) {
+                return d.dim.equals(Place.dimension()) ? d.pos : null;
+            }
+        }
+        return null;
+    }
+
     /** Deaths remembered in this world, all dimensions. */
     public int count() {
         String w = Place.world();

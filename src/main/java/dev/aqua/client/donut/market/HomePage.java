@@ -73,7 +73,9 @@ final class HomePage extends Page {
         int n = 0;
         int mc2 = w > 560 ? 2 : 1;
         float mw = (w - (mc2 - 1) * 12) / mc2;
-        for (Module m : Aqua.modules().inCategory(Category.DONUT)) {
+        java.util.List<Module> tools = new java.util.ArrayList<>(Aqua.modules().inCategory(Category.DONUT));
+        tools.add(0, Aqua.modules().byId("region_map"));
+        for (Module m : tools) {
             if (m instanceof ScreenModule || pages.contains(m.id()) && !m.id().equals("money_tracker")) {
                 continue;
             }
