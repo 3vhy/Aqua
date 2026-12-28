@@ -502,6 +502,19 @@ public final class AuditSection extends Section {
         sheet("sky");
     }
 
+    /** How much of the lower half of the screen is covered by flames. */
+    private static double flames(java.awt.image.BufferedImage img) {
+        int n = 0, all = 0;
+        for (int y = img.getHeight() / 2; y < img.getHeight(); y += 2) {
+            for (int x = 0; x < img.getWidth(); x += 2) {
+                int c = img.getRGB(x, y), r = c >> 16 & 255;
+                all++;
+                n += r > 200 && r > (c >> 8 & 255) + 20 && r > (c & 255) + 110 ? 1 : 0;
+            }
+        }
+        return n / (double) all;
+    }
+
     /** How much of the sky is greener than anything in it should be. */
     private static double greenRain(java.awt.image.BufferedImage img) {
         int n = 0, all = 0;
@@ -579,14 +592,27 @@ public final class AuditSection extends Section {
         command("setblock 0 -60 0 minecraft:fire");
         ticks(40);
         boolean burning = context.computeOnClient(mc -> mc.player.isOnFire());
-        var high = picture("fire_off");
+        // Flames dance: several moments each, not one of each.
+        double high = 0, low = 0;
+        for (int i = 0; i < 4; i++) {
+            var img = picture("fire_off_" + i);
+            high += flames(img) / 4;
+            if (i == 0) {
+                tile(img, "burning");
+            }
+            ticks(3);
+        }
         enable("low_overlays", true);
-        ticks(3);
-        var low = picture("fire_on");
+        for (int i = 0; i < 4; i++) {
+            ticks(3);
+            var img = picture("fire_on_" + i);
+            low += flames(img) / 4;
+            if (i == 0) {
+                tile(img, "low_overlays");
+            }
+        }
         enable("low_overlays", false);
-        tile(high, "burning");
-        tile(low, "low_overlays");
-        check(burning && changed(high, low, 0.05, 0.2, 0.95, 0.75) > 0.05, "Low Fire opens up the view while burning");
+        check(burning && high > 0.05 && low < high * 0.75, "Low Fire opens up the view while burning (flames on " + pct(high) + " of the lower half, then " + pct(low) + ")");
         command("setblock 0 -60 0 minecraft:air");
         command("setblock 0 -61 0 minecraft:grass_block");
         command("item replace entity @a weapon.offhand with minecraft:shield");
