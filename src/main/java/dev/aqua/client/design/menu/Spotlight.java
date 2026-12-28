@@ -138,6 +138,11 @@ final class Spotlight {
     // ------------------------------------------------------------------ matching
 
     /** A fuzzy score: higher is better; negative when the query is not in the text at all. */
+    private static float said(String text, String q) {
+        String other = dev.aqua.client.render.font.Tr.t(text);
+        return other.equals(text) ? score(text, q) : Math.max(score(text, q), score(other, q));
+    }
+
     static float score(String text, String q) {
         if (text == null || text.isEmpty()) {
             return -1;
@@ -196,7 +201,7 @@ final class Spotlight {
             return;
         }
         for (Tab t : Tab.values()) {
-            float s = score(t.label, q);
+            float s = said(t.label, q);
             if (s >= 60) {
                 out.add(new Result(t, null, null, s + 20, "Go to"));
             }
@@ -204,7 +209,7 @@ final class Spotlight {
         List<Result> mods = new ArrayList<>();
         List<Result> sets = new ArrayList<>();
         for (Module m : Aqua.modules().all()) {
-            float s = Math.max(score(m.name(), q) * 1.4f, Math.max(score(Catalog.line(m), q) * 0.7f, score(m.description(), q) * 0.5f));
+            float s = Math.max(said(m.name(), q) * 1.4f, Math.max(score(Catalog.line(m), q) * 0.7f, score(m.description(), q) * 0.5f));
             if (s < 0 && m.matches(q)) {
                 s = 8;
             }
@@ -215,7 +220,7 @@ final class Spotlight {
                 if (!st.isVisible()) {
                     continue;
                 }
-                float ss = score(st.name(), q);
+                float ss = said(st.name(), q);
                 if (ss >= 40) {
                     sets.add(new Result(null, m, st, ss, m.category().title));
                 }
@@ -237,7 +242,7 @@ final class Spotlight {
         }
         List<Result> acts = new ArrayList<>();
         for (Action act : actions()) {
-            float s = score(act.name(), q);
+            float s = said(act.name(), q);
             if (s >= 60) {
                 acts.add(new Result(null, null, null, s, "Actions", act));
             }

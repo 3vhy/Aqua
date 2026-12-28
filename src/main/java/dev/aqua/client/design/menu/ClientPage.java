@@ -50,8 +50,9 @@ final class ClientPage implements Page {
                 Aqua.ui().all().stream().filter(s -> s.id().equals(id)).forEach(out::add);
             }
             if (this == INTERFACE) {
+                Aqua.ui().all().stream().filter(s -> s.id().equals("language")).forEach(out::add);
                 for (Setting<?> s : Aqua.ui().all()) {
-                    if (java.util.Arrays.stream(values()).noneMatch(g -> g.ids.contains(s.id()))) {
+                    if (java.util.Arrays.stream(values()).noneMatch(g -> g.ids.contains(s.id())) && !s.id().equals("language")) {
                         out.add(s);
                     }
                 }

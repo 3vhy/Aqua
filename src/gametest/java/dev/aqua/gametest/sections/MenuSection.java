@@ -449,6 +449,50 @@ public final class MenuSection extends Section {
         press("wear.wings.1");
         Module wings = context.computeOnClient(mc -> Aqua.modules().byId("wings"));
         check(context.computeOnClient(mc -> wings.isEnabled()), "A click in the Closet puts wings on");
+        int before = context.computeOnClient(mc -> dev.aqua.client.cosmetic.SavedLooks.all().size());
+        press("wear.save");
+        ticks(4);
+        check(context.computeOnClient(mc -> dev.aqua.client.cosmetic.SavedLooks.all().size()) == before + 1, "The Closet saves a look");
+        shot("closet_saved");
+        press("wear.bare");
+        ticks(3);
+        check(!context.computeOnClient(mc -> wings.isEnabled()), "Take off takes the wings off");
+        press("wear.look." + before);
+        ticks(3);
+        check(context.computeOnClient(mc -> wings.isEnabled()), "The saved look puts them on again");
+        press("wear.photo");
+        boolean photo = false;
+        for (int i = 0; i < 40 && !photo; i++) {
+            ticks(2);
+            photo = context.computeOnClient(mc -> {
+                String[] f = new java.io.File(mc.runDirectory, "screenshots").list((d, n) -> n.startsWith("look_") && n.endsWith(".png"));
+                return f != null && f.length > 0;
+            });
+        }
+        check(photo, "The Closet saves a photo of you");
+        russian();
+    }
+
+    private void russian() {
+        tongue("RUSSIAN");
+        for (Tab t : new Tab[]{Tab.RENDER, Tab.PLAYER, Tab.SETTINGS}) {
+            menu(m -> m.openTab(t));
+            ticks(8);
+            shot("ru_" + t.name().toLowerCase(Locale.ROOT));
+        }
+        menu(m -> m.search("крылья"));
+        ticks(6);
+        check(ask(MenuScreen::searchResults).contains("wings"), "Search understands Russian names");
+        shot("ru_search");
+        key(GLFW.GLFW_KEY_ESCAPE);
+        tongue("AUTO");
+        ticks(2);
+        check("Wings".equals(context.computeOnClient(mc -> dev.aqua.client.render.font.Tr.t("Wings"))), "The menu is English again");
+    }
+
+    private void tongue(String language) {
+        context.runOnClient(mc -> Aqua.ui().language.set(dev.aqua.client.render.font.Tr.Language.valueOf(language)));
+        ticks(6);
     }
 
     // ------------------------------------------------------------------ pictures

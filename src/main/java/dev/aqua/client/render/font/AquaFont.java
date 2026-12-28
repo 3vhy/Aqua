@@ -149,6 +149,7 @@ public final class AquaFont {
      * character but the last). Pair kerning from the font is included.
      */
     public static float width(String text, float size, Weight w, float tracking) {
+        text = Tr.t(text);
         if (text == null || text.isEmpty()) {
             return 0;
         }
@@ -194,6 +195,7 @@ public final class AquaFont {
      * Returns the advance in GUI units (without trailing tracking).
      */
     public static float draw(DrawContext ctx, String text, float x, float y, float size, Weight w, int color, float tracking) {
+        text = Tr.t(text);
         if (text == null || text.isEmpty() || (color >>> 24) == 0) {
             return 0;
         }
@@ -285,6 +287,7 @@ public final class AquaFont {
     }
 
     public static String ellipsize(String text, float maxWidth, float size, Weight w, float tracking) {
+        text = Tr.t(text);
         if (width(text, size, w, tracking) <= maxWidth) {
             return text;
         }

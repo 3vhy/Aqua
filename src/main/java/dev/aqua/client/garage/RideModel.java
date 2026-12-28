@@ -215,7 +215,7 @@ final class RideModel {
     /** Where the steering part stands: {@code turn} is the angle of the front wheels, to the left. */
     Matrix4f steering(float turn) {
         if (car) {
-            return new Matrix4f().translate(pivot).rotateX(wheelTilt).rotateZ(-turn * 3.2f);
+            return new Matrix4f().translate(pivot).rotateX(wheelTilt).rotateZ(-turn * 4.6f);
         }
         return new Matrix4f().translate(pivot).rotate(turn, axis).translate(-pivot.x, -pivot.y, -pivot.z);
     }

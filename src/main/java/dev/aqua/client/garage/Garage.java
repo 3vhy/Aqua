@@ -528,7 +528,7 @@ public final class Garage extends Module implements WorldEffect {
             float turn = MathHelper.clamp(diff * 0.42f, -most, most);
             heading = MathHelper.wrapDegrees(heading + turn);
             // Yaw grows to the right, the wheels are measured to the left.
-            want = MathHelper.clamp(-diff * 1.6f - turn * 1.0f, -25, 25) * (reverse ? -1 : 1);
+            want = MathHelper.clamp(-diff * 1.3f - turn * 0.8f, -most(), most()) * (reverse ? -1 : 1);
         }
         steer += ((float) Math.toRadians(want) - steer) * 0.34f;
         spin += (reverse ? -1 : 1) * dist;
@@ -549,6 +549,11 @@ public final class Garage extends Module implements WorldEffect {
         if (dist > 0.05 && speed > 0.05f) {
             dust(m, p);
         }
+    }
+
+    /** How far the front wheels turn: in cars only as far as the arches have room. */
+    private float most() {
+        return ride().kind == Ride.Kind.CAR ? 17 : 25;
     }
 
     private void dust(RideModel m, ClientPlayerEntity p) {

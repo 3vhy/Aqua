@@ -257,7 +257,7 @@ public final class Rows {
     static List<String> wrap(Type t, String text, float width) {
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
-        for (String word : text.split(" ")) {
+        for (String word : dev.aqua.client.render.font.Tr.t(text).split(" ")) {
             String trial = line.isEmpty() ? word : line + " " + word;
             if (t.width(trial) > width && !line.isEmpty()) {
                 out.add(line.toString());
