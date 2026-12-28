@@ -497,6 +497,16 @@ public final class MenuSection extends Section {
             });
         }
         check(photo, "The Closet saves a photo of you");
+        int corner = context.computeOnClient(mc -> {
+            java.io.File[] f = new java.io.File(mc.runDirectory, "screenshots").listFiles((d, n) -> n.startsWith("look_") && n.endsWith(".png"));
+            try {
+                var img = javax.imageio.ImageIO.read(f[0]);
+                return img.getRGB(img.getWidth() / 2, 14);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+        check((corner >> 8 & 255) < (corner & 255) && (corner & 255) < 170, "... on the violet plate, not of the world behind it: " + Integer.toHexString(corner));
         russian();
     }
 

@@ -183,8 +183,8 @@ final class WardrobePage implements Page {
         float k = mc.getWindow().getScaleFactor();
         var p0 = m.transformPosition(new org.joml.Vector2f(x, y)).mul(k);
         var p1 = m.transformPosition(new org.joml.Vector2f(x + w, y + h)).mul(k);
-        // The picture of this frame is still there when the next one begins.
-        mc.execute(() -> net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(mc.getFramebuffer(), img -> net.minecraft.util.Util.getIoWorkerExecutor().execute(() -> {
+        // The picture of this frame is still there when the next one begins (execute would run now, before it is drawn).
+        mc.send(() -> net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(mc.getFramebuffer(), img -> net.minecraft.util.Util.getIoWorkerExecutor().execute(() -> {
             int x0 = Math.max(0, Math.round(p0.x)), y0 = Math.max(0, Math.round(p0.y));
             int pw = Math.min(img.getWidth() - x0, Math.round(p1.x - p0.x)), ph = Math.min(img.getHeight() - y0, Math.round(p1.y - p0.y));
             try (img; var out = new net.minecraft.client.texture.NativeImage(Math.max(1, pw), Math.max(1, ph), false)) {
