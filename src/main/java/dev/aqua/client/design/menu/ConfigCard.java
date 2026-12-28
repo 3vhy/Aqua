@@ -63,7 +63,7 @@ record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable java.util
         });
     }
 
-    private static ConfigCard read(JsonObject o, List<Module> all, long at) {
+    static ConfigCard read(JsonObject o, List<Module> all, long at) {
         JsonObject mods = o.has("modules") && o.get("modules").isJsonObject() ? o.getAsJsonObject("modules") : new JsonObject();
         List<Module> on = new ArrayList<>();
         for (Module m : all) {

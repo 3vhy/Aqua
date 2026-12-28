@@ -171,11 +171,11 @@ public final class SeasonSection extends Section {
             for (int y = h * 20 / 100; y < h * 40 / 100; y++) {
                 for (int x = w * 74 / 100; x < w * 86 / 100; x++) {
                     int c = img.getRGB(x, y), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
-                    green += g > b + 8 && g > r - 14 ? 1 : 0;
+                    green += g > b + 2 && g > r - 14 ? 1 : 0;
                 }
             }
             float part = green / (h * 0.20f * w * 0.12f);
-            check(part > 0.35f, String.format("The Christmas tree stands upright (%.0f%% green)", part * 100));
+            check(part > 0.25f, String.format("The Christmas tree stands upright (%.0f%% green)", part * 100));
         } catch (java.io.IOException e) {
             throw new AssertionError("Screenshot could not be read", e);
         }

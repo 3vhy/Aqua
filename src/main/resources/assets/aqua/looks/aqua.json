@@ -1,0 +1,471 @@
+[
+ {
+  "name": "Violet Night",
+  "about": "Galaxies, low mist and a ribbon of light",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Lilac",
+    "look": 3
+   },
+   "modules": {
+    "custom_sky": {
+     "enabled": true,
+     "settings": {
+      "sky_mode": "LIVING",
+      "living": "GALAXY"
+     }
+    },
+    "mist": {
+     "enabled": true,
+     "settings": {
+      "density": 0.45
+     }
+    },
+    "orbit": {
+     "enabled": true,
+     "settings": {
+      "style": "SPIRAL"
+     }
+    },
+    "halo": {
+     "enabled": true,
+     "settings": {
+      "style": "TILTED"
+     }
+    },
+    "jump_circles": {
+     "enabled": true,
+     "settings": {
+      "ring_style": "GLOW"
+     }
+    },
+    "particles": {
+     "enabled": true,
+     "settings": {
+      "aura_style": "COMETS"
+     }
+    },
+    "kill_effects": {
+     "enabled": true,
+     "settings": {
+      "effect": "LIGHT"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "Glass Rain",
+  "about": "Glass drops, wet ground and quiet clouds",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Ice",
+    "look": 3
+   },
+   "modules": {
+    "custom_sky": {
+     "enabled": true,
+     "settings": {
+      "sky_mode": "LIVING",
+      "living": "RAIN"
+     }
+    },
+    "weather_changer": {
+     "enabled": true,
+     "settings": {
+      "kind": "GLASS_RAIN",
+      "amount": 0.6
+     }
+    },
+    "glass_floor": {
+     "enabled": true,
+     "settings": {
+      "when": "ALWAYS"
+     }
+    },
+    "ripple": {
+     "enabled": true
+    },
+    "hit_particles": {
+     "enabled": true,
+     "settings": {
+      "style": "SPLASH"
+     }
+    },
+    "glass": {
+     "enabled": true
+    },
+    "cape": {
+     "enabled": true,
+     "settings": {
+      "style": "WAVES"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "First Snow",
+  "about": "A pale sky and snow that settles",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Ocean",
+    "look": 3
+   },
+   "modules": {
+    "custom_sky": {
+     "enabled": true,
+     "settings": {
+      "sky_mode": "LIVING",
+      "living": "SNOW"
+     }
+    },
+    "weather_changer": {
+     "enabled": true,
+     "settings": {
+      "kind": "SNOWFALL",
+      "amount": 0.6
+     }
+    },
+    "mist": {
+     "enabled": true,
+     "settings": {
+      "density": 0.4,
+      "colour": {
+       "argb": "#FFE8F0FA",
+       "theme": false
+      }
+     }
+    },
+    "hats": {
+     "enabled": true,
+     "settings": {
+      "style": "BEANIE"
+     }
+    },
+    "wings": {
+     "enabled": true,
+     "settings": {
+      "style": "FEATHER"
+     }
+    },
+    "player_trail": {
+     "enabled": true,
+     "settings": {
+      "trail_style": "FOOTPRINTS"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "Embers",
+  "about": "Fire in the sky, sparks in the air",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Ember",
+    "look": 3
+   },
+   "modules": {
+    "custom_sky": {
+     "enabled": true,
+     "settings": {
+      "sky_mode": "LIVING",
+      "living": "FIRE"
+     }
+    },
+    "weather_changer": {
+     "enabled": true,
+     "settings": {
+      "kind": "EMBERS",
+      "amount": 0.5
+     }
+    },
+    "haze": {
+     "enabled": true,
+     "settings": {
+      "palette": "EMBER",
+      "strength": 0.6
+     }
+    },
+    "wings": {
+     "enabled": true,
+     "settings": {
+      "style": "PHOENIX"
+     }
+    },
+    "particles": {
+     "enabled": true,
+     "settings": {
+      "aura_style": "EMBERS"
+     }
+    },
+    "kill_effects": {
+     "enabled": true,
+     "settings": {
+      "effect": "SOUL"
+     }
+    },
+    "cape": {
+     "enabled": true,
+     "settings": {
+      "style": "FLAME"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "Digital",
+  "about": "A world drawn in lines of light",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Aqua",
+    "look": 3
+   },
+   "modules": {
+    "cyberspace": {
+     "enabled": true
+    },
+    "block_outline": {
+     "enabled": true,
+     "settings": {
+      "style": "CORNERS",
+      "glow": true
+     }
+    },
+    "shockwave": {
+     "enabled": true
+    },
+    "dash_trail": {
+     "enabled": true,
+     "settings": {
+      "style": "TWIN"
+     }
+    },
+    "wings": {
+     "enabled": true,
+     "settings": {
+      "style": "MECHANICAL"
+     }
+    },
+    "cape": {
+     "enabled": true,
+     "settings": {
+      "style": "CIRCUIT"
+     }
+    },
+    "halo": {
+     "enabled": true,
+     "settings": {
+      "style": "HELIX"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "Blossom",
+  "about": "Pink air, petals and a crown of flowers",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Sakura",
+    "look": 3
+   },
+   "modules": {
+    "custom_sky": {
+     "enabled": true,
+     "settings": {
+      "sky_mode": "LIVING",
+      "living": "OPALINE"
+     }
+    },
+    "haze": {
+     "enabled": true,
+     "settings": {
+      "palette": "ROSE",
+      "strength": 0.7
+     }
+    },
+    "fireflies": {
+     "enabled": true,
+     "settings": {
+      "amount": 70
+     }
+    },
+    "wings": {
+     "enabled": true,
+     "settings": {
+      "style": "BUTTERFLY"
+     }
+    },
+    "hats": {
+     "enabled": true,
+     "settings": {
+      "style": "FLOWERS"
+     }
+    },
+    "cape": {
+     "enabled": true,
+     "settings": {
+      "style": "BLOSSOM"
+     }
+    },
+    "kill_effects": {
+     "enabled": true,
+     "settings": {
+      "effect": "HEARTS"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "Cinema",
+  "about": "Soft focus, deep contrast, nothing extra",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Mono",
+    "look": 3
+   },
+   "modules": {
+    "custom_sky": {
+     "enabled": true,
+     "settings": {
+      "sky_mode": "LIVING",
+      "living": "NOCTURNE"
+     }
+    },
+    "bokeh": {
+     "enabled": true,
+     "settings": {
+      "blur": 16
+     }
+    },
+    "color_grading": {
+     "enabled": true,
+     "settings": {
+      "look": "CINEMATIC",
+      "vignette": 0.4
+     }
+    },
+    "mist": {
+     "enabled": true,
+     "settings": {
+      "density": 0.35
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "Golden Hour",
+  "about": "Warm light that never ends",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Gold",
+    "look": 3
+   },
+   "modules": {
+    "custom_sky": {
+     "enabled": true,
+     "settings": {
+      "sky_mode": "LIVING",
+      "living": "AETHER"
+     }
+    },
+    "haze": {
+     "enabled": true,
+     "settings": {
+      "palette": "GOLD",
+      "strength": 0.7
+     }
+    },
+    "color_grading": {
+     "enabled": true,
+     "settings": {
+      "look": "WARM"
+     }
+    },
+    "fireflies": {
+     "enabled": true,
+     "settings": {
+      "amount": 80
+     }
+    },
+    "halo": {
+     "enabled": true,
+     "settings": {
+      "style": "CROWN"
+     }
+    },
+    "orbit": {
+     "enabled": true,
+     "settings": {
+      "style": "STARDUST"
+     }
+    }
+   }
+  }
+ },
+ {
+  "name": "Colour Returns",
+  "about": "Grey until you walk by",
+  "look": {
+   "format": "aqua-profile",
+   "version": 1,
+   "theme": {
+    "preset": "Rose",
+    "look": 3
+   },
+   "modules": {
+    "chroma": {
+     "enabled": true,
+     "settings": {
+      "radius": 8
+     }
+    },
+    "player_trail": {
+     "enabled": true,
+     "settings": {
+      "trail_style": "RIBBON"
+     }
+    },
+    "jump_circles": {
+     "enabled": true,
+     "settings": {
+      "ring_style": "RUNE"
+     }
+    },
+    "kill_effects": {
+     "enabled": true,
+     "settings": {
+      "effect": "LIGHT"
+     }
+    },
+    "orbit": {
+     "enabled": true,
+     "settings": {
+      "style": "COMET"
+     }
+    }
+   }
+  }
+ }
+]

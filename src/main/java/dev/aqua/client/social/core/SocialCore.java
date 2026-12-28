@@ -131,6 +131,8 @@ public final class SocialCore implements AutoCloseable {
     private final Map<Long, Runnable> waitingOk = new HashMap<>();
     private final Map<Long, List<CompletableFuture<PeerKeys>>> lookups = new HashMap<>();
     @Nullable private CompletableFuture<Map<String, List<Long>>> finding;
+    private final Map<Long, CompletableFuture<JsonObject>> boardWaiting = new HashMap<>();
+    private long boardAsked;
     private final Map<String, Assembly> assemblies = new HashMap<>();
     private final Map<Long, Integer> resent = new HashMap<>();
     private final Map<String, String> challenges = new HashMap<>();
@@ -313,6 +315,23 @@ public final class SocialCore implements AutoCloseable {
             link.sendText(o.toString());
         });
         return f.completeOnTimeout(Map.of(), 8, TimeUnit.SECONDS);
+    }
+
+    /** Asks the relay's board of shared configs; null when there is no answer. */
+    public CompletableFuture<JsonObject> board(JsonObject what) {
+        CompletableFuture<JsonObject> f = new CompletableFuture<>();
+        run(() -> {
+            if (!ready) {
+                f.complete(null);
+                return;
+            }
+            long id = ++boardAsked;
+            what.addProperty("t", "board");
+            what.addProperty("r", id);
+            boardWaiting.put(id, f);
+            link.sendText(what.toString());
+        });
+        return f.completeOnTimeout(null, 8, TimeUnit.SECONDS).whenComplete((a, b) -> run(() -> boardWaiting.values().remove(f)));
     }
 
     /** Asks a number to be friends. The result is an explanation if it did not work, else null. */
@@ -737,6 +756,12 @@ public final class SocialCore implements AutoCloseable {
                     }
                     finding.complete(m);
                     finding = null;
+                }
+            }
+            case "board" -> {
+                CompletableFuture<JsonObject> f = boardWaiting.remove(Clean.number(o, "r"));
+                if (f != null) {
+                    f.complete(o);
                 }
             }
             case "error" -> {

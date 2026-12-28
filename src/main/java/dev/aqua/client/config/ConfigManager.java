@@ -530,28 +530,46 @@ public final class ConfigManager {
     public String exportCode(String name) {
         save();
         try {
-            String json = Files.readString(profileFile(name), StandardCharsets.UTF_8);
-            JsonObject o = shareable(JsonParser.parseString(json).getAsJsonObject());
-            byte[] raw = new Gson().toJson(o).getBytes(StandardCharsets.UTF_8);
-            Deflater d = new Deflater(Deflater.BEST_COMPRESSION);
-            d.setInput(raw);
-            d.finish();
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            while (!d.finished()) {
-                int n = d.deflate(buf);
-                bos.write(buf, 0, n);
-            }
-            d.end();
-            return SHARE_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bos.toByteArray());
+            return pack(shareable(JsonParser.parseString(Files.readString(profileFile(name), StandardCharsets.UTF_8)).getAsJsonObject()));
         } catch (Exception e) {
             AquaClient.LOGGER.error("Export failed", e);
             return null;
         }
     }
 
-    /** Imports a share code as a new profile. Returns the new profile name or null. */
-    public String importCode(String code, String preferredName) {
+    /** Only how a config looks, ready to show to everyone (Discover). */
+    public JsonObject look(String name) throws IOException {
+        save();
+        settle();
+        return Look.of(JsonParser.parseString(Files.readString(profileFile(name), StandardCharsets.UTF_8)).getAsJsonObject());
+    }
+
+    /** Adds a config that is yours with this look on it, and returns its name. */
+    public String adopt(JsonObject look, String wish) {
+        save();
+        String name = uniqueName(wish);
+        JsonObject o = Look.onto(currentProfileJson(name), Look.of(look));
+        writeAtomic(profileFile(name), GSON.toJson(o));
+        return name;
+    }
+
+    public static String pack(JsonObject o) {
+        byte[] raw = new Gson().toJson(o).getBytes(StandardCharsets.UTF_8);
+        Deflater d = new Deflater(Deflater.BEST_COMPRESSION);
+        d.setInput(raw);
+        d.finish();
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        while (!d.finished()) {
+            int n = d.deflate(buf);
+            bos.write(buf, 0, n);
+        }
+        d.end();
+        return SHARE_PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(bos.toByteArray());
+    }
+
+    /** The text inside a share code, or null if it is none. */
+    public static String unpack(String code) {
         if (code == null) {
             return null;
         }
@@ -559,10 +577,9 @@ public final class ConfigManager {
         if (!code.startsWith(SHARE_PREFIX) || code.length() > 200_000) {
             return null;
         }
+        Inflater inf = new Inflater();
         try {
-            byte[] data = Base64.getUrlDecoder().decode(code.substring(SHARE_PREFIX.length()));
-            Inflater inf = new Inflater();
-            inf.setInput(data);
+            inf.setInput(Base64.getUrlDecoder().decode(code.substring(SHARE_PREFIX.length())));
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             byte[] buf = new byte[4096];
             int total = 0;
@@ -577,12 +594,19 @@ public final class ConfigManager {
                 }
                 bos.write(buf, 0, n);
             }
-            inf.end();
-            return importJson(bos.toString(StandardCharsets.UTF_8), preferredName);
+            return bos.toString(StandardCharsets.UTF_8);
         } catch (Exception e) {
             AquaClient.LOGGER.warn("Invalid share code", e);
             return null;
+        } finally {
+            inf.end();
         }
+    }
+
+    /** Imports a share code as a new profile. Returns the new profile name or null. */
+    public String importCode(String code, String preferredName) {
+        String json = unpack(code);
+        return json == null ? null : importJson(json, preferredName);
     }
 
     public String importJson(String json, String preferredName) {

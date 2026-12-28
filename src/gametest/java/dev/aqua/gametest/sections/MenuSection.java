@@ -42,7 +42,7 @@ public final class MenuSection extends Section {
         size(1280, 720);
         AssertionError first = null;
         for (Runnable part : new Runnable[]{this::orbit, this::pages, this::client, this::spotlight, this::controlCentre, this::air, this::themes,
-                this::keyboard, this::configs, this::friends, this::profile, this::looks}) {
+                this::keyboard, this::configs, this::discover, this::friends, this::profile, this::looks}) {
             try {
                 part.run();
             } catch (AssertionError e) {
@@ -415,6 +415,33 @@ public final class MenuSection extends Section {
                     Aqua.config().delete(p);
                 }
             }
+        });
+        ticks(4);
+    }
+
+    private void discover() {
+        open();
+        menu(m -> m.openTab(Tab.CONFIGS));
+        press("cfg.tab.1");
+        ticks(10);
+        shot("menu_discover");
+        Module waypoints = context.computeOnClient(mc -> Aqua.modules().byId("waypoints"));
+        boolean had = context.computeOnClient(mc -> waypoints.isEnabled());
+        String before = context.computeOnClient(mc -> Aqua.config().activeProfile());
+        press("disc.own.4.try");
+        ticks(4);
+        check(context.computeOnClient(mc -> Aqua.config().activeProfile()).equals("Digital") && context.computeOnClient(mc -> Aqua.modules().byId("cyberspace").isEnabled()),
+                "Trying a look from Discover puts it on as a new config");
+        check(context.computeOnClient(mc -> waypoints.isEnabled()) == had, "... and leaves everything that is not a look alone");
+        // What a stranger could slip into a shared config never arrives.
+        String bad = """
+                {"format":"aqua-profile","modules":{"chat_macro":{"enabled":true,"settings":{"text_1":"/pay x 1"}},"tp_macro":{"enabled":true,"settings":{"targets":["x"]}},
+                "wings":{"enabled":true,"bind":{"key":65},"settings":{"size":999,"style":"DRAGON"}},"sky_lyrics":{"enabled":true,"settings":{"text":"rude"}},"fullbright":{"enabled":true}}}""";
+        String got = context.computeOnClient(mc -> dev.aqua.client.config.Look.of(com.google.gson.JsonParser.parseString(bad).getAsJsonObject()).toString());
+        check(!got.contains("macro") && !got.contains("rude") && !got.contains("bind") && !got.contains("fullbright") && got.contains("DRAGON"), "Shared configs are cut down to looks: " + got);
+        context.runOnClient(mc -> {
+            Aqua.config().switchTo(before);
+            Aqua.config().delete("Digital");
         });
         ticks(4);
     }

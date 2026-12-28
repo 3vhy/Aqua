@@ -62,6 +62,10 @@ public final class RelayServer implements AutoCloseable {
         public int storedPerMinute = 240;
         public int lookupsPerMinute = 40;
         public long mailboxBytes = 128L * 1024 * 1024;
+        /** Configs kept on the board everyone can see (Discover); 0 turns it off. */
+        public int boardConfigs = 2000;
+        /** Where the board is kept between restarts; empty = only in memory. */
+        public String boardFile = "";
     }
 
     private record Bundle(byte[] ed, byte[] x, byte[] xs) {}
@@ -84,6 +88,7 @@ public final class RelayServer implements AutoCloseable {
     };
     private final Map<Long, ArrayDeque<Mail>> mail = new HashMap<>();
     private long mailTotal;
+    private final Board board;
     private final Map<String, List<Client>> tags = new HashMap<>();
     private final Map<String, int[]> perAddress = new HashMap<>();
     private final AtomicInteger connections = new AtomicInteger();
@@ -92,6 +97,7 @@ public final class RelayServer implements AutoCloseable {
 
     public RelayServer(Options options) throws IOException {
         opt = options;
+        board = new Board(opt.boardConfigs, opt.boardFile.isEmpty() ? null : java.nio.file.Path.of(opt.boardFile));
         server = new ServerSocket();
         server.setReuseAddress(true);
         server.bind(new InetSocketAddress(InetAddress.getByName(opt.bind), opt.port), 128);
@@ -127,6 +133,7 @@ public final class RelayServer implements AutoCloseable {
     @Override
     public void close() {
         closed = true;
+        board.tidy(System.currentTimeMillis());
         try {
             server.close();
         } catch (IOException ignored) {
@@ -168,6 +175,7 @@ public final class RelayServer implements AutoCloseable {
     private void cleanup() {
         while (!closed) {
             pause(60_000);
+            board.tidy(System.currentTimeMillis());
             long old = System.currentTimeMillis() - RelayProtocol.MAILBOX_MS;
             synchronized (mail) {
                 for (Iterator<ArrayDeque<Mail>> it = mail.values().iterator(); it.hasNext(); ) {
@@ -286,6 +294,9 @@ public final class RelayServer implements AutoCloseable {
         private final Bucket bytes = new Bucket(opt.bytesPerSecond, opt.bytesPerSecond * 2.0);
         private final Bucket stored = new Bucket(opt.storedPerMinute / 60.0, Math.max(40, opt.storedPerMinute / 2.0));
         private final Bucket lookups = new Bucket(opt.lookupsPerMinute / 60.0, Math.max(10, opt.lookupsPerMinute / 2.0));
+        /** Looking through the board; putting something on it costs more. */
+        private final Bucket board = new Bucket(3, 60);
+        private final Bucket posts = new Bucket(10 / 3600.0, 10);
         private final byte[] nonce = new byte[32];
         private String address;
         private String host = "";
@@ -587,10 +598,46 @@ public final class RelayServer implements AutoCloseable {
                         find(l);
                     }
                 }
+                case "board" -> board(m);
                 default -> {
                 }
             }
             return true;
+        }
+
+        private void board(Map<String, Object> m) {
+            String id = RelayJson.string(m, "id");
+            String head = "{\"t\":\"board\",\"r\":" + RelayJson.number(m, "r") + ",";
+            String what = RelayJson.string(m, "do");
+            if (!board.tryTake() || what.equals("put") && !posts.tryTake()) {
+                text(head + "\"busy\":true}");
+                return;
+            }
+            Board b = RelayServer.this.board;
+            switch (what) {
+                case "put" -> {
+                    String got = b.put(number, RelayJson.string(m, "name"), RelayJson.string(m, "by"), (int) RelayJson.number(m, "on"), RelayJson.string(m, "code"),
+                            System.currentTimeMillis());
+                    text(head + (got == null ? "\"none\":true}" : "\"id\":\"" + got + "\"}"));
+                }
+                case "list" -> text(head + b.list(number, RelayJson.string(m, "q"), RelayJson.string(m, "s").equals("top"),
+                        (int) Math.max(0, Math.min(1000, RelayJson.number(m, "p")))) + "}");
+                case "get" -> {
+                    String code = b.code(id);
+                    text(head + (code == null ? "\"none\":true}" : "\"code\":\"" + code + "\"}"));
+                }
+                case "use" -> b.used(number, id);
+                case "drop" -> {
+                    b.drop(number, id);
+                    text(head + "\"done\":true}");
+                }
+                case "report" -> {
+                    b.report(number, id);
+                    text(head + "\"done\":true}");
+                }
+                default -> {
+                }
+            }
         }
 
         private boolean auth(Map<String, Object> m) {
@@ -716,6 +763,8 @@ public final class RelayServer implements AutoCloseable {
                 case "--bind" -> o.bind = v;
                 case "--public-host" -> o.publicHost = v;
                 case "--behind-proxy" -> o.behindProxy = v.equals("true");
+                case "--board" -> o.boardConfigs = Integer.parseInt(v);
+                case "--board-file" -> o.boardFile = v;
                 case "--max-players" -> o.maxConnections = Integer.parseInt(v);
                 default -> {
                     System.out.println("""
@@ -724,7 +773,9 @@ public final class RelayServer implements AutoCloseable {
                               --bind 0.0.0.0          address to listen on (127.0.0.1 behind a proxy on this machine)
                               --public-host name      the host players type, if your proxy changes the Host header
                               --behind-proxy true     all players come through a cloud host's proxy
-                              --max-players 2000      most connections at once""");
+                              --max-players 2000      most connections at once
+                              --board 2000            shared configs kept for Discover (0 turns it off)
+                              --board-file path       keeps them between restarts""");
                     return;
                 }
             }

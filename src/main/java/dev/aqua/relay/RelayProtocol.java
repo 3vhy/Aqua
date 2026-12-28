@@ -26,6 +26,10 @@ import java.util.HexFormat;
  * client > {"t":"tag","h":hex}         be found by players who can work out the same tag (empty = no)
  * client > {"t":"find","h":[hex,..]}   relay > {"t":"found","m":[[hex,number],..]}
  * relay  > {"t":"ok","i":id}           the relay took (or, on purpose, silently dropped) a stored envelope
+ * client > {"t":"board","r":request,"do":"put","name":..,"by":..,"on":modules,"code":..}   shows a config to everyone
+ * client > {"t":"board","r":request,"do":"list","q":text,"s":"top" or "new","p":page}
+ * client > {"t":"board","r":request,"do":"get" / "use" / "drop" / "report","id":..}
+ * relay  > {"t":"board","r":request, id / code / l and more / "none" / "busy" / "done"}
  * relay  > {"t":"error","c":code,"m":text}
  *
  * client > [1][to: 8 bytes][body]               live envelope: dropped when the other side is not connected

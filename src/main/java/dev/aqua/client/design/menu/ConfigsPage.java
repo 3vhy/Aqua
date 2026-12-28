@@ -38,6 +38,8 @@ final class ConfigsPage implements Page {
     private Sheet sheet = Sheet.NONE;
     private List<String> profiles = List.of();
     private int age;
+    private boolean discover;
+    final Discover others = new Discover(this::use);
 
     ConfigsPage(MenuScreen menu) {
         this.menu = menu;
@@ -54,7 +56,31 @@ final class ConfigsPage implements Page {
             sheet = Sheet.NONE;
             return true;
         }
+        if (discover) {
+            discover = false;
+            return true;
+        }
         return false;
+    }
+
+    /** Yours or Discover. */
+    private float tabs(Gui g, float x, float y, float w) {
+        String[] names = {"Yours", "Discover"};
+        float tw = Math.min(150, (w - 6) / 2), t = g.spring("cfg.tab", discover ? 1f : 0f, Motion.SNAPPY).target(discover).get01();
+        Paint.fill(g.ctx, x, y, tw * 2 + 6, 38, 19, Colors.withAlpha(0xFF000000, 0.24f * g.alpha));
+        Paint.border(g.ctx, x, y, tw * 2 + 6, 38, 19, 1f, Colors.withAlpha(0xFFFFFFFF, 0.12f * g.alpha));
+        R2D.roundGradientH(g.ctx, x + 3 + tw * t, y + 3, tw, 32, 16, Colors.withAlpha(Tokens.gradientStart(), g.alpha), Colors.withAlpha(Tokens.gradientEnd(), g.alpha));
+        for (int i = 0; i < 2; i++) {
+            float bx = x + 3 + tw * i;
+            g.place("cfg.tab." + i, bx, y + 3, tw, 32);
+            Type.BODY_MEDIUM.drawCentered(g.ctx, names[i], bx + tw / 2, y + 19, Colors.withAlpha(Tokens.textPrimary(), g.alpha));
+            if (g.click(bx, y + 3, tw, 32) && discover != (i == 1)) {
+                discover = i == 1;
+                sheet = Sheet.NONE;
+                UiSounds.click(1.05f);
+            }
+        }
+        return y + 38;
     }
 
     @Override
@@ -109,6 +135,10 @@ final class ConfigsPage implements Page {
             y = groups.draw(g, "create", null, x, y, w, 14, this::create) + ModulesPage.GAP;
         } else if (sheet == Sheet.IMPORT) {
             y = groups.draw(g, "import", null, x, y, w, 14, this::importer) + ModulesPage.GAP;
+        }
+        y = tabs(g, x, y, w) + ModulesPage.GAP;
+        if (discover) {
+            return others.render(g, x, y + 4, w);
         }
         y = bar(g, active, x, y, w, a) + ModulesPage.GAP;
         int cols = Lens.columns(w);
@@ -377,6 +407,7 @@ final class ConfigsPage implements Page {
         private final float y;
         private final Spring appear = new Spring(0f, Motion.SNAPPY).target(1f);
         private boolean sure;
+        private boolean showing;
 
         Menu(String name, boolean inUse, float mx, float my) {
             this.name = name;
@@ -385,6 +416,7 @@ final class ConfigsPage implements Page {
             }
             items.add(new Item("inside", "Look inside", Icon.EYE));
             items.add(new Item("share", "Copy code", Icon.COPY));
+            items.add(new Item("discover", "Share on Discover", Icon.GLOBE));
             items.add(new Item("file", "Save as a file", Icon.EXPORT));
             items.add(new Item("dup", "Duplicate", Icon.LAYERS));
             if (!inUse) {
@@ -413,11 +445,12 @@ final class ConfigsPage implements Page {
                 Paint.fill(g.ctx, x + 6, ry + 1, 188, ROW - 2, 11, Colors.withAlpha(del ? Tokens.DANGER : Tokens.accent(), (del ? 0.28f : 0.34f) * hov * a));
                 int ink = del ? Colors.lerp(Tokens.DANGER, 0xFFFFFFFF, 0.25f) : Tokens.textPrimary();
                 Paint.icon(g.ctx, it.icon, x + 17, ry + ROW / 2f - 7, 14, Colors.withAlpha(ink, 0.9f * a));
-                Type.BODY_MEDIUM.drawMid(g.ctx, del && sure ? "Click again to delete" : it.label, x + 42, ry + ROW / 2f, Colors.withAlpha(ink, a));
+                Type.BODY_MEDIUM.drawMid(g.ctx, sure && del && !showing ? "Click again to delete" : sure && showing && it.id.equals("discover") ? "Click: everyone sees it" : it.label, x + 42, ry + ROW / 2f, Colors.withAlpha(ink, a));
                 if (g.click(x + 6, ry, 188, ROW)) {
                     UiSounds.click(1.05f);
-                    if (del && !sure) {
+                    if ((del || it.id.equals("discover")) && !(sure && showing == !del)) {
                         sure = true;
+                        showing = !del;
                         continue;
                     }
                     g.overlay = null;
@@ -425,6 +458,7 @@ final class ConfigsPage implements Page {
                         case "load" -> use(name);
                         case "inside" -> menu.openPanel(new Panel(Icon.LAYERS, name, "Saved " + when(ConfigCard.of(name)), new Inside(name), "cfg.inside.", null));
                         case "share" -> share(name);
+                        case "discover" -> Discover.share(name);
                         case "file" -> file(name);
                         case "dup" -> duplicate(name);
                         default -> delete(name);

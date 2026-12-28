@@ -476,7 +476,7 @@ public final class Garage extends Module implements WorldEffect {
             offZ = z + hip.z - p.getZ();
             lastX = p.getX();
             lastZ = p.getZ();
-            mc.inGameHud.setOverlayMessage(Text.literal(mc.options.sneakKey.getBoundKeyLocalizedText().getString() + "  ·  Get out"), false);
+            mc.inGameHud.setOverlayMessage(Text.literal(mc.options.sneakKey.getBoundKeyLocalizedText().getString() + (ride().kind == Ride.Kind.CAR ? "  ·  Get out" : "  ·  Get off")), false);
         }
     }
 

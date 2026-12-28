@@ -5,7 +5,12 @@ relay, so one person in a group runs it and gives the others its address (phone 
 
 What passes through it is encrypted by the players' own games. The relay sees Aqua numbers, network addresses, and to whom
 and when sealed envelopes go. It cannot read messages, hear calls or see names. It keeps everything in memory, writes
-nothing to disk, and has limits against flooding.
+nothing to disk unless told to, and has limits against flooding.
+
+One thing on it is public on purpose: configs players share on Discover (Aqua: Configs, Discover). For each it keeps the
+name, the player name that was given (not checked), and the look itself; never texts, macros, keys or player lists. A
+config goes away after 90 days, when its owner takes it down, or when three players report it. `--board 0` turns this
+off, `--board-file board.txt` keeps shared configs between restarts (otherwise they are only in memory).
 
 ## On a computer
 

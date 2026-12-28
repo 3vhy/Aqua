@@ -57,6 +57,39 @@ public final class SocialCoreCheck {
         }
     }
 
+    private static com.google.gson.JsonObject ask(SocialCore s, String... kv) throws Exception {
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        for (int i = 0; i < kv.length; i += 2) {
+            if (kv[i + 1].matches("\\d{1,3}")) {
+                o.addProperty(kv[i], Integer.parseInt(kv[i + 1]));
+            } else {
+                o.addProperty(kv[i], kv[i + 1]);
+            }
+        }
+        com.google.gson.JsonObject r = s.board(o).get();
+        return r == null ? new com.google.gson.JsonObject() : r;
+    }
+
+    /** The board of shared configs behind Discover. */
+    private static void board(Check c, SocialCore a, SocialCore b) throws Exception {
+        String code = "AQUA1:" + "abcDEF-_09".repeat(1000);
+        String id = ask(a, "do", "put", "name", "Night \"one\"", "by", "Alice", "on", "12", "code", code).get("id").getAsString();
+        com.google.gson.JsonObject l = ask(b, "do", "list", "q", "night", "s", "new", "p", "0");
+        com.google.gson.JsonObject e = l.getAsJsonArray("l").get(0).getAsJsonObject();
+        c.check(e.get("id").getAsString().equals(id) && e.get("name").getAsString().equals("Night \"one\"") && e.get("on").getAsInt() == 12 && !e.get("mine").getAsBoolean(),
+                "A shared config is listed for others: " + e);
+        c.check(ask(b, "do", "get", "id", id).get("code").getAsString().equals(code), "Its code arrives whole");
+        b.board(com.google.gson.JsonParser.parseString("{\"do\":\"use\",\"id\":\"" + id + "\"}").getAsJsonObject());
+        ask(b, "do", "drop", "id", id);
+        l = ask(a, "do", "list", "q", "alice", "s", "top", "p", "0");
+        c.check(l.getAsJsonArray("l").size() == 1 && l.getAsJsonArray("l").get(0).getAsJsonObject().get("uses").getAsInt() == 1, "Uses are counted, and only its owner can take it down");
+        c.check(ask(a, "do", "put", "name", "Bad", "by", "Alice", "on", "1", "code", "<script>alert(1)</script>").has("none"), "What is not a config code is refused");
+        ask(b, "do", "report", "id", id);
+        c.check(ask(b, "do", "list", "q", "", "s", "new", "p", "0").getAsJsonArray("l").isEmpty(), "A reported config is gone for who reported it");
+        ask(a, "do", "drop", "id", id);
+        c.check(ask(a, "do", "get", "id", id).has("none"), "Taken down is gone");
+    }
+
     public static void crypto(Check c) throws Exception {
         // Vectors made with the Python "noiseprotocol" library (its own code on OpenSSL).
         byte[] pro = "pro".getBytes();
@@ -281,6 +314,7 @@ public final class SocialCoreCheck {
                     return false;
                 }
             }, 4000), "A findable player is found by the shared tag");
+            board(c, a.core, b.core);
             c.check(a.notices.stream().noneMatch(n -> n.contains("went wrong")) && b.notices.stream().noneMatch(n -> n.contains("went wrong")), "No client ran into an error" + a.notices + b.notices);
         }
         // ---- what is kept
