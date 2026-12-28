@@ -84,7 +84,7 @@ public final class GarageSection extends Section {
         command("tp @a 0.5 -60 0.5 -90 12");
         ticks(6);
         set("garage", "ride", "\"" + n + "\"");
-        key(GLFW.GLFW_KEY_M);
+        key(GLFW.GLFW_KEY_COMMA);
         check(state() == Garage.State.PARKED, n + ": the key calls it");
         for (int i = 0; i < 300 && !context.computeOnClient(mc -> garage().modelReady()); i++) {
             ticks(2);
@@ -147,7 +147,7 @@ public final class GarageSection extends Section {
         context.getInput().holdKeyFor(o -> o.sneakKey, 3);
         check(until(Garage.State.PARKED, 60), n + ": sneaking lets you out");
         ticks(4);
-        key(GLFW.GLFW_KEY_M);
+        key(GLFW.GLFW_KEY_COMMA);
         check(state() == Garage.State.GONE, n + ": the key sends it away");
         look(0, 0);
     }
@@ -161,7 +161,7 @@ public final class GarageSection extends Section {
         command("tp @a 0.5 -60 0.5 -90 12");
         set("garage", "ride", "\"RIPTIDE\"");
         ticks(6);
-        key(GLFW.GLFW_KEY_M);
+        key(GLFW.GLFW_KEY_COMMA);
         ticks(30);
         context.getInput().pressMouse(1);
         until(Garage.State.DRIVING, 80);
