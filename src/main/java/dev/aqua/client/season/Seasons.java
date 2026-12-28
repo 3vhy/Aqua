@@ -140,10 +140,21 @@ public final class Seasons {
         }
     }
 
+    /** The title screen is up. */
+    public static void greet() {
+        SeasonModule s = active();
+        if (s != null) {
+            safely(s, s::greet);
+        }
+    }
+
     public static void drawBehind(DrawContext ctx, float w, float h, float block, float parX, float pixel, float alpha) {
         SeasonModule s = active();
         if (s != null) {
-            safely(s, () -> s.drawBehind(ctx, w, h, block, parX, pixel, alpha));
+            safely(s, () -> {
+                s.greet();
+                s.drawBehind(ctx, w, h, block, parX, pixel, alpha);
+            });
         }
     }
 

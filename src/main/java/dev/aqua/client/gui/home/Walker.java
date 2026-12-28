@@ -105,6 +105,14 @@ public final class Walker {
         act = Act.WALK;
     }
 
+    /** The ground moved under the character by this much on the screen. */
+    public void shift(float dx) {
+        if (Math.abs(dx) < block * 4f) {
+            x += dx;
+            goal += dx;
+        }
+    }
+
     private void start(Act a, float seconds) {
         act = a;
         left = seconds;
@@ -211,8 +219,8 @@ public final class Walker {
         return pose.wave;
     }
 
-    /** Draws the character standing on {@code feet}; {@code pixel} is screen pixels per design unit. */
-    public void draw(DrawContext ctx, float feet, float pixel, float dark, float alpha) {
+    /** Draws the character standing on {@code feet}; {@code pixel} is screen pixels per design unit, {@code shade} how much light falls on it. */
+    public void draw(DrawContext ctx, float feet, float pixel, float dark, float shade, float alpha) {
         this.feet = feet;
         if (Float.isNaN(x)) {
             return;
@@ -230,7 +238,7 @@ public final class Walker {
         pose();
         stage.render(block * pixel, this::scene);
         // The body sinks as the legs open, which keeps the lower foot on the ground.
-        stage.show(ctx, x, feet - y * block, block, alpha);
+        stage.show(ctx, x, feet - y * block, block, shade, alpha);
     }
 
     private void pose() {

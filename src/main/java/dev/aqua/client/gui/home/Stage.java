@@ -109,6 +109,11 @@ public final class Stage implements AutoCloseable {
 
     /** Shows the scene with its origin at (x, y); {@code block} is the length of a block there. */
     public void show(DrawContext ctx, float x, float y, float block, float alpha) {
+        show(ctx, x, y, block, 1f, alpha);
+    }
+
+    /** As above in weaker light: {@code shade} 1 is full light, below that it turns darker and bluer. */
+    public void show(DrawContext ctx, float x, float y, float block, float shade, float alpha) {
         if (!ready() || alpha <= 0.003f) {
             return;
         }
@@ -116,7 +121,7 @@ public final class Stage implements AutoCloseable {
         // Premultiplied: the colour fades with the opacity.
         ctx.state.addSimpleElement(TexQuadState.of(RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, setup, new Matrix3x2f(ctx.getMatrices()),
                 x - blocksW / 2f * block, y - blocksUp * block, x + blocksW / 2f * block, y + blocksDown * block,
-                0f, 1f, 1f, 0f, Colors.argb(a, a, a, a), ctx.scissorStack.peekLast()));
+                0f, 1f, 1f, 0f, Colors.argb(a, Math.round(a * shade), Math.round(a * shade), Math.round(a * (0.35f + 0.65f * shade))), ctx.scissorStack.peekLast()));
     }
 
     @Override

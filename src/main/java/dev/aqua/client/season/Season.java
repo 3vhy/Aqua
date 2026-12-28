@@ -23,6 +23,10 @@ public interface Season {
         return null;
     }
 
+    /** Called while the title screen is up; a season rings its bells here, once. */
+    default void greet() {
+    }
+
     /** Things standing on the title screen's ground, behind the character; {@code block} is the length of a block. */
     default void drawBehind(DrawContext ctx, float w, float h, float block, float parX, float pixel, float alpha) {
     }

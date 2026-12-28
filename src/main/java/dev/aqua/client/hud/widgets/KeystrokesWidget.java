@@ -50,7 +50,7 @@ public final class KeystrokesWidget extends HudWidget {
     private static final float RELEASE_MS = 90f;
 
     public KeystrokesWidget() {
-        super("keystrokes", "Keystrokes", "Shows your movement keys and mouse buttons.", Icon.KEYBOARD, false, Anchor.BOTTOM_RIGHT, -12, -12,
+        super("keystrokes", "Keystrokes", "Shows your movement keys and mouse buttons.", Icon.KEYBOARD, false, Anchor.BOTTOM_LEFT, 10, -190,
                 "keys", "wasd", "cps");
         hide(align);
         for (int i = 0; i < press.length; i++) {

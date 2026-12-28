@@ -206,13 +206,14 @@ public final class HudSection extends Section {
         float[] there = box("keybinds");
         check(there[0] > big[0] + 200, "Dragging moves it (" + big[0] + " to " + there[0] + ")");
         float row = 32f * 1.6f;
+        long had = context.computeOnClient(mc -> Aqua.modules().all().stream().filter(m -> m.bind().isBound()).count());
         mouse(there[0] + there[2] - 14 * 1.6f - 8, there[1] + 5 * 1.6f + row * 1.45f);
         ticks(6);
         shot("hud_chat_cross");
         context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
         ticks(4);
         long left = context.computeOnClient(mc -> Aqua.modules().all().stream().filter(m -> m.bind().isBound()).count());
-        check(left == 2, "The cross beside a key removes it (" + left + " left)");
+        check(left == had - 1, "The cross beside a key removes it (" + left + " left)");
         float[] m = box("music_card");
         mouse(m[0] + 38 * 1.3f, m[1] + 90 * 1.3f);
         boolean before = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.music.MusicModule.class).shuffle());

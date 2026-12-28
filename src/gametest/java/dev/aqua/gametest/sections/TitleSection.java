@@ -6,6 +6,7 @@ import dev.aqua.client.gui.AquaPauseScreen;
 import dev.aqua.client.gui.AquaTitleScreen;
 import dev.aqua.client.gui.home.HomeKit;
 import dev.aqua.client.gui.home.LastPlayed;
+import dev.aqua.client.gui.home.TitleWorld;
 import dev.aqua.client.gui.home.Walker;
 import dev.aqua.client.gui.home.Wallpaper;
 import dev.aqua.client.util.Problems;
@@ -122,7 +123,7 @@ public final class TitleSection extends Section {
         press(context, context.computeOnClient(mc -> title(mc).walkerCenter()));
         check.accept(context.computeOnClient(mc -> title(mc).walker().jumps()) == jumps + 1, "Clicking the character makes it jump");
 
-        // Every size: nothing in the dock or bar leaves the screen, entries do not touch.
+        // Every size: nothing leaves the screen.
         int[][] cases = {{1920, 1080, 2}, {1600, 900, 3}, {854, 480, 2}, {800, 600, 4}, {1280, 720, 0}};
         for (int[] c : cases) {
             window(context, c[0], c[1], c[2]);
@@ -130,15 +131,13 @@ public final class TitleSection extends Section {
             context.waitTicks(4);
             String bad = context.computeOnClient(mc -> {
                 AquaTitleScreen t = title(mc);
-                float last = -1000;
                 for (int i = 0; i < t.items().size(); i++) {
                     float[] p = t.itemCenter(i);
-                    if (p[0] < 8 || p[0] > t.width - 8 || p[1] < t.height * 0.6f || p[1] > t.height - 4 || p[0] - last < t.width * 0.04f) {
+                    if (p[0] < 8 || p[0] > t.width - 8 || p[1] < t.height * 0.4f || p[1] > t.height * 0.80f) {
                         return t.items().get(i).label() + " at " + p[0] + "," + p[1];
                     }
-                    last = p[0];
                 }
-                for (String id : new String[]{"aqua", "language", "accessibility", "vanilla", "wallpaper", "profile"}) {
+                for (String id : new String[]{"aqua", "wallpaper", "profile", "place", "item_3", "item_6"}) {
                     float[] p = t.controlCenter(id);
                     if (p == null || p[0] < 4 || p[0] > t.width - 4) {
                         return id;
@@ -152,11 +151,11 @@ public final class TitleSection extends Section {
             context.takeScreenshot("title_" + c[0] + "x" + c[1]);
         }
 
-        // The dock opens the real screens.
+        // The buttons open the real screens.
         String[] labels = context.computeOnClient(mc -> title(mc).items().stream().map(HomeKit.Item::label).toArray(String[]::new));
         for (int i = 0; i < labels.length; i++) {
             String l = labels[i];
-            if (l.equals("Quit")) {
+            if (l.equals("Quit Game")) {
                 continue;
             }
             backToTitle(context);
@@ -167,44 +166,62 @@ public final class TitleSection extends Section {
             boolean ok = switch (l) {
                 case "Singleplayer" -> now == SelectWorldScreen.class || now == CreateWorldScreen.class;
                 case "Multiplayer" -> now == MultiplayerScreen.class || now == MultiplayerWarningScreen.class;
-                case "Options" -> now == OptionsScreen.class;
-                case "Accounts" -> control(context, "account_copy") != null;
+                case "Options..." -> now == OptionsScreen.class;
+                case "Language" -> now == LanguageOptionsScreen.class;
                 default -> now != null && now != AquaTitleScreen.class;
             };
-            check.accept(ok, "Clicking " + l + " in the dock opens it (" + now + ")");
-            if (l.equals("Accounts")) {
-                context.takeScreenshot("title_account");
-                press(context, control(context, "account_copy"));
-                check.accept(context.computeOnClient(mc -> mc.keyboard.getClipboard().equals(String.valueOf(mc.getSession().getUuidOrNull()))), "Copy UUID copies it");
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
-                context.waitTicks(3);
-                check.accept(control(context, "account_copy") == null, "Escape closes the account card");
-            }
-            if (l.equals("Options")) {
+            check.accept(ok, "Clicking " + l + " opens it (" + now + ")");
+            if (l.equals("Options...")) {
                 context.takeScreenshot("title_options_behind");
             }
         }
         backToTitle(context);
-        press(context, control(context, "language"));
-        check.accept(context.computeOnClient(mc -> mc.currentScreen instanceof LanguageOptionsScreen), "Language opens from the menu bar");
-        backToTitle(context);
+        press(context, control(context, "profile"));
+        context.waitTicks(4);
+            context.takeScreenshot("title_account");
+            press(context, control(context, "account_copy"));
+            check.accept(context.computeOnClient(mc -> mc.keyboard.getClipboard().equals(String.valueOf(mc.getSession().getUuidOrNull()))), "Copy UUID copies it");
+            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            context.waitTicks(3);
+            check.accept(control(context, "account_copy") == null, "Escape closes the account card");
+        press(context, control(context, "wallpaper"));
+        context.waitTicks(6);
         press(context, control(context, "vanilla"));
         check.accept(context.computeOnClient(mc -> mc.currentScreen != null && mc.currentScreen.getClass() == TitleScreen.class), "Vanilla menu shows Minecraft's title screen");
         backToTitle(context);
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         check.accept(context.computeOnClient(mc -> title(mc) != null), "Escape does not leave the title screen");
         for (int i = 0; i < labels.length; i++) {
-            context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
-            if (labels[i].equals("Options")) {
+            context.getInput().pressKey(GLFW.GLFW_KEY_DOWN);
+            if (labels[i].equals("Options...")) {
                 break;
             }
         }
         context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
         context.waitTicks(3);
-        check.accept(context.computeOnClient(mc -> mc.currentScreen instanceof OptionsScreen), "Arrow keys and Enter work in the dock");
+        check.accept(context.computeOnClient(mc -> mc.currentScreen instanceof OptionsScreen), "Arrow keys and Enter work");
 
         // Wallpapers from the picker.
         backToTitle(context);
+        for (TitleWorld.Place p : TitleWorld.Place.values()) {
+            context.runOnClient(mc -> TitleWorld.pick(p));
+            for (int i = 0; i < 200 && !context.computeOnClient(mc -> TitleWorld.ready() && TitleWorld.reveal() >= 1f); i++) {
+                context.waitTicks(3);
+            }
+            check.accept(context.computeOnClient(mc -> TitleWorld.ready() && TitleWorld.reveal() >= 1f), "The living world grows: " + p + " (" + context.computeOnClient(mc -> TitleWorld.quads()) + " faces)");
+            context.takeScreenshot("title_place_" + p.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        press(context, control(context, "place"));
+        check.accept(context.computeOnClient(mc -> TitleWorld.place()) == TitleWorld.Place.CHERRY, "The round button goes on to the next place");
+        for (Wallpaper.Light l : new Wallpaper.Light[]{Wallpaper.Light.DAY, Wallpaper.Light.DUSK}) {
+            context.runOnClient(mc -> Aqua.ui().titleLight.set(l));
+            for (int i = 0; i < 200 && !context.computeOnClient(mc -> TitleWorld.ready() && TitleWorld.reveal() >= 1f); i++) {
+                context.waitTicks(3);
+            }
+            context.waitTicks(4);
+            context.takeScreenshot("title_world_" + l.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        context.runOnClient(mc -> Aqua.ui().titleLight.reset());
         for (Wallpaper.Picture p : Wallpaper.Picture.values()) {
             if (control(context, "wallpaper_card") == null) {
                 press(context, control(context, "wallpaper"));
@@ -239,6 +256,7 @@ public final class TitleSection extends Section {
             Aqua.ui().titleLight.reset();
             Aqua.ui().titleHeadline.reset();
             Aqua.ui().titleWallpaper.reset();
+            Aqua.ui().titlePlace.reset();
         });
         double[] c = cost(context);
         pass.accept(String.format("title cost: build %.2f ms, %d elements, %d draws at least, frame %.1f ms", c[0], (int) c[1], (int) c[2], c[3]));

@@ -60,6 +60,7 @@ public final class ChatEditor {
             held = null;
             idle = System.currentTimeMillis();
             ScreenMouseEvents.allowMouseClick(screen).register((s, c) -> !click(c));
+            ScreenMouseEvents.beforeMouseRelease(screen).register((s, c) -> held = null);
             ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, dx, dy) -> !scroll(dy));
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> render(ctx, mx, my));
             ScreenEvents.remove(screen).register(s -> done());
@@ -192,9 +193,6 @@ public final class ChatEditor {
         float sw = HudManager.screenW();
         float sh = HudManager.screenH();
         guides.clear();
-        if (held != null && !mc.mouse.wasLeftButtonClicked()) {
-            held = null;
-        }
         if (held != null && !held.locked()) {
             moved |= Math.hypot(mx - pressX, my - pressY) > DRAG_FROM;
             if (moved) {

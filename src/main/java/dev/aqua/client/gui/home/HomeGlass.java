@@ -12,7 +12,7 @@ import dev.aqua.client.render.font.AquaFont;
 import dev.aqua.client.render.font.AquaFont.Weight;
 import net.minecraft.client.gui.DrawContext;
 
-/** Neutral liquid glass for the title and pause screens: follows the glass settings, not the theme's colours. */
+/** Neutral liquid glass for the title and pause screens; {@link #pill} takes on the accent. */
 public final class HomeGlass {
     public static final int TEXT = 0xFFFFFFFF;
     public static final int SOFT = 0xFFD5DAE4;
@@ -40,6 +40,29 @@ public final class HomeGlass {
             R2D.round(ctx, x, y, w, h, r, Colors.withAlpha(0xFF1D2028, 0.97f * a));
             R2D.outline(ctx, x, y, w, h, r, 1f, Colors.withAlpha(0xFFFFFF, 0.14f * a));
         }
+    }
+
+    /** A wide or round button: glass tinted with the accent, light along its upper edge. */
+    public static void pill(DrawContext ctx, float x, float y, float w, float h, float hover, float a) {
+        if (a <= 0.003f) {
+            return;
+        }
+        float r = h / 2f;
+        Paint.shadow(ctx, x, y, w, h, r, 16, 5, 0.22f * a);
+        if (hover > 0.01f) {
+            Paint.glow(ctx, x, y, w, h, r, 14, Tokens.glow(0.28f * hover * a));
+        }
+        int tone = Colors.lerp(Colors.lerp(accent(), 0xFFFFFFFF, 0.22f), 0xFF454070, 0.52f);
+        float body = 0.62f;
+        if (Glass.on()) {
+            GlassBlur.setPasses(Math.round(Aqua.ui().glassBlur.f()));
+            R2D.glass(ctx, x, y, w, h, r, R2D.ALL, 0.25f, Colors.withAlpha(0xFFFFFF, a), Colors.withAlpha(SMOKE, 0.8f * a));
+        } else {
+            body = 0.94f;
+        }
+        R2D.roundGradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(tone, 0xFFFFFFFF, 0.10f + 0.12f * hover), body * a),
+                Colors.withAlpha(Colors.lerp(tone, 0xFF120C26, 0.24f - 0.20f * hover), body * a));
+        R2D.outlineGradientV(ctx, x, y, w, h, r, 1.2f, R2D.ALL, Colors.withAlpha(0xFFFFFF, (0.46f + 0.24f * hover) * a), Colors.withAlpha(0xFFFFFF, (0.10f + 0.12f * hover) * a));
     }
 
     /** A row, chip or button on top of glass; {@code on} fills it with the accent. */

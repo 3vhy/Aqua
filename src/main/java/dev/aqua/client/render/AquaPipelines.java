@@ -195,20 +195,26 @@ public final class AquaPipelines {
                     .withoutBlend()
                     .build());
 
-    /** Letters made of liquid glass: the frame's blur seen through a letter-shaped mask (Sampler2, see gui.home.GlassText). */
-    public static final RenderPipeline GLASS_TEXT = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
-                    .withLocation(Identifier.of("aqua", "pipeline/glass_text"))
-                    .withFragmentShader(Identifier.of("aqua", "core/glass_text"))
-                    .withSampler("Sampler1")
-                    .withSampler("Sampler2")
+    /** The sky of the title screen's block world, and its blocks (see gui.home.TitleWorld). */
+    public static final RenderPipeline TITLE_SKY = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/title_sky"))
+                    .withVertexShader(Identifier.ofVanilla("core/screenquad"))
+                    .withFragmentShader(Identifier.of("aqua", "core/title_sky"))
+                    .withUniform("DynamicTransforms", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER)
+                    .withoutBlend()
                     .build());
-
-    /** The same letters without glass: plain, coloured by the vertex colour. */
-    public static final RenderPipeline TEXT_MASK = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
-                    .withLocation(Identifier.of("aqua", "pipeline/text_mask"))
-                    .withFragmentShader(Identifier.of("aqua", "core/text_mask"))
+    public static final RenderPipeline TITLE_WORLD = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/title_world"))
+                    .withVertexShader(Identifier.of("aqua", "core/title_world"))
+                    .withFragmentShader(Identifier.of("aqua", "core/title_world"))
+                    .withSampler("Sampler0")
+                    .withVertexFormat(net.minecraft.client.render.VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL, com.mojang.blaze3d.vertex.VertexFormat.DrawMode.QUADS)
+                    .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST)
+                    .withDepthWrite(true)
+                    .withoutBlend()
+                    .withCull(false)
                     .build());
 
     /** Forces class loading so the static pipelines are registered before shaders compile. */

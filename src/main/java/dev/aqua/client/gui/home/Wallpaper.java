@@ -34,7 +34,7 @@ import java.util.OptionalInt;
  */
 public final class Wallpaper {
     public enum Picture implements EnumSetting.Displayable {
-        FLOW("Flow"), DUNES("Dunes"), SILK("Silk"), AURORA("Aurora"), NIGHT("Night landscape"), PANORAMA("Minecraft panorama"), FLAT("Plain dark");
+        FLOW("Flow"), DUNES("Dunes"), SILK("Silk"), AURORA("Aurora"), NIGHT("Night landscape"), PANORAMA("Minecraft panorama"), FLAT("Plain dark"), WORLD("Living world");
         final String label;
 
         Picture(String l) {
@@ -104,7 +104,10 @@ public final class Wallpaper {
     private Wallpaper() {}
 
     public static Picture picture() {
-        Picture p = Aqua.ui() != null ? Aqua.ui().titleWallpaper.get() : Picture.FLOW;
+        Picture p = Aqua.ui() != null ? Aqua.ui().titleWallpaper.get() : Picture.WORLD;
+        if (p == Picture.WORLD && TitleWorld.broken()) {
+            p = Picture.FLOW;
+        }
         return p.painted() && broken ? Picture.FLAT : p;
     }
 
@@ -154,7 +157,7 @@ public final class Wallpaper {
     /** 0 in bright daylight, 1 at night: how dark the picture is (for shadows and text). */
     public static float darkness() {
         Picture p = picture();
-        if (!p.painted()) {
+        if (!p.painted() && p != Picture.WORLD) {
             return 1f;
         }
         float[] m = mix(Aqua.ui().titleLight.get(), hour());
@@ -186,6 +189,15 @@ public final class Wallpaper {
                 return false;
             }
             case FLAT -> ctx.fillGradient(0, 0, w, h, 0xFF17191E, 0xFF0B0C0F);
+            case WORLD -> {
+                int[] size = size(w, h);
+                TextureSetup t = TitleWorld.paint(TitleWorld.place(), size[0], size[1], mix(Aqua.ui().titleLight.get(), hour()), parX, parY, loading());
+                if (t == null) {
+                    ctx.fillGradient(0, 0, w, h, 0xFF10122B, 0xFF0B0C16);
+                } else {
+                    picture(ctx, t, w, h);
+                }
+            }
             case NIGHT -> {
                 float t = now();
                 Night.draw(ctx, w, h, parX, parY, t, 1f);
@@ -193,28 +205,40 @@ public final class Wallpaper {
                 Night.vignette(ctx, w, h, 0.7f);
             }
             default -> {
-                var win = MinecraftClient.getInstance().getWindow();
-                int ph = Math.max(180, Math.min(1080, win.getFramebufferHeight()));
-                int pw = Math.max(180, Math.round(ph * (w / (float) Math.max(1, h))));
-                if (pw > 2560) {
-                    ph = Math.round(ph * 2560f / pw);
-                    pw = 2560;
-                }
-                if (!paint(MAIN, p, pw, ph, parX, parY, false) || MAIN.setup == null) {
+                int[] size = size(w, h);
+                if (!paint(MAIN, p, size[0], size[1], parX, parY, false) || MAIN.setup == null) {
                     ctx.fillGradient(0, 0, w, h, 0xFF17191E, 0xFF0B0C0F);
                     return true;
                 }
-                // The texture's first row is the bottom of the picture.
-                ctx.state.addSimpleElement(TexQuadState.of(RenderPipelines.GUI_TEXTURED, MAIN.setup, new Matrix3x2f(ctx.getMatrices()),
-                        0, 0, w, h, 0f, 1f, 1f, 0f, 0xFFFFFFFF, ctx.scissorStack.peekLast()));
+                picture(ctx, MAIN.setup, w, h);
             }
         }
         return true;
     }
 
+    /** Pixels to paint: the window's, at most 1080 rows. */
+    private static int[] size(int w, int h) {
+        int ph = Math.max(180, Math.min(1080, MinecraftClient.getInstance().getWindow().getFramebufferHeight()));
+        int pw = Math.max(180, Math.round(ph * (w / (float) Math.max(1, h))));
+        if (pw > 2560) {
+            ph = Math.round(ph * 2560f / pw);
+            pw = 2560;
+        }
+        return new int[]{pw, ph};
+    }
+
+    private static void picture(DrawContext ctx, TextureSetup t, int w, int h) {
+        // The texture's first row is the bottom of the picture.
+        ctx.state.addSimpleElement(TexQuadState.of(RenderPipelines.GUI_TEXTURED, t, new Matrix3x2f(ctx.getMatrices()),
+                0, 0, w, h, 0f, 1f, 1f, 0f, 0xFFFFFFFF, ctx.scissorStack.peekLast()));
+    }
+
     /** A small still picture of a wallpaper (for the picker), or null when it is not a painted one. */
     @Nullable
     public static TextureSetup thumbnail(Picture p) {
+        if (p == Picture.WORLD) {
+            return TitleWorld.last();
+        }
         if (!p.painted() || broken) {
             return null;
         }

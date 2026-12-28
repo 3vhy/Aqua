@@ -1350,6 +1350,64 @@ public enum Icon {
             g.fill(new java.awt.geom.Ellipse2D.Double(6.8, 13, 3, 3));
         }
     },
+    /** A seedling with two leaves. */
+    SPROUT {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(7, 21);
+            p.lineTo(17, 21);
+            p.moveTo(11, 21);
+            p.curveTo(11.4, 16, 11.6, 13, 13, 9.5);
+            g.draw(p);
+            Path2D a = new Path2D.Double();
+            a.moveTo(13, 9.5);
+            a.curveTo(13, 5, 16, 3, 21, 3);
+            a.curveTo(21, 7.5, 18, 10, 13, 9.5);
+            g.draw(a);
+            Path2D b = new Path2D.Double();
+            b.moveTo(11.6, 14);
+            b.curveTo(11, 9.5, 8, 8, 3.5, 8.2);
+            b.curveTo(3.6, 12.6, 6.6, 14.8, 11.6, 14);
+            g.draw(b);
+        }
+    },
+    /** Two letters of different scripts. */
+    TRANSLATE {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(2.5, 5.5);
+            p.lineTo(13, 5.5);
+            p.moveTo(7.7, 3);
+            p.lineTo(7.7, 5.5);
+            p.moveTo(11, 5.5);
+            p.curveTo(9.8, 9.4, 6.8, 12.6, 3, 14.2);
+            p.moveTo(4.8, 8);
+            p.curveTo(6, 10.6, 8.2, 12.7, 10.8, 13.8);
+            p.moveTo(11.5, 21);
+            p.lineTo(16.4, 10);
+            p.lineTo(21.3, 21);
+            p.moveTo(13.2, 17.4);
+            p.lineTo(19.6, 17.4);
+            g.draw(p);
+        }
+    },
+    /** A person on the move in a wheelchair. */
+    ACCESSIBILITY {
+        void draw(Graphics2D g) {
+            g.fill(new Ellipse2D.Double(12.4, 1.8, 4, 4));
+            Path2D p = new Path2D.Double();
+            p.moveTo(7, 8.2);
+            p.lineTo(10.6, 6.8);
+            p.lineTo(14, 9);
+            p.lineTo(11.6, 13.2);
+            p.lineTo(17.4, 13.2);
+            p.lineTo(18.6, 19.6);
+            p.moveTo(14.4, 9.4);
+            p.lineTo(18.4, 9.6);
+            g.draw(p);
+            g.draw(new java.awt.geom.Arc2D.Double(4, 11.4, 10, 10, 110, 235, java.awt.geom.Arc2D.OPEN));
+        }
+    },
     /** A fir tree. */
     TREE {
         void draw(Graphics2D g) {

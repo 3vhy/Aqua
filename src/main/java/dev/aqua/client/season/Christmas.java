@@ -130,7 +130,7 @@ public final class Christmas extends SeasonModule implements ScreenOverlay, Worl
     }
 
     @Override
-    public void drawBehind(DrawContext ctx, float w, float h, float block, float parX, float pixel, float alpha) {
+    public void greet() {
         if (!rang) {
             rang = true;
             if (sound.is(Sound.CHIME)) {
@@ -139,6 +139,10 @@ public final class Christmas extends SeasonModule implements ScreenOverlay, Worl
                 Bells.jingle(volume());
             }
         }
+    }
+
+    @Override
+    public void drawBehind(DrawContext ctx, float w, float h, float block, float parX, float pixel, float alpha) {
         if (tree.on()) {
             treeProp.draw(ctx, w * 0.82f, h, block * 1.05f, parX, pixel, alpha);
         }

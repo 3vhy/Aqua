@@ -350,6 +350,7 @@ public final class Hooks {
 
     /** After resource packs were (re)loaded, on the client thread. */
     static void resourcesReloaded() {
+        dev.aqua.client.gui.home.TitleWorld.rebuild();
         dev.aqua.client.render.HandAuraRenderer.forget();
         dev.aqua.client.module.visual.CuteWorld.forgetFaces();
         for (Module m : Aqua.modules().all()) {
