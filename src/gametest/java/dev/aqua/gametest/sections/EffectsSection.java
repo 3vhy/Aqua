@@ -42,7 +42,7 @@ public final class EffectsSection extends Section {
         command("fill -5 -60 5 -5 -57 5 minecraft:oak_log");
         command("fill -7 -56 3 -3 -54 7 minecraft:oak_leaves[persistent=true]");
         command("fill 3 -61 4 6 -61 7 minecraft:water");
-        command("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
+        command("item replace entity @a hotbar.0 with minecraft:diamond_sword");
         context.runOnClient(mc -> {
             mc.options.hudHidden = true;
             mc.player.getInventory().setSelectedSlot(0);

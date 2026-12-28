@@ -10,6 +10,10 @@ import net.minecraft.client.gl.UniformType;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+
 /** Pipelines for still models kept on the graphics card (see {@link GpuMesh}). */
 final class ModelPipelines {
     static final RenderPipeline SOLID = RenderPipelines.register(model("model_solid").withoutBlend().withDepthWrite(true).build());
@@ -21,10 +25,46 @@ final class ModelPipelines {
     static final RenderPipeline GLOW = RenderPipelines.register(model("model_glow").withShaderDefine("MODEL_GLOW")
             .withBlend(BlendFunction.LIGHTNING).withDepthWrite(false).build());
 
-    /** Shader packs replace the game's own shaders; there the plain vertex path is used instead. */
-    static final boolean DIRECT = !FabricLoader.getInstance().isModLoaded("iris") && !Boolean.getBoolean("aqua.models.plain");
+    private static final boolean PLAIN = Boolean.getBoolean("aqua.models.plain");
+    /** Iris's public question "is a shader pack in use?", or null without Iris. */
+    private static final MethodHandle SHADER_PACK = shaderPack();
+    private static final boolean IRIS = FabricLoader.getInstance().isModLoaded("iris");
 
     private ModelPipelines() {}
+
+    /**
+     * Whether models are drawn straight from the graphics card's memory. Shader packs replace the game's own
+     * shaders, so while one is in use the much slower plain vertex path is taken instead.
+     */
+    static boolean direct() {
+        if (PLAIN) {
+            return false;
+        }
+        if (!IRIS) {
+            return true;
+        }
+        if (SHADER_PACK == null) {
+            return false;
+        }
+        try {
+            return !(boolean) SHADER_PACK.invokeExact();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static MethodHandle shaderPack() {
+        if (!FabricLoader.getInstance().isModLoaded("iris")) {
+            return null;
+        }
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            Object iris = api.getMethod("getInstance").invoke(null);
+            return MethodHandles.publicLookup().findVirtual(api, "isShaderPackInUse", MethodType.methodType(boolean.class)).bindTo(iris);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return null;
+        }
+    }
 
     private static RenderPipeline.Builder model(String name) {
         return RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)

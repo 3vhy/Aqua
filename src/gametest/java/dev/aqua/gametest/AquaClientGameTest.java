@@ -353,6 +353,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 sp.getServer().runCommand("clear @a");
                 sp.getServer().runCommand("effect clear @a");
                 context.runOnClient(mc -> {
+                    mc.player.getInventory().setSelectedSlot(0);
                     if (mc.player.isDead()) {
                         mc.player.requestRespawn();
                     }

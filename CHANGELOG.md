@@ -2,11 +2,13 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
-## 2.0.3: keys that no longer clash with Iris
+## 2.0.3: Aqua next to Iris
 
 - **With Iris installed**, VR mode opens with **]** and the menu in the air with **[**. They used O and K, which Iris also
   uses, so O opened the shader menu on top of the VR home and K switched your shaders off. Keys you picked yourself stay as
   they are, and without Iris nothing changes.
+- **3D characters, knives and weapons are much lighter to draw with Iris installed.** They always took the slow way next to
+  Iris; now only while a shader pack is really on.
 
 ## 2.0.2: knives for any item, and wings that grow from the back
 

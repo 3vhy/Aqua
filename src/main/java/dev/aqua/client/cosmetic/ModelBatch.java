@@ -105,7 +105,7 @@ public final class ModelBatch {
     /** Draws at once; {@code vc} is only used when the direct path is off. */
     public void drawNow(MatrixStack.Entry entry, VertexConsumer vc) {
         long t0 = System.nanoTime();
-        if (ModelPipelines.DIRECT) {
+        if (ModelPipelines.direct()) {
             direct(entry.getPositionMatrix());
         } else if (aura == 0) {
             Mesh m = new Mesh(entry, vc, light);

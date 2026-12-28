@@ -125,6 +125,40 @@ public final class ModelsSection extends Section {
         enable("knives", false);
     }
 
+    private boolean fromCard() {
+        long q0 = context.computeOnClient(mc -> ModelBatch.quadsDrawn());
+        ticks(5);
+        return context.computeOnClient(mc -> ModelBatch.quadsDrawn()) > q0;
+    }
+
+    /** With Iris and the small pack that tools/make_test_shaderpack.sh made: the plain path while it is on, then back. */
+    private void shaderPack() {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris")
+                || !java.nio.file.Files.isDirectory(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("shaderpacks/aqua_test"))) {
+            return;
+        }
+        shot("m_iris_pack_off");
+        long drawn = context.computeOnClient(mc -> WeaponRenderer.drawn());
+        shaders(true);
+        check(!fromCard() && context.computeOnClient(mc -> WeaponRenderer.drawn()) > drawn, "With a shader pack on, models go the plain way");
+        shot("m_iris_pack_on");
+        shaders(false);
+        check(fromCard(), "With the pack off again they come from the graphics card's memory");
+    }
+
+    private void shaders(boolean on) {
+        context.runOnClient(mc -> {
+            try {
+                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                Object config = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
+                Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig").getMethod("setShadersEnabledAndApply", boolean.class).invoke(config, on);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        ticks(20);
+    }
+
     private void weapons() {
         enable("weapon_models", true);
         String[][] rows = {{"iron_sword", "iron_axe", "iron_pickaxe", "mace", "trident", "iron_spear", "bow", "crossbow", "shield"}};
@@ -141,9 +175,8 @@ public final class ModelsSection extends Section {
                 shot("m_weapon_" + l.name().toLowerCase(Locale.ROOT) + "_" + item);
             }
         }
-        long q0 = context.computeOnClient(mc -> ModelBatch.quadsDrawn());
-        ticks(5);
-        check(context.computeOnClient(mc -> ModelBatch.quadsDrawn()) > q0, "Models are drawn from the graphics card's memory");
+        check(fromCard(), "Models are drawn from the graphics card's memory");
+        shaderPack();
         useStages();
         perspective(Perspective.THIRD_PERSON_FRONT);
         for (String item : new String[]{"diamond_sword", "iron_axe", "trident", "golden_spear", "bow", "crossbow", "mace", "shield"}) {
