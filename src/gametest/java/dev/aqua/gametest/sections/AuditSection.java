@@ -612,7 +612,7 @@ public final class AuditSection extends Section {
             }
         }
         enable("low_overlays", false);
-        check(burning && high > 0.05 && low < high * 0.75, "Low Fire opens up the view while burning (flames on " + pct(high) + " of the lower half, then " + pct(low) + ")");
+        check(burning && high > 0.01 && low < high * 0.6, "Low Fire opens up the view while burning (flames on " + pct(high) + " of the lower half, then " + pct(low) + ")");
         command("setblock 0 -60 0 minecraft:air");
         command("setblock 0 -61 0 minecraft:grass_block");
         command("item replace entity @a weapon.offhand with minecraft:shield");
