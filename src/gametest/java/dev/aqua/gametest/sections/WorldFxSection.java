@@ -99,7 +99,7 @@ public final class WorldFxSection extends Section {
             context.runOnClient(mc -> {
                 ((dev.aqua.client.setting.EnumSetting<?>) setting("custom_sky", "living")).fromJson(new com.google.gson.JsonPrimitive(kind.equals("GLASS_RAIN") ? "RAIN" : kind.equals("SNOWFALL") ? "SNOW" : "FIRE"));
             });
-            ticks(70);
+            ticks(110);
             int drawn = context.computeOnClient(mc -> Aqua.modules().get(WeatherChanger.class).drawn());
             check(drawn > 60, kind + ": it falls around you (" + drawn + " drops)");
             double[] now = middle("fx_weather_" + kind.toLowerCase(java.util.Locale.ROOT));
@@ -146,6 +146,38 @@ public final class WorldFxSection extends Section {
         ticks(6);
         shot("fx_shockwave_later");
         off("shockwave");
+        // What you wear: circling lights, a ribbon behind you, a ring under the jump, glass
+        on("particles");
+        on("halo");
+        ticks(20);
+        shot("fx_aura");
+        off("particles");
+        off("halo");
+        on("player_trail");
+        look(-3, -60, 9, -60, 24);
+        context.getInput().holdKey(o -> o.forwardKey);
+        ticks(34);
+        context.getInput().releaseKey(o -> o.forwardKey);
+        look(context.computeOnClient(mc -> mc.player.getX()), -60, context.computeOnClient(mc -> mc.player.getZ()), 60, 20);
+        ticks(4);
+        shot("fx_trail");
+        off("player_trail");
+        look(0.5, -60, 6.5, 0, 30);
+        on("jump_circles");
+        context.getInput().pressKey(o -> o.jumpKey);
+        ticks(9);
+        shot("fx_jump_circle");
+        off("jump_circles");
+        command("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
+        on("glass");
+        ticks(10);
+        shot("fx_glass");
+        off("glass");
+        command("item replace entity @a weapon.mainhand with minecraft:air");
+        on("bokeh");
+        ticks(20);
+        shot("fx_bokeh");
+        off("bokeh");
         command("time set 18000");
         look(0.5, -60, 0.5, 0, 8);
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));

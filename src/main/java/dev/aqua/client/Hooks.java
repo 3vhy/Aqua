@@ -264,11 +264,25 @@ public final class Hooks {
 
     private static Fx fx(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        MatrixStack ms = ctx.matrices() != null ? ctx.matrices() : new MatrixStack();
+        MatrixStack ms = ctx != null && ctx.matrices() != null ? ctx.matrices() : new MatrixStack();
+        if (ctx == null) {
+            ms.multiply(new org.joml.Quaternionf(mc.gameRenderer.getCamera().getRotation()).conjugate());
+        }
         return new Fx(ms, mc.gameRenderer.getCamera(), mc.getRenderTickCounter().getTickProgress(true));
     }
 
     private static final java.util.Set<Module> SUSPENDED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /** After the depth-aware pass: the world's own matrices are gone by now, so they are set up again. */
+    public static void renderAfter() {
+        boolean any = false;
+        for (Module m : Aqua.modules().all()) {
+            any |= m.isEnabled() && m instanceof WorldEffect e && e.phase() == WorldEffect.Phase.AFTER;
+        }
+        if (any) {
+            renderPhase(null, WorldEffect.Phase.AFTER);
+        }
+    }
 
     private static void renderPhase(WorldRenderContext ctx, WorldEffect.Phase phase) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -276,7 +290,7 @@ public final class Hooks {
             return;
         }
         EffectBudget budget = Aqua.modules().get(EffectBudget.class);
-        if (phase == WorldEffect.Phase.WORLD && budget != null && budget.pauseInMenus() && dev.aqua.client.gui.Menus.isMenu(mc.currentScreen)) {
+        if (phase != WorldEffect.Phase.SKY && budget != null && budget.pauseInMenus() && dev.aqua.client.gui.Menus.isMenu(mc.currentScreen)) {
             return;
         }
         VertexConsumerProvider vcp = FxBuffers.provider();

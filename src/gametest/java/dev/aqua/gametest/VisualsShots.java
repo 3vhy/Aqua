@@ -222,7 +222,7 @@ final class VisualsShots {
         s.runCommand("item replace entity @a weapon.mainhand with minecraft:amethyst_block");
         on(context, "place_animation");
         context.runOnClient(mc -> {
-            set("place_animation", "duration_ms", 1000);
+            set("place_animation", "grow_ms", 1000);
             mc.player.setYaw(-35f);
             mc.player.setPitch(55f);
         });

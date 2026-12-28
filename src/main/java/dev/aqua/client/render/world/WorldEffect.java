@@ -4,7 +4,8 @@ import net.minecraft.client.render.VertexConsumerProvider;
 
 /** A module that draws in the world. */
 public interface WorldEffect {
-    enum Phase { SKY, WORLD }
+    /** AFTER: over the depth-aware pass (Cyberspace and its relatives), which paints over whatever leaves no depth. */
+    enum Phase { SKY, WORLD, AFTER }
 
     default Phase phase() {
         return Phase.WORLD;

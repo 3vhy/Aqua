@@ -30,8 +30,8 @@ public final class Haze extends Module {
 
     private final EnumSetting<Palette> palette = add(new EnumSetting<>("palette", "Palette", Palette.LILAC));
     private final NumberSetting strength = add(new NumberSetting("strength", "Strength", 0.85, 0.1, 1.0, 0.05));
-    private final NumberSetting start = add(new NumberSetting("start", "Begins at", 14, 0, 80, 2).unit(" blocks"));
-    private final NumberSetting reach = add(new NumberSetting("reach", "Full after", 70, 10, 200, 5).unit(" blocks"));
+    private final NumberSetting start = add(new NumberSetting("start", "Begins at", 8, 0, 80, 2).unit(" blocks"));
+    private final NumberSetting reach = add(new NumberSetting("reach", "Full after", 42, 10, 200, 5).unit(" blocks"));
     private final BoolSetting night = add(new BoolSetting("night", "Darker at night", true));
 
     public Haze() {

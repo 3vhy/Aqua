@@ -261,7 +261,7 @@ public final class EffectsSection extends Section {
         command("item replace entity @a weapon.mainhand with minecraft:polished_andesite 64");
         ticks(5);
         enable("place_animation", true);
-        set("place_animation", "duration_ms", "1200");
+        set("place_animation", "grow_ms", "1200");
         for (String s : new String[]{"SMOOTH_SCALE", "ELASTIC", "GLOW"}) {
             set("place_animation", "mode", "\"" + s + "\"");
             int before = context.computeOnClient(mc -> dev.aqua.client.module.visual.PlaceAnimation.skipped());

@@ -304,7 +304,7 @@ void main() {
         float start = exp(clamp(Mist.y / Mist.z, -6.0, 3.0));
         float rise = dir.y * len / Mist.z;
         float through = abs(rise) < 1.0e-3 ? 1.0 : (1.0 - exp(-clamp(rise, -8.0, 60.0))) / rise;
-        float depth = Mist.x * start * len * through;
+        float depth = Mist.x * 2.4 * start * len * through;
         // Wisps that drift with the wind, at two distances along the way.
         vec3 there = rel + CamFract.xyz, half1 = CamFract.xyz + dir * min(len, 22.0);
         vec2 wind = vec2(CamFract.w * 0.55, CamFract.w * 0.22);
@@ -338,7 +338,7 @@ void main() {
             vec3 wp = rel + CamFract.xyz;
             vec3 an = abs(n);
             vec3 f = abs(fract(wp) - 0.5);       // 0.5 at block edges, 0 at block middles
-            vec3 fw = fwidth(wp) * 1.2 + vec3(Cyber.y);
+            vec3 fw = fwidth(wp) * 0.75 + vec3(Cyber.y);
             vec3 e = smoothstep(0.5 - fw * 1.5, 0.5 - fw * 0.2, f);
             // Edges along the two axes that lie in the surface.
             float edge;
@@ -356,14 +356,14 @@ void main() {
             float du = length(rebuild(uv + vec2(0.0, px.y), texture(DepthSampler, uv + vec2(0.0, px.y)).r));
             float dd = length(rebuild(uv - vec2(0.0, px.y), texture(DepthSampler, uv - vec2(0.0, px.y)).r));
             float jump = max(abs(dl + dr - 2.0 * dist), abs(du + dd - 2.0 * dist)) / max(dist, 1.0);
-            float outline = smoothstep(0.02, 0.08, jump);
+            float outline = smoothstep(0.02, 0.08, jump) * 0.55;
             // Fade block edges where a block is only a few pixels across (no shimmering band at the horizon).
             float tiny = 1.0 - smoothstep(0.12, 0.35, max(max(fw.x, fw.y), fw.z) - Cyber.y);
-            float lines = max(edge * tiny, outline);
+            float lines = max(edge * tiny * (an.y > 0.9 ? 1.0 : 0.62), outline);
             float fog = 1.0 - smoothstep(40.0, 140.0, dist);
             float l = luma(c);
             vec3 base = mix(vec3(0.02, 0.015, 0.05), lineCol * 0.25, 0.25 + 0.4 * l) * (1.0 - Cyber.w * 0.6);
-            vec3 glow = mix(lineCol, vec3(1.0), 0.35 * lines) * (0.6 + 0.8 * CyberColor.a) * lines * fog;
+            vec3 glow = mix(lineCol, vec3(1.0), 0.45 * lines * lines) * (0.40 + 0.75 * CyberColor.a) * lines * fog;
             o = base + glow + lineCol * l * 0.08;
             if (Cyber2.y > 0.0 && an.y > 0.9) {
                 // Circuits run through the ground, with light travelling along them.

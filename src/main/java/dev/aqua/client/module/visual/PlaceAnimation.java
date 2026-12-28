@@ -70,7 +70,7 @@ public final class PlaceAnimation extends Module implements WorldEffect {
     }
 
     private final EnumSetting<Style> style = add(new EnumSetting<>("mode", "Animation", Style.SMOOTH_SCALE));
-    private final NumberSetting duration = add(new NumberSetting("duration_ms", "Duration", 200, 50, 1000, 10).unit(" ms"));
+    private final NumberSetting duration = add(new NumberSetting("grow_ms", "Duration", 340, 50, 1000, 10).unit(" ms"));
     private final NumberSetting speed = add(new NumberSetting("speed", "Speed", 1.0, 0.25, 3.0, 0.05).unit("x")
             .describe("Plays the animation faster or slower than its duration"));
     private final NumberSetting startScale = add(new NumberSetting("start_scale", "Starting scale", 0.3, 0.0, 1.0, 0.05)
@@ -83,6 +83,7 @@ public final class PlaceAnimation extends Module implements WorldEffect {
             0xFFC9A7FF, false, true));
     private final NumberSetting glowIntensity = add(new NumberSetting("glow_intensity", "Glow intensity", 0.6, 0.0, 1.0, 0.05)
             .describe("The glowing outline (strongest in Glow mode)"));
+    private final BoolSetting white = add(new BoolSetting("white", "Starts white", true).describe("The block appears as pale light and takes its colours as it grows"));
     private final BoolSetting sparkle = add(new BoolSetting("sparkle", "Particles", true)
             .describe("A few sparks in the glow colour as the block lands"));
     private final NumberSetting maxAnimations = add(new NumberSetting("max_animations", "Most at once", 24, 1, 64, 1)
@@ -306,7 +307,7 @@ public final class PlaceAnimation extends Module implements WorldEffect {
             light = Math.max(light & 0xFFFF, l & 0xFFFF) | Math.max(light >>> 16, l >>> 16) << 16;
         }
         VertexConsumerProvider target = alpha < 0.995f ? new Translucent(vcp, Math.max(0f, alpha)) : vcp;
-        mc.getBlockRenderManager().renderBlockAsEntity(g.state(), ms, target, light, OverlayTexture.DEFAULT_UV);
+        mc.getBlockRenderManager().renderBlockAsEntity(g.state(), ms, target, light, OverlayTexture.getUv(white.on() ? (1f - t) * (1f - t * 0.5f) : 0f, false));
         ms.pop();
         float glowK = glowIntensity.f() * (style.is(Style.GLOW) ? 1f : 0.35f) * (1f - t);
         if (glowK > 0.01f) {

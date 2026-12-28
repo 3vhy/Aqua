@@ -15,7 +15,7 @@ import dev.aqua.client.setting.NumberSetting;
 public final class Cyberspace extends Module implements dev.aqua.client.render.world.WorldEffect {
     private final ColorSetting colour = add(new ColorSetting("colour", "Line colour", 0xFFC9A7FF, false, false));
     private final NumberSetting glow = add(new NumberSetting("glow", "Glow", 0.7, 0, 1, 0.05));
-    private final NumberSetting width = add(new NumberSetting("width", "Line width", 0.02, 0.0, 0.08, 0.005)
+    private final NumberSetting width = add(new NumberSetting("line_width", "Line width", 0.005, 0.0, 0.08, 0.005)
             .describe("Extra width of the block edges, in blocks"));
     private final NumberSetting darkness = add(new NumberSetting("darkness", "Darkness", 0.6, 0, 1, 0.05));
     private final BoolSetting dome = add(new BoolSetting("dome", "Grid sky", true)
@@ -68,6 +68,11 @@ public final class Cyberspace extends Module implements dev.aqua.client.render.w
     }
 
     @Override
+    public Phase phase() {
+        return Phase.AFTER;
+    }
+
+    @Override
     public void renderWorld(dev.aqua.client.render.world.Fx fx, net.minecraft.client.render.VertexConsumerProvider vcp) {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - lastFrame) / 1.0e9f);
@@ -75,11 +80,11 @@ public final class Cyberspace extends Module implements dev.aqua.client.render.w
         int most = packets.get().intValue();
         while (flying.size() < most) {
             Packet p = new Packet();
-            double a = random.nextDouble() * Math.PI * 2, r = 6 + random.nextDouble() * 22;
+            double a = random.nextDouble() * Math.PI * 2, r = 4 + random.nextDouble() * 18;
             p.at = new net.minecraft.util.math.Vec3d(Math.floor(fx.cam.x + Math.cos(a) * r) + 0.5, Math.floor(fx.cam.y + random.nextDouble() * 9 - 1), Math.floor(fx.cam.z + Math.sin(a) * r) + 0.5);
             p.way = turn(null);
             p.speed = 7 + random.nextFloat() * 11;
-            p.size = 0.05f + random.nextFloat() * random.nextFloat() * 0.16f;
+            p.size = 0.05f + random.nextFloat() * random.nextFloat() * 0.20f;
             p.left = 2 + random.nextInt(9);
             flying.add(p);
         }

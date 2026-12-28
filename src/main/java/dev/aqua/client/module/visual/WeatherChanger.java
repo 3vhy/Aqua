@@ -90,7 +90,7 @@ public final class WeatherChanger extends Module implements WorldEffect {
 
     /** How much of the ground is covered by now, as a share of the shader's noise. */
     public float cover() {
-        float most = weather.is(Weather.SNOWFALL) ? 0.30f + 0.62f * cover.f() : weather.is(Weather.EMBERS) ? 0.24f + 0.36f * cover.f() : 0.28f + 0.44f * cover.f();
+        float most = weather.is(Weather.SNOWFALL) ? 0.30f + 0.62f * cover.f() : weather.is(Weather.EMBERS) ? 0.36f + 0.34f * cover.f() : 0.36f + 0.46f * cover.f();
         return most * settled;
     }
 
