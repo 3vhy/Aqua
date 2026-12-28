@@ -22,6 +22,7 @@ public final class Sections {
         ALL.put("hotbar", HotbarSection::new);
         ALL.put("hud", HudSection::new);
         ALL.put("world_fx", WorldFxSection::new);
+        ALL.put("sparring", SparringSection::new);
         ALL.put("containers", ContainerSection::new);
         ALL.put("effects", EffectsSection::new);
         ALL.put("giveaway", GiveawaySection::new);

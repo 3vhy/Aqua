@@ -38,10 +38,13 @@ public final class WorldFxSection extends Section {
                     s[0] += c >> 16 & 255;
                     s[1] += c >> 8 & 255;
                     s[2] += c & 255;
-                    if ((c >> 16 & 255) > 150 && (c & 255) < 110) {
-                        fire++;
-                    }
                     n++;
+                }
+            }
+            for (int y = img.getHeight() * 41 / 100; y < img.getHeight() * 7 / 10; y += 3) {
+                for (int x = img.getWidth() / 5; x < img.getWidth() * 4 / 5; x += 3) {
+                    int c = img.getRGB(x, y);
+                    fire += (c >> 16 & 255) > 150 && (c >> 8 & 255) > 45 && (c & 255) < 100 && (c >> 16 & 255) - (c >> 8 & 255) > 45 ? 1 : 0;
                 }
             }
             for (int i = 0; i < 3; i++) {
