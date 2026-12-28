@@ -18,7 +18,7 @@ import net.minecraft.world.World;
 /** Topographic contour sky (Fern R1/R2) or a smooth gradient sky (R3/R4). Purely visual. */
 public final class CustomSky extends Module implements WorldEffect {
     public enum Mode implements EnumSetting.Displayable {
-        TOPOGRAPHIC("Topographic"), GRADIENT("Gradient"), NEBULA("Nebula"), AURORA("Aurora"), CELLS("Lava cells");
+        LIVING("Living skies"), TOPOGRAPHIC("Topographic"), GRADIENT("Gradient"), NEBULA("Painted"), AURORA("Aurora"), CELLS("Lava cells");
         final String l;
 
         Mode(String l) {
@@ -30,7 +30,52 @@ public final class CustomSky extends Module implements WorldEffect {
         }
     }
 
-    private final EnumSetting<Mode> mode = add(new EnumSetting<>("mode", "Style", Mode.NEBULA));
+    private final EnumSetting<Mode> mode = add(new EnumSetting<>("sky_mode", "Style", Mode.LIVING));
+    /** Skies worked out for every pixel, so they move and never show an edge. */
+    public enum Living implements EnumSetting.Displayable {
+        GALAXY("Galaxy", "Nebulae, curtains of light and a ringed planet.", 0xFF661AAD, SkyTextures.Kind.SATURN),
+        AETHER("Aether", "Threads of light running through dark smoke.", 0xFF33254D, SkyTextures.Kind.AETHER),
+        NOCTURNE("Nocturne", "Soft violet clouds with lilac edges.", 0xFF33146B, SkyTextures.Kind.NOCTURNE),
+        AMETHYST("Amethyst", "Violet marble with seams of light.", 0xFF1C0640, SkyTextures.Kind.NEBULA_VIOLET),
+        OPALINE("Opaline", "Lavender, pearl and cool cyan veils.", 0xFF1F2E4D, SkyTextures.Kind.AURORA),
+        RAIN("Rain", "Heavy clouds with rain hanging far away.", 0xFF738A98, SkyTextures.Kind.STORM),
+        SNOW("Snow", "A pale winter sky in soft layers.", 0xFFBBC1C3, SkyTextures.Kind.SNOWFALL),
+        FIRE("Fire", "Clouds of flame behind dark smoke.", 0xFF992406, SkyTextures.Kind.EMBER);
+        final String l, description;
+        final int fog;
+        /** The painted sky used while a shader pack draws the world. */
+        final SkyTextures.Kind painted;
+
+        Living(String l, String description, int fog, SkyTextures.Kind painted) {
+            this.l = l;
+            this.description = description;
+            this.fog = fog;
+            this.painted = painted;
+        }
+
+        public String displayName() {
+            return l;
+        }
+
+        public String description() {
+            return description;
+        }
+
+        public net.minecraft.util.Identifier picture() {
+            return net.minecraft.util.Identifier.of("aqua", "textures/gui/sky/" + name().toLowerCase(java.util.Locale.ROOT) + ".png");
+        }
+
+        /** Violet skies that can take your own colour. */
+        boolean tints() {
+            return ordinal() <= AMETHYST.ordinal();
+        }
+    }
+
+    private final EnumSetting<Living> living = add(new EnumSetting<>("living", "Sky", Living.GALAXY).visibleWhen(() -> mode.is(Mode.LIVING)));
+    private final BoolSetting followAccent = add(new BoolSetting("follow_accent", "Use my colour", true)
+            .describe("Galaxy, Aether, Nocturne and Amethyst take your accent colour").visibleWhen(() -> mode.is(Mode.LIVING) && living.get().tints()));
+    private final NumberSetting speed = add(new NumberSetting("speed", "Movement", 1.0, 0.0, 4.0, 0.1).unit("x")
+            .describe("How fast the sky moves (0 holds it still)").visibleWhen(() -> mode.is(Mode.LIVING)));
     private final ColorSetting sky = add(new ColorSetting("sky", "Sky colour", 0xFFBDEFF4, false, false));
     private final ColorSetting horizon = add(new ColorSetting("horizon", "Horizon colour", 0xFF6FD3E2, false, false));
     private final ColorSetting lines = add(new ColorSetting("lines", "Contour colour", 0xD9101A20, true, false)
@@ -42,12 +87,12 @@ public final class CustomSky extends Module implements WorldEffect {
         DUSK("Dusk", SkyTextures.Kind.DUSK, 0xFFB46ADC),
         SATURN("Saturn", SkyTextures.Kind.SATURN, 0xFF9857CE),
         ROSE("Rose", SkyTextures.Kind.ROSE, 0xFFF988A4),
-        AETHER("Aether", SkyTextures.Kind.AETHER, 0xFF2A1606),
-        NOCTURNE("Nocturne", SkyTextures.Kind.NOCTURNE, 0xFF0C1430),
-        OPALINE("Opaline", SkyTextures.Kind.OPALINE, 0xFFE4D6EE),
+        AETHER("Light veins", SkyTextures.Kind.AETHER, 0xFF2A1606),
+        NOCTURNE("Milky way", SkyTextures.Kind.NOCTURNE, 0xFF0C1430),
+        OPALINE("Pastel opal", SkyTextures.Kind.OPALINE, 0xFFE4D6EE),
         STORM("Storm", SkyTextures.Kind.STORM, 0xFF262D3B),
-        SNOW("Snow", SkyTextures.Kind.SNOWFALL, 0xFFE6EAF0),
-        FIRE("Fire", SkyTextures.Kind.EMBER, 0xFF4A0E05);
+        SNOW("White sky", SkyTextures.Kind.SNOWFALL, 0xFFE6EAF0),
+        FIRE("Embers", SkyTextures.Kind.EMBER, 0xFF4A0E05);
         final String l;
         final SkyTextures.Kind kind;
         final int fog;
@@ -110,7 +155,7 @@ public final class CustomSky extends Module implements WorldEffect {
     private final BoolSetting matchFog = add(new BoolSetting("match_fog", "Match fog to horizon", true));
 
     public CustomSky() {
-        super("custom_sky", "Sky", "Choose a sky, from a violet dusk to the rings of Saturn.", Category.RENDER, true,
+        super("custom_sky", "Sky", "Eight living skies, from a galaxy with a ringed planet to a sky on fire.", Category.RENDER, true,
                 "sky", "skybox", "topographic", "contour", "nebula", "galaxy", "aurora", "northern lights", "space", "celestial",
                 "shooting stars", "lava", "voronoi", "custom sky");
     }
@@ -126,6 +171,9 @@ public final class CustomSky extends Module implements WorldEffect {
 
     /** Skies that are light by day, so night can darken them; the others are night skies already. */
     private boolean daySky() {
+        if (mode.is(Mode.LIVING)) {
+            return living.is(Living.RAIN) || living.is(Living.SNOW);
+        }
         if (mode.is(Mode.NEBULA)) {
             Nebula n = nebula.get();
             return n == Nebula.OPALINE || n == Nebula.SNOW || n == Nebula.ROSE || n == Nebula.STORM;
@@ -144,6 +192,7 @@ public final class CustomSky extends Module implements WorldEffect {
 
     public int fogColor() {
         int c = switch (mode.get()) {
+            case LIVING -> turned(living.get().fog);
             case NEBULA -> nebula.get().fog;
             case AURORA -> 0xFF061A22;
             case CELLS -> Colors.darken(cells.color(), 0.82f);
@@ -182,14 +231,23 @@ public final class CustomSky extends Module implements WorldEffect {
         int hor = Colors.withAlpha(Colors.darken(horizon.color(), 1f - b), opacity.f());
         int line = Colors.fade(lines.color(), opacity.f());
         float radius = Math.max(64f, mc.options.getClampedViewDistance() * 16f * 1.7f);
+        boolean painted = mode.is(Mode.LIVING) && dev.aqua.client.render.world.ShaderPacks.active();
+        if (mode.is(Mode.LIVING) && !painted) {
+            living(fx, vcp, radius, b);
+            if (shootingStars.on() && !daySky() && !living.is(Living.FIRE)) {
+                shootingStars(fx, vcp, radius * 0.9f);
+            }
+            return;
+        }
         SkyTextures.Kind kind = switch (mode.get()) {
+            case LIVING -> living.get().painted;
             case NEBULA -> nebula.get().kind;
             case AURORA -> SkyTextures.Kind.AURORA;
             case CELLS -> SkyTextures.Kind.CELLS;
             default -> null;
         };
         if (kind != null) {
-            int tint = kind == SkyTextures.Kind.CELLS ? cells.color() : kind == SkyTextures.Kind.AETHER ? aether.color() : Colors.darken(0xFFFFFFFF, 1f - b);
+            int tint = kind == SkyTextures.Kind.CELLS ? cells.color() : kind == SkyTextures.Kind.AETHER ? (painted ? Colors.lerp(dev.aqua.client.design.Tokens.accent(), 0xFFFFFFFF, 0.25f) : aether.color()) : Colors.darken(0xFFFFFFFF, 1f - b);
             if (kind == SkyTextures.Kind.AETHER && SkyTextures.get(kind) != null) {
                 SkyTextures.render(fx, vcp, kind, radius, Colors.withAlpha(tint, opacity.f()));
                 // A second copy drifting through the first: the veins seem to flow and pulse.
@@ -206,6 +264,65 @@ public final class CustomSky extends Module implements WorldEffect {
         if (shootingStars.on()) {
             shootingStars(fx, vcp, radius * 0.9f);
         }
+    }
+
+    private float skyTime = 40f;
+    private long lastFrame;
+    private long livingDrawn;
+
+    /** How many times a living sky was drawn (used by the in-game tests). */
+    public long livingDrawn() {
+        return livingDrawn;
+    }
+
+    /** How far the sky's own violet is turned to reach your accent colour: part of a full turn, and strength of colour. */
+    private float[] turn() {
+        if (!followAccent.on() || !living.get().tints()) {
+            return new float[]{0f, 1f};
+        }
+        float[] own = hsb(dev.aqua.client.theme.Theme.LILAC.accent()), mine = hsb(dev.aqua.client.design.Tokens.accent());
+        float t = mine[0] - own[0];
+        return new float[]{t - (float) Math.floor(t), Math.min(1.25f, mine[1] / Math.max(0.05f, own[1]))};
+    }
+
+    private static float[] hsb(int c) {
+        return java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null);
+    }
+
+    /** The same turn as in the shader, for the fog. */
+    private int turned(int c) {
+        float[] t = turn();
+        double a = t[0] * Math.PI * 2, k = Math.cos(a), s = Math.sin(a), n = 0.57735;
+        double r = (c >> 16 & 255) / 255.0, g = (c >> 8 & 255) / 255.0, b = (c & 255) / 255.0;
+        double grey = r * 0.299 + g * 0.587 + b * 0.114, d = n * n * (r + g + b) * (1 - k);
+        double[] o = {r * k + n * (b - g) * s + d, g * k + n * (r - b) * s + d, b * k + n * (g - r) * s + d};
+        int out = 0xFF;
+        for (double v : o) {
+            out = out << 8 | (int) Math.round(255 * Math.max(0, Math.min(1, grey + (v - grey) * t[1])));
+        }
+        return out;
+    }
+
+    private void living(Fx fx, VertexConsumerProvider vcp, float r, float brightness) {
+        long now = System.nanoTime();
+        if (lastFrame != 0) {
+            skyTime = (skyTime + Math.min(0.25f, (now - lastFrame) / 1.0e9f) * speed.f()) % 7200f;
+        }
+        lastFrame = now;
+        float[] t = turn();
+        int look = Math.round(opacity.f() * 255) << 24 | Math.round(t[0] * 255) << 16 | Math.round(Math.min(1f, t[1] / 2f) * 255) << 8 | Math.round(brightness * 255);
+        net.minecraft.client.render.VertexConsumer vc = vcp.getBuffer(dev.aqua.client.render.world.FxLayers.LIVING_SKY);
+        org.joml.Matrix4f m = fx.matrices.peek().getPositionMatrix();
+        for (int axis = 0; axis < 3; axis++) {
+            for (int side = -1; side <= 1; side += 2) {
+                for (int i = 0; i < 4; i++) {
+                    float u = i == 0 || i == 3 ? -r : r, v = i < 2 ? -r : r, w = side * r;
+                    float x = axis == 0 ? w : u, y = axis == 1 ? w : axis == 0 ? u : v, z = axis == 2 ? w : v;
+                    vc.vertex(m, x, y, z).color(look).texture(skyTime, living.get().ordinal()).light(0xF000F0).normal(0f, 1f, 0f);
+                }
+            }
+        }
+        livingDrawn++;
     }
 
     private record Streak(float x, float y, float z, float dx, float dy, float dz, long start, float life, float length) {}

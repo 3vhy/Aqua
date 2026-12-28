@@ -124,7 +124,7 @@ final class VisualsShots {
                 continue;
             }
             context.runOnClient(mc -> {
-                set("custom_sky", "mode", "NEBULA");
+                set("custom_sky", "sky_mode", "NEBULA");
                 set("custom_sky", "nebula", n.name());
             });
             context.waitFor(mc -> SkyTextures.get(n.kind()) != null, 1200);
@@ -160,7 +160,7 @@ final class VisualsShots {
         context.takeScreenshot("vis_world_glass_floor");
         on(context, "custom_sky");
         context.runOnClient(mc -> {
-            set("custom_sky", "mode", "NEBULA");
+            set("custom_sky", "sky_mode", "NEBULA");
             set("custom_sky", "nebula", "AETHER");
         });
         context.waitFor(mc -> SkyTextures.get(SkyTextures.Kind.AETHER) != null, 1200);
@@ -179,7 +179,7 @@ final class VisualsShots {
         });
         on(context, "custom_sky");
         context.runOnClient(mc -> {
-            set("custom_sky", "mode", "NEBULA");
+            set("custom_sky", "sky_mode", "NEBULA");
             set("custom_sky", "nebula", "SATURN");
         });
         context.waitFor(mc -> SkyTextures.get(SkyTextures.Kind.SATURN) != null, 1200);
@@ -307,7 +307,7 @@ final class VisualsShots {
         off(context, "knives");
         on(context, "custom_sky");
         context.runOnClient(mc -> {
-            set("custom_sky", "mode", "NEBULA");
+            set("custom_sky", "sky_mode", "NEBULA");
             set("custom_sky", "nebula", "AETHER");
         });
         context.waitFor(mc -> SkyTextures.get(SkyTextures.Kind.AETHER) != null, 1200);

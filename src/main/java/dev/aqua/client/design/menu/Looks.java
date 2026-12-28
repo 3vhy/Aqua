@@ -32,23 +32,24 @@ final class Looks {
     private Looks() {}
 
     record Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select,
-                         @Nullable CustomSky.Mode sky, @Nullable SkyTextures.Kind skyKind, int skyTint, @Nullable Knives.Held knife) {
+                         @Nullable CustomSky.Mode sky, @Nullable SkyTextures.Kind skyKind, int skyTint, @Nullable Knives.Held knife,
+                         @Nullable net.minecraft.util.Identifier picture) {
         Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select) {
-            this(label, desc, selected, look, icon, yaw, select, null, null, 0xFFFFFFFF, null);
+            this(label, desc, selected, look, icon, yaw, select, null, null, 0xFFFFFFFF, null, null);
         }
 
         Thumb(String label, String desc, boolean selected, @Nullable Look look, @Nullable Icon icon, float yaw, Runnable select,
               @Nullable CustomSky.Mode sky) {
-            this(label, desc, selected, look, icon, yaw, select, sky, null, 0xFFFFFFFF, null);
+            this(label, desc, selected, look, icon, yaw, select, sky, null, 0xFFFFFFFF, null, null);
         }
 
         /** A knife as a real 3D picture. */
         Thumb(String label, String desc, boolean selected, Knives.Held knife, Runnable select) {
-            this(label, desc, selected, null, null, 0, select, null, null, 0xFFFFFFFF, knife);
+            this(label, desc, selected, null, null, 0, select, null, null, 0xFFFFFFFF, knife, null);
         }
 
         boolean isSky() {
-            return sky != null || skyKind != null;
+            return sky != null || skyKind != null || picture != null;
         }
     }
 
@@ -98,25 +99,34 @@ final class Looks {
             }
             case "knives" -> out.addAll(knives((Knives) module, null, false));
             case "custom_sky" -> {
-                EnumSetting<CustomSky.Mode> st = (EnumSetting<CustomSky.Mode>) find(module, "mode");
+                EnumSetting<CustomSky.Mode> st = (EnumSetting<CustomSky.Mode>) find(module, "sky_mode");
                 EnumSetting<CustomSky.Nebula> pal = (EnumSetting<CustomSky.Nebula>) find(module, "nebula");
                 CustomSky cs = (CustomSky) module;
-                // Every painted sky first, as its own picture, then the drawn styles.
+                // The living skies first, then the painted ones, then the drawn styles.
+                EnumSetting<CustomSky.Living> alive = (EnumSetting<CustomSky.Living>) find(module, "living");
+                for (CustomSky.Living v : CustomSky.Living.values()) {
+                    out.add(new Thumb(v.displayName(), v.description(), st.get() == CustomSky.Mode.LIVING && alive.get() == v, null, null, 0, () -> {
+                        st.set(CustomSky.Mode.LIVING);
+                        alive.set(v);
+                        module.setEnabled(true, false);
+                    }, null, null, 0xFFFFFFFF, null, v.picture()));
+                }
                 for (CustomSky.Nebula n : CustomSky.Nebula.values()) {
                     boolean on = st.get() == CustomSky.Mode.NEBULA && pal.get() == n;
                     out.add(new Thumb(n.displayName(), n.description(), on, null, null, 0, () -> {
                         st.set(CustomSky.Mode.NEBULA);
                         pal.set(n);
                         module.setEnabled(true, false);
-                    }, null, n.kind(), n == CustomSky.Nebula.AETHER ? cs.aetherColour() : 0xFFFFFFFF, null));
+                    }, null, n.kind(), n == CustomSky.Nebula.AETHER ? cs.aetherColour() : 0xFFFFFFFF, null, null));
                 }
                 for (CustomSky.Mode m : CustomSky.Mode.values()) {
-                    if (m == CustomSky.Mode.NEBULA) {
+                    if (m == CustomSky.Mode.NEBULA || m == CustomSky.Mode.LIVING) {
                         continue;
                     }
                     String desc = switch (m) {
                         case TOPOGRAPHIC -> "Contour lines drawn across a pale sky.";
                         case GRADIENT -> "A calm fade from the sky to the horizon.";
+                        case LIVING -> "";
                         case NEBULA -> "A luminous nebula over a quiet field of stars.";
                         case AURORA -> "Curtains of green light drifting over the night.";
                         case CELLS -> "Molten cells that glow and slowly shift.";
@@ -212,6 +222,8 @@ final class Looks {
             } else {
                 Paint.icon(ctx, Icon.PERSON, x + w / 2f - 14, iy + ih / 2f - 14, 28, Colors.withAlpha(Tokens.textMuted(), a));
             }
+        } else if (t.picture() != null) {
+            dev.aqua.client.render.R2D.texture(ctx, t.picture(), ix, iy, iw, ih, Colors.withAlpha(0xFFFFFFFF, a));
         } else if (t.skyKind() != null) {
             // A real painting of the sky, made from the same generator as the sky itself.
             net.minecraft.util.Identifier pic = SkyTextures.thumbnail(t.skyKind());

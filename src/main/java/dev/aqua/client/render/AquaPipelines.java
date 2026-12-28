@@ -195,6 +195,18 @@ public final class AquaPipelines {
                     .withoutBlend()
                     .build());
 
+    /** The living skies: a box round the camera, worked out for every pixel. */
+    public static final RenderPipeline LIVING_SKY = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/living_sky"))
+                    .withVertexShader(Identifier.of("aqua", "core/living_sky"))
+                    .withFragmentShader(Identifier.of("aqua", "core/living_sky"))
+                    .withBlend(com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT)
+                    .withVertexFormat(net.minecraft.client.render.VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL, com.mojang.blaze3d.vertex.VertexFormat.DrawMode.QUADS)
+                    .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST)
+                    .withDepthWrite(false)
+                    .withCull(false)
+                    .build());
     /** The sky of the title screen's block world, and its blocks (see gui.home.TitleWorld). */
     public static final RenderPipeline TITLE_SKY = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)

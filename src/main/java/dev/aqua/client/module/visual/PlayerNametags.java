@@ -115,7 +115,7 @@ public final class PlayerNametags extends Module {
             0xFF7CF29A, false, false).visibleWhen(() -> health.on() && healthColours.is(HealthColours.GRADIENT)));
     private final dev.aqua.client.setting.ColorSetting lowColour = add(new dev.aqua.client.setting.ColorSetting("low_colour", "Low health",
             0xFFFF5A5A, false, false).visibleWhen(() -> health.on() && healthColours.is(HealthColours.GRADIENT)));
-    private final NumberSetting opacity = add(new NumberSetting("card_opacity", "Background opacity", 0.70, 0.0, 1.0, 0.05).visibleWhen(background::on));
+    private final NumberSetting opacity = add(new NumberSetting("card_opacity", "Background opacity", 0.80, 0.0, 1.0, 0.05).visibleWhen(background::on));
     private final BoolSetting outline = add(new BoolSetting("text_outline", "Text outline", false));
     private final BoolSetting line = add(new BoolSetting("line", "Accent line", true).describe("Your colour along the lower edge").visibleWhen(background::on));
     private final NumberSetting spacing = add(new NumberSetting("spacing", "Spacing", 1.0, 0.5, 2.0, 0.05).unit("x"));

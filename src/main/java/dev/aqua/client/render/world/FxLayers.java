@@ -23,6 +23,8 @@ public final class FxLayers {
             RenderSetup.builder(AquaPipelines.WORLD_LIT_TRANSLUCENT).translucent().expectedBufferSize(131072).build());
     public static final RenderLayer COLOR = RenderLayer.of("aqua_color",
             RenderSetup.builder(AquaPipelines.WORLD_COLOR).translucent().expectedBufferSize(131072).build());
+    public static final RenderLayer LIVING_SKY = RenderLayer.of("aqua_living_sky",
+            RenderSetup.builder(AquaPipelines.LIVING_SKY).expectedBufferSize(4096).build());
     private static final Map<Identifier, RenderLayer> TEXTURED = new HashMap<>();
     private static final Map<Identifier, RenderLayer> TEXTURED_GLOW = new HashMap<>();
     private static final Map<Identifier, RenderLayer> ORDERED = new HashMap<>();

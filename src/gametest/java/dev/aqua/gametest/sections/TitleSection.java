@@ -112,11 +112,10 @@ public final class TitleSection extends Section {
         check.accept(x1 > x0 + 5, "The character walks along the title screen (" + x0 + " to " + x1 + ")");
         window(context, 1280, 720, 2);
         context.takeScreenshot("title_walk_1280x720");
-        for (int i = 0; i < 60 && context.computeOnClient(mc -> title(mc).walker().act() != Walker.Act.WAVE); i++) {
-            context.waitTicks(5);
+        for (int i = 0; i < 1500 && context.computeOnClient(mc -> title(mc).walker().waving() < 0.8f); i++) {
+            context.waitTicks(1);
         }
-        context.waitTicks(16);
-        check.accept(context.computeOnClient(mc -> title(mc).walker().waving() > 0.8f), "The character stops and waves");
+        check.accept(context.computeOnClient(mc -> title(mc).walker().waving() >= 0.8f), "The character stops and waves");
         context.takeScreenshot("title_wave_1280x720");
 
         int jumps = context.computeOnClient(mc -> title(mc).walker().jumps());

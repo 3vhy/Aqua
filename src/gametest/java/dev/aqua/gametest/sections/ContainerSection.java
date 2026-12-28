@@ -75,6 +75,7 @@ public final class ContainerSection extends Section {
         context.runOnClient(mc -> mc.player.getRecipeBook().setGuiOpen(net.minecraft.recipe.book.RecipeBookType.CRAFTING, false));
         context.setScreen(() -> null);
         // Real containers in the world.
+        command("tp @a 0.5 -60 0.5 0 30");
         command("setblock 2 -60 2 minecraft:chest");
         command("item replace block 2 -60 2 container.4 with minecraft:golden_apple 5");
         for (String[] c : new String[][]{{"chest", "chest"}, {"crafting_table", "crafting"}, {"furnace", "furnace"}, {"hopper", "hopper"}, {"dispenser", "dispenser"}}) {

@@ -25,7 +25,7 @@ public final class Catalog {
 
     static {
         // Render
-        put("custom_sky", Icon.ORBIT, "Eight sky palettes, from cosmic light to dusk");
+        put("custom_sky", Icon.ORBIT, "Eight living skies, from a galaxy to a sky on fire");
         put("time_changer", Icon.SUN, "Hold the sun wherever you like it");
         put("weather_changer", Icon.CLOUD, "Pick your own sky's mood");
         put("custom_rain", Icon.DROP, "Rain and snow in your colour");

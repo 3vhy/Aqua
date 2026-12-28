@@ -2665,7 +2665,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 m0.put(id, Aqua.modules().byId(id).isEnabled());
                 Aqua.modules().byId(id).setEnabled(true, false);
             }
-            ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.visual.CustomSky.Mode>) find("custom_sky", "mode"))
+            ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.visual.CustomSky.Mode>) find("custom_sky", "sky_mode"))
                     .set(dev.aqua.client.module.visual.CustomSky.Mode.NEBULA);
             return m0;
         });
@@ -2893,7 +2893,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         });
         String[][] skies = {{"NEBULA", "NEBULA_VIOLET"}, {"AURORA", "AURORA"}, {"CELLS", "CELLS"}};
         for (String[] sk : skies) {
-            context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting) find("custom_sky", "mode"))
+            context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting) find("custom_sky", "sky_mode"))
                     .set(dev.aqua.client.module.visual.CustomSky.Mode.valueOf(sk[0])));
             context.waitFor(mc -> dev.aqua.client.render.world.SkyTextures.get(dev.aqua.client.render.world.SkyTextures.Kind.valueOf(sk[1])) != null, 1200);
             context.waitTicks(5);
@@ -3703,7 +3703,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             mc.player.setPitch(-25f);
         });
         for (String mode : new String[]{"NEBULA", "AURORA", "CELLS"}) {
-            context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.visual.CustomSky.Mode>) find("custom_sky", "mode"))
+            context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.visual.CustomSky.Mode>) find("custom_sky", "sky_mode"))
                     .set(dev.aqua.client.module.visual.CustomSky.Mode.valueOf(mode)));
             context.waitFor(mc -> System.currentTimeMillis() > 0 && dev.aqua.client.render.world.SkyTextures.get(
                     mode.equals("NEBULA") ? dev.aqua.client.render.world.SkyTextures.Kind.NEBULA_VIOLET

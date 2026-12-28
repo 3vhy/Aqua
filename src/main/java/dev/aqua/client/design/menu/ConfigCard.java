@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * What a saved config looks like, read from its own file away from the client thread: its theme, how
  * many modules are on and which, its sky, and where its HUD elements sit. Drawn as a tiny screen.
  */
-record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextures.Kind sky, List<float[]> hud, long saved) {
+record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable java.util.function.Supplier<Identifier> sky, List<float[]> hud, long saved) {
     private static final Map<String, ConfigCard> READY = new ConcurrentHashMap<>();
     private static final Map<String, Long> STAMPS = new ConcurrentHashMap<>();
 
@@ -73,14 +73,21 @@ record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextur
         }
         List<Module> show = new ArrayList<>(on);
         show.sort(Lens::compare);
-        SkyTextures.Kind sky = null;
+        java.util.function.Supplier<Identifier> sky = null;
         JsonObject cs = mods.has("custom_sky") ? mods.getAsJsonObject("custom_sky") : null;
         if (cs != null && cs.has("enabled") && cs.get("enabled").getAsBoolean() && cs.has("settings")) {
             JsonObject st = cs.getAsJsonObject("settings");
-            if (st.has("mode") && st.get("mode").getAsString().equals("NEBULA") && st.has("nebula")) {
+            String mode = st.has("sky_mode") ? "sky_mode" : "mode";
+            if (st.has("sky_mode") && st.get("sky_mode").getAsString().equals("LIVING") && st.has("living")) {
+                for (dev.aqua.client.module.visual.CustomSky.Living v : dev.aqua.client.module.visual.CustomSky.Living.values()) {
+                    if (v.name().equals(st.get("living").getAsString())) {
+                        sky = v::picture;
+                    }
+                }
+            } else if (st.has(mode) && st.get(mode).getAsString().equals("NEBULA") && st.has("nebula")) {
                 for (dev.aqua.client.module.visual.CustomSky.Nebula n : dev.aqua.client.module.visual.CustomSky.Nebula.values()) {
                     if (n.name().equals(st.get("nebula").getAsString())) {
-                        sky = n.kind();
+                        sky = () -> SkyTextures.thumbnail(n.kind());
                     }
                 }
             }
@@ -129,7 +136,7 @@ record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable SkyTextur
     static void draw(DrawContext ctx, @Nullable ConfigCard c, float x, float y, float w, float h, float r, float a) {
         Theme t = c != null ? c.theme : Theme.LILAC;
         Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(t.background(), t.accent(), 0.66f), a), Colors.withAlpha(Colors.lerp(t.background(), t.accent2(), 0.42f), a));
-        Identifier pic = c != null && c.sky != null ? SkyTextures.thumbnail(c.sky) : null;
+        Identifier pic = c != null && c.sky != null ? c.sky.get() : null;
         if (pic != null) {
             R2D.texture(ctx, pic, x + 1, y + 1, w - 2, h - 2, Colors.withAlpha(0xFFFFFFFF, a));
         } else {

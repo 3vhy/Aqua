@@ -158,8 +158,24 @@ public final class ContainerGlass {
             R2D.textMid(ctx, text.getString(), 0, 0, 8.6f / u, Weight.SEMIBOLD, 0xF2FFFFFF);
             m.popMatrix();
         } else {
-            ctx.drawText(MinecraftClient.getInstance().textRenderer, text, x, y, 0xFFF1EDFA, false);
+            ctx.drawText(MinecraftClient.getInstance().textRenderer, readable(text), x, y, 0xFFF1EDFA, false);
         }
+    }
+
+    /** Titles are written for a light grey window; colours too dark for the glass become light ones of the same hue. */
+    private static Text readable(Text text) {
+        net.minecraft.text.MutableText out = Text.empty();
+        text.visit((style, part) -> {
+            var c = style.getColor();
+            int rgb = c == null ? 0xF1EDFA : c.getRgb();
+            int light = ((rgb >> 16 & 255) * 3 + (rgb >> 8 & 255) * 6 + (rgb & 255)) / 10;
+            if (light < 120) {
+                rgb = dev.aqua.client.render.Colors.lerp(0xFF000000 | rgb, 0xFFFFFFFF, 0.70f - light / 400f) & 0xFFFFFF;
+            }
+            out.append(Text.literal(part).setStyle(style.withColor(rgb)));
+            return java.util.Optional.empty();
+        }, net.minecraft.text.Style.EMPTY);
+        return out;
     }
 
     /** The card behind an effect beside the inventory. */

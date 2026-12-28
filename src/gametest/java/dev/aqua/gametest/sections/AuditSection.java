@@ -463,8 +463,26 @@ public final class AuditSection extends Section {
         look(0, -12);
         var vanilla = picture("sky_vanilla");
         enable("custom_sky", true);
-        set("custom_sky", "mode", "\"NEBULA\"");
+        set("custom_sky", "sky_mode", "\"NEBULA\"");
         java.util.Set<Integer> looks = new java.util.HashSet<>();
+        set("custom_sky", "sky_mode", "\"LIVING\"");
+        for (var v : dev.aqua.client.module.visual.CustomSky.Living.values()) {
+            set("custom_sky", "living", '"' + v.name() + '"');
+            ticks(4);
+            var img = picture("living_" + v.name().toLowerCase(java.util.Locale.ROOT));
+            tile(img, v.displayName());
+            check(changed(vanilla, img, 0, 0, 1, 0.4) > 0.5, "Living sky " + v.displayName() + " shows");
+            if (v == dev.aqua.client.module.visual.CustomSky.Living.AETHER) {
+                ticks(50);
+                check(changed(img, picture("living_aether_later"), 0, 0, 1, 0.4) > 0.02, "The living sky moves");
+            }
+        }
+        set("custom_sky", "living", "\"GALAXY\"");
+        look(134, -30);
+        ticks(3);
+        shot("living_planet");
+        look(0, -12);
+        set("custom_sky", "sky_mode", "\"NEBULA\"");
         var kinds = dev.aqua.client.module.visual.CustomSky.Nebula.values();
         for (var n : kinds) {
             set("custom_sky", "nebula", '"' + n.name() + '"');
@@ -476,7 +494,7 @@ public final class AuditSection extends Section {
             check(changed(vanilla, img, 0, 0, 1, 0.4) > 0.5, "Sky " + n.name() + " shows");
         }
         for (String mode : new String[]{"AURORA", "CELLS", "TOPOGRAPHIC", "GRADIENT"}) {
-            set("custom_sky", "mode", '"' + mode + '"');
+            set("custom_sky", "sky_mode", '"' + mode + '"');
             ticks(mode.equals("GRADIENT") ? 5 : 60);
             context.waitFor(mc -> mode.equals("AURORA") ? dev.aqua.client.render.world.SkyTextures.get(dev.aqua.client.render.world.SkyTextures.Kind.AURORA) != null
                     : !mode.equals("CELLS") || dev.aqua.client.render.world.SkyTextures.get(dev.aqua.client.render.world.SkyTextures.Kind.CELLS) != null, 1200);

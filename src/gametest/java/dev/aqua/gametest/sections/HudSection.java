@@ -272,12 +272,12 @@ public final class HudSection extends Section {
         float tall = context.computeOnClient(mc -> ((HudWidget) Aqua.modules().byId("island")).sh);
         shot("island_activity");
         check(tall > slim + 15, "It grows for a live activity (" + slim + " to " + tall + ")");
-        context.runOnClient(mc -> Island.toast(Icon.CHECK, 0xFF35C46A, "Saved", "Your layout is safe", 1500));
-        ticks(10);
+        context.runOnClient(mc -> Island.toast(Icon.CHECK, 0xFF35C46A, "Saved", "Your layout is safe", 4000));
+        ticks(2);
         boolean toast = context.computeOnClient(mc -> ((IslandWidget) Aqua.modules().byId("island")).showing().toString().startsWith("toast"));
         check(toast, "A message comes before a live activity");
         shot("island_toast");
-        ticks(40);
+        context.waitFor(mc -> !((IslandWidget) Aqua.modules().byId("island")).showing().toString().startsWith("toast"), 400);
         check(context.computeOnClient(mc -> ((IslandWidget) Aqua.modules().byId("island")).showing()).equals("test"), "Then the activity is back");
         context.runOnClient(mc -> Island.end("test"));
         ticks(20);
