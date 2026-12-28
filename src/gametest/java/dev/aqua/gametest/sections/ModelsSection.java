@@ -205,8 +205,9 @@ public final class ModelsSection extends Section {
         built();
         ticks(30);
         java.nio.file.Path with = context.takeScreenshot("m_pack_" + module + "_1");
-        double share = differs(without, with);
-        check(share > 0.012, String.format(Locale.ROOT, "With a shader pack on, %s is seen (%.1f%% of the picture)", name, share * 100));
+        // What you wear is in the middle of the picture, what you hold is not.
+        double share = Math.max(differs(without, with, 0), differs(without, with, 4));
+        check(share > 0.012, String.format(Locale.ROOT, "With a shader pack on, %s is seen (%.1f%% of the view)", name, share * 100));
         if (phone) {
             context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_H);
             ticks(20);
@@ -215,13 +216,14 @@ public final class ModelsSection extends Section {
         }
     }
 
-    private static double differs(java.nio.file.Path a, java.nio.file.Path b) {
+    private static double differs(java.nio.file.Path a, java.nio.file.Path b, int edge) {
         try {
             var x = javax.imageio.ImageIO.read(a.toFile());
             var y = javax.imageio.ImageIO.read(b.toFile());
             int n = 0, all = 0;
-            for (int i = 0; i < x.getHeight(); i += 3) {
-                for (int k = 0; k < x.getWidth(); k += 3) {
+            int w = x.getWidth(), h = x.getHeight(), mx = edge == 0 ? 0 : w / edge, my = edge == 0 ? 0 : h / edge;
+            for (int i = my; i < h - my; i += 3) {
+                for (int k = mx; k < w - mx; k += 3) {
                     int p = x.getRGB(k, i), q = y.getRGB(k, i);
                     int d = Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255));
                     n += d > 60 ? 1 : 0;

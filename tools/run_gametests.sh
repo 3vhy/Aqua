@@ -25,7 +25,7 @@ rm -rf "$DIR" "$STATE" "$OUT"
 mkdir -p "$DIR" "$STATE" "$OUT"
 ./tools/make_test_music.sh build/test-fixtures/music >/dev/null
 ./tools/make_test_music.sh "$DIR/config/aqua/music" >/dev/null
-export ALSOFT_DRIVERS=null LP_NUM_THREADS=3
+export ALSOFT_DRIVERS=null LP_NUM_THREADS="${LP_NUM_THREADS:-3}"
 # Private D-Bus session for the test that checks music from another app (Spotify) is picked up. The
 # test starts tools/mock_mpris_player.py on it; nothing else is on this bus.
 if command -v dbus-daemon >/dev/null; then
