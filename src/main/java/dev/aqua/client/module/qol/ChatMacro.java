@@ -6,8 +6,6 @@ import dev.aqua.client.setting.KeySetting;
 import dev.aqua.client.setting.NumberSetting;
 import dev.aqua.client.setting.StringSetting;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Chat Macro (reference video): sends a chat message or command when you press its key. One key
@@ -31,21 +29,6 @@ public final class ChatMacro extends Module {
                     .describe("A message, or a command starting with /").visibleWhen(() -> idx < count.d()));
             keys[i] = add(new KeySetting("key_" + (i + 1), "Macro " + (i + 1) + " key").visibleWhen(() -> idx < count.d()));
         }
-    }
-
-    /** Shows one more macro slot (Macro panel → New macro). */
-    public void addSlot() {
-        count.set(Math.min(SLOTS, count.d() + 1));
-    }
-
-    /** [text, key] of each macro slot in use (for the Macro panel). */
-    public List<String[]> macroRows() {
-        List<String[]> l = new ArrayList<>();
-        for (int i = 0; i < count.d(); i++) {
-            String t = texts[i].get().isBlank() ? "Macro " + (i + 1) : texts[i].get();
-            l.add(new String[]{t, keys[i].keybind().isBound() ? keys[i].display().toUpperCase(java.util.Locale.ROOT) : ""});
-        }
-        return l;
     }
 
     @Override
