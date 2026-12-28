@@ -55,7 +55,8 @@ public final class Knives extends Module {
         EMERALD("Emerald"), CRIMSON("Crimson"), SILVER("Silver"), URBAN("Urban"), NIGHT("Night"), FADE("Aqua Fade"), GOLD("Gold"),
         THEME("Theme"),
         FOLDED("Folded Steel"), MARBLE("Marble Swirl"), WIDOW("Widow Web"), AURORA("Aurora"), TEMPERED("Heat Tempered"), CARBON("Carbon"),
-        PEARL("Pearl"), MAGMA("Magma"), GALAXY("Galaxy");
+        PEARL("Pearl"), MAGMA("Magma"), GALAXY("Galaxy"),
+        LILAC_PEARL("Lilac Pearl"), VIOLET_FADE("Fade"), DAMASCUS("Damascus"), RUBY("Ruby"), ARCTIC("Arctic"), OBSIDIAN("Obsidian"), STONEWASH("Stonewash");
         final String l;
 
         Finish(String l) {

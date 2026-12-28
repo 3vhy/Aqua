@@ -108,7 +108,7 @@ vec3 skyGalaxy(vec3 d, float t) {
     c += up * (vec3(0.95, 0.90, 1.0) * skyStars(d, t, 48.0, 0.10) + vec3(0.80, 0.78, 1.0) * skyStars(d.zxy, t, 118.0, 0.09 + 0.10 * arm) * 0.8);
     vec2 a = skyCurtain(d, t, 0.155, 0.13, 0.26);
     c += a.x * mix(mix(vec3(1.05, 0.30, 0.86), vec3(0.62, 0.22, 1.0), smoothstep(0.0, 0.30, a.y)), vec3(0.22, 0.16, 0.95), smoothstep(0.25, 1.1, a.y)) * 1.05;
-    vec4 p = skyPlanet(d, normalize(vec3(0.62, 0.50, -0.60)), 0.155, t);
+    vec4 p = skyPlanet(d, normalize(vec3(0.62, 0.50, -0.60)), 0.215, t);
     c = mix(c, p.rgb + a.x * 0.10, p.a);
     // The last light: a thin line exactly on the horizon.
     c += vec3(0.95, 0.30, 0.90) * (0.55 * exp(-abs(y) * 330.0) + 0.24 * exp(-abs(y) * 24.0));

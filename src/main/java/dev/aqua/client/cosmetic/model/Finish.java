@@ -105,8 +105,22 @@ public final class Finish {
                     0xFFF1ECE4, new Material(0f, 0.85f, 0f, 0.4f, Grain.MARBLE, 0.8f), 0xFFE9C987, Material.GOLD, 0xFFE4E8EE, Material.CHROME);
             case "MAGMA" -> new Finish(ramp(0xFFFF7A1C, 0xFFFF5210), new Material(0.25f, 0.45f, 0f, 0.1f, Grain.MAGMA, 0.75f), 0xFFFFD9A6,
                     0xFF1B1513, LEATHER, 0xFFFF6A1A, Material.EMBER, 0xFF4B4340, POLISHED.withGloss(0.65f));
-            case "GALAXY" -> new Finish(ramp(0xFF3A3F9A, 0xFF5A3AA8), new Material(0.3f, 0.95f, 0f, 0.3f, Grain.NEBULA, 0.8f), 0xFFE6E9FF,
+            case "GALAXY" -> new Finish(ramp(0xFF2A1A58, 0xFF6A35A8, 0xFFB46CF0), new Material(0.3f, 0.95f, 0f, 0.3f, Grain.NEBULA, 0.8f), 0xFFE6E9FF,
                     0xFF171A2A, G10, 0xFF7B6CFF, PAINTED, 0xFFA9B0D0, Material.CHROME);
+            case "LILAC_PEARL" -> new Finish(ramp(0xFFB48BEF, 0xFFDCC4FA, 0xFFFFF6EC), new Material(0.50f, 0.95f, 0f, 0.4f, Grain.IRIDESCENT, 0.7f), 0xFFFFFFFF,
+                    0xFFF3EBFB, new Material(0f, 0.85f, 0f, 0.4f, Grain.MARBLE, 0.6f), 0xFFB48BEF, POLISHED, 0xFFE8DFF4, Material.CHROME);
+            case "VIOLET_FADE" -> new Finish(ramp(0xFF7A1BE0, 0xFFC044E4, 0xFFFF7AC8), PAINTED.withMetal(0.85f), 0xFFFFE9F8,
+                    0xFF1A1524, RUBBER, 0xFFFF7AC8, PAINTED, 0xFFCFC4DC, Material.CHROME);
+            case "DAMASCUS" -> new Finish(ramp(0xFF6A6D78, 0xFFB7BBC6), Material.STEEL.withGloss(0.72f).grain(Grain.DAMASCUS), 0xFFF2F4F8,
+                    0xFF34363E, WOOD, 0xFF8A8E9A, BRUSHED, 0xFFB7BBC6, POLISHED);
+            case "RUBY" -> new Finish(ramp(0xFF7A0A20, 0xFFC4152F, 0xFFE4203F), new Material(0.45f, 0.96f, 0f, 0.4f, Grain.CRYSTAL, 0.6f), 0xFFFFD0D8,
+                    0xFF1C0A0E, LEATHER, 0xFFE4203F, Material.GOLD, 0xFFE2B65A, Material.GOLD);
+            case "ARCTIC" -> new Finish(ramp(0xFFDCE4EE, 0xFFFFFFFF), new Material(0.35f, 0.72f, 0f, 0.25f), 0xFFBFE4FF,
+                    0xFFF2F6FA, G10, 0xFF8FC7F2, PAINTED, 0xFFC9D3DE, BRUSHED);
+            case "OBSIDIAN" -> new Finish(ramp(0xFF0F0C16, 0xFF1A1428, 0xFF2A2140), new Material(0.35f, 0.97f, 0f, 0.5f, Grain.CRYSTAL, 0.5f), 0xFF8C74D8,
+                    0xFF0C0A12, CARBON, 0xFF6A4FC0, PAINTED, 0xFF3A3448, POLISHED);
+            case "STONEWASH" -> new Finish(ramp(0xFF3A3D47, 0xFF4F525B), Material.STEEL.withGloss(0.42f).grain(Grain.STONE), 0xFFB9BEC8,
+                    0xFF1E2026, G10, 0xFF6B707C, BRUSHED, 0xFF6B707C, BRUSHED);
             default -> throw new IllegalArgumentException(id);
         };
     }

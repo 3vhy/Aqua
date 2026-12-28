@@ -20,11 +20,19 @@ public final class Emotes {
 
         /** Held until you move, instead of ending by itself. */
         public boolean held() {
-            return durationMs == 0;
+            return durationMs == 0 || dance() && loopDances;
+        }
+
+        /** Goes round and round, so it can last as long as you like. */
+        public boolean dance() {
+            return this == DANCE || this == FLOSS;
         }
     }
 
     private static final long BLEND_MS = 280;
+    /** Dances go on until you move, and how loud the songs are (from the Emotes module). */
+    public static boolean loopDances = true;
+    public static float songs = 0.5f;
 
     @Nullable private static Emote current;
     private static long started;
@@ -44,6 +52,7 @@ public final class Emotes {
         stop();
         current = e;
         started = now();
+        EmoteSongs.play(e, songs);
     }
 
     /** Ends the emote; the body eases back. */
@@ -55,10 +64,12 @@ public final class Emotes {
             leftAt = now();
         }
         current = null;
+        EmoteSongs.stop();
     }
 
     /** Ends it at once (leaving a world). */
     public static void clear() {
+        EmoteSongs.stop();
         current = null;
         leaving = null;
     }

@@ -145,7 +145,7 @@ public final class EffectsSection extends Section {
         enable("player_trail", true);
         for (PlayerTrail.Style s : PlayerTrail.Style.values()) {
             home(-60, 25);
-            set("player_trail", "style", "\"" + s.name() + "\"");
+            set("player_trail", "trail_style", "\"" + s.name() + "\"");
             context.getInput().holdKeyFor(o -> o.forwardKey, 16);
             shot("e_trail_" + s.name().toLowerCase(Locale.ROOT));
             int marks = context.computeOnClient(mc -> Aqua.modules().get(PlayerTrail.class).marks());
@@ -224,8 +224,8 @@ public final class EffectsSection extends Section {
         view(Perspective.THIRD_PERSON_FRONT);
         home(0, 5);
         enable("particles", true);
-        for (var v : ((dev.aqua.client.setting.EnumSetting<?>) setting("particles", "style")).get().getDeclaringClass().getEnumConstants()) {
-            set("particles", "style", "\"" + v.name() + "\"");
+        for (var v : ((dev.aqua.client.setting.EnumSetting<?>) setting("particles", "aura_style")).get().getDeclaringClass().getEnumConstants()) {
+            set("particles", "aura_style", "\"" + v.name() + "\"");
             ticks(30);
             shot("e_motes_" + v.name().toLowerCase(Locale.ROOT));
         }

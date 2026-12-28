@@ -2844,19 +2844,19 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             Aqua.modules().byId("player_trail").setEnabled(true, false);
             mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         });
-        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting) find("player_trail", "style"))
+        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting) find("player_trail", "trail_style"))
                 .set(dev.aqua.client.module.cosmetic.PlayerTrail.Style.FOOTPRINTS));
         context.getInput().holdKeyFor(o -> o.forwardKey, 15);
         int marks = context.computeOnClient(mc -> mod(dev.aqua.client.module.cosmetic.PlayerTrail.class).marks());
         context.takeScreenshot("66_footprints_pet");
         check(marks > 0, "Player Trail leaves ice footprints as you walk (" + marks + ")");
-        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting) find("player_trail", "style"))
+        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting) find("player_trail", "trail_style"))
                 .set(dev.aqua.client.module.cosmetic.PlayerTrail.Style.AFTERIMAGES));
         context.getInput().holdKeyFor(o -> o.forwardKey, 10);
         int ghosts = context.computeOnClient(mc -> mod(dev.aqua.client.module.cosmetic.PlayerTrail.class).marks());
         context.takeScreenshot("67_afterimages");
         check(ghosts > 0, "Player Trail draws afterimages as you move (" + ghosts + ")");
-        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting) find("player_trail", "style"))
+        context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting) find("player_trail", "trail_style"))
                 .set(dev.aqua.client.module.cosmetic.PlayerTrail.Style.SPARKLES));
         context.getInput().holdKeyFor(o -> o.forwardKey, 10);
         context.takeScreenshot("68_sparkle_trail");
@@ -3645,19 +3645,19 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             Aqua.modules().byId("glass").setEnabled(false, false);
             Aqua.modules().byId("pet").setEnabled(true, false);
             Aqua.modules().byId("player_trail").setEnabled(true, false);
-            ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.PlayerTrail.Style>) find("player_trail", "style"))
+            ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.PlayerTrail.Style>) find("player_trail", "trail_style"))
                     .set(dev.aqua.client.module.cosmetic.PlayerTrail.Style.AFTERIMAGES);
             mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         });
         context.getInput().holdKeyFor(o -> o.forwardKey, 12);
         context.takeScreenshot("pv_afterimages_pet");
         context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.PlayerTrail.Style>)
-                find("player_trail", "style")).set(dev.aqua.client.module.cosmetic.PlayerTrail.Style.FOOTPRINTS));
+                find("player_trail", "trail_style")).set(dev.aqua.client.module.cosmetic.PlayerTrail.Style.FOOTPRINTS));
         context.getInput().holdKeyFor(o -> o.forwardKey, 20);
         context.waitTicks(2);
         context.takeScreenshot("pv_footprints");
         context.runOnClient(mc -> ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.PlayerTrail.Style>)
-                find("player_trail", "style")).set(dev.aqua.client.module.cosmetic.PlayerTrail.Style.SPARKLES));
+                find("player_trail", "trail_style")).set(dev.aqua.client.module.cosmetic.PlayerTrail.Style.SPARKLES));
         context.getInput().holdKeyFor(o -> o.forwardKey, 12);
         context.takeScreenshot("pv_sparkles");
         context.runOnClient(mc -> {

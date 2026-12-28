@@ -81,8 +81,8 @@ public final class EmoteWheelScreen extends Screen {
 
     private void choose(int i) {
         if (i >= 0 && i < Emotes.Emote.values().length) {
-            Emotes.play(Emotes.Emote.values()[i]);
             UiSounds.click(1.2f);
+            Emotes.play(Emotes.Emote.values()[i]);
         }
         close();
     }

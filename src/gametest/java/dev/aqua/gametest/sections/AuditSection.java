@@ -478,7 +478,7 @@ public final class AuditSection extends Section {
             }
         }
         set("custom_sky", "living", "\"GALAXY\"");
-        look(134, -30);
+        look(-134, -30);
         ticks(3);
         shot("living_planet");
         look(0, -12);

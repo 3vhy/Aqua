@@ -27,7 +27,7 @@ import java.util.Iterator;
  */
 public final class PlayerTrail extends Module implements WorldEffect {
     public enum Style implements EnumSetting.Displayable {
-        FOOTPRINTS("Ice footprints"), AFTERIMAGES("Afterimages"), SPARKLES("Sparkles");
+        RIBBON("Ribbon of light"), FOOTPRINTS("Ice footprints"), AFTERIMAGES("Afterimages"), SPARKLES("Sparkles");
         final String l;
 
         Style(String l) {
@@ -39,14 +39,18 @@ public final class PlayerTrail extends Module implements WorldEffect {
         }
     }
 
-    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.FOOTPRINTS));
-    private final ColorSetting color = add(new ColorSetting("color", "Colour", 0xFF7FDBFF, false, true));
+    private final EnumSetting<Style> style = add(new EnumSetting<>("trail_style", "Style", Style.RIBBON));
+    private final ColorSetting color = add(new ColorSetting("trail_colour", "Colour", 0xFFC58BFF, false, true));
     private final NumberSetting lifetime = add(new NumberSetting("lifetime", "Lasts", 3.0, 0.5, 8.0, 0.5).unit(" s"));
 
     private record Print(Vec3d pos, float yaw, boolean left, long time) {}
 
     private record Ghost(Vec3d pos, float bodyYaw, float headYaw, float limb, float limbAmount, boolean sneaking, long time) {}
 
+    /** Where you were: the ribbon hangs between these. */
+    private record Point(Vec3d pos, long time) {}
+
+    private final ArrayDeque<Point> points = new ArrayDeque<>();
     private final ArrayDeque<Print> prints = new ArrayDeque<>();
     private final ArrayDeque<Ghost> ghosts = new ArrayDeque<>();
     private Vec3d lastPrint;
@@ -55,7 +59,7 @@ public final class PlayerTrail extends Module implements WorldEffect {
     private final Random random = Random.create();
 
     public PlayerTrail() {
-        super("player_trail", "Player Trail", "Ice footprints, afterimages or sparkles where you walk (you only).", Category.COSMETICS, false,
+        super("player_trail", "Trail", "A ribbon of light behind you, in four styles (you only).", Category.COSMETICS, false,
                 "trail", "player trail", "footprints", "afterimage", "ghost", "sparkles", "stars");
     }
 
@@ -76,6 +80,8 @@ public final class PlayerTrail extends Module implements WorldEffect {
         Vec3d pos = p.getEntityPos();
         double speed = p.getVelocity().horizontalLength();
         switch (style.get()) {
+            case RIBBON -> {
+            }
             case FOOTPRINTS -> {
                 if (!p.isOnGround()) {
                     break;
@@ -125,6 +131,9 @@ public final class PlayerTrail extends Module implements WorldEffect {
         long now = System.currentTimeMillis();
         float life = lifetime.f() * 1000f;
         int col = color.color();
+        if (style.is(Style.RIBBON)) {
+            ribbon(fx, vcp, now, life, col);
+        }
         if (!prints.isEmpty()) {
             VertexConsumer glow = vcp.getBuffer(FxLayers.GLOW);
             VertexConsumer solid = vcp.getBuffer(FxLayers.COLOR);
@@ -158,6 +167,57 @@ public final class PlayerTrail extends Module implements WorldEffect {
                 drawGhost(fx, vc, g, Colors.fade(col, a * a * 0.11f));
             }
         }
+    }
+
+    private void ribbon(Fx fx, VertexConsumerProvider vcp, long now, float life, int col) {
+        while (!points.isEmpty() && now - points.peekFirst().time > life) {
+            points.removeFirst();
+        }
+        if (mc.player == null) {
+            return;
+        }
+        Vec3d here = mc.player.getLerpedPos(fx.tickDelta);
+        Point last = points.peekLast();
+        if (last != null && last.pos.squaredDistanceTo(here) > 100) {
+            points.clear(); // teleported
+        } else if (last != null && last.pos.squaredDistanceTo(here) < 0.004) {
+            here = null;
+        }
+        if (here != null) {
+            points.addLast(new Point(here, now));
+            while (points.size() > 600) {
+                points.removeFirst();
+            }
+        }
+        boolean own = mc.options.getPerspective().isFirstPerson();
+        VertexConsumer vc = vcp.getBuffer(FxLayers.GLOW);
+        Matrix4f m = fx.matrices.peek().getPositionMatrix();
+        int end = Colors.lerp(col, 0xFFFF7AC8, 0.55f);
+        Point before = null;
+        for (Point p : points) {
+            if (before != null) {
+                float a0 = 1f - (now - before.time) / life, a1 = 1f - (now - p.time) / life;
+                if (a0 > 0 && a1 > 0) {
+                    float near = own ? (float) Math.min(1, Math.max(0, (p.pos.distanceTo(fx.cam.subtract(0, 1.5, 0)) - 0.8) / 1.5)) : 1f;
+                    band(vc, m, fx, before.pos, p.pos, 0.18f, 1.45f, Colors.fade(Colors.lerp(end, col, a0), a0 * 0.10f * near), Colors.fade(Colors.lerp(end, col, a0), a0 * 0.34f * near),
+                            Colors.fade(Colors.lerp(end, col, a1), a1 * 0.10f * near), Colors.fade(Colors.lerp(end, col, a1), a1 * 0.34f * near));
+                    int e0 = Colors.fade(Colors.lerp(col, 0xFFFFFFFF, 0.6f), a0 * 0.8f * near), e1 = Colors.fade(Colors.lerp(col, 0xFFFFFFFF, 0.6f), a1 * 0.8f * near);
+                    fx.ribbon(vc, before.pos.add(0, 1.45, 0), p.pos.add(0, 1.45, 0), 0.018f, 0.018f, e0, e1);
+                    fx.ribbon(vc, before.pos.add(0, 0.18, 0), p.pos.add(0, 0.18, 0), 0.010f, 0.010f, Colors.fade(e0, 0.6f), Colors.fade(e1, 0.6f));
+                }
+            }
+            before = p;
+        }
+    }
+
+    /** A standing band between two points: low and high colour at each end. */
+    private static void band(VertexConsumer vc, Matrix4f m, Fx fx, Vec3d a, Vec3d b, float lo, float hi, int al, int ah, int bl, int bh) {
+        float ax = (float) (a.x - fx.cam.x), ay = (float) (a.y - fx.cam.y), az = (float) (a.z - fx.cam.z);
+        float bx = (float) (b.x - fx.cam.x), by = (float) (b.y - fx.cam.y), bz = (float) (b.z - fx.cam.z);
+        vc.vertex(m, ax, ay + lo, az).color(al);
+        vc.vertex(m, bx, by + lo, bz).color(bl);
+        vc.vertex(m, bx, by + hi, bz).color(bh);
+        vc.vertex(m, ax, ay + hi, az).color(ah);
     }
 
     private static void flat(VertexConsumer vc, Matrix4f m, float mirror, float x0, float z0, float x1, float z1, int c) {
@@ -208,11 +268,12 @@ public final class PlayerTrail extends Module implements WorldEffect {
 
     /** Footprints and afterimages currently shown (used by the in-game tests). */
     public int marks() {
-        return prints.size() + ghosts.size();
+        return prints.size() + ghosts.size() + points.size();
     }
 
     @Override
     protected void onDisable() {
+        points.clear();
         prints.clear();
         ghosts.clear();
         lastPrint = null;

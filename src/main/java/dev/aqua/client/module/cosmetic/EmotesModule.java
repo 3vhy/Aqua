@@ -14,6 +14,9 @@ import net.minecraft.client.option.Perspective;
  */
 public final class EmotesModule extends Module {
     private final BoolSetting thirdPerson = add(new BoolSetting("third_person", "Switch to third person while emoting", true));
+    private final BoolSetting songs = add(new BoolSetting("songs", "Songs", true).describe("Every emote has a song of its own (only you hear it)"));
+    private final dev.aqua.client.setting.NumberSetting volume = add(new dev.aqua.client.setting.NumberSetting("volume", "Song volume", 0.5, 0.05, 1.0, 0.05).visibleWhen(songs::on));
+    private final BoolSetting loop = add(new BoolSetting("loop", "Dance until I move", true).describe("Dance and Floss go on instead of ending after a few seconds"));
     private Perspective restore;
 
     public EmotesModule() {
@@ -24,6 +27,8 @@ public final class EmotesModule extends Module {
 
     @Override
     public void onTick() {
+        Emotes.loopDances = loop.on();
+        Emotes.songs = songs.on() ? volume.f() : 0f;
         while (Aqua.keybinds().emoteWheel.wasPressed()) {
             if (mc.currentScreen == null && mc.player != null) {
                 mc.setScreen(new EmoteWheelScreen());
