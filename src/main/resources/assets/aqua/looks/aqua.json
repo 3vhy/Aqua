@@ -272,7 +272,8 @@
      }
     }
    }
-  }
+  },
+  "picture": "digital"
  },
  {
   "name": "Blossom",
@@ -466,6 +467,7 @@
      }
     }
    }
-  }
+  },
+  "picture": "colour_returns"
  }
 ]

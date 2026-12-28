@@ -138,7 +138,7 @@ record ConfigCard(Theme theme, int on, List<Module> modules, @Nullable java.util
         Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(t.background(), t.accent(), 0.66f), a), Colors.withAlpha(Colors.lerp(t.background(), t.accent2(), 0.42f), a));
         Identifier pic = c != null && c.sky != null ? c.sky.get() : null;
         if (pic != null) {
-            R2D.texture(ctx, pic, x + 1, y + 1, w - 2, h - 2, Colors.withAlpha(0xFFFFFFFF, a));
+            dev.aqua.client.social.ui.Picture.cover(ctx, pic, 16 / 9f, false, x, y, w, h, r, a);
         } else {
             R2D.pushClip(ctx, x, y, w, h);
             Paint.radial(ctx, x + w * 0.78f, y + h * 0.24f, h * 0.55f, Colors.withAlpha(Colors.lerp(t.accent2(), 0xFFFFFFFF, 0.4f), 0.6f * a));

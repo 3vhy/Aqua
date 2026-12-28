@@ -43,6 +43,8 @@ final class Discover {
         boolean mine;
         @Nullable JsonObject look;
         @Nullable ConfigCard card;
+        /** A picture for looks that have no sky of their own. */
+        @Nullable net.minecraft.util.Identifier picture;
         boolean asked;
     }
 
@@ -70,6 +72,9 @@ final class Discover {
                     x.name = e.getAsJsonObject().get("name").getAsString();
                     x.line = e.getAsJsonObject().get("about").getAsString();
                     fill(x, e.getAsJsonObject().getAsJsonObject("look"));
+                    if (e.getAsJsonObject().has("picture")) {
+                        x.picture = net.minecraft.util.Identifier.of("aqua", "textures/looks/" + e.getAsJsonObject().get("picture").getAsString() + ".png");
+                    }
                     ours.add(x);
                 }
             } catch (Exception e) {
@@ -282,7 +287,11 @@ final class Discover {
         ctx.getMatrices().translate(0, -2.6f * hov);
         Paint.card(ctx, x, y, w, h, hov, 0, a);
         int ground = Colors.lerp(Tokens.bgPanel(), Tokens.bgBase(), 0.35f);
-        ConfigCard.draw(ctx, e.card, x, y, w, ph + r, r, a);
+        if (e.picture != null) {
+            dev.aqua.client.social.ui.Picture.cover(ctx, e.picture, 16 / 9f, false, x, y, w, ph + r, r, a);
+        } else {
+            ConfigCard.draw(ctx, e.card, x, y, w, ph + r, r, a);
+        }
         Paint.gradientV(ctx, x, y + ph * 0.42f, w, ph * 0.58f + r, 0, Colors.withAlpha(ground, 0f), Colors.withAlpha(ground, 0.97f * a));
         R2D.roundGradientVCorners(ctx, x, y + ph + r, w, h - ph - r, r, R2D.BOTTOM, Colors.withAlpha(ground, 0.97f * a), Colors.withAlpha(ground, 0.97f * a));
         Paint.borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(0xFFFFFFFF, (0.20f + 0.14f * hov) * a), Colors.withAlpha(0xFFFFFFFF, 0.07f * a));
