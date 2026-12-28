@@ -87,6 +87,23 @@ vec3 hue(float h) {
 
 // ---------------------------------------------------------------- light
 
+#ifdef MODEL_WORLD
+uniform sampler2D Around;
+
+// The real surroundings, looked up by direction, with the sun as a bright spot.
+vec3 environment(vec3 r, vec3 V, float gloss) {
+    vec3 w = normalize(transpose(mat3(TextureMat)) * r);
+    vec2 at = vec2(atan(w.x, w.z) / 6.2831853 + 0.5, 0.5 - asin(clamp(w.y, -1.0, 1.0)) / 3.1415927);
+    float blur = mix(0.055, 0.004, gloss);
+    // No derivatives across the seam: the picture has one size only.
+    vec3 c = textureLod(Around, at, 0.0).rgb * 0.40;
+    c += textureLod(Around, at + vec2(blur, 0.0), 0.0).rgb * 0.15 + textureLod(Around, at - vec2(blur, 0.0), 0.0).rgb * 0.15;
+    c += textureLod(Around, at + vec2(0.0, blur * 1.6), 0.0).rgb * 0.15 + textureLod(Around, at - vec2(0.0, blur * 1.6), 0.0).rgb * 0.15;
+    c = pow(c, vec3(1.7)) * 1.25;
+    float sun = pow(max(dot(r, lightA), 0.0), mix(12.0, 220.0, gloss)) * mix(0.25, 1.6, gloss);
+    return c + sun * vec3(1.15, 1.10, 1.0);
+}
+#else
 vec3 environment(vec3 r, vec3 V, float gloss) {
     float h = dot(r, upDir);
     float soft = mix(0.60, 0.05, gloss);
@@ -105,6 +122,7 @@ vec3 environment(vec3 r, vec3 V, float gloss) {
     c += (smoothstep(0.10, 0.0, abs(across - 0.34)) + 0.5 * smoothstep(0.07, 0.0, abs(across + 0.46))) * 0.30 * gloss * vec3(0.95, 1.0, 1.08);
     return c + strip * vec3(1.20, 1.16, 1.08) * mix(0.35, 1.0, gloss);
 }
+#endif
 
 float height = 0.0; // set by surfacePattern: relief in model pixels
 

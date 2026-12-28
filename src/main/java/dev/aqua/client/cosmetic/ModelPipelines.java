@@ -20,6 +20,12 @@ final class ModelPipelines {
     static final RenderPipeline GLOW = RenderPipelines.register(model("model_glow").withShaderDefine("MODEL_GLOW")
             .withBlend(BlendFunction.LIGHTNING).withDepthWrite(false).build());
 
+    /** The same two with the surroundings mirrored in shiny parts (the garage). */
+    static final RenderPipeline SOLID_WORLD = RenderPipelines.register(model("model_solid_world").withShaderDefine("MODEL_WORLD").withSampler("Around")
+            .withoutBlend().withDepthWrite(true).build());
+    static final RenderPipeline CLEAR_WORLD = RenderPipelines.register(model("model_clear_world").withShaderDefine("MODEL_WORLD").withShaderDefine("MODEL_TRANSLUCENT")
+            .withSampler("Around").withBlend(BlendFunction.TRANSLUCENT).withDepthWrite(false).build());
+
     private static final boolean PLAIN = Boolean.getBoolean("aqua.models.plain");
 
     private ModelPipelines() {}

@@ -97,6 +97,15 @@ final class Looks {
                     }));
                 }
             }
+            case "garage" -> {
+                EnumSetting<dev.aqua.client.garage.Ride> st = (EnumSetting<dev.aqua.client.garage.Ride>) find(module, "ride");
+                for (dev.aqua.client.garage.Ride r : dev.aqua.client.garage.Ride.values()) {
+                    out.add(new Thumb(r.displayName(), r.line(), st.get() == r, null, null, 0, () -> {
+                        st.set(r);
+                        module.setEnabled(true, false);
+                    }, null, null, 0xFFFFFFFF, null, r.picture()));
+                }
+            }
             case "knives" -> out.addAll(knives((Knives) module, null, false));
             case "custom_sky" -> {
                 EnumSetting<CustomSky.Mode> st = (EnumSetting<CustomSky.Mode>) find(module, "sky_mode");
@@ -223,6 +232,7 @@ final class Looks {
                 Paint.icon(ctx, Icon.PERSON, x + w / 2f - 14, iy + ih / 2f - 14, 28, Colors.withAlpha(Tokens.textMuted(), a));
             }
         } else if (t.picture() != null) {
+            studio(ctx, ix, iy, iw, ih, r - 3, Tokens.accent(), a);
             dev.aqua.client.render.R2D.texture(ctx, t.picture(), ix, iy, iw, ih, Colors.withAlpha(0xFFFFFFFF, a));
         } else if (t.skyKind() != null) {
             // A real painting of the sky, made from the same generator as the sky itself.

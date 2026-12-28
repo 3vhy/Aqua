@@ -46,6 +46,14 @@ public final class ModelBatch {
         return this;
     }
 
+    @org.jetbrains.annotations.Nullable private net.minecraft.util.Identifier around;
+
+    /** A picture of the surroundings (all directions, as on a globe) that shiny parts reflect. */
+    public ModelBatch around(net.minecraft.util.Identifier picture) {
+        this.around = picture;
+        return this;
+    }
+
     /** Strength of the enchantment shine, 0 for none. */
     public ModelBatch glint(float g) {
         this.glint = g;
@@ -146,6 +154,7 @@ public final class ModelBatch {
         Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
         GpuTextureView color = RenderSystem.outputColorTextureOverride != null ? RenderSystem.outputColorTextureOverride : fb.getColorAttachmentView();
         GpuTextureView depth = RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : fb.getDepthAttachmentView();
+        net.minecraft.client.texture.AbstractTexture world = around == null ? null : MinecraftClient.getInstance().getTextureManager().getTexture(around);
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
                 .createRenderPass(() -> "Aqua models", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
             ScissorState scissor = RenderSystem.getScissorStateForRenderTypeDraws();
@@ -156,10 +165,14 @@ public final class ModelBatch {
                 step(pass, ModelPipelines.GLOW, buffers, uniforms, index, shapes.getIndexType(), 3);
                 return;
             }
-            step(pass, ModelPipelines.SOLID, buffers, uniforms, index, shapes.getIndexType(), 0);
+            if (world != null) {
+                pass.bindTexture("Around", world.getGlTextureView(), RenderSystem.getSamplerCache().get(com.mojang.blaze3d.textures.AddressMode.REPEAT,
+                        com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE, com.mojang.blaze3d.textures.FilterMode.LINEAR, com.mojang.blaze3d.textures.FilterMode.LINEAR, false));
+            }
+            step(pass, world != null ? ModelPipelines.SOLID_WORLD : ModelPipelines.SOLID, buffers, uniforms, index, shapes.getIndexType(), 0);
             if (anyClear) {
                 step(pass, ModelPipelines.CLEAR_DEPTH, buffers, uniforms, index, shapes.getIndexType(), 1);
-                step(pass, ModelPipelines.CLEAR, buffers, uniforms, index, shapes.getIndexType(), 1);
+                step(pass, world != null ? ModelPipelines.CLEAR_WORLD : ModelPipelines.CLEAR, buffers, uniforms, index, shapes.getIndexType(), 1);
             }
             if (anyGlow) {
                 step(pass, ModelPipelines.GLOW, buffers, uniforms, index, shapes.getIndexType(), 2);

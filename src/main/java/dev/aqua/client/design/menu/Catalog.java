@@ -204,6 +204,7 @@ public final class Catalog {
         put("winter_menu", Icon.TREE, "The title screen's world turns to snow");
         put("christmas_radio", Icon.BROADCAST, "Christmas songs from sixteen live stations");
         put("christmas_hat", Icon.SPARKLES, "Santa, elf, frost, reindeer or a knitted hat");
+        put("garage", Icon.GAUGE, "Six cars, a superbike, a quad and a bicycle to drive");
         put("sparring", Icon.CROSSHAIR, "Fight a Sword, Mace, Pot or UHC bot in your own world");
         put("christmas", Icon.TREE, "Snow, fairy lights, bells and a Santa hat");
         put("halloween", Icon.PUMPKIN, "Pumpkins, bats and a witch's hat");

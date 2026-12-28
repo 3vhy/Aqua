@@ -19,6 +19,7 @@ public final class Sections {
         ALL.put("trapping", TrappingSection::new);
         ALL.put("models", ModelsSection::new);
         ALL.put("wearables", WearablesSection::new);
+        ALL.put("garage", GarageSection::new);
         ALL.put("hotbar", HotbarSection::new);
         ALL.put("hud", HudSection::new);
         ALL.put("world_fx", WorldFxSection::new);

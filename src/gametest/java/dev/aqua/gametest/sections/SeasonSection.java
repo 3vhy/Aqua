@@ -168,14 +168,14 @@ public final class SeasonSection extends Section {
         try {
             var img = javax.imageio.ImageIO.read(context.takeScreenshot("season_tree").toFile());
             int green = 0, w = img.getWidth(), h = img.getHeight();
-            for (int y = h * 45 / 100; y < h * 65 / 100; y++) {
-                for (int x = w * 76 / 100; x < w * 88 / 100; x++) {
+            for (int y = h * 20 / 100; y < h * 40 / 100; y++) {
+                for (int x = w * 74 / 100; x < w * 86 / 100; x++) {
                     int c = img.getRGB(x, y), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
-                    green += g > r + 12 && g > b + 8 ? 1 : 0;
+                    green += g > b + 8 && g > r - 14 ? 1 : 0;
                 }
             }
             float part = green / (h * 0.20f * w * 0.12f);
-            check(part > 0.15f, String.format("The Christmas tree stands upright (%.0f%% green)", part * 100));
+            check(part > 0.35f, String.format("The Christmas tree stands upright (%.0f%% green)", part * 100));
         } catch (java.io.IOException e) {
             throw new AssertionError("Screenshot could not be read", e);
         }

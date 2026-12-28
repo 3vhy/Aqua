@@ -37,6 +37,21 @@ public final class PcmSound extends AbstractSoundInstance implements TickableSou
         fading = true;
     }
 
+    private int age;
+
+    /** Changes pitch and loudness while it plays. */
+    public void voice(float newPitch, float newVolume) {
+        if (!fading) {
+            pitch = Math.max(0.5f, Math.min(2f, newPitch));
+            volume = Math.max(0.001f, Math.min(1f, newVolume));
+        }
+    }
+
+    /** Ticks since it began. */
+    public int age() {
+        return age;
+    }
+
     @Override
     public boolean isDone() {
         return done;
@@ -44,6 +59,7 @@ public final class PcmSound extends AbstractSoundInstance implements TickableSou
 
     @Override
     public void tick() {
+        age++;
         if (fading) {
             volume -= full / 7f;
             done = volume <= 0.005f;
