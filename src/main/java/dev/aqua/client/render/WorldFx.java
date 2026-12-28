@@ -76,7 +76,8 @@ public final class WorldFx {
             lens = RenderSystem.getDevice().createBuffer(() -> "Aqua lens UBO", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 32);
         }
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            enc.writeToBuffer(lens.slice(), Std140Builder.onStack(stack, 32).putVec4(b.focus(), b.radius(), b.light(), b.range()).putVec4(projection.m22(), projection.m32(), 0f, 0f).get());
+            enc.writeToBuffer(lens.slice(), Std140Builder.onStack(stack, 32).putVec4(b.focus(), b.radius(), b.light(), b.range()).putVec4(projection.m22(), projection.m32(),
+                    new float[]{0.4f, 0.7f, 1f}[dev.aqua.client.Aqua.ui().quality.get().ordinal()], 0f).get());
         }
         GpuSampler linear = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
         GpuSampler nearest = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false);

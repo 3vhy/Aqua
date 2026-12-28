@@ -7,13 +7,11 @@ uniform sampler2D DepthSampler;
 
 layout(std140) uniform AquaBokeh {
     vec4 Lens;  // x: focus distance, y: blur radius in pixels at 1080p, z: highlights, w: sharp range around the focus
-    vec4 Proj;  // x, y: turn depth into distance
+    vec4 Proj;  // x, y: turn depth into distance, z: how many samples, 0..1
 };
 
 in vec2 texCoord;
 out vec4 fragColor;
-
-const int TAPS = 72;
 
 float dist(vec2 uv) {
     return Proj.y / (textureLod(DepthSampler, uv, 0.0).r * 2.0 - 1.0 + Proj.x);
@@ -33,13 +31,15 @@ void main() {
     vec2 dims = vec2(textureSize(InSampler, 0));
     float own = spread(dist(texCoord));
     float most = Lens.y * dims.y / 1080.0;
+    // Sharp places only look for blurred light in front of them, which takes few samples; wide discs take more.
+    float wide = max(abs(own), 0.7);
+    int taps = int(mix(20.0, 64.0, smoothstep(0.05, 0.75, abs(own))) * Proj.z);
     vec3 sum = vec3(0.0);
     float weight = 0.0;
     vec2 ray = vec2(1.0, 0.0);
-    for (int i = 0; i < TAPS; i++) {
+    for (int i = 0; i < taps; i++) {
         ray = mat2(-0.737369, 0.67549, -0.67549, -0.737369) * ray;
-        float at = sqrt((float(i) + 0.5) / float(TAPS));
-        // Reach as far as anything here could spread; sharp pixels only look for blurred light in front of them.
+        float at = sqrt((float(i) + 0.5) / float(taps)) * wide;
         vec2 uv = texCoord + ray * at * most / dims;
         if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
             continue;
