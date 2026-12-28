@@ -72,12 +72,12 @@ public final class MeshView {
             s.turn.accept(ms);
             if (s.mesh != null) {
                 game.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.ENTITY_IN_UI);
-                s.mesh.accept(new Mesh(ms.peek(), vertexConsumers.getBuffer(FxLayers.SOLID), 1f));
+                s.mesh.accept(new Mesh(ms.peek(), vertexConsumers.getBuffer(FxLayers.solid()), 1f));
                 vertexConsumers.draw();
             }
             if (s.batch != null) {
                 game.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.ENTITY_IN_UI);
-                s.batch.drawNow(ms.peek(), vertexConsumers.getBuffer(FxLayers.SOLID));
+                s.batch.drawNow(ms.peek(), vertexConsumers.getBuffer(FxLayers.solid()));
                 vertexConsumers.draw();
             }
             if (s.item != null) {

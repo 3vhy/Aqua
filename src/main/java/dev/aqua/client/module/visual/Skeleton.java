@@ -115,7 +115,7 @@ public final class Skeleton extends Module {
         float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f;
         if (style.is(Style.XRAY) && near) {
             // Real bones inside the see-through body: queued before it, so its film lies over them.
-            queue.getBatchingQueue(-1).submitCustom(matrices, dev.aqua.client.render.world.FxLayers.SOLID, (e, vc) ->
+            queue.getBatchingQueue(-1).submitCustom(matrices, dev.aqua.client.render.world.FxLayers.solid(), (e, vc) ->
                     BoneModels.draw(new Mesh(e, vc, 1f), BoneModels.Part.values()[bone.ordinal()], bone == Bone.HEAD || bone == Bone.LEG ? 0 : cx, core, glow));
             matrices.pop();
             return;

@@ -72,16 +72,25 @@ public final class WearLayers {
     private static final Map<Identifier, RenderLayer> TRANSLUCENT = new HashMap<>();
 
     public static RenderLayer cutout(Identifier texture) {
+        if (ShaderPacks.active()) {
+            return net.minecraft.client.render.RenderLayers.entityCutoutNoCull(texture);
+        }
         return CUTOUT.computeIfAbsent(texture, t -> RenderLayer.of("aqua_wear_cutout",
                 RenderSetup.builder(CUTOUT_PIPELINE).texture("Sampler0", t, WearLayers::linear).expectedBufferSize(262144).build()));
     }
 
     public static RenderLayer glowMap(Identifier texture) {
+        if (ShaderPacks.active()) {
+            return net.minecraft.client.render.RenderLayers.entityCutoutNoCull(texture);
+        }
         return GLOW_MAP.computeIfAbsent(texture, t -> RenderLayer.of("aqua_wear_glow_map",
                 RenderSetup.builder(GLOW_MAP_PIPELINE).texture("Sampler0", t, WearLayers::linear).expectedBufferSize(131072).build()));
     }
 
     public static RenderLayer translucent(Identifier texture) {
+        if (ShaderPacks.active()) {
+            return net.minecraft.client.render.RenderLayers.entityTranslucent(texture);
+        }
         return TRANSLUCENT.computeIfAbsent(texture, t -> RenderLayer.of("aqua_wear_translucent",
                 RenderSetup.builder(TRANSLUCENT_PIPELINE).texture("Sampler0", t, WearLayers::linear).translucent().expectedBufferSize(65536).build()));
     }
@@ -105,6 +114,9 @@ public final class WearLayers {
 
     /** {@link #cutout} with a repeating texture (knitwear, straw, fur). */
     public static RenderLayer tiled(Identifier texture) {
+        if (ShaderPacks.active()) {
+            return net.minecraft.client.render.RenderLayers.entityCutoutNoCull(texture);
+        }
         return TILED.computeIfAbsent(texture, t -> RenderLayer.of("aqua_wear_tiled",
                 RenderSetup.builder(CUTOUT_PIPELINE).texture("Sampler0", t, WearLayers::repeating).expectedBufferSize(262144).build()));
     }
@@ -119,5 +131,6 @@ public final class WearLayers {
 
     /** Loads the class, so its pipelines are registered before shaders compile. */
     public static void init() {
+        ShaderPacks.assign("TEXTURED", SKY_TEXT_PIPELINE, GLOW_THROUGH_PIPELINE);
     }
 }

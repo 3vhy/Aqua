@@ -214,5 +214,7 @@ public final class AquaPipelines {
     /** Forces class loading so the static pipelines are registered before shaders compile. */
     public static void init() {
         dev.aqua.client.render.world.WearLayers.init();
+        dev.aqua.client.render.world.ShaderPacks.assign("BASIC", WORLD_COLOR, WORLD_GLOW);
+        dev.aqua.client.render.world.ShaderPacks.assign("TEXTURED", WORLD_TEXTURED, WORLD_TEXTURED_SEETHROUGH, WORLD_TEXTURED_GLOW, SURFACE, SURFACE_ON_TOP);
     }
 }

@@ -27,12 +27,12 @@ public abstract class WearCanvas {
     protected abstract float light();
 
     public void solid(Consumer<Mesh> d) {
-        submit(FxLayers.SOLID, Order.SOLID, (e, vc) -> d.accept(new Mesh(e, vc, light())));
+        submit(FxLayers.solid(), Order.SOLID, (e, vc) -> d.accept(new Mesh(e, vc, light())));
     }
 
     /** Lit and see-through. */
     public void glass(Consumer<Mesh> d) {
-        submit(FxLayers.LIT_TRANSLUCENT, Order.CLEAR, (e, vc) -> d.accept(new Mesh(e, vc, light())));
+        submit(FxLayers.litTranslucent(), Order.CLEAR, (e, vc) -> d.accept(new Mesh(e, vc, light())));
     }
 
     /** Soft light: see {@link WearLayers#AURA}. */

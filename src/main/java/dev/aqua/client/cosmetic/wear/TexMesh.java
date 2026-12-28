@@ -63,6 +63,12 @@ public final class TexMesh {
         if (l < 1e-8f) {
             ty = l = 1;
         }
+        if (dev.aqua.client.render.world.ShaderPacks.active()) {
+            vc.vertex(m, x, y, z).color(opacity == 1f ? color : Colors.fade(color, opacity)).texture(u, v)
+                    .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV)
+                    .light(Math.min(240, emissive), Math.min(240, light)).normal(tx / l, ty / l, tz / l);
+            return;
+        }
         vc.vertex(m, x, y, z).color(opacity == 1f ? color : Colors.fade(color, opacity)).texture(u, v).overlay(emissive, rim)
                 .light(light, packed).normal(tx / l, ty / l, tz / l);
     }

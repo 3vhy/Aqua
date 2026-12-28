@@ -121,7 +121,7 @@ final class Hands {
     }
 
     private static void draw(BakedMesh mesh, MatrixStack ms) {
-        mesh.draw(new Mesh(ms.peek(), FxBuffers.provider().getBuffer(FxLayers.SOLID), 1f));
+        mesh.draw(new Mesh(ms.peek(), FxBuffers.provider().getBuffer(FxLayers.solid()), 1f));
     }
 
     private static Vec3d rotated(Quaternionf q, float x, float y, float z) {

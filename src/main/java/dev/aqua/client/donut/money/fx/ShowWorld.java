@@ -155,7 +155,7 @@ final class ShowWorld {
             return;
         }
         float a = show.envelope();
-        VertexConsumer solid = vcp.getBuffer(FxLayers.SOLID);
+        VertexConsumer solid = vcp.getBuffer(FxLayers.solid());
         float out = Show.smooth((show.tier.seconds - t) / 0.8f);
         MatrixStack ms = f.matrices;
         for (Piece p : pieces) {

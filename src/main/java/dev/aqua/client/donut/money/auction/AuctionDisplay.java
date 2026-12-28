@@ -151,7 +151,7 @@ public final class AuctionDisplay {
         var vcp = FxBuffers.provider();
         MatrixStack ms = c.matrices() != null ? c.matrices() : new MatrixStack();
         Fx fx = new Fx(ms, mc.gameRenderer.getCamera(), mc.getRenderTickCounter().getTickProgress(true));
-        VertexConsumer solid = vcp.getBuffer(FxLayers.SOLID);
+        VertexConsumer solid = vcp.getBuffer(FxLayers.solid());
         fx.glow = vcp.getBuffer(FxLayers.GLOW);
         fx.color = vcp.getBuffer(FxLayers.COLOR);
         fx.sparks = vcp.getBuffer(FxLayers.spark());

@@ -4,15 +4,10 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gl.UniformType;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
-
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 
 /** Pipelines for still models kept on the graphics card (see {@link GpuMesh}). */
 final class ModelPipelines {
@@ -26,44 +21,15 @@ final class ModelPipelines {
             .withBlend(BlendFunction.LIGHTNING).withDepthWrite(false).build());
 
     private static final boolean PLAIN = Boolean.getBoolean("aqua.models.plain");
-    /** Iris's public question "is a shader pack in use?", or null without Iris. */
-    private static final MethodHandle SHADER_PACK = shaderPack();
-    private static final boolean IRIS = FabricLoader.getInstance().isModLoaded("iris");
 
     private ModelPipelines() {}
 
     /**
      * Whether models are drawn straight from the graphics card's memory. Shader packs replace the game's own
-     * shaders, so while one is in use the much slower plain vertex path is taken instead.
+     * shaders, so while one draws the world the much slower plain vertex path is taken instead.
      */
     static boolean direct() {
-        if (PLAIN) {
-            return false;
-        }
-        if (!IRIS) {
-            return true;
-        }
-        if (SHADER_PACK == null) {
-            return false;
-        }
-        try {
-            return !(boolean) SHADER_PACK.invokeExact();
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static MethodHandle shaderPack() {
-        if (!FabricLoader.getInstance().isModLoaded("iris")) {
-            return null;
-        }
-        try {
-            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-            Object iris = api.getMethod("getInstance").invoke(null);
-            return MethodHandles.publicLookup().findVirtual(api, "isShaderPackInUse", MethodType.methodType(boolean.class)).bindTo(iris);
-        } catch (ReflectiveOperationException | LinkageError e) {
-            return null;
-        }
+        return !PLAIN && !dev.aqua.client.render.world.ShaderPacks.active();
     }
 
     private static RenderPipeline.Builder model(String name) {

@@ -50,7 +50,7 @@ final class Prop {
                 ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(TILT));
                 ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(turn));
                 ms.scale(1f / 16f, 1f / 16f, 1f / 16f);
-                queue.submitCustom(ms, FxLayers.SOLID, (entry, vc) -> mesh.draw(new Mesh(entry, vc, 1f)));
+                queue.submitCustom(ms, FxLayers.solid(), (entry, vc) -> mesh.draw(new Mesh(entry, vc, 1f)));
             });
         }
         var m = ctx.getMatrices();

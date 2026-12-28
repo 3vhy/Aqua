@@ -90,7 +90,7 @@ public final class PhoneStage implements AutoCloseable {
             ms.multiplyPositionMatrix(pose);
             ms.scale(1, -1, -1);
             MatrixStack.Entry e = ms.peek();
-            PhoneDevice.drawBody(new Mesh(e, FxBuffers.provider().getBuffer(FxLayers.SOLID), 1f), s);
+            PhoneDevice.drawBody(new Mesh(e, FxBuffers.provider().getBuffer(FxLayers.solid()), 1f), s);
             FxBuffers.flush();
             PhoneDevice.drawScreen(e, FxBuffers.provider().getBuffer(SurfaceLayers.of(screen)), s);
             FxBuffers.flush();

@@ -314,6 +314,12 @@ public final class Mesh {
             tz = 0;
             len = 1;
         }
+        if (dev.aqua.client.render.world.ShaderPacks.active()) {
+            // The entity layer of a shader pack: a white texture, no overlay, light as the game gives it.
+            vc.vertex(m, x, y, z).color(col).texture(0.5f, 0.5f).overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV)
+                    .light(Math.round(mt.emissive() * 240f), Math.round(Math.min(1f, light) * 240f)).normal(tx / len, ty / len, tz / len);
+            return;
+        }
         vc.vertex(m, x, y, z).color(col).texture(mt.metal(), mt.gloss())
                 .overlay(Math.round(mt.emissive() * 255f), Math.round(mt.rim() * 255f))
                 .light(Math.round(light * 255f), 0).normal(tx / len, ty / len, tz / len);

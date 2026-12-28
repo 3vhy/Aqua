@@ -81,7 +81,7 @@ public final class PhoneHandFeature extends FeatureRenderer<PlayerEntityRenderSt
         ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-90 * PhoneState.turn()));
         float lf = Mesh.lightFactor(light, mc.world == null ? 0 : 0f);
         PhoneDevice.State d = PhoneState.device(state.bodyYaw / 60f);
-        queue.submitCustom(ms, FxLayers.SOLID, (entry, vc) -> PhoneDevice.drawBody(new Mesh(entry, vc, lf), d));
+        queue.submitCustom(ms, FxLayers.solid(), (entry, vc) -> PhoneDevice.drawBody(new Mesh(entry, vc, lf), d));
         queue.submitCustom(ms, SurfaceLayers.of(PhoneOs.get().texture()), (entry, vc) -> PhoneDevice.drawScreen(entry, vc, d));
         queue.submitCustom(ms, FxLayers.GLOW, (entry, vc) -> PhoneDevice.drawGlare(entry, vc, d));
         ms.pop();

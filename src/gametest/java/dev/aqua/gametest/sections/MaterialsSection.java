@@ -46,7 +46,7 @@ public final class MaterialsSection extends Section {
                 ms.push();
                 ms.translate(-cam.x + 0.5, -cam.y - 57.4, -cam.z + 6);
                 ms.scale(-1 / 16f, -1 / 16f, 1 / 16f);
-                sheet.draw(new Mesh(ms.peek(), dev.aqua.client.render.world.FxBuffers.provider().getBuffer(FxLayers.SOLID), 1f));
+                sheet.draw(new Mesh(ms.peek(), dev.aqua.client.render.world.FxBuffers.provider().getBuffer(FxLayers.solid()), 1f));
                 if (surface != null && surface.ready()) {
                     var v = dev.aqua.client.render.world.FxBuffers.provider().getBuffer(dev.aqua.client.render.surface.SurfaceLayers.of(surface.texture()));
                     var e = ms.peek();

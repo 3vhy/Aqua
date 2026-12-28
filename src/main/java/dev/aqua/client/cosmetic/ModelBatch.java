@@ -98,7 +98,7 @@ public final class ModelBatch {
 
     public void submit(MatrixStack matrices, OrderedRenderCommandQueue queue) {
         if (!pieces.isEmpty()) {
-            queue.submitCustom(matrices, FxLayers.SOLID, (entry, vc) -> drawNow(entry, vc));
+            queue.submitCustom(matrices, FxLayers.solid(), (entry, vc) -> drawNow(entry, vc));
         }
     }
 

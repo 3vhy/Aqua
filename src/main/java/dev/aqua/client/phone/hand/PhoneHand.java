@@ -80,7 +80,7 @@ public final class PhoneHand {
         float lf = Mesh.lightFactor(light, 0f);
         float glare = MathHelper.wrapDegrees(player.getYaw(tickProgress)) / 60f + player.getPitch(tickProgress) / 90f;
         PhoneDevice.State s = PhoneState.device(glare);
-        PhoneDevice.drawBody(new Mesh(e, FxBuffers.provider().getBuffer(FxLayers.SOLID), lf), s);
+        PhoneDevice.drawBody(new Mesh(e, FxBuffers.provider().getBuffer(FxLayers.solid()), lf), s);
         FxBuffers.flush();
         PhoneDevice.drawScreen(e, FxBuffers.provider().getBuffer(SurfaceLayers.of(PhoneOs.get().texture())), s);
         FxBuffers.flush();

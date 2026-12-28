@@ -41,6 +41,9 @@ public final class ModelsSection extends Section {
         if (only == null || only.contains("characters")) {
             characters();
         }
+        if (only == null || only.contains("shaders")) {
+            shaderPack();
+        }
         context.runOnClient(mc -> mc.options.hudHidden = false);
         noProblemsSince(before, "3D models");
     }
@@ -131,19 +134,87 @@ public final class ModelsSection extends Section {
         return context.computeOnClient(mc -> ModelBatch.quadsDrawn()) > q0;
     }
 
-    /** With Iris and the small pack that tools/make_test_shaderpack.sh made: the plain path while it is on, then back. */
+    /**
+     * With Iris and a chosen shader pack (tools/make_test_shaderpack.sh makes a small one): everything Aqua draws in
+     * the world must still be seen while the pack is on.
+     */
     private void shaderPack() {
         if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris")
-                || !java.nio.file.Files.isDirectory(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("shaderpacks/aqua_test"))) {
+                || !java.nio.file.Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("iris.properties"))) {
             return;
         }
-        shot("m_iris_pack_off");
-        long drawn = context.computeOnClient(mc -> WeaponRenderer.drawn());
+        command("gamemode creative @a");
+        command("time set noon");
+        command("item replace entity @a hotbar.0 with minecraft:diamond_sword");
+        context.runOnClient(mc -> mc.options.hudHidden = true);
         shaders(true);
-        check(!fromCard() && context.computeOnClient(mc -> WeaponRenderer.drawn()) > drawn, "With a shader pack on, models go the plain way");
-        shot("m_iris_pack_on");
+        ticks(40);
+        for (String[] what : new String[][]{{"weapon_models", "a 3D sword"}, {"knives", "a knife with your arm"}, {"phone", "the phone in the hand"}}) {
+            seen(what[0], what[1], Perspective.FIRST_PERSON);
+        }
+        command("item replace entity @a hotbar.0 with minecraft:air");
+        for (String[] what : new String[][]{{"character_skin", "a 3D character"}, {"wings", "wings"}, {"hats", "a hat"}, {"cape", "a cape"}}) {
+            seen(what[0], what[1], what[0].equals("wings") || what[0].equals("cape") ? Perspective.THIRD_PERSON_BACK : Perspective.THIRD_PERSON_FRONT);
+        }
+        long q0 = context.computeOnClient(mc -> ModelBatch.quadsDrawn());
+        enable("weapon_models", true);
+        command("item replace entity @a hotbar.0 with minecraft:diamond_sword");
+        perspective(Perspective.FIRST_PERSON);
+        ticks(10);
+        check(context.computeOnClient(mc -> ModelBatch.quadsDrawn()) == q0, "With a shader pack on, models go the plain way");
         shaders(false);
         check(fromCard(), "With the pack off again they come from the graphics card's memory");
+        enable("weapon_models", false);
+        context.runOnClient(mc -> mc.options.hudHidden = false);
+        command("item replace entity @a hotbar.0 with minecraft:air");
+    }
+
+    /** Two pictures, without the module and with it: they must differ clearly. */
+    private void seen(String module, String name, Perspective p) {
+        perspective(p);
+        enable("weapon_models", false);
+        boolean phone = module.equals("phone");
+        if (!phone) {
+            enable(module, false);
+        }
+        ticks(12);
+        java.nio.file.Path without = context.takeScreenshot("m_pack_" + module + "_0");
+        if (phone) {
+            context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_H);
+        } else {
+            enable(module, true);
+        }
+        ticks(10);
+        built();
+        ticks(30);
+        java.nio.file.Path with = context.takeScreenshot("m_pack_" + module + "_1");
+        double share = differs(without, with);
+        check(share > 0.012, String.format(Locale.ROOT, "With a shader pack on, %s is seen (%.1f%% of the picture)", name, share * 100));
+        if (phone) {
+            context.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_H);
+            ticks(20);
+        } else {
+            enable(module, false);
+        }
+    }
+
+    private static double differs(java.nio.file.Path a, java.nio.file.Path b) {
+        try {
+            var x = javax.imageio.ImageIO.read(a.toFile());
+            var y = javax.imageio.ImageIO.read(b.toFile());
+            int n = 0, all = 0;
+            for (int i = 0; i < x.getHeight(); i += 3) {
+                for (int k = 0; k < x.getWidth(); k += 3) {
+                    int p = x.getRGB(k, i), q = y.getRGB(k, i);
+                    int d = Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255));
+                    n += d > 60 ? 1 : 0;
+                    all++;
+                }
+            }
+            return n / (double) all;
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private void shaders(boolean on) {
@@ -176,7 +247,6 @@ public final class ModelsSection extends Section {
             }
         }
         check(fromCard(), "Models are drawn from the graphics card's memory");
-        shaderPack();
         useStages();
         perspective(Perspective.THIRD_PERSON_FRONT);
         for (String item : new String[]{"diamond_sword", "iron_axe", "trident", "golden_spear", "bow", "crossbow", "mace", "shield"}) {

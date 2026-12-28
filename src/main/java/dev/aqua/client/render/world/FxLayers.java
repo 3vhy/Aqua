@@ -5,6 +5,7 @@ import com.mojang.blaze3d.textures.AddressMode;
 import com.mojang.blaze3d.textures.FilterMode;
 import dev.aqua.client.render.AquaPipelines;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.RenderSetup;
 import net.minecraft.util.Identifier;
 
@@ -15,10 +16,10 @@ import java.util.Map;
 public final class FxLayers {
     public static final RenderLayer GLOW = RenderLayer.of("aqua_glow",
             RenderSetup.builder(AquaPipelines.WORLD_GLOW).expectedBufferSize(262144).build());
-    public static final RenderLayer SOLID = RenderLayer.of("aqua_solid",
+    private static final RenderLayer SOLID = RenderLayer.of("aqua_solid",
             RenderSetup.builder(AquaPipelines.WORLD_SOLID).expectedBufferSize(1048576).build());
     /** Lit translucent geometry (glass, slime, membranes). */
-    public static final RenderLayer LIT_TRANSLUCENT = RenderLayer.of("aqua_lit_translucent",
+    private static final RenderLayer LIT_TRANSLUCENT = RenderLayer.of("aqua_lit_translucent",
             RenderSetup.builder(AquaPipelines.WORLD_LIT_TRANSLUCENT).translucent().expectedBufferSize(131072).build());
     public static final RenderLayer COLOR = RenderLayer.of("aqua_color",
             RenderSetup.builder(AquaPipelines.WORLD_COLOR).translucent().expectedBufferSize(131072).build());
@@ -31,6 +32,15 @@ public final class FxLayers {
     private static boolean sparkReady;
 
     private FxLayers() {}
+
+    /** Lit solid models ({@code Mesh}). With a shader pack: the game's own entity layer, which the pack draws. */
+    public static RenderLayer solid() {
+        return ShaderPacks.active() ? RenderLayers.entityCutoutNoCull(ShaderPacks.white()) : SOLID;
+    }
+
+    public static RenderLayer litTranslucent() {
+        return ShaderPacks.active() ? RenderLayers.entityTranslucent(ShaderPacks.white()) : LIT_TRANSLUCENT;
+    }
 
     /** Additive layer with a soft round falloff texture for particles (texture built once). */
     public static RenderLayer spark() {

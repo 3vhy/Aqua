@@ -27,6 +27,16 @@ public abstract class GameRendererMixin {
         return m;
     }
 
+    @Inject(method = "renderWorld", require = 0, at = @At("HEAD"))
+    private void aqua$worldBegins(RenderTickCounter tickCounter, CallbackInfo ci) {
+        dev.aqua.client.render.world.ShaderPacks.world(true);
+    }
+
+    @Inject(method = "renderWorld", require = 0, at = @At("RETURN"))
+    private void aqua$worldEnds(RenderTickCounter tickCounter, CallbackInfo ci) {
+        dev.aqua.client.render.world.ShaderPacks.world(false);
+    }
+
     /** Depth-aware world effects, after the world and before the hand (the depth is cleared for it). */
     @Inject(method = "renderWorld", require = 0, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/memory/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"))

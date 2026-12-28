@@ -65,13 +65,13 @@ public final class Stage {
     // ------------------------------------------------------------------ meshes
 
     public Mesh solid() {
-        return new Mesh(ms.peek(), buffer(FxLayers.SOLID), light);
+        return new Mesh(ms.peek(), buffer(FxLayers.solid()), light);
     }
 
     /** Lit glass, water, bubbles. */
     public Mesh clear() {
         clear = true;
-        return new Mesh(ms.peek(), buffer(FxLayers.LIT_TRANSLUCENT), light);
+        return new Mesh(ms.peek(), buffer(FxLayers.litTranslucent()), light);
     }
 
     /** Additive light: beams, flames. */
@@ -301,7 +301,7 @@ public final class Stage {
         if (immediate == null) {
             return;
         }
-        immediate.draw(FxLayers.SOLID);
+        immediate.draw(FxLayers.solid());
         for (RenderLayer l : shades) {
             immediate.draw(l);
         }
@@ -309,7 +309,7 @@ public final class Stage {
             immediate.draw(l);
         }
         if (clear) {
-            immediate.draw(FxLayers.LIT_TRANSLUCENT);
+            immediate.draw(FxLayers.litTranslucent());
         }
         if (glow) {
             immediate.draw(FxLayers.GLOW);

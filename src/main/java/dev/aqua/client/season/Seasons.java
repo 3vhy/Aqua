@@ -184,7 +184,7 @@ public final class Seasons {
         head.applyTransform(ms);
         ms.scale(1f / 16f, 1f / 16f, 1f / 16f);
         fit.hat(ms, helmet);
-        queue.submitCustom(ms, FxLayers.SOLID, (entry, vc) -> s.drawHat(new Mesh(entry, vc, light), seconds));
+        queue.submitCustom(ms, FxLayers.solid(), (entry, vc) -> s.drawHat(new Mesh(entry, vc, light), seconds));
         ms.pop();
         return true;
     }
