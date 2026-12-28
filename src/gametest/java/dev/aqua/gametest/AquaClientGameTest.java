@@ -564,7 +564,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         context.waitTicks(10);
         context.getInput().pressKey(o -> o.attackKey);
         context.waitTicks(2);
-        int hitParticles = context.computeOnClient(mc -> dev.aqua.client.render.world.Particles.count());
+        int hitParticles = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.module.cosmetic.HitParticles.class).drops());
         context.takeScreenshot("05e_hit_particles");
         check(hitParticles > 0, "Hit Particles spawn when you hit an entity (" + hitParticles + " particles)");
 
