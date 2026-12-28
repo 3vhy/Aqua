@@ -19,6 +19,7 @@ public enum Tab {
     DONUT(Category.DONUT),
     TRAPPING(Category.TRAPPING),
     STREAM(Category.STREAM),
+    CHRISTMAS(Category.CHRISTMAS),
     WARDROBE("Closet", "Try on every look, all around", Icon.HANGER, null),
     MUSIC("Music", "What is playing, and your library", Icon.NOTE, null),
     FRIENDS("Friends", "People on Aqua, and your green names", Icon.HEART, null),
@@ -55,8 +56,13 @@ public enum Tab {
         };
     }
 
-    /** The planets, in the order they stand on the ring. */
-    static final Tab[] PLANETS = {PROFILE, RENDER, PLAYER, UTILITY, HUD, COSMETICS, PHONE, DONUT, SETTINGS, CONFIGS};
+    private static final Tab[] PLANETS = {PROFILE, RENDER, PLAYER, UTILITY, HUD, COSMETICS, PHONE, DONUT, SETTINGS, CONFIGS};
+    private static final Tab[] WINTER_PLANETS = {PROFILE, CHRISTMAS, RENDER, PLAYER, UTILITY, HUD, COSMETICS, PHONE, DONUT, SETTINGS, CONFIGS};
+
+    /** The planets, in the order they stand on the ring; Christmas joins them from 1 December to 7 January. */
+    static Tab[] planets() {
+        return dev.aqua.client.season.Seasons.christmasTime() ? WINTER_PLANETS : PLANETS;
+    }
 
     /** This planet's own page and the ones beside it, or just itself. */
     Tab[] pages() {

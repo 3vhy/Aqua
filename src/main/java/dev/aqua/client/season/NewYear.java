@@ -44,7 +44,7 @@ public final class NewYear extends SeasonModule implements ScreenOverlay, WorldE
 
     public NewYear() {
         super("new_year", "New Year", "Fireworks, a countdown to midnight and a party hat (you only).",
-                MonthDay.of(Month.JANUARY, 1), 5, 1, "fireworks", "midnight", "party", "season", "january");
+                dev.aqua.client.module.Category.COSMETICS, MonthDay.of(Month.JANUARY, 1), 5, 1, "fireworks", "midnight", "party", "season", "january");
     }
 
     @Override

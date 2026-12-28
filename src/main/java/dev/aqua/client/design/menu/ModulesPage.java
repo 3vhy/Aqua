@@ -52,6 +52,11 @@ final class ModulesPage implements Page {
             }
             return right - bw;
         }
+        if (tab == Tab.CHRISTMAS) {
+            float half = daysPill(g.ctx, Float.NaN, cy, 13f, 0f) / 2f;
+            daysPill(g.ctx, right - half, cy, 13f, g.alpha);
+            return right - half * 2;
+        }
         return right;
     }
 
@@ -120,6 +125,20 @@ final class ModulesPage implements Page {
         }
         ctx.getMatrices().popMatrix();
         input(g, m, x, y, w, h, gx, ty - 1);
+    }
+
+    /** How long it is until Christmas, on a pill centred on (cx, cy); returns its width. */
+    static float daysPill(DrawContext ctx, float cx, float cy, float size, float a) {
+        String s = dev.aqua.client.season.Seasons.christmasCountdown();
+        float w = dev.aqua.client.render.font.AquaFont.width(s, size, dev.aqua.client.render.font.AquaFont.Weight.MEDIUM) + size * 3.9f, h = size * 2.2f;
+        if (a > 0.01f) {
+            float x = cx - w / 2f, y = cy - h / 2f;
+            Paint.fill(ctx, x, y, w, h, h / 2f, Colors.withAlpha(0xFFFFFFFF, 0.08f * a));
+            Paint.border(ctx, x, y, w, h, h / 2f, 0.07f * size, Colors.withAlpha(0xFFFFFFFF, 0.14f * a));
+            Paint.icon(ctx, Icon.TREE, x + size * 0.95f, cy - size * 0.6f, size * 1.2f, Colors.withAlpha(Tokens.gradientEnd(), a));
+            dev.aqua.client.render.R2D.textMid(ctx, s, x + size * 2.7f, cy, size, dev.aqua.client.render.font.AquaFont.Weight.MEDIUM, Colors.withAlpha(Tokens.textPrimary(), a));
+        }
+        return w;
     }
 
     private static String keyText(Gui g, Module m) {

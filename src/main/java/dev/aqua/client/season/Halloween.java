@@ -34,7 +34,7 @@ public final class Halloween extends SeasonModule implements ScreenOverlay {
 
     public Halloween() {
         super("halloween", "Halloween", "Pumpkins on the title screen, bats, leaves, orange lights and a witch's hat (you only).",
-                MonthDay.of(Month.OCTOBER, 31), 14, 1, "pumpkin", "bat", "spooky", "witch", "season", "october");
+                dev.aqua.client.module.Category.COSMETICS, MonthDay.of(Month.OCTOBER, 31), 14, 1, "pumpkin", "bat", "spooky", "witch", "season", "october");
     }
 
     @Override

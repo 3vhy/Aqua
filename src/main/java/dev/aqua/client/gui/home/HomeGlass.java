@@ -63,6 +63,7 @@ public final class HomeGlass {
         R2D.roundGradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(tone, 0xFFFFFFFF, 0.10f + 0.12f * hover), body * a),
                 Colors.withAlpha(Colors.lerp(tone, 0xFF120C26, 0.24f - 0.20f * hover), body * a));
         R2D.outlineGradientV(ctx, x, y, w, h, r, 1.2f, R2D.ALL, Colors.withAlpha(0xFFFFFF, (0.46f + 0.24f * hover) * a), Colors.withAlpha(0xFFFFFF, (0.10f + 0.12f * hover) * a));
+        dev.aqua.client.season.SnowyMenus.settle(ctx, x, y, w, h / 2f, 0.9f, a);
     }
 
     /** A row, chip or button on top of glass; {@code on} fills it with the accent. */

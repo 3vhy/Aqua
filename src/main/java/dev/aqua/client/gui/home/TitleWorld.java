@@ -100,7 +100,7 @@ public final class TitleWorld {
 
     /** The place on show: the chosen one, or the frozen lake while a season with snow is switched on. */
     public static Place place() {
-        if (!picked && Seasons.snowOnGround() > 0.5f) {
+        if (!picked && (Seasons.snowOnGround() > 0.5f || dev.aqua.client.season.WinterMenu.on())) {
             return Place.WINTER;
         }
         return Aqua.ui().titlePlace.get();

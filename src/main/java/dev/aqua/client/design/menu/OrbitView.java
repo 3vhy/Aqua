@@ -17,8 +17,8 @@ import net.minecraft.client.gui.DrawContext;
  * for a 590 x 394 layout and scale with the window.
  */
 final class OrbitView {
-    private static final Tab[] TABS = Tab.PLANETS;
-    private static final int N = TABS.length;
+    private final Tab[] tabs = Tab.planets();
+    private final int n = tabs.length;
     private static final double TILT = Math.toRadians(-9.03);
     private static final float CO = (float) Math.cos(TILT);
     private static final float SI = (float) Math.sin(TILT);
@@ -26,13 +26,13 @@ final class OrbitView {
 
     private final MenuScreen menu;
     private final Spring rot = new Spring(0f, Motion.BOUNCY);
-    private final Spring[] captions = new Spring[N];
-    private final Spring[] hovers = new Spring[N];
-    private final int[] order = new int[N];
-    private final float[] px = new float[N];
-    private final float[] py = new float[N];
-    private final float[] depth = new float[N];
-    private final float[] size = new float[N];
+    private final Spring[] captions = new Spring[n];
+    private final Spring[] hovers = new Spring[n];
+    private final int[] order = new int[n];
+    private final float[] px = new float[n];
+    private final float[] py = new float[n];
+    private final float[] depth = new float[n];
+    private final float[] size = new float[n];
     private int target;
     private int pressed = -1;
     private boolean dragging;
@@ -44,15 +44,15 @@ final class OrbitView {
         this.menu = menu;
         target = index(start);
         rot.snap(target);
-        for (int i = 0; i < N; i++) {
+        for (int i = 0; i < n; i++) {
             captions[i] = new Spring(Motion.FADE);
             hovers[i] = new Spring(Motion.SNAPPY);
         }
     }
 
-    private static int index(Tab t) {
-        for (int i = 0; i < N; i++) {
-            if (TABS[i] == t.home()) {
+    private int index(Tab t) {
+        for (int i = 0; i < n; i++) {
+            if (tabs[i] == t.home()) {
                 return i;
             }
         }
@@ -60,7 +60,7 @@ final class OrbitView {
     }
 
     Tab selected() {
-        return TABS[Math.floorMod(target, N)];
+        return tabs[Math.floorMod(target, n)];
     }
 
     void turn(int steps) {
@@ -70,11 +70,11 @@ final class OrbitView {
 
     /** Turns the shorter way round until this place is in front. */
     void turnTo(Tab t) {
-        int d = index(t) - Math.floorMod(target, N);
-        if (d > N / 2) {
-            d -= N;
-        } else if (d < -N / 2) {
-            d += N;
+        int d = index(t) - Math.floorMod(target, n);
+        if (d > n / 2) {
+            d -= n;
+        } else if (d < -n / 2) {
+            d += n;
         }
         target += d;
     }
@@ -126,10 +126,10 @@ final class OrbitView {
         }
 
         float r = rot.get();
-        int front = Math.floorMod(Math.round(r), N);
+        int front = Math.floorMod(Math.round(r), n);
         float lit = Math.max(0f, 1f - Math.abs(r - Math.round(r)) * 2f);
-        for (int i = 0; i < N; i++) {
-            double an = Math.PI / 2 + (i - r) * 2 * Math.PI / N;
+        for (int i = 0; i < n; i++) {
+            double an = Math.PI / 2 + (i - r) * 2 * Math.PI / n;
             float ox = rx * (float) Math.cos(an);
             float oy = ry * (float) Math.sin(an);
             px[i] = cx + ox * CO - oy * SI;
@@ -143,7 +143,7 @@ final class OrbitView {
             order[k] = i;
         }
         int hot = -1;
-        for (int k = N - 1; k >= 0 && hot < 0; k--) {
+        for (int k = n - 1; k >= 0 && hot < 0; k--) {
             int i = order[k];
             float rad = size[i] * 0.53f;
             float dx = g.mx - px[i];
@@ -151,7 +151,7 @@ final class OrbitView {
             if (!moved && dx * dx + dy * dy <= rad * rad && g.hover(px[i] - rad, py[i] - rad, rad * 2, rad * 2)) {
                 hot = i;
             }
-            g.place("planet." + TABS[i].name(), px[i] - rad, py[i] - rad, rad * 2, rad * 2);
+            g.place("planet." + tabs[i].name(), px[i] - rad, py[i] - rad, rad * 2, rad * 2);
         }
         if (grabbed) {
             pressed = hot;
@@ -159,9 +159,9 @@ final class OrbitView {
         if (g.released || !g.down && moved) {
             if (!moved && hot >= 0 && pressed == hot && !g.blocked) {
                 if (hot == front && Math.abs(r - target) < 0.3f) {
-                    menu.openTab(TABS[hot]);
+                    menu.openTab(tabs[hot]);
                 } else {
-                    turnTo(TABS[hot]);
+                    turnTo(tabs[hot]);
                     UiSounds.click(1.05f);
                 }
             }
@@ -178,21 +178,25 @@ final class OrbitView {
         Paint.ring(ctx, 0, 0, rx, ry, 1.15f * s, 0.018f, Colors.withAlpha(left, 0.40f * a), Colors.withAlpha(right, 0.55f * a));
         ctx.getMatrices().popMatrix();
         boolean logo = false;
-        for (int k = 0; k < N; k++) {
+        for (int k = 0; k < n; k++) {
             int i = order[k];
             if (!logo && depth[i] > 0.52f) {
                 float bob = Motion.reduced() ? 0f : 1.05f * s * (float) Math.sin(System.nanoTime() % 6_000_000_000L * Math.PI / 3e9);
                 Paint.radial(ctx, cx, cy - 10f * s, 70f * s, Colors.withAlpha(Tokens.accent(), 0.20f * a));
                 Logo.draw(ctx, cx, cy - 11f * s + bob, 104f * s, a);
+                dev.aqua.client.season.SnowyMenus.onLogo(ctx, cx, cy - 11f * s + bob, 104f * s, a);
                 logo = true;
             }
             float cap = captions[i].target(i != front && depth[i] > 0.65f).get01();
             float hov = hovers[i].target(hot == i).get01();
-            planet(ctx, TABS[i], px[i], py[i], size[i], depth[i], i == front ? lit : 0f, hov, cap, s, a);
+            planet(ctx, tabs[i], px[i], py[i], size[i], depth[i], i == front ? lit : 0f, hov, cap, s, a);
         }
-        Tab t = TABS[front];
+        Tab t = tabs[front];
         R2D.textCentered(ctx, t.label, cx, cy + 122.8f * s, 21.3f * s, Weight.BOLD, Colors.withAlpha(WHITE, a * (0.25f + 0.75f * lit)));
         R2D.textCentered(ctx, t.tagline, cx, cy + 144.7f * s, 9.2f * s, Weight.REGULAR, Colors.withAlpha(Tokens.textSecondary(), 0.95f * a * lit));
+        if (t == Tab.CHRISTMAS) {
+            dev.aqua.client.design.menu.ModulesPage.daysPill(ctx, cx, cy + 164.5f * s, 9f * s, a * lit);
+        }
         g.untranslate();
         R2D.textCentered(ctx, "Scroll or drag to turn  ·  Enter to open  ·  Type to search", cx, h - 17.6f * hud, 7.25f * hud, Weight.REGULAR,
                 Colors.withAlpha(Tokens.textMuted(), 0.95f * a));
@@ -223,6 +227,7 @@ final class OrbitView {
             int ink = Colors.lerp(Tokens.iconOff(), Tokens.onAccent(), lit);
             Paint.icon(ctx, t.icon, x - is / 2f, y - is / 2f, is, Colors.withAlpha(Colors.lerp(ink, WHITE, 0.5f * hov * (1f - lit)), Math.max(a * lit, da * (0.87f + 0.13f * hov))));
         }
+        dev.aqua.client.season.SnowyMenus.onBall(ctx, x, y, r, Math.max(da, a * lit));
         if (cap > 0.004f) {
             R2D.textCentered(ctx, t.label, x, y + r + 10.3f * s, 7.3f * s, Weight.MEDIUM, Colors.withAlpha(Tokens.textSecondary(), cap * da * (0.62f + 0.38f * hov)));
         }

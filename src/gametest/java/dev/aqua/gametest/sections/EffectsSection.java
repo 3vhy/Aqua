@@ -164,7 +164,7 @@ public final class EffectsSection extends Section {
         enable("dash_trail", false);
         home(0, 25);
         enable("jump_circles", true);
-        for (String s : new String[]{"CLASSIC", "RUNE", "ELECTRIC"}) {
+        for (String s : new String[]{"GLOW", "CLASSIC", "RUNE", "ELECTRIC"}) {
             set("jump_circles", "ring_style", "\"" + s + "\"");
             jump();
             ticks(5);

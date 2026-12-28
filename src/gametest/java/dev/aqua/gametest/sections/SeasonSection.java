@@ -2,6 +2,7 @@ package dev.aqua.gametest.sections;
 
 import dev.aqua.client.Aqua;
 import dev.aqua.client.gui.AquaTitleScreen;
+import dev.aqua.client.season.ChristmasRadio;
 import dev.aqua.client.season.Bells;
 import dev.aqua.client.season.Christmas;
 import dev.aqua.client.season.NewYear;
@@ -15,6 +16,69 @@ import java.time.LocalDateTime;
 /** The seasons: suggested when their time comes, decorating menus, the title screen, the HUD, the world and your player. */
 @SuppressWarnings("UnstableApiUsage")
 public final class SeasonSection extends Section {
+    /** A day in no season, on which the other sections run. */
+    public static final java.util.function.Supplier<LocalDateTime> QUIET = () -> LocalDateTime.of(2031, 11, 5, 12, 0);
+
+    private boolean planetShown() {
+        return context.computeOnClient(mc -> {
+            var s = (dev.aqua.client.design.menu.MenuScreen) mc.currentScreen;
+            return s.control("planet.CHRISTMAS") != null;
+        });
+    }
+
+    /** What belongs to Christmas alone: its place in the menu, snow on the cards, hats and the radio. */
+    private void planet() {
+        date("2031-11-20T20:30:00");
+        context.setScreen(() -> new dev.aqua.client.design.menu.MenuScreen(null));
+        ticks(30);
+        check(!planetShown(), "In November the menu has no Christmas planet");
+        context.setScreen(() -> null);
+        date("2031-12-14T20:30:00");
+        context.setScreen(() -> new dev.aqua.client.design.menu.MenuScreen(null));
+        ticks(30);
+        check(planetShown(), "In December it has one");
+        check(context.computeOnClient(mc -> Seasons.christmasCountdown()).equals("11 days until Christmas"), "It counts the days");
+        context.runOnClient(mc -> ((dev.aqua.client.design.menu.MenuScreen) mc.currentScreen).openTab(dev.aqua.client.design.menu.Tab.CHRISTMAS));
+        ticks(60);
+        shot("xmas_page");
+        context.runOnClient(mc -> ((dev.aqua.client.design.menu.MenuScreen) mc.currentScreen).showOrbit());
+        ticks(200);
+        shot("xmas_orbit");
+        title(60);
+        check(context.computeOnClient(mc -> dev.aqua.client.gui.home.TitleWorld.place().name()).equals("WINTER"), "The title screen's world is the winter one");
+        ticks(160);
+        shot("xmas_title");
+        context.setScreen(() -> null);
+        command("time set 6000");
+        command("tp @a 0 -60 0 0 0");
+        command("item replace entity @a armor.head with air");
+        context.runOnClient(mc -> mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT));
+        enable("christmas_hat", true);
+        long hats = context.computeOnClient(mc -> Seasons.hatsDrawn());
+        for (String s : new String[]{"SANTA", "ELF", "FROST", "REINDEER", "BEANIE"}) {
+            set("christmas_hat", "style", "\"" + s + "\"");
+            ticks(8);
+            shot("xmas_hat_" + s.toLowerCase(java.util.Locale.ROOT));
+        }
+        check(context.computeOnClient(mc -> Seasons.hatsDrawn()) > hats, "The Christmas hats are worn");
+        enable("christmas_hat", false);
+        context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
+        check(dev.aqua.client.music.RadioStream.title("StreamTitle='A - B's C';StreamUrl='';").equals("A - B's C"), "The radio reads the song's name");
+        enable("christmas_radio", true);
+        dev.aqua.client.music.RadioStream r = null;
+        for (int i = 0; i < 60 && (r == null || r.heard() < 100_000); i++) {
+            ticks(10);
+            r = context.computeOnClient(mc -> Aqua.modules().get(ChristmasRadio.class).stream());
+        }
+        String name = r == null ? "" : r.title();
+        check(r != null && r.heard() >= 100_000, "The radio plays (" + (r == null ? "no stream" : r.state() + ", " + r.heard() + " samples") + ")");
+        check(!name.isEmpty(), "It knows the song: " + name);
+        shot("xmas_radio");
+        enable("christmas_radio", false);
+        ticks(5);
+        check(context.computeOnClient(mc -> Aqua.modules().get(ChristmasRadio.class).stream()) == null, "Switched off, it is silent");
+    }
+
     private void date(String iso) {
         LocalDateTime t = LocalDateTime.parse(iso);
         long from = System.nanoTime();
@@ -57,11 +121,12 @@ public final class SeasonSection extends Section {
         }
         try {
             suggestions();
+            planet();
             christmas();
             others();
         } finally {
             context.runOnClient(mc -> {
-                Seasons.setClock(null);
+                Seasons.setClock(QUIET);
                 Bells.stop();
                 Seasons.all().forEach(s -> s.setEnabled(false, false));
                 mc.options.setPerspective(Perspective.FIRST_PERSON);

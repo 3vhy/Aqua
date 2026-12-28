@@ -12,7 +12,8 @@ public enum Category {
     PHONE("Phone & VR", "Apps, web, calls and spatial windows", Icon.PHONE),
     DONUT("Donut SMP", "Auctions, shop, payments and gambling", Icon.DONUT),
     TRAPPING("Trapping", "Trap status, targets, minecarts and arrows", Icon.CROSSHAIR),
-    STREAM("Streaming", "Giveaways and live chat", Icon.BROADCAST);
+    STREAM("Streaming", "Giveaways and live chat", Icon.BROADCAST),
+    CHRISTMAS("Christmas", "Falling snow, songs and a hat for the season", Icon.TREE);
 
     public final String title;
     public final String subtitle;

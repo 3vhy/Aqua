@@ -174,8 +174,8 @@ public final class WorldFxSection extends Section {
         off("player_trail");
         look(0.5, -60, 6.5, 0, 30);
         on("jump_circles", "duration", "2000");
-        context.getInput().pressKey(o -> o.jumpKey);
-        ticks(9);
+        context.getInput().holdKeyFor(o -> o.jumpKey, 3);
+        ticks(5);
         shot("fx_jump_circle");
         off("jump_circles");
         command("item replace entity @a weapon.mainhand with minecraft:diamond_sword");

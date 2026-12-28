@@ -129,6 +129,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         }
         // The release game starts with Minecraft's own 16 chunks, far too many to draw on a processor.
         context.runOnClient(mc -> {
+            // A day in no season, so that pictures do not depend on when the tests run.
+            dev.aqua.client.season.Seasons.setClock(dev.aqua.gametest.sections.SeasonSection.QUIET);
             mc.options.getViewDistance().setValue(5);
             mc.options.getSimulationDistance().setValue(5);
         });

@@ -118,8 +118,8 @@ public final class GlassBodies {
             for (int i = 0; i < 8; i++) {
                 for (int k = 1; k < 8; k <<= 1) {
                     if ((i & k) == 0) {
-                        line(glow, c[i], c[i | k], 0.010f * width, Colors.withAlpha(Colors.lerp(edge, 0xFFFFFFFF, 0.5f), 0.95f));
-                        line(glow, c[i], c[i | k], 0.034f * width, Colors.withAlpha(edge, 0.30f));
+                        line(glow, c[i], c[i | k], 0.0045f * width, Colors.withAlpha(Colors.lerp(edge, 0xFFFFFFFF, 0.3f), 0.80f));
+                        line(glow, c[i], c[i | k], 0.018f * width, Colors.withAlpha(edge, 0.13f));
                     }
                 }
             }

@@ -301,6 +301,7 @@ public final class AquaTitleScreen extends TitleScreen {
             float cy = h * 0.163f + rise;
             Paint.radial(ctx, cx, cy, 170 * k, Colors.withAlpha(Logo.color(), 0.16f * a));
             Logo.draw(ctx, cx, cy, 138 * k, a);
+            dev.aqua.client.season.SnowyMenus.onLogo(ctx, cx, cy, 138 * k, a);
             float wy = h * 0.319f + rise;
             if (what == UiSettings.Headline.CLOCK) {
                 R2D.textCentered(ctx, Seasons.now().format(CLOCK), cx, wy, 46 * k, Weight.BOLD, Colors.withAlpha(HomeGlass.TEXT, a));

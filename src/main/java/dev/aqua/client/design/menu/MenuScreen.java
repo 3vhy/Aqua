@@ -68,7 +68,7 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
         super(Text.literal("Aqua"));
         this.parent = parent;
         this.orbit = new OrbitView(this, tab);
-        for (Tab t : Tab.PLANETS) {
+        for (Tab t : Tab.values()) {
             morphs.put(t, new Spring(t == tab.home() ? 1f : 0f, Motion.BOUNCY));
         }
         open.target(1f);
@@ -523,7 +523,7 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
             UiSounds.click(0.95f);
             showOrbit();
         }
-        Tab[] tabs = Tab.PLANETS;
+        Tab[] tabs = Tab.planets();
         Tab home = tab.home();
         float size = 42;
         float gap = 10;
@@ -707,8 +707,8 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
             default -> 0;
         };
         if (step != 0 && pageView) {
-            int i = java.util.Arrays.asList(Tab.PLANETS).indexOf(tab.home());
-            openTab(Tab.PLANETS[Math.floorMod(i + step, Tab.PLANETS.length)]);
+            int i = java.util.Arrays.asList(Tab.planets()).indexOf(tab.home());
+            openTab(Tab.planets()[Math.floorMod(i + step, Tab.planets().length)]);
         } else if (step != 0) {
             orbit.turn(step);
         } else if (!pageView && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {

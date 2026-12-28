@@ -9,7 +9,7 @@ final class SantaHat {
     private static final int RED = 0xFFC8141F, FUR = 0xFFF6F3EE, FUR_SHADE = 0xFFDCE0E8;
     private static final int AROUND = 36;
     /** Middle of the cloth from the head to the tip, with the radius there: {x, y, z, radius}. */
-    private static final float[][] BONE = {{0f, -7.4f, 0f, 4.9f}, {0f, -9.2f, 0.1f, 4.75f}, {0.15f, -11.2f, 0.4f, 4.2f}, {0.7f, -13.2f, 0.8f, 3.45f},
+    static final float[][] BONE = {{0f, -7.4f, 0f, 4.9f}, {0f, -9.2f, 0.1f, 4.75f}, {0.15f, -11.2f, 0.4f, 4.2f}, {0.7f, -13.2f, 0.8f, 3.45f},
             {1.8f, -14.8f, 1.2f, 2.7f}, {3.4f, -15.6f, 1.5f, 2.0f}, {5.0f, -15.1f, 1.7f, 1.45f}, {6.2f, -13.7f, 1.8f, 1.05f}, {6.8f, -12.0f, 1.8f, 0.8f}};
 
     private static final BakedMesh CLOTH = BakedMesh.of(m -> m.mat(Material.CLOTH)

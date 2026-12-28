@@ -70,6 +70,10 @@ dependencies {
     implementation "io.github.jaredmdobson:concentus:1.0.2"
     include "io.github.jaredmdobson:concentus:1.0.2"
 
+    // MP3 decoder in plain Java (LGPL 2.1) for the live radio, nested unchanged in the mod jar.
+    implementation "javazoom:jlayer:1.0.1"
+    include "javazoom:jlayer:1.0.1"
+
     // Optional Mod Menu integration: compile-only, never bundled.
     modCompileOnly "maven.modrinth:modmenu:${project.property('modmenu_version')}"
 

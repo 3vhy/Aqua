@@ -110,6 +110,7 @@ final class Skin {
         }
         Paint.borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(Colors.lerp(WHITE, tone, 0.45f * on), (0.13f + 0.09f * hover + 0.16f * on) * a),
                 Colors.withAlpha(WHITE, (0.05f + 0.04f * hover) * a));
+        dev.aqua.client.season.SnowyMenus.settle(ctx, x, y, w, r, 0.85f, a);
     }
 
     // ------------------------------------------------------------------ icons

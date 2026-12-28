@@ -42,6 +42,10 @@ public final class Seasons {
         ALL.add(new Halloween());
         ALL.add(new NewYear());
         modules.addAll(ALL);
+        modules.add(new SnowyMenus());
+        modules.add(new WinterMenu());
+        modules.add(new ChristmasHat());
+        modules.add(new ChristmasRadio());
         modules.add(new SeasonCountdownWidget());
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (decorates(screen)) {
@@ -56,7 +60,7 @@ public final class Seasons {
     }
 
     private static void background(Screen s, DrawContext ctx) {
-        if (active() == null || net.minecraft.client.MinecraftClient.getInstance().currentScreen != s) {
+        if (active() == null && !SnowyMenus.on() || net.minecraft.client.MinecraftClient.getInstance().currentScreen != s) {
             return;
         }
         HomeScale k = HomeScale.of(s.width, s.height);
@@ -86,7 +90,7 @@ public final class Seasons {
     public static SeasonModule active() {
         SeasonModule best = null;
         for (SeasonModule s : ALL) {
-            if (s.isEnabled() && (best == null || s.distance() < best.distance())) {
+            if (s.isEnabled() && (best == null || s.distance() < best.distance() || s.distance() == best.distance() && s.away() < best.away())) {
                 best = s;
             }
         }
@@ -110,6 +114,22 @@ public final class Seasons {
 
     static String until(int days, String name) {
         return days == 0 ? "It's " + name + " today" : days == 1 ? "1 day until " + name : days + " days until " + name;
+    }
+
+    /** From 1 December to 7 January. */
+    public static boolean christmasTime() {
+        java.time.LocalDate d = now().toLocalDate();
+        return d.getMonthValue() == 12 || d.getMonthValue() == 1 && d.getDayOfMonth() <= 7;
+    }
+
+    /** Days left; once it has been, how long it stays. */
+    public static String christmasCountdown() {
+        java.time.LocalDate d = now().toLocalDate();
+        java.time.LocalDate day = java.time.LocalDate.of(d.getYear(), 12, 25);
+        if (christmasTime() && (d.isAfter(day) || d.getMonthValue() == 1)) {
+            return "Christmas time until 7 January";
+        }
+        return until((int) java.time.temporal.ChronoUnit.DAYS.between(d, day.isBefore(d) ? day.plusYears(1) : day), "Christmas");
     }
 
     public static float snowOnGround() {
@@ -159,6 +179,7 @@ public final class Seasons {
     }
 
     public static void drawFront(DrawContext ctx, float w, float h, float alpha) {
+        SnowyMenus.fall(ctx, w, h, alpha);
         SeasonModule s = active();
         if (s != null) {
             safely(s, () -> s.drawFront(ctx, w, h, alpha));
@@ -187,7 +208,8 @@ public final class Seasons {
     /** Puts the season's hat on your player. True: another hat should stay off. */
     public static boolean hat(MatrixStack ms, OrderedRenderCommandQueue queue, ModelPart head, dev.aqua.client.cosmetic.wear.HeadFit fit, boolean helmet, float light, float seconds) {
         SeasonModule s = active();
-        if (s == null || !s.wearsHat()) {
+        ChristmasHat own = ChristmasHat.worn() ? dev.aqua.client.Aqua.modules().get(ChristmasHat.class) : null;
+        if (own == null && (s == null || !s.wearsHat())) {
             return false;
         }
         hats++;
@@ -195,7 +217,14 @@ public final class Seasons {
         head.applyTransform(ms);
         ms.scale(1f / 16f, 1f / 16f, 1f / 16f);
         fit.hat(ms, helmet);
-        queue.submitCustom(ms, FxLayers.solid(), (entry, vc) -> s.drawHat(new Mesh(entry, vc, light), seconds));
+        queue.submitCustom(ms, FxLayers.solid(), (entry, vc) -> {
+            Mesh m = new Mesh(entry, vc, light);
+            if (own != null) {
+                own.draw(m, seconds);
+            } else {
+                s.drawHat(m, seconds);
+            }
+        });
         ms.pop();
         return true;
     }

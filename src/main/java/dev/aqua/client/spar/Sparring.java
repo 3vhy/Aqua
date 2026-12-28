@@ -80,6 +80,8 @@ public final class Sparring extends Module {
     @Nullable private volatile String place;
     private volatile int fights;
     private static boolean registered;
+    /** Bots that have just appeared; any but the one that fights was left behind by a crash. */
+    private final java.util.List<net.minecraft.entity.Entity> loaded = new java.util.ArrayList<>();
 
     public Sparring() {
         super("sparring", "Sparring", "Practise against a Sword, Mace, Pot or UHC bot in your own world.", Category.PLAYER, false,
@@ -90,9 +92,8 @@ public final class Sparring extends Module {
             ServerTickEvents.END_SERVER_TICK.register(this::tick);
             ServerLifecycleEvents.SERVER_STOPPING.register(s -> gone());
             ServerEntityEvents.ENTITY_LOAD.register((e, w) -> {
-                // One left behind by a crash.
-                if (e.getCommandTags().contains(SparBot.TAG) && (now == null || now.body != e)) {
-                    w.getServer().execute(e::discard);
+                if (e.getCommandTags().contains(SparBot.TAG)) {
+                    loaded.add(e);
                 }
             });
             ServerLivingEntityEvents.ALLOW_DEATH.register((e, source, amount) -> {
@@ -174,6 +175,14 @@ public final class Sparring extends Module {
     }
 
     private void tick(MinecraftServer server) {
+        if (!loaded.isEmpty()) {
+            for (var e : loaded) {
+                if (now == null || now.body != e) {
+                    e.discard();
+                }
+            }
+            loaded.clear();
+        }
         if (stop) {
             stop = false;
             gone();

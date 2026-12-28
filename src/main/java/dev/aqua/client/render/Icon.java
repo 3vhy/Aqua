@@ -1185,6 +1185,23 @@ public enum Icon {
             g.fill(new Ellipse2D.Double(8.4, 16.4, 1.8, 1.8));
         }
     },
+    /** A snowflake with six arms. */
+    SNOWFLAKE {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            for (int i = 0; i < 6; i++) {
+                double a = Math.PI * i / 3 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
+                p.moveTo(12, 12);
+                p.lineTo(12 + 9 * c, 12 + 9 * s);
+                for (int k = -1; k <= 1; k += 2) {
+                    double b = a + k * 0.95;
+                    p.moveTo(12 + 5.4 * c, 12 + 5.4 * s);
+                    p.lineTo(12 + 5.4 * c + 3 * Math.cos(b), 12 + 5.4 * s + 3 * Math.sin(b));
+                }
+            }
+            g.draw(p);
+        }
+    },
     /** A dot sending waves (streaming). */
     BROADCAST {
         void draw(Graphics2D g) {

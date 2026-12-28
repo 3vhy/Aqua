@@ -87,7 +87,7 @@ public final class Christmas extends SeasonModule implements ScreenOverlay, Worl
 
     public Christmas() {
         super("christmas", "Christmas", "Snow, fairy lights, a Santa hat, a tree on the title screen and bells (you only).",
-                MonthDay.of(Month.DECEMBER, 25), 24, 1, "xmas", "snow", "santa", "winter", "holiday", "lights", "season", "festive");
+                dev.aqua.client.module.Category.CHRISTMAS, MonthDay.of(Month.DECEMBER, 25), 24, 13, "xmas", "snow", "santa", "winter", "holiday", "lights", "season", "festive");
     }
 
     private float volume() {
@@ -122,7 +122,7 @@ public final class Christmas extends SeasonModule implements ScreenOverlay, Worl
     @Override
     @Nullable
     public String countdown() {
-        return countdown.on() ? super.countdown() : null;
+        return countdown.on() ? Seasons.christmasCountdown() : null;
     }
 
     private int flakes(float per) {
@@ -150,7 +150,7 @@ public final class Christmas extends SeasonModule implements ScreenOverlay, Worl
 
     @Override
     public void drawFront(DrawContext ctx, float w, float h, float alpha) {
-        if (menuSnow.on()) {
+        if (menuSnow.on() && !SnowyMenus.on()) {
             Decor.snow(ctx, w, h, flakes(130 * w / 1280f), alpha);
         }
     }
@@ -171,7 +171,7 @@ public final class Christmas extends SeasonModule implements ScreenOverlay, Worl
 
     @Override
     public boolean wearsHat() {
-        return hat.on();
+        return hat.on() && !ChristmasHat.worn();
     }
 
     @Override

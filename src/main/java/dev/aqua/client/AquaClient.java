@@ -170,6 +170,7 @@ public final class AquaClient implements ClientModInitializer {
         Aqua.modules.get(dev.aqua.client.module.visual.Animations.class).tickInspect();
         Aqua.config.tick();
         MusicPlayer.get().tick();
+        Aqua.modules.get(dev.aqua.client.season.ChristmasRadio.class).tickRadio();
         KeybindManager k = Aqua.keybinds;
         while (k.menu.wasPressed()) {
             if (mc.currentScreen == null) {

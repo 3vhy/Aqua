@@ -19,8 +19,8 @@ public abstract class SeasonModule extends Module implements Season {
     private final StringSetting asked = add(new StringSetting("asked", "Suggested in", "", 8).visibleWhen(() -> false));
 
     /** @param day the day itself; the season runs from {@code before} days before it to {@code after} days after it */
-    protected SeasonModule(String id, String name, String description, MonthDay day, int before, int after, String... keywords) {
-        super(id, name, description, Category.COSMETICS, false, keywords);
+    protected SeasonModule(String id, String name, String description, Category category, MonthDay day, int before, int after, String... keywords) {
+        super(id, name, description, category, false, keywords);
         this.day = day;
         this.before = before;
         this.after = after;
@@ -51,6 +51,11 @@ public abstract class SeasonModule extends Module implements Season {
             }
         }
         return daysLeft();
+    }
+
+    /** Days to the day itself, whichever side of it today is. */
+    int away() {
+        return Math.min(daysLeft(), 365 - daysLeft());
     }
 
     boolean suggest() {

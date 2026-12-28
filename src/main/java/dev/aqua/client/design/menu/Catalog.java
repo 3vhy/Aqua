@@ -200,6 +200,11 @@ public final class Catalog {
         put("live_chat", Icon.CHAT, "Twitch, YouTube, TikTok or Minecraft chat, read only");
         put("giveaway_island", Icon.TIMER, "Countdown and entries at the top of the screen");
         put("giveaway_feed", Icon.LIST, "The latest people who joined");
+        put("snowy_menus", Icon.SNOWFLAKE, "Snow falls in the menus and settles on them");
+        put("winter_menu", Icon.TREE, "The title screen's world turns to snow");
+        put("christmas_radio", Icon.BROADCAST, "Christmas songs from sixteen live stations");
+        put("christmas_hat", Icon.SPARKLES, "Santa, elf, frost, reindeer or a knitted hat");
+        put("sparring", Icon.CROSSHAIR, "Fight a Sword, Mace, Pot or UHC bot in your own world");
         put("christmas", Icon.TREE, "Snow, fairy lights, bells and a Santa hat");
         put("halloween", Icon.PUMPKIN, "Pumpkins, bats and a witch's hat");
         put("new_year", Icon.FIREWORK, "Fireworks and a countdown to midnight");
