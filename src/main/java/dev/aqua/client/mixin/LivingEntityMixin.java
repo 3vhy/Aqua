@@ -12,6 +12,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Visual swing length for your own client-side player (attack cooldown is unaffected). */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
+    /** Afterglow: a body that turns into light leaves no puff of smoke. */
+    @Inject(method = "addDeathParticles", at = @At("HEAD"), cancellable = true, require = 0)
+    private void aqua$noSmoke(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        dev.aqua.client.module.cosmetic.KillEffects k = Aqua.modules() == null ? null : Aqua.modules().get(dev.aqua.client.module.cosmetic.KillEffects.class);
+        if (k != null && k.isEnabled() && k.dissolves(((LivingEntity) (Object) this).getId())) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "getHandSwingDuration", at = @At("RETURN"), cancellable = true)
     private void aqua$swingDuration(CallbackInfoReturnable<Integer> cir) {
         if (Aqua.modules() == null || (Object) this != MinecraftClient.getInstance().player) {

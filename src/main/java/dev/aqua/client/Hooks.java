@@ -265,7 +265,12 @@ public final class Hooks {
 
     private static Fx fx(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        MatrixStack ms = ctx != null && ctx.matrices() != null ? ctx.matrices() : new MatrixStack();
+        // A copy: an effect that stops half way must not leave the game's own stack unbalanced.
+        MatrixStack ms = new MatrixStack();
+        if (ctx != null && ctx.matrices() != null) {
+            ms.peek().getPositionMatrix().set(ctx.matrices().peek().getPositionMatrix());
+            ms.peek().getNormalMatrix().set(ctx.matrices().peek().getNormalMatrix());
+        }
         if (ctx == null) {
             ms.multiply(new org.joml.Quaternionf(mc.gameRenderer.getCamera().getRotation()).conjugate());
         }

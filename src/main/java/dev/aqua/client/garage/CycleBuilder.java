@@ -319,6 +319,10 @@ final class CycleBuilder {
             m.mat(CarBuilder.LEATHER);
             rod(m, sign * 0.279f, 1.148f, 0.165f, sign * 0.281f, 1.138f, 0.055f, 0.020f, 0xFF7A4526);
         }
+        // The little holder of the screen, on the stem.
+        m.mat(CarBuilder.MATTE);
+        rod(m, 0, 1.10f, 0.372f, 0, 1.185f, 0.392f, 0.011f, 0xFF15161B);
+        m.surface(2, 2, 0xFF0C0D12, (u, v, o) -> o.set(-0.069f + 0.138f * u, 1.160f + 0.069f * v, 0.369f + 0.042f * v));
         // Bell, lamp and wicker basket.
         m.mat(Material.CHROME).ellipsoid(0.17f, 1.185f, 0.345f, 0.026f, 0.020f, 0.026f, 16, CHROME);
         CarBuilder.roundLamp(m, 0, 0.90f, 0.53f, 0.045f, CHROME);

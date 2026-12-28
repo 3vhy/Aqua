@@ -94,11 +94,6 @@ public final class PostFx {
             grade.write(PARAMS);
             any = true;
         }
-        dev.aqua.client.module.visual.Bokeh bokeh = Aqua.modules().get(dev.aqua.client.module.visual.Bokeh.class);
-        if (bokeh != null && bokeh.isEnabled()) {
-            bokeh.write(PARAMS);
-            any = true;
-        }
         dev.aqua.client.module.visual.WorldTint haze = Aqua.modules().get(dev.aqua.client.module.visual.WorldTint.class);
         if (haze != null && haze.isEnabled()) {
             int c = haze.color();
@@ -119,7 +114,7 @@ public final class PostFx {
      */
     public static void applyWorld() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (worldBroken || mc.world == null || Aqua.modules() == null || !WorldFx.wanted() || dev.aqua.client.spatial.Headset.active()) {
+        if (worldBroken || mc.world == null || Aqua.modules() == null || !WorldFx.wanted() && !WorldFx.lensWanted() || dev.aqua.client.spatial.Headset.active()) {
             return;
         }
         try {
@@ -130,8 +125,14 @@ public final class PostFx {
             ensure(fb.textureWidth, fb.textureHeight);
             CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
             GpuTextureView main = fb.getColorAttachmentView();
-            enc.copyTextureToTexture(fb.getColorAttachment(), temp, 0, 0, 0, 0, 0, w, h);
-            WorldFx.draw(enc, tempView, fb.getDepthAttachmentView(), main);
+            if (WorldFx.wanted()) {
+                enc.copyTextureToTexture(fb.getColorAttachment(), temp, 0, 0, 0, 0, 0, w, h);
+                WorldFx.draw(enc, tempView, fb.getDepthAttachmentView(), main);
+            }
+            if (WorldFx.lensWanted()) {
+                enc.copyTextureToTexture(fb.getColorAttachment(), temp, 0, 0, 0, 0, 0, w, h);
+                WorldFx.drawLens(enc, tempView, fb.getDepthAttachmentView(), main);
+            }
         } catch (Throwable e) {
             worldBroken = true;
             worldBroken(e);

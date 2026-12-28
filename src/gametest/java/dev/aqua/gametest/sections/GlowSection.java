@@ -103,6 +103,28 @@ public final class GlowSection extends Section {
         shot("glow_ripple_land");
         context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
         enable("ripple", false);
+        // Bokeh: a cow in focus, blossoms and lamps behind it.
+        command("time set 6000");
+        command("fill -9 -60 16 9 -52 18 minecraft:cherry_leaves[persistent=true]");
+        for (int i = 0; i < 14; i++) {
+            command("setblock " + (i * 5 % 13 - 6) + " -60 " + (7 + i * 3 % 8) + " minecraft:" + (i % 3 == 0 ? "sea_lantern" : i % 3 == 1 ? "white_tulip" : "pink_tulip"));
+        }
+        command("summon minecraft:cow 0.5 -60 3.6 {NoAI:1b,Rotation:[140f,0f]}");
+        enable("bokeh", true);
+        home(0, 10);
+        ticks(24);
+        shot("glow_bokeh_cow");
+        home(0, 0);
+        command("kill @e[type=minecraft:cow]");
+        ticks(40);
+        shot("glow_bokeh_far");
+        context.runOnClient(mc -> mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT));
+        home(180, 5);
+        ticks(16);
+        shot("glow_bokeh_you");
+        context.runOnClient(mc -> mc.options.setPerspective(Perspective.FIRST_PERSON));
+        enable("bokeh", false);
+        command("fill -9 -60 5 9 -52 18 minecraft:air");
         // Fullbright.
         command("time set 18000");
         home(0, 5);

@@ -198,8 +198,8 @@ public final class KillEffects extends Module implements WorldEffect {
                 double angle = s2 * Math.PI * 2 + go * (1.2 + s0 * 1.6);
                 double x = b.at[g * 3] + Math.cos(angle) * ease * 0.42 * (0.4 + s1), y = b.at[g * 3 + 1] + ease * (0.85 + s2 * 0.75), z = b.at[g * 3 + 2] + Math.sin(angle) * ease * 0.42 * (0.4 + s1);
                 float twinkle = 0.75f + 0.25f * (float) Math.sin(t * (6 + s1 * 7) + s2 * 20);
-                float size = (0.030f + 0.030f * s0) * (own < 0 ? 1.0f : 1.25f - 0.45f * go / life);
-                fx.spark(x, y, z, size, Colors.fade(s1 > 0.6f ? white : c, fade * twinkle * (own < 0 ? 0.85f : 1f)));
+                float size = (0.020f + 0.024f * s0) * (own < 0 ? 1.0f : 1.25f - 0.45f * go / life);
+                fx.spark(x, y, z, size, Colors.fade(s1 > 0.6f ? white : c, fade * twinkle * (own < 0 ? 0.60f : 0.85f)));
                 if (s0 > 0.93f) {
                     fx.spark(x, y, z, size * 3.4f, Colors.fade(c, fade * 0.30f));
                 }

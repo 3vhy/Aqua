@@ -186,6 +186,18 @@ public final class AquaPipelines {
                     .withoutBlend()
                     .build());
 
+    /** A lens focused on what you look at (see module.visual.Bokeh). */
+    public static final RenderPipeline POST_BOKEH = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/post_bokeh"))
+                    .withVertexShader(Identifier.ofVanilla("core/screenquad"))
+                    .withFragmentShader(Identifier.of("aqua", "core/bokeh"))
+                    .withSampler("InSampler")
+                    .withSampler("DepthSampler")
+                    .withUniform("AquaBokeh", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER)
+                    .withoutBlend()
+                    .build());
+
     /** The title screen's wallpapers, drawn into their own texture (see gui.home.Wallpaper). */
     public static final RenderPipeline WALLPAPER = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.POST_EFFECT_PROCESSOR_SNIPPET)

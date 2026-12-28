@@ -63,6 +63,32 @@ public final class WorldFx {
                 || (cw != null && cw.pastel()[3] > 0f);
     }
 
+    @Nullable private static GpuBuffer lens;
+
+    static boolean lensWanted() {
+        return haveProjection && on(dev.aqua.client.module.visual.Bokeh.class) != null;
+    }
+
+    /** Bokeh: runs after the other world effects, on their picture. */
+    static void drawLens(CommandEncoder enc, GpuTextureView copy, GpuTextureView depth, GpuTextureView out) {
+        dev.aqua.client.module.visual.Bokeh b = on(dev.aqua.client.module.visual.Bokeh.class);
+        if (lens == null) {
+            lens = RenderSystem.getDevice().createBuffer(() -> "Aqua lens UBO", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 32);
+        }
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            enc.writeToBuffer(lens.slice(), Std140Builder.onStack(stack, 32).putVec4(b.focus(), b.radius(), b.light(), b.range()).putVec4(projection.m22(), projection.m32(), 0f, 0f).get());
+        }
+        GpuSampler linear = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
+        GpuSampler nearest = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false);
+        try (RenderPass p = enc.createRenderPass(() -> "Aqua lens", out, OptionalInt.empty())) {
+            p.setPipeline(AquaPipelines.POST_BOKEH);
+            p.bindTexture("InSampler", copy, linear);
+            p.bindTexture("DepthSampler", depth, nearest);
+            p.setUniform("AquaBokeh", lens);
+            p.draw(0, 3);
+        }
+    }
+
     /** Draws the pass from {@code copy} (a copy of the game image) and {@code depth} into {@code out}. */
     static void draw(CommandEncoder enc, GpuTextureView copy, GpuTextureView depth, GpuTextureView out) {
         MinecraftClient mc = MinecraftClient.getInstance();

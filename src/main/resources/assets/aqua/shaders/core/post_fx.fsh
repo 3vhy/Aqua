@@ -1,12 +1,12 @@
 #version 330
 
-// Aqua Client - one pass over the finished world, under the HUD: Bokeh, Color Grading, Haze, Motion Blur.
+// Aqua Client - one pass over the finished world, under the HUD: Color Grading, Haze, Motion Blur.
 uniform sampler2D InSampler;
 uniform sampler2D PrevSampler; // the previous frame as it was shown
 layout(std140) uniform AquaGrade {
     vec4 GradeA; // saturation, contrast, brightness, vignette
     vec4 GradeB; // tint rgb, strength (0 = no grading)
-    vec4 Optics; // bokeh radius in pixels at 1080p (0 = off), sharp centre, highlights; motion blur trail
+    vec4 Optics; // w: motion blur trail
     vec4 Haze;   // colour, strength
 };
 
@@ -20,27 +20,6 @@ float grain(vec2 p) {
 
 void main() {
     vec3 c = texture(InSampler, texCoord).rgb;
-    if (Optics.x > 0.0) {
-        vec2 dims = vec2(textureSize(InSampler, 0));
-        float dist = length((texCoord - 0.5) * dims / dims.y);
-        float defocus = smoothstep(Optics.y, Optics.y + 0.32, dist);
-        if (defocus > 0.001) {
-            vec2 scale = defocus * Optics.x * (dims.y / 1080.0) / dims;
-            vec2 ray = vec2(1.0, 0.0);
-            vec3 sum = c;
-            float weight = 1.0;
-            for (int i=0; i<24; ++i) {
-                ray = mat2(-0.737369, 0.67549, -0.67549, -0.737369) * ray;
-                vec2 offset = ray * sqrt((float(i)+0.5)/24.0) * scale;
-                vec3 tap = textureLod(InSampler,texCoord+offset,0.0).rgb;
-                float highlight = max(tap.r,max(tap.g,tap.b));
-                float gain = 1.0 + Optics.z * 9.0 * pow(highlight,6.0);
-                sum += tap * gain;
-                weight += gain;
-            }
-            c = mix(c,sum / weight,smoothstep(0.0,0.45,defocus));
-        }
-    }
     if (GradeB.a > 0.0) {
         vec3 o = c;
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));

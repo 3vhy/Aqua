@@ -118,7 +118,7 @@ final class RideModel {
                 r.pivot.set(0, 1.0f, 0.51f);
                 r.axis.set(0, 0.86f, -0.50f).normalize();
                 r.hip = new Vector3f(0, 0.95f, -0.30f);
-                r.eye = new Vector3f(0, 1.66f, 0.06f);
+                r.eye = new Vector3f(0, 1.47f, -0.24f);
                 r.gripLeft = new Vector3f(0.31f, 0.992f, 0.43f);
                 r.gripRight = new Vector3f(-0.31f, 0.992f, 0.43f);
                 r.footLeft = new Vector3f(0.22f, 0.54f, -0.30f);
@@ -150,7 +150,7 @@ final class RideModel {
                 r.pivot.set(0, 1.0f, 0.42f);
                 r.axis.set(0, 0.95f, -0.31f).normalize();
                 r.hip = new Vector3f(0, 0.98f, -0.30f);
-                r.eye = new Vector3f(0, 1.86f, -0.24f);
+                r.eye = new Vector3f(0, 1.68f, -0.46f);
                 r.gripLeft = new Vector3f(0.36f, 1.232f, 0.245f);
                 r.gripRight = new Vector3f(-0.36f, 1.232f, 0.245f);
                 r.footLeft = new Vector3f(0.34f, 0.48f, 0.16f);
@@ -181,11 +181,13 @@ final class RideModel {
                 r.pivot.set(0, 0.90f, 0.43f);
                 r.axis.set(0, 0.95f, -0.28f).normalize();
                 r.hip = new Vector3f(0, 1.09f, -0.24f);
-                r.eye = new Vector3f(0, 1.92f, -0.12f);
+                r.eye = new Vector3f(0, 1.62f, -0.58f);
                 r.gripLeft = new Vector3f(0.28f, 1.15f, 0.12f);
                 r.gripRight = new Vector3f(-0.28f, 1.15f, 0.12f);
                 r.footLeft = new Vector3f(0.14f, 0.42f, -0.02f);
                 r.footRight = new Vector3f(-0.14f, 0.42f, -0.02f);
+                r.screen = slope(0.064f, 1.163f, 0.366f, 1.227f, 0.405f);
+                r.screenSteers = true;
                 r.lamps.add(new Vector3f(0, 0.90f, 0.57f));
                 r.tails.add(new Vector3f(0, 0.80f, -1.06f));
                 r.length = 1.95f;

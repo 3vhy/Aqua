@@ -22,7 +22,7 @@ public final class Ripple extends Module implements WorldEffect {
     private record Wave(Vec3d at, long start, float strength) {}
 
     private final ColorSetting color = add(new ColorSetting("color", "Colour", 0xFF9FC8FF, false, true));
-    private final NumberSetting size = add(new NumberSetting("size", "Size", 1.0, 0.4, 2.5, 0.1).unit("blocks"));
+    private final NumberSetting size = add(new NumberSetting("size", "Size", 1.5, 0.4, 2.5, 0.1).unit("blocks"));
     private final NumberSetting rings = add(new NumberSetting("rings", "Rings", 3, 1, 5, 1));
     private final NumberSetting time = add(new NumberSetting("time", "Duration", 1.1, 0.5, 2.5, 0.1).unit("s"));
     private final BoolSetting landing = add(new BoolSetting("landing", "Bigger when you land", true));
