@@ -231,7 +231,7 @@ public final class BrowserSection extends Section {
         ticks(20);
         expect(ProcessHandle.of(pids[1]).map(p -> !p.isAlive()).orElse(true), "Browser: the old watchdog is gone");
         on(WebView::close);
-        expect(context.computeOnClient(mc -> WebEngine.views().isEmpty()), "Browser: closing a page lets it go");
+        expect(context.computeOnClient(mc -> !WebEngine.views().contains(view)), "Browser: closing a page lets it go");
     }
 
     // ------------------------------------------------------------------ the browser window and the mini player

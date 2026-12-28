@@ -46,6 +46,8 @@ final class TpMacroTest {
     static volatile Mode mode = Mode.SENT;
     /** "tpa Name" → how many times the server ran it. */
     static final Map<String, Integer> calls = new ConcurrentHashMap<>();
+    /** When the server last ran each command. */
+    static final Map<String, Long> times = new ConcurrentHashMap<>();
     private static final List<String> results = Collections.synchronizedList(new ArrayList<>());
     private static Path out;
     private static boolean registered;
@@ -60,6 +62,7 @@ final class TpMacroTest {
             for (String c : new String[]{"tpa", "tpahere"}) {
                 dispatcher.register(CommandManager.literal(c).then(CommandManager.argument("name", StringArgumentType.word()).executes(ctx -> {
                     String n = StringArgumentType.getString(ctx, "name");
+                    times.put(c + " " + n, System.currentTimeMillis());
                     calls.merge(c + " " + n, 1, Integer::sum);
                     Text reply = switch (mode) {
                         case SENT -> Text.literal("Teleport request sent to " + n + ".");
@@ -339,7 +342,7 @@ final class TpMacroTest {
         for (int i = 0; i < 60 && count("tpa " + me) < 1; i++) {
             context.waitTicks(5);
         }
-        long firstAt = System.currentTimeMillis();
+        long firstAt = times.getOrDefault("tpa " + me, 0L);
         check(count("tpa " + me) == 1 && ("/tpa " + me).equals(context.computeOnClient(mc -> tp().lastCommand())),
                 "Turning it on sends /tpa " + me + " (server ran it " + count("tpa " + me) + " time)");
         Notification n1 = context.computeOnClient(mc -> Aqua.notifications().current());
@@ -357,7 +360,7 @@ final class TpMacroTest {
         for (int i = 0; i < 120 && count("tpa " + me) < 2; i++) {
             context.waitTicks(5);
         }
-        long gap = System.currentTimeMillis() - firstAt;
+        long gap = times.getOrDefault("tpa " + me, 0L) - firstAt;
         check(count("tpa " + me) == 2 && gap >= 4500, "Repeat asks again after the 5 s Delay while there is no answer ("
                 + count("tpa " + me) + " sent, " + gap + " ms apart)");
         context.runOnClient(mc -> tp().delay().set(30.0));
