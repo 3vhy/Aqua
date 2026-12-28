@@ -6,7 +6,7 @@ whose day is nearest decorates.
 
 | Module | Suggested | What it adds |
 | --- | --- | --- |
-| Christmas | 1 to 26 December | Snow in menus and around you in the world, fairy lights along the top of the screen or the hotbar, snow on HUD elements and menu cards, a Santa hat, a decorated tree with presents on the title screen, a countdown, bells |
+| Christmas | 1 December to 7 January | Snow in menus and around you in the world, fairy lights along the top of the screen or the hotbar, snow on HUD elements and menu cards, a Santa hat, a decorated tree with presents on the title screen, a countdown, bells |
 | Halloween | 17 October to 1 November | Pumpkins on the title screen, bats and falling leaves in menus, orange and purple lights, a witch's hat, a countdown |
 | New Year | 27 December to 2 January | Fireworks on the title screen, large numbers for the last ten seconds of the year, fireworks in the sky for the first five minutes, a party hat, a countdown |
 
@@ -23,4 +23,4 @@ whose day is nearest decorates.
 
 ## Network use
 
-None.
+Only **Christmas Radio**: while it plays, it gets the music from the station you picked.

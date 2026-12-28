@@ -2,6 +2,32 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
+## 2.1.0: a new look, living skies and a garage
+
+- **A new menu.** Right Shift opens an orbit of planets, one for each part of Aqua. Click one for its page of picture cards;
+  right-click a card for its settings. Dark violet glass everywhere, one accent colour for menu, HUD and effects, and a
+  search over everything. The menu can be in English or Russian.
+- **Eight living skies**, drawn pixel by pixel every frame: Galaxy, Aether, Nocturne, Amethyst, Opaline, Rain, Snow, Fire.
+- **Garage:** six cars, a superbike, a quad and a bicycle, all made for Aqua. Press **G** to call your ride and **X** for the next. You walk
+  up, get in and drive in first person with your hands on the wheel, mirrors, lights, engine sound and a screen with your
+  map, your music and your speed. Only you see it, and you move exactly as fast as you walk.
+- **Effects:** glass rain with puddles, snow that settles, embers, low mist, haze in colours, Radiance, Bokeh that focuses
+  where you look, Shockwave, Ripple, Hit Splash, Cyberspace, Chroma, blocks that grow into place, and Afterglow, which lets
+  what falls dissolve into drifting light.
+- **Sparring:** Sword, Mace, Pot and UHC bots to fight against, in your own worlds, with a difficulty and rounds.
+- **Christmas, 1 December to 7 January:** a snowy valley on the title screen, snow in the menus, five hats, a Christmas
+  planet and a radio with sixteen live stations.
+- **Closet:** drag a piece onto yourself, save looks, take a photo. Emotes have songs.
+- **Configs** have a photo of your world. **Discover** has nine looks made for Aqua, and looks other players share if you use
+  a relay. Only looks are shared and taken over: never texts, macros, keys or player names.
+- **HUD** in the new style, with a region map, memory, speed and HUD Hider. Open the chat to move elements.
+- **New hotbar, inventory screens and name tags** in the same glass.
+- **Fullbright**, in your own worlds; on servers only if you switch that on, because some do not allow it.
+- Fixed: an effect that breaks can no longer take the game down with it.
+
+After the update Aqua starts with the new look: your HUD's places, theme, sky, weather and name tag style are set to it
+once. Your other settings and your keys stay.
+
 ## 2.0.3: Aqua next to Iris and Sodium
 
 - **With Iris installed**, VR mode opens with **]** and the menu in the air with **[**. They used O and K, which Iris also

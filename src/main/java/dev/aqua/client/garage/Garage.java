@@ -65,7 +65,7 @@ public final class Garage extends Module implements WorldEffect {
     private final EnumSetting<Paint> paint = add(new EnumSetting<>("paint", "Paint", Paint.FACTORY));
     private final ColorSetting own = add(new ColorSetting("own_paint", "Colour", 0xFFB5179E)).visibleWhen(() -> paint.is(Paint.OWN));
     private final KeySetting summonKey = add(new KeySetting("summon_key", "Call or send away").withDefault("KEYSYM:" + GLFW.GLFW_KEY_G));
-    private final KeySetting switchKey = add(new KeySetting("switch_key", "Next ride").withDefault("KEYSYM:" + GLFW.GLFW_KEY_Y));
+    private final KeySetting switchKey = add(new KeySetting("switch_key", "Next ride").withDefault("KEYSYM:" + GLFW.GLFW_KEY_X));
     private final KeySetting lightsKey = add(new KeySetting("lights_key", "Lights"));
     private final KeySetting hornKey = add(new KeySetting("horn_key", "Horn or bell"));
     private final NumberSetting volume = add(new NumberSetting("sound", "Engine and horn", 0.5, 0, 1, 0.05).describe("0 keeps the ride silent"));

@@ -23,11 +23,11 @@ import org.jetbrains.annotations.Nullable;
 public final class ChristmasRadio extends HudWidget {
     /** Public streams; the names are the stations' own. */
     public enum Station implements EnumSetting.Displayable {
-        LOUNGE("Christmas Lounge", "SomaFM", "https://ice1.somafm.com/christmas-128-mp3"),
-        ROCKS("Christmas Rocks", "SomaFM", "https://ice1.somafm.com/xmasrocks-128-mp3"),
-        SOUL("Jolly Ol' Soul", "SomaFM", "https://ice1.somafm.com/jollysoul-128-mp3"),
-        FRISKO("Xmas in Frisko", "SomaFM", "https://ice1.somafm.com/xmasinfrisko-128-mp3"),
-        STORE("Department Store Christmas", "SomaFM", "https://ice1.somafm.com/deptstore-128-mp3"),
+        LOUNGE("Christmas Lounge", "SomaFM", "https://ice2.somafm.com/christmas-128-mp3"),
+        ROCKS("Christmas Rocks", "SomaFM", "https://ice2.somafm.com/xmasrocks-128-mp3"),
+        SOUL("Jolly Ol' Soul", "SomaFM", "https://ice2.somafm.com/jollysoul-128-mp3"),
+        FRISKO("Xmas in Frisko", "SomaFM", "https://ice2.somafm.com/xmasinfrisko-128-mp3"),
+        STORE("Department Store Christmas", "SomaFM", "https://ice2.somafm.com/deptstore-128-mp3"),
         CLASSICS("Christmas Classics", "181.FM", "https://listen.181fm.com/181-xtraditional_128k.mp3"),
         OLDIES("Christmas Oldies", "181.FM", "https://listen.181fm.com/181-xoldies_128k.mp3"),
         MIX("Christmas Mix", "181.FM", "https://listen.181fm.com/181-xmix_128k.mp3"),
@@ -65,6 +65,12 @@ public final class ChristmasRadio extends HudWidget {
     private boolean paused;
     private int misses;
     private long retryAt;
+
+    /** SomaFM has several servers that play the same; when one does not answer, the next try goes to another. */
+    private String address() {
+        String[] same = {"ice2.", "ice4.", "ice6.", "ice5."};
+        return playing.url.replace("ice2.", same[misses % same.length]);
+    }
 
     public ChristmasRadio() {
         super("christmas_radio", "Christmas Radio", "Christmas songs from sixteen live stations, with the song's name on a card.", Icon.BROADCAST, false,
@@ -125,7 +131,7 @@ public final class ChristmasRadio extends HudWidget {
             silence();
             // Once more, then the next one; after a whole round without luck it waits.
             retryAt = System.currentTimeMillis() + (++misses > Station.values().length ? 60_000 : 1500);
-            if (misses > 1) {
+            if (misses > (playing.url.contains("somafm") ? 3 : 1)) {
                 station.cycle(1);
             }
         }
@@ -135,7 +141,7 @@ public final class ChristmasRadio extends HudWidget {
         if (playing != station.get() && System.currentTimeMillis() >= retryAt) {
             silence();
             playing = station.get();
-            stream = new RadioStream(playing.url, volume.f());
+            stream = new RadioStream(address(), volume.f());
         }
         if (stream != null) {
             stream.volume(volume.f());

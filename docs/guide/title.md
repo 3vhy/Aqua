@@ -2,20 +2,13 @@
 
 ## Title screen
 
-- **Wallpaper**: Flow, Dunes, Silk and Aurora are painted by Aqua itself and move slowly. Night landscape is the earlier
-  Aqua scene, Minecraft panorama is the game's own, and Plain dark is a still dark gradient. By default the colours follow
-  the time of day; choose Day, Dusk or Night to keep one.
-- **Your character** walks along the ground with your own skin and the Aqua cosmetics you wear. It stops, looks at the
-  mouse, waves and sits down now and then. Click it to make it jump, or click the ground to call it over.
-- **Dock**: Singleplayer, Multiplayer, Accounts, Mods (with Mod Menu installed), Options, Aqua and Quit. Arrow keys and
-  Enter work too.
-- **Menu bar**: Aqua, Language, Accessibility and Minecraft's own menu on the left; the song that is playing (click to
-  pause), wallpaper, account and clock on the right.
+- A **living block world**: a valley with water, trees and clouds that move, and your own character with your skin and the Aqua
+  cosmetics you wear. It looks at the mouse, waves and sits down now and then. In December it is a snowy valley with a frozen lake,
+  a tree full of lights and a snowman.
+- Singleplayer, Multiplayer, Realms, Options and Quit, with Language and Accessibility beside them.
 - **Jump back in** opens the last world or server you played.
-- The palette button in the menu bar changes the wallpaper, its light, the large letters (Aqua, a clock or nothing) and
-  the character. The same choices are in Aqua's settings.
-- Minecraft's own menus (options, world and server lists, connecting and loading screens) use the same wallpaper while no
-  world is open.
+- **Scene** changes the background, its light and the character. Earlier wallpapers and Minecraft's own panorama are still there.
+- Minecraft's own menus use the same background while no world is open.
 
 Turn off **Aqua title screen** in Aqua's settings to get Minecraft's back.
 

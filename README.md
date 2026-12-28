@@ -5,7 +5,7 @@ A cosmetic, HUD and quality-of-life mod for **Minecraft Java Edition 1.21.11** o
 Aqua is a regular Fabric mod `.jar`: it goes in your `mods` folder and runs inside a normal Fabric
 installation. **It is not a standalone launcher.**
 
-Aqua contains **no cheats**: no combat or movement modules, no ESP, x-ray, tracers, freecam, fullbright or reach. It
+Aqua contains **no cheats**: no combat or movement modules, no ESP, x-ray, radar, tracers, freecam or reach, and no bots that play for you. (Fullbright works in your own worlds; on servers only after you switch that on, because some do not allow it.) It
 never buys, bids, pays, aims or places for you: one click sends one command. (TP Macro, made on request, repeats teleport
 requests to players who agreed; see *Quality of life*.) (Freelook was added on request; it is a camera-only feature
 that some servers still forbid, see *Quality of life*.) `REFERENCE_FEATURES.md` lists every feature from the reference
@@ -33,7 +33,7 @@ each server before you play, because no client mod is approved everywhere.
    In the official launcher this creates a profile called `fabric-loader-1.21.11`.
 2. Start that profile once and then close the game. This creates the `mods` folder.
 3. Download **Fabric API** for 1.21.11 (from Modrinth or CurseForge) and put its `.jar` in your `mods` folder.
-4. Put `aqua-client-2.0.3+mc1.21.11.jar` in the same `mods` folder:
+4. Put `aqua-client-2.1.0+mc1.21.11.jar` in the same `mods` folder:
    * Windows: `%APPDATA%\.minecraft\mods`
    * macOS: `~/Library/Application Support/minecraft/mods`
    * Linux: `~/.minecraft/mods`
@@ -44,10 +44,10 @@ each server before you play, because no client mod is approved everywhere.
 wherever it is opened or hosted. It checks the jar's SHA-256 before the download starts. After
 rebuilding the jar, regenerate it with `python3 tools/make_download_page.py`.
 
-To check the download, compare its SHA-256 checksum with `aqua-client-2.0.3+mc1.21.11.jar.sha256`:
+To check the download, compare its SHA-256 checksum with `aqua-client-2.1.0+mc1.21.11.jar.sha256`:
 
 ```bash
-sha256sum aqua-client-2.0.3+mc1.21.11.jar
+sha256sum aqua-client-2.1.0+mc1.21.11.jar
 ```
 
 ---
@@ -68,6 +68,7 @@ sha256sum aqua-client-2.0.3+mc1.21.11.jar
 | Call: answer, hang up, mute | `=`, `-`, M |
 | Zoom (hold, scroll to adjust) | C |
 | Freelook (hold) | Left Alt |
+| Garage: call or send away your ride; next ride | G; X |
 | Emote wheel | B |
 | Inspect held item | Y |
 
@@ -83,7 +84,8 @@ it, and holding **Alt** while dragging turns snapping off.
 
 | Guide | What is in it |
 |---|---|
-| [The menu](docs/guide/menu.md) | Glass windows, dock, search, Control Centre, wardrobe, themes, configs, profile |
+| [The menu](docs/guide/menu.md) | The orbit, pages, search, Closet, themes, configs and Discover, profile |
+| [Garage and effects](docs/guide/garage.md) | Nine rides, the living skies, weather and light |
 | [Windows in the air and VR mode](docs/guide/spatial.md) | Leave the menu, browser or phone standing in the world; a home around you with apps |
 | [Phone](docs/guide/phone.md) | A 3D phone in your left hand with web, videos, music, camera, games and an app store |
 | [Web Browser](docs/guide/browser.md) | Real web pages in game, with a mini player |
@@ -94,7 +96,7 @@ it, and holding **Alt** while dragging turns snapping off.
 | [Trapping](docs/guide/trapping.md) | Timers, counters and zones that show and never act |
 | [3D models](docs/guide/models.md) | Knives, weapons and characters |
 | [HUD, hotbar, sky lyrics and wardrobe](docs/guide/hud.md) | The rebuilt HUD, hotbar and cosmetics |
-| [Title screen and pause menu](docs/guide/title.md) | Your character on a moving wallpaper, a dock and a menu bar |
+| [Title screen and pause menu](docs/guide/title.md) | A living block world behind the title screen |
 | [Seasons](docs/guide/season.md) | Christmas, Halloween and New Year |
 
 What follows are the features from earlier versions that are not in a guide.
@@ -262,7 +264,7 @@ use the player on its own: the music card, island and sky text then show no lyri
 also has a **Compact** style.
 
 Only `.ogg` files can be played. Other formats are listed as unsupported instead of failing silently.
-No songs are bundled and no audio is streamed. Music plays through Minecraft's Jukebox/Note Blocks
+No songs are bundled. Only Christmas Radio streams. Music plays through Minecraft's Jukebox/Note Blocks
 volume.
 
 ---
@@ -300,7 +302,7 @@ restored, and an in-game notification tells you. Profiles can be shared as a tex
 ./gradlew build
 ```
 
-The output is `build/libs/aqua-client-2.0.3+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
+The output is `build/libs/aqua-client-2.1.0+mc1.21.11.jar` (remapped release jar) plus a `.sha256`
 file. Toolchain versions are pinned in `gradle.properties`: Minecraft 1.21.11, Yarn
 1.21.11+build.6, Fabric Loader 0.20.1, Fabric API 0.141.6+1.21.11, Loom 1.14.10, Gradle 9.2.1 and
 Java 21.
@@ -383,6 +385,8 @@ Aqua makes no network requests unless you use one of these features:
 | TP Macro (only while it is on) | the `/tp`, `/tpa` or `/tpahere` commands you set up | only the server you are connected to |
 | Friends, messages and calls (only after you enter a relay address and press Connect) | your Aqua number and public keys, and encrypted envelopes; whatever you chose to share, encrypted for your friends | the relay you entered |
 | Verified names in Friends (can be turned off) | a one-time code, the same way joining a server does it | Mojang (`sessionserver.mojang.com`) |
+| Christmas Radio (only while a station plays) | nothing (plays the station you picked) | that station's own server (SomaFM, 181.FM, Christmas FM and others) |
+| Discover (only while connected to a relay) | what you search for; the look, its name and your player name if you share one | the relay you entered |
 | Web Browser, web apps on the phone, Cinema in VR mode | what the page you open loads and sends, like any browser | the pages you open |
 | Phone's app store, when you open it | nothing (downloads the list and the apps you pick) | `raw.githubusercontent.com` |
 | Live Chat for giveaways (only for the chats you switch on) | the channel name; for YouTube your own API key | `irc-ws.chat.twitch.tv`, `www.googleapis.com`, or the public chat page in the in-game browser |
@@ -397,8 +401,8 @@ Aqua's mixins only use hooks that chain with other mods' (`@Inject` and MixinExt
 only that one Aqua feature switches off (it is listed in Aqua's problem list and the log), and the
 game keeps running. Where another installed mod already does the same job on the same code, Aqua
 leaves it to that mod and its module says so: Background FPS Limit with Dynamic FPS, Freelook with
-another freelook mod, No Block Rotation with NoTextureRotations. Aqua bundles one
-library, the Opus voice codec for calls.
+another freelook mod, No Block Rotation with NoTextureRotations. Aqua bundles two
+libraries, the Opus voice codec for calls and JLayer for the radio.
 
 Aqua's whole test suite was also run next to a real player's mod list (about 65 mods, including
 Sodium, Lithium, ImmediatelyFast, Essential, Exordium, CookeyMod, TierTagger and Simple Voice Chat).
@@ -407,5 +411,5 @@ See `TESTING.md` for exactly what was tested and the versions involved.
 
 ## Licence
 Aqua Client is released under the MIT licence. The bundled Inter font is under the SIL OFL 1.1 and the
-Concentus voice codec under a BSD licence; see
+Concentus voice codec under a BSD licence; JLayer, which reads the radio, is under the LGPL 2.1; see
 `THIRD_PARTY_NOTICES.md`.

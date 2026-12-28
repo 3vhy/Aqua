@@ -54,3 +54,15 @@ Clarity or any other client are included.
 
 Minecraft is a trademark of Mojang AB. Aqua Client is not an official Minecraft product and is not
 approved by or associated with Mojang or Microsoft.
+
+## JLayer 1.0.1
+
+Decodes the MP3 streams of Christmas Radio. By JavaZOOM (<http://www.javazoom.net>), under the GNU Lesser General Public
+License, version 2.1. It is included unchanged as its own jar inside Aqua's jar (`META-INF/jars/jlayer-1.0.1.jar`), so it can
+be replaced with another version. Its source is on Maven Central (`javazoom:jlayer:1.0.1`, `-sources`); the licence text is at
+<https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html>.
+
+## Radio stations
+
+Christmas Radio plays public streams of SomaFM, 181.FM, Christmas FM, 0nlineradio, Sky Radio, Ella Radio, Radio Regenbogen and
+weihnachtsmusik.fm straight from their servers. Names and music belong to them; Aqua is not connected with them.

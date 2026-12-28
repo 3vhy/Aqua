@@ -12,7 +12,7 @@ import dev.aqua.client.theme.ThemeManager;
 /** Static access point to Aqua's managers (client thread only). */
 public final class Aqua {
     public static final String NAME = "Aqua";
-    public static final String VERSION = "2.0.3";
+    public static final String VERSION = "2.1.0";
 
     static UiSettings ui;
     static ThemeManager themes;
