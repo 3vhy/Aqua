@@ -14,6 +14,7 @@ a.add_argument('--matrix')
 a.add_argument('--matrix-jar')
 a.add_argument('--suite', action='append', default=[])
 a.add_argument('--sections')
+a.add_argument('--log', action='append', default=[], help='"what was run|with which mods|on which code=console log"')
 a.add_argument('--out', default='TESTING_REPORT.md')
 o = a.parse_args()
 version = re.search(r'^mod_version=(.+)$', Path('gradle.properties').read_text(), re.M).group(1).strip()
@@ -60,14 +61,27 @@ if o.suite:
                 cells.append('not run')
         L.append(f'| {name} | {cells[0]} | {cells[1]} |')
     L.append('')
+if o.log:
+    L += ['## Runs in parts', '', 'Counted from the console of each run. A failed check is listed below the table.', '',
+          '| What ran | Game | Code | Passed | Failed |', '|---|---|---|---|---|']
+    failed = []
+    for s in o.log:
+        name, f = s.split('=', 1)
+        text = Path(f).read_text(errors='replace')
+        fails = re.findall(r'STDOUT\]: \[AquaTest\] FAIL (.+)', text)
+        L.append('| ' + ' | '.join(name.split('|')) + f" | {len(re.findall(r'STDOUT.: .AquaTest. PASS ', text))} | {len(fails)} |")
+        failed += [f'* {name.split("|")[0]}, {name.split("|")[1]}: {x}' for x in fails]
+    L += [''] + failed + ([''] if failed else [])
 if o.sections:
-    L += ['## By area', '', 'Each area in a game of its own, on the finished code.', '', '| Area | Passed | Failed |', '|---|---|---|']
+    L += ['## By area', '', 'Each area in a game of its own.', '', '| Area | Passed | Failed |', '|---|---|---|']
     for f in sorted(Path(o.sections).glob('*.txt')):
         p, x, _ = counts(f.read_text())
         if p + x:
             L.append(f"| {', '.join(NAMES.get(n, n.replace('_', ' ')) for n in f.stem.split(','))} | {p} | {x} |")
     L.append('')
 d, j = rows(o.matrix), rows(o.matrix_jar)
+only_jar = not d
+d = d or j
 if d:
     bad = [m for m in d if d[m]['status'] != 'PASS' or m in j and j[m]['status'] != 'PASS']
     L += [f'## Every module ({len(d)})', '',
@@ -79,7 +93,7 @@ if d:
     for m in sorted(d, key=lambda k: (d[k]['cat'], d[k]['name'].lower())):
         r, q = d[m], j.get(m)
         notes = '; '.join(dict.fromkeys(x for x in (r['notes'], q['notes'] if q else '—') if x != '—')) or ''
-        L.append(f"| {r['name']} | `{m}` | {r['tried']} | {r['status']} | {q['status'] if q else 'not run'} | {notes} |")
+        L.append(f"| {r['name']} | `{m}` | {r['tried']} | {'not run' if only_jar else r['status']} | {q['status'] if q else 'not run'} | {notes} |")
     L.append('')
 Path(o.out).write_text('\n'.join(L))
 print(o.out, len(d), 'modules')
