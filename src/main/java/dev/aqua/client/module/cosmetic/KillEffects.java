@@ -35,7 +35,7 @@ import java.util.Map;
  */
 public final class KillEffects extends Module implements WorldEffect {
     public enum Effect implements EnumSetting.Displayable {
-        LIGHTNING("Lightning"), SOUL("Soul"), BURST("Burst"), BLOOD("Blood splash"), HEARTS("Hearts"), FIREWORK("Firework");
+        LIGHT("Drifting light"), LIGHTNING("Lightning"), SOUL("Soul"), BURST("Burst"), BLOOD("Blood splash"), HEARTS("Hearts"), FIREWORK("Firework");
         final String l;
 
         Effect(String l) {
@@ -47,13 +47,169 @@ public final class KillEffects extends Module implements WorldEffect {
         }
     }
 
-    private final EnumSetting<Effect> effect = add(new EnumSetting<>("effect", "Effect", Effect.SOUL));
+    private final EnumSetting<Effect> effect = add(new EnumSetting<>("effect", "Effect", Effect.LIGHT));
     private final ColorSetting color = add(new ColorSetting("color", "Colour", 0xFF52E4F2, false, true));
     private final BoolSetting sound = add(new BoolSetting("sound", "Play a sound (only you hear it)", true));
     private final BoolSetting playersOnly = add(new BoolSetting("players_only", "Players only", false));
 
     private final Map<Integer, Long> recentlyHit = new HashMap<>();
     private final Random random = Random.create();
+
+    /** On a mob that is turning into light: its id. */
+    public static final net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey<Integer> KEY = net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey.create(() -> "aqua:dissolving");
+    private static final int GRAINS = 620;
+    private static final float LIGHT_TIME = 3.4f;
+
+    /** A body coming apart: where each grain of light starts, and how it wanders. */
+    private static final class Body {
+        final long start = System.currentTimeMillis();
+        final Vec3d pos;
+        final float height, width;
+        double[] at;
+        float[] seed;
+
+        Body(Vec3d pos, float height, float width) {
+            this.pos = pos;
+            this.height = height;
+            this.width = width;
+        }
+
+        float age() {
+            return (System.currentTimeMillis() - start) / 1000f;
+        }
+    }
+
+    private final Map<Integer, Body> bodies = new HashMap<>();
+    private int loose = -1;
+
+    public boolean dissolves(int id) {
+        return bodies.containsKey(id);
+    }
+
+    /** Grains of light in the air (for the tests). */
+    public int grains() {
+        int n = 0;
+        for (Body b : bodies.values()) {
+            n += b.at == null ? 0 : b.at.length / 3;
+        }
+        return n;
+    }
+
+    /** Takes the body's own shape at the moment it falls; from then on only its light is drawn. */
+    @SuppressWarnings("unchecked")
+    public static boolean dissolve(net.minecraft.client.render.entity.state.LivingEntityRenderState state, net.minecraft.client.model.Model<?> model, net.minecraft.client.util.math.MatrixStack matrices) {
+        Integer id = state.getData(KEY);
+        KillEffects k = id == null ? null : Aqua.modules().get(KillEffects.class);
+        Body b = k == null ? null : k.bodies.get(id);
+        if (b == null) {
+            return false;
+        }
+        if (b.at == null) {
+            ((net.minecraft.client.model.Model<Object>) model).setAngles(state);
+            List<float[]> boxes = new ArrayList<>();
+            List<org.joml.Matrix4f> poses = new ArrayList<>();
+            float[] all = {0};
+            model.getRootPart().forEachCuboid(matrices, (e, path, i, c) -> {
+                float x = (c.maxX - c.minX) / 16, y = (c.maxY - c.minY) / 16, z = (c.maxZ - c.minZ) / 16, area = x * y + y * z + z * x;
+                all[0] += area;
+                boxes.add(new float[]{c.minX / 16, c.minY / 16, c.minZ / 16, x, y, z, all[0]});
+                poses.add(new org.joml.Matrix4f(e.getPositionMatrix()));
+            });
+            if (boxes.isEmpty()) {
+                return false;
+            }
+            Vec3d cam = mc.gameRenderer.getCamera().getCameraPos();
+            Random r = k.random;
+            double[] at = new double[GRAINS * 3];
+            org.joml.Vector3f p = new org.joml.Vector3f();
+            for (int g = 0; g < GRAINS; g++) {
+                float pick = r.nextFloat() * all[0];
+                int n = 0;
+                while (n < boxes.size() - 1 && boxes.get(n)[6] < pick) {
+                    n++;
+                }
+                float[] q = boxes.get(n);
+                float u = r.nextFloat(), v = r.nextFloat(), side = r.nextBoolean() ? 1 : 0, w = r.nextFloat() * (q[3] * q[4] + q[4] * q[5] + q[5] * q[3]);
+                float fx, fy, fz;
+                if (w < q[3] * q[4]) {
+                    fx = u;
+                    fy = v;
+                    fz = side;
+                } else if (w < q[3] * q[4] + q[4] * q[5]) {
+                    fx = side;
+                    fy = u;
+                    fz = v;
+                } else {
+                    fx = u;
+                    fy = side;
+                    fz = v;
+                }
+                poses.get(n).transformPosition(p.set(q[0] + q[3] * fx, q[1] + q[4] * fy, q[2] + q[5] * fz));
+                at[g * 3] = p.x + cam.x;
+                at[g * 3 + 1] = p.y + cam.y;
+                at[g * 3 + 2] = p.z + cam.z;
+            }
+            b.at = at;
+            k.seeds(b);
+        }
+        return true;
+    }
+
+    private void seeds(Body b) {
+        b.seed = new float[b.at.length];
+        for (int i = 0; i < b.seed.length; i++) {
+            b.seed[i] = random.nextFloat();
+        }
+    }
+
+    /** Nobody drew the body (or this is only a preview): a loose figure of light. */
+    private void figure(Body b) {
+        b.at = new double[GRAINS * 3];
+        for (int g = 0; g < GRAINS; g++) {
+            double a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * b.width * 0.5;
+            b.at[g * 3] = b.pos.x + Math.cos(a) * r;
+            b.at[g * 3 + 1] = b.pos.y + random.nextDouble() * b.height;
+            b.at[g * 3 + 2] = b.pos.z + Math.sin(a) * r;
+        }
+        seeds(b);
+    }
+
+    private void light(Fx fx, VertexConsumer glow) {
+        int c = color.color(), white = Colors.lerp(c, 0xFFFFFFFF, 0.72f);
+        int step = Math.max(1, Math.round(1f / Math.max(0.25f, Math.min(1, Aqua.ui().effectIntensity.f()))));
+        bodies.values().removeIf(b -> b.age() > LIGHT_TIME);
+        for (Body b : bodies.values()) {
+            float t = b.age();
+            if (b.at == null) {
+                if (t < 0.12f) {
+                    continue;
+                }
+                figure(b);
+            }
+            for (int g = 0; g < b.at.length / 3; g += step) {
+                float s0 = b.seed[g * 3], s1 = b.seed[g * 3 + 1], s2 = b.seed[g * 3 + 2];
+                // It comes apart from the feet to the head.
+                float h = (float) Math.max(0, Math.min(1, (b.at[g * 3 + 1] - b.pos.y) / Math.max(0.3f, b.height)));
+                float own = t - 0.15f - h * 0.75f - s0 * 0.35f, life = 1.1f + s1 * 0.95f;
+                if (own > life) {
+                    continue;
+                }
+                float go = Math.max(0, own), ease = go * go / (0.5f + go), fade = own < 0 ? 1 : 1 - go / life;
+                double angle = s2 * Math.PI * 2 + go * (1.2 + s0 * 1.6);
+                double x = b.at[g * 3] + Math.cos(angle) * ease * 0.42 * (0.4 + s1), y = b.at[g * 3 + 1] + ease * (0.85 + s2 * 0.75), z = b.at[g * 3 + 2] + Math.sin(angle) * ease * 0.42 * (0.4 + s1);
+                float twinkle = 0.75f + 0.25f * (float) Math.sin(t * (6 + s1 * 7) + s2 * 20);
+                float size = (0.030f + 0.030f * s0) * (own < 0 ? 1.0f : 1.25f - 0.45f * go / life);
+                fx.spark(x, y, z, size, Colors.fade(s1 > 0.6f ? white : c, fade * twinkle * (own < 0 ? 0.85f : 1f)));
+                if (s0 > 0.93f) {
+                    fx.spark(x, y, z, size * 3.4f, Colors.fade(c, fade * 0.30f));
+                }
+            }
+            float ring = Math.min(1, t / 0.9f);
+            if (ring < 1) {
+                fx.ring(glow, b.pos.x, b.pos.y + 0.03, b.pos.z, 0.2f + ring * b.width * 1.3f, 0.10f, Colors.fade(c, (1 - ring) * 0.5f), 36);
+            }
+        }
+    }
 
     private record Active(Effect effect, Vec3d pos, float height, long start, long seed) {}
 
@@ -79,12 +235,25 @@ public final class KillEffects extends Module implements WorldEffect {
         if (playersOnly.on() && !(e instanceof PlayerEntity)) {
             return;
         }
+        if (effect.is(Effect.LIGHT)) {
+            loose = e.getId();
+        }
         trigger(effect.get(), e.getEntityPos(), e.getHeight());
     }
 
     /** Starts an effect at a position (also used by the wardrobe preview). */
     public void trigger(Effect fx, Vec3d pos, float height) {
         triggered++;
+        if (fx == Effect.LIGHT) {
+            if (bodies.size() < 6) {
+                bodies.put(loose >= 0 ? loose : -2 - triggered, new Body(pos, height, 0.6f * height / 1.8f + 0.2f));
+            }
+            loose = -1;
+            if (sound.on()) {
+                mc.getSoundManager().play(new PositionedSoundInstance(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.7f, 0.8f, Random.create(), pos.x, pos.y, pos.z));
+            }
+            return;
+        }
         active.add(new Active(fx, pos, height, System.currentTimeMillis(), random.nextLong()));
         while (active.size() > 8) {
             active.remove(0);
@@ -161,6 +330,10 @@ public final class KillEffects extends Module implements WorldEffect {
     public void renderWorld(Fx fx, VertexConsumerProvider vcp) {
         long now = System.currentTimeMillis();
         VertexConsumer glow = vcp.getBuffer(FxLayers.GLOW);
+        if (!bodies.isEmpty()) {
+            fx.sparks = vcp.getBuffer(FxLayers.spark());
+            light(fx, glow);
+        }
         Iterator<Active> it = active.iterator();
         while (it.hasNext()) {
             Active a = it.next();

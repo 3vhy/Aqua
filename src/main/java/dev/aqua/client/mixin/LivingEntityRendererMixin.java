@@ -27,6 +27,16 @@ public abstract class LivingEntityRendererMixin {
     private void aqua$character(OrderedRenderCommandQueue queue, Model<?> model, Object state, MatrixStack matrices, RenderLayer layer, int light,
                                 int overlay, int tint, Sprite sprite, int outline, ModelCommandRenderer.CrumblingOverlayCommand crumbling,
                                 Operation<Void> original) {
+        if (state instanceof net.minecraft.client.render.entity.state.LivingEntityRenderState ls) {
+            if (dev.aqua.client.module.cosmetic.KillEffects.dissolve(ls, model, matrices)) {
+                return;
+            }
+            if (Boolean.TRUE.equals(ls.getData(dev.aqua.client.module.visual.ItemGlow.KEY))) {
+                var radiance = dev.aqua.client.Aqua.modules().get(dev.aqua.client.module.visual.ItemGlow.class);
+                aqua$pose(model, state);
+                dev.aqua.client.render.RadianceShell.submit(queue, matrices, model.getRootPart(), radiance.color(), radiance.width());
+            }
+        }
         if (state instanceof PlayerEntityRenderState ps && model instanceof PlayerEntityModel pm) {
             Look look = Look.of(ps);
             if (look != null && look.character() != null && CharacterRenderer.render(matrices, queue, pm, ps, look.character())) {
@@ -57,6 +67,12 @@ public abstract class LivingEntityRendererMixin {
         original.call(queue, model, state, matrices, layer, light, overlay, tint, sprite, outline, crumbling);
     }
 
+    @org.spongepowered.asm.mixin.Unique
+    @SuppressWarnings("unchecked")
+    private static void aqua$pose(Model<?> model, Object state) {
+        ((Model<Object>) model).setAngles(state);
+    }
+
     /**
      * With a 3D skin, armour, cape, elytra and the other player layers would not fit the character, so
      * only the held-item layer (which follows the posed arms) is kept.
@@ -65,6 +81,9 @@ public abstract class LivingEntityRendererMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/feature/FeatureRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;ILnet/minecraft/client/render/entity/state/EntityRenderState;FF)V"))
     private void aqua$characterFeatures(FeatureRenderer<?, ?> feature, MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
                                         EntityRenderState state, float limbAngle, float limbDistance, Operation<Void> original) {
+        if (state.getData(dev.aqua.client.module.cosmetic.KillEffects.KEY) != null) {
+            return;
+        }
         if (state instanceof PlayerEntityRenderState ps && !(feature instanceof HeldItemFeatureRenderer<?, ?>)
                 && !(feature instanceof dev.aqua.client.cosmetic.CosmeticFeature)) {
             Look look = Look.of(ps);

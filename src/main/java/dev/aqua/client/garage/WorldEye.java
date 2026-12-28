@@ -286,7 +286,7 @@ final class WorldEye {
                 // Slightly rounded glass shows a little more.
                 d.set(p).sub(eye).normalize();
                 d.sub(new Vector3f(n).mul(2 * d.dot(n)));
-                Vector3f wide = new Vector3f(p).sub(mid).mul(1.1f);
+                Vector3f wide = new Vector3f(p).sub(mid).mul(1.9f);
                 d.add(wide).normalize();
                 px[y * out.w + x] = ray(g, bx + p.x, by + p.y, bz + p.z, d.x, d.y, d.z);
             }

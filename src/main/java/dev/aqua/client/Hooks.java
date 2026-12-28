@@ -169,6 +169,7 @@ public final class Hooks {
                 vanilla.render(ctx, tick);
             }
         });
+        dev.aqua.client.module.qol.HudHider.register();
         HudElementRegistry.addFirst(Identifier.of(AquaClient.MOD_ID, "overlays"), (ctx, tick) -> {
             for (Module m : Aqua.modules().all()) {
                 if (m.isEnabled() && m instanceof dev.aqua.client.render.ScreenOverlay o) {

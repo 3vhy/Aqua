@@ -243,7 +243,7 @@ public final class KnifeView {
         if (a != null) {
             a.record(main, matrices.peek().getPositionMatrix().transformPosition(knife.getTranslation(new Vector3f())));
         }
-        HandAura ha = Aqua.module(HandAura.class);
+        HandAura ha = Aqua.modules().get(HandAura.class);
         int aura = ha != null ? ha.outline(main) : 0;
         if (aura != 0) {
             batch.submitAura(matrices, queue, aura);

@@ -116,12 +116,12 @@ public abstract class HeldItemRendererMixin {
                 && (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND)) {
             boolean main = (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
                     == (entity.getMainArm() == net.minecraft.util.Arm.RIGHT);
-            if (main || glow.offhand()) {
+            if (glow.shimmer() && (main || glow.offhand())) {
                 ((dev.aqua.client.render.GlintAccess) state).aqua$forceGlint();
             }
         }
         int aura = 0;
-        dev.aqua.client.module.visual.HandAura ha = Aqua.module(dev.aqua.client.module.visual.HandAura.class);
+        dev.aqua.client.module.visual.HandAura ha = Aqua.modules() == null ? null : Aqua.modules().get(dev.aqua.client.module.visual.HandAura.class);
         if (ha != null && entity == net.minecraft.client.MinecraftClient.getInstance().player
                 && (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND)) {
             boolean main = (context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) == (entity.getMainArm() == net.minecraft.util.Arm.RIGHT);

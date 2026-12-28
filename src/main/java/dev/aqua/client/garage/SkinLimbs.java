@@ -19,7 +19,7 @@ final class SkinLimbs {
     private SkinLimbs() {}
 
     /** @param from the shoulder or hip, {@code to} the hand or foot: the limb ends there, whatever the distance */
-    static void draw(MatrixStack.Entry at, VertexConsumerProvider vcp, AbstractClientPlayerEntity player, boolean arm, boolean left, Vector3f from, Vector3f to, int light) {
+    static void draw(MatrixStack.Entry at, VertexConsumerProvider vcp, AbstractClientPlayerEntity player, boolean arm, boolean left, Vector3f from, Vector3f to, float size, int light) {
         var skin = player.getSkin();
         VertexConsumer vc = vcp.getBuffer(RenderLayers.entityCutoutNoCull(skin.body().texturePath()));
         int wide = arm && skin.model() == PlayerSkinType.SLIM ? 3 : 4;
@@ -28,18 +28,18 @@ final class SkinLimbs {
         Vector3f side = new Vector3f(1, 0, 0);
         Vector3f front = new Vector3f(side).cross(down).normalize();
         side.set(down).cross(front).normalize();
-        Vector3f top = new Vector3f(to).sub(new Vector3f(down).mul(12 * PX));
+        Vector3f top = new Vector3f(to).sub(new Vector3f(down).mul(12 * PX * size));
         int u = arm ? left ? 32 : 40 : left ? 16 : 0, v = arm ? left ? 48 : 16 : left ? 48 : 16;
-        box(at, vc, top, side, down, front, wide, 0, u, v, light);
+        box(at, vc, top, side, down, front, wide, 0, size, u, v, light);
         PlayerModelPart over = arm ? left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE : left ? PlayerModelPart.LEFT_PANTS_LEG : PlayerModelPart.RIGHT_PANTS_LEG;
         if (player.isModelPartVisible(over)) {
             int ou = arm ? left ? 48 : 40 : 0, ov = arm ? left ? 48 : 32 : left ? 48 : 32;
-            box(at, vc, top, side, down, front, wide, 0.25f, ou, ov, light);
+            box(at, vc, top, side, down, front, wide, 0.25f, size, ou, ov, light);
         }
     }
 
-    private static void box(MatrixStack.Entry at, VertexConsumer vc, Vector3f top, Vector3f side, Vector3f down, Vector3f front, int w, float grow, int u, int v, int light) {
-        float hx = (w / 2f + grow) * PX, hz = (2 + grow) * PX, y0 = -grow * PX, y1 = (12 + grow) * PX;
+    private static void box(MatrixStack.Entry at, VertexConsumer vc, Vector3f top, Vector3f side, Vector3f down, Vector3f front, int w, float grow, float size, int u, int v, int light) {
+        float k = PX * size, hx = (w / 2f + grow) * k, hz = (2 + grow) * k, y0 = -grow * k, y1 = (12 + grow) * k;
         Vector3f[] p = new Vector3f[8];
         for (int i = 0; i < 8; i++) {
             float sx = (i & 1) == 0 ? hx : -hx, sy = (i & 2) == 0 ? y0 : y1, sz = (i & 4) == 0 ? hz : -hz;

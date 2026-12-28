@@ -57,7 +57,7 @@ final class RideModel {
             }
         }
         r.hip = new Vector3f(s.seat[0], s.seat[1] + 0.02f, s.seat[2]);
-        r.eye = new Vector3f(s.seat[0], s.seat[1] + 0.90f, s.seat[2] + 0.04f);
+        r.eye = new Vector3f(s.seat[0], s.seat[1] + 0.92f, s.seat[2] - 0.07f);
         r.pivot = new Vector3f(s.wheel[0], s.wheel[1], s.wheel[2]);
         r.wheelTilt = 0.36f;
         float grip = "duchess".equals(s.face) ? 0.200f : 0.176f;

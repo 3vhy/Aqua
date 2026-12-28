@@ -107,6 +107,9 @@ final class Modules {
         m.add(new ToggleSprint());
         m.add(new dev.aqua.client.spar.Sparring());
         m.add(new dev.aqua.client.garage.Garage());
+        m.add(new dev.aqua.client.module.cosmetic.Ripple());
+        m.add(new dev.aqua.client.module.visual.Fullbright());
+        m.add(new dev.aqua.client.module.qol.HudHider());
         m.add(new dev.aqua.client.module.qol.ChatMacro());
         m.add(new dev.aqua.client.module.qol.TpMacro());
         // From the reference video (panel menu update)

@@ -73,7 +73,7 @@ public final class Garage extends Module implements WorldEffect {
     private final BoolSetting mirrors = add(new BoolSetting("mirrors", "Mirrors and reflections", true).describe("Mirrors, paint and chrome show the blocks and sky around you"));
     private final BoolSetting screen = add(new BoolSetting("dash", "Screen on the dash", true).describe("Map, music, lights and horn. Look at a button and click it"));
     private final BoolSetting body = add(new BoolSetting("hands", "Hands on the wheel", true).describe("Your own arms and legs in first person"));
-    private final NumberSetting distance = add(new NumberSetting("distance", "Camera distance", 1.7, 1, 3, 0.1).unit("x").describe("In third person"));
+    private final NumberSetting distance = add(new NumberSetting("distance", "Camera distance", 1.3, 1, 3, 0.1).unit("x").describe("In third person"));
 
     private State state = State.GONE;
     /** Position of the ride's middle on the ground, now and a tick ago. */
@@ -271,6 +271,7 @@ public final class Garage extends Module implements WorldEffect {
             return;
         }
         state = State.ENTERING;
+        mc.inGameHud.setOverlayMessage(Text.empty(), false);
         lastX = mc.player.getX();
         lastZ = mc.player.getZ();
         if (model().car) {
@@ -461,8 +462,9 @@ public final class Garage extends Module implements WorldEffect {
         lean *= 0.8f;
         // The view turns ahead while you sit down, as if you moved the mouse.
         float want = MathHelper.wrapDegrees(heading - p.getYaw());
-        p.setYaw(p.getYaw() + want * 0.16f);
-        p.setPitch(p.getPitch() + (8 - p.getPitch()) * 0.12f);
+        float k = !m.car ? 0.2f : seated < 0.26f ? 0 : 0.17f;
+        p.setYaw(p.getYaw() + want * k);
+        p.setPitch(p.getPitch() + (8 - p.getPitch()) * k * 0.8f);
         if (seated >= 1) {
             state = State.DRIVING;
             door[0] = 0;
@@ -526,7 +528,7 @@ public final class Garage extends Module implements WorldEffect {
             float turn = MathHelper.clamp(diff * 0.42f, -most, most);
             heading = MathHelper.wrapDegrees(heading + turn);
             // Yaw grows to the right, the wheels are measured to the left.
-            want = MathHelper.clamp(-diff * 1.9f - turn * 1.2f, -34, 34) * (reverse ? -1 : 1);
+            want = MathHelper.clamp(-diff * 1.6f - turn * 1.0f, -25, 25) * (reverse ? -1 : 1);
         }
         steer += ((float) Math.toRadians(want) - steer) * 0.34f;
         spin += (reverse ? -1 : 1) * dist;
@@ -794,10 +796,10 @@ public final class Garage extends Module implements WorldEffect {
             RideModel.Door d = m.doors.get(i);
             doors[i] = m.door(d, MathHelper.lerp(t, oDoor[i], door[i]));
             solid.add(d.paint(), doors[i], colour).add(d.trim(), doors[i], 0xFFFFFFFF);
-            clear.add(d.glass(), doors[i], 0xFFFFFFFF);
+            clear.add(d.glass(), doors[i], first ? 0x59FFFFFF : 0xFFFFFFFF);
         }
         if (m.glass != null && m.glass.ready()) {
-            clear.add(m.glass, id, 0xFFFFFFFF);
+            clear.add(m.glass, id, first && m.car ? 0x59FFFFFF : 0xFFFFFFFF);
         }
         solid.drawNow(ms.peek(), vcp.getBuffer(FxLayers.solid()));
         if (first && body.on()) {
@@ -855,10 +857,10 @@ public final class Garage extends Module implements WorldEffect {
             boolean left = k == 0;
             float s = left ? 1 : -1;
             Vector3f hand = new Vector3f(left ? m.gripLeft : m.gripRight).mulPosition(steering);
-            Vector3f shoulder = new Vector3f(e.x + s * 0.33f, e.y - 0.36f, e.z - 0.02f);
+            Vector3f shoulder = new Vector3f(e.x + s * (m.car ? 0.27f : 0.36f), e.y - (m.car ? 0.78f : 0.50f), e.z + (m.car ? 0.06f : -0.02f));
             // The fist closes a little past the grip.
-            Vector3f on = new Vector3f(hand).sub(shoulder).normalize().mul(0.055f).add(hand).add(0, 0.02f, 0);
-            SkinLimbs.draw(ms.peek(), vcp, mc.player, true, left, shoulder, on, light);
+            Vector3f on = new Vector3f(hand).sub(shoulder).normalize().mul(0.04f).add(hand);
+            SkinLimbs.draw(ms.peek(), vcp, mc.player, true, left, shoulder, on, m.car ? 0.64f : 0.72f, light);
             Vector3f hip = new Vector3f(m.hip).add(s * 0.12f, 0.02f, 0.02f), foot = new Vector3f(left ? m.footLeft : m.footRight);
             if (m.crank != null) {
                 double a = pedals(t) + (left ? 0 : Math.PI);
@@ -867,7 +869,7 @@ public final class Garage extends Module implements WorldEffect {
             if (bent && m.crank == null) {
                 hip.add(s * 0.06f, 0, 0.05f);
             }
-            SkinLimbs.draw(ms.peek(), vcp, mc.player, false, left, hip, foot, light);
+            SkinLimbs.draw(ms.peek(), vcp, mc.player, false, left, hip, foot, 0.9f, light);
         }
     }
 
@@ -879,14 +881,14 @@ public final class Garage extends Module implements WorldEffect {
             for (int i = 0; i < m.mirrors.size(); i++) {
                 int d = m.mirrorDoor.get(i);
                 Matrix4f at = d >= 0 ? new Matrix4f(base).mul(doors[d]) : base;
-                face(vcp.getBuffer(SurfaceLayers.of(picture(m, i).id)), at, m.mirrors.get(i), tone);
+                face(vcp.getBuffer(SurfaceLayers.of(picture(m, i).id)), at, m.mirrors.get(i), tone, false);
             }
         }
         if (first && screen.on() && dash.surface().ready()) {
             Matrix4f at = m.screenSteers ? new Matrix4f(base).mul(steering) : base;
-            face(vcp.getBuffer(SurfaceLayers.of(dash.surface().texture())), at, m.screen, 0xFFFFFFFF);
+            face(vcp.getBuffer(SurfaceLayers.of(dash.surface().texture())), at, m.screen, 0xFFFFFFFF, true);
             if (m.dials != null && dash.dials().ready()) {
-                face(vcp.getBuffer(SurfaceLayers.of(dash.dials().texture())), base, m.dials, 0xFFFFFFFF);
+                face(vcp.getBuffer(SurfaceLayers.of(dash.dials().texture())), base, m.dials, 0xFFFFFFFF, true);
             }
         }
     }
@@ -895,8 +897,8 @@ public final class Garage extends Module implements WorldEffect {
         return world.mirrors[i];
     }
 
-    private static void face(VertexConsumer vc, Matrix4f at, Vector3f[] c, int colour) {
-        float[] u = {0, 1, 1, 0}, v = {0, 0, 1, 1};
+    private static void face(VertexConsumer vc, Matrix4f at, Vector3f[] c, int colour, boolean flipped) {
+        float[] u = {0, 1, 1, 0}, v = flipped ? new float[]{1, 1, 0, 0} : new float[]{0, 0, 1, 1};
         for (int i = 0; i < 4; i++) {
             vc.vertex(at, c[i].x, c[i].y, c[i].z).texture(u[i], v[i]).color(colour);
         }
@@ -988,7 +990,7 @@ public final class Garage extends Module implements WorldEffect {
             return;
         }
         List<WorldEye.Glass> glass = new ArrayList<>();
-        Vector3f behind = new Vector3f(0, -0.10f, -1).normalize().mulDirection(p.turn);
+        Vector3f behind = new Vector3f(0, -0.015f, -1).normalize().mulDirection(p.turn);
         for (int i = 0; i < m.mirrors.size(); i++) {
             int d = m.mirrorDoor.get(i);
             Matrix4f at = new Matrix4f(p.turn);

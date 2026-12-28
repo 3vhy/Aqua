@@ -145,7 +145,7 @@ public final class HudManager {
     /** Renders every enabled widget; called from the HUD layer. */
     public void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.options.hudHidden) {
+        if (mc.options.hudHidden || dev.aqua.client.module.qol.HudHider.ownHidden() && !(mc.currentScreen instanceof dev.aqua.client.hud.editor.HudEditorScreen)) {
             return;
         }
         // Only the F3 text screen counts. shouldShowDebugHud() is also true while any single debug

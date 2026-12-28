@@ -49,7 +49,10 @@ public final class Catalog {
         put("wind", Icon.WAVE, "Soft streaks of wind through the air");
         put("sky_lyrics", Icon.NOTE, "Your song, written across the sky");
         put("crystal_pulse", Icon.BOLT, "End crystals that breathe with light");
-        put("hit_particles", Icon.SPARKLE, "Sparks where your hits land");
+        put("hit_particles", Icon.DROP, "Drops of light splash where your hits land");
+        put("ripple", Icon.WAVE, "The ground answers your steps like still water");
+        put("fullbright", Icon.SUN, "Caves and nights as light as day");
+        put("hud_hider", Icon.EYE, "Takes away the parts of the screen you do not need");
         put("kill_effects", Icon.GHOST, "The fallen dissolve into drifting light");
         put("totem_spirit", Icon.GHOST, "A spirit rises when a totem saves a life");
         put("pop_effect", Icon.SUN, "A burst of light when a totem gives way");
@@ -59,7 +62,7 @@ public final class Catalog {
         put("hit_fx", Icon.CROSSHAIR, "Markers, slashes and rings on every hit");
         put("attack_indicator", Icon.GAUGE, "Your cooldown as a calm little ring");
         put("glass", Icon.SPARKLE, "You, made of clear glass and soft light");
-        put("item_glow", Icon.STAR, "Glowing highlights on held items");
+        put("item_glow", Icon.STAR, "Glowing outlines on hands, items and mobs");
         put("hand_glow", Icon.HAND, "A glowing outline around your hand");
         put("world_join_effect", Icon.GLOBE, "A typed-out welcome every time you arrive");
         // Player

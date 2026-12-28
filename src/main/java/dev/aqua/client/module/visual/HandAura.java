@@ -20,6 +20,10 @@ public final class HandAura extends Module {
 
     /** Outline colour for this hand's item, or 0 for none. */
     public int outline(boolean mainHand) {
-        return isEnabled() && (mainHand || offhand.on()) ? 0xFF000000 | (color.color() & 0xFFFFFF) : 0;
+        if (isEnabled() && (mainHand || offhand.on())) {
+            return 0xFF000000 | (color.color() & 0xFFFFFF);
+        }
+        ItemGlow radiance = dev.aqua.client.Aqua.modules() == null ? null : dev.aqua.client.Aqua.modules().get(ItemGlow.class);
+        return radiance == null ? 0 : radiance.hand(mainHand);
     }
 }

@@ -54,7 +54,7 @@ public final class WeaponRenderer {
         matrices.push();
         at.apply(ctx.isLeftHand(), matrices.peek());
         place(matrices, w);
-        HandAura ha = ctx.isFirstPerson() ? Aqua.module(HandAura.class) : null;
+        HandAura ha = ctx.isFirstPerson() ? Aqua.modules().get(HandAura.class) : null;
         int aura = ha == null ? 0 : ha.outline(!ctx.isLeftHand());
         if (aura != 0) {
             batch.submitAura(matrices, queue, aura);
