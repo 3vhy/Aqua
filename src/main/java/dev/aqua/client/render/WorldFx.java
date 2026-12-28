@@ -12,6 +12,10 @@ import dev.aqua.client.Aqua;
 import dev.aqua.client.module.visual.Chroma;
 import dev.aqua.client.module.visual.Cyberspace;
 import dev.aqua.client.module.visual.GlassFloor;
+import dev.aqua.client.module.visual.Haze;
+import dev.aqua.client.module.visual.Mist;
+import dev.aqua.client.module.visual.WeatherChanger;
+import dev.aqua.client.render.world.Ground;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GpuSampler;
 import net.minecraft.client.render.Camera;
@@ -30,7 +34,7 @@ import java.util.OptionalInt;
 public final class WorldFx {
     private WorldFx() {}
 
-    private static final int UBO_SIZE = 64 * 2 + 16 * 6 + 16 * 8;
+    private static final int UBO_SIZE = 64 * 2 + 16 * 6 + 16 * 8 + 16 * 8;
     private static final Matrix4f projection = new Matrix4f();
     private static boolean haveProjection;
     @Nullable private static GpuBuffer ubo;
@@ -54,7 +58,8 @@ public final class WorldFx {
         }
         GlassFloor g = on(GlassFloor.class);
         dev.aqua.client.module.visual.CuteWorld cw = on(dev.aqua.client.module.visual.CuteWorld.class);
-        return on(Chroma.class) != null || on(Cyberspace.class) != null || (g != null && g.amount() > 0.01f)
+        WeatherChanger wc = on(WeatherChanger.class);
+        return on(Mist.class) != null || on(Haze.class) != null || (wc != null && wc.ground() > 0f) || on(Chroma.class) != null || on(Cyberspace.class) != null || (g != null && g.amount() > 0.01f)
                 || (cw != null && cw.pastel()[3] > 0f);
     }
 
@@ -94,6 +99,17 @@ public final class WorldFx {
             for (int i = 0; i < 8; i++) {
                 b.putVec4(trail[i * 4], trail[i * 4 + 1], trail[i * 4 + 2], i < trailCount ? trail[i * 4 + 3] : 0f);
             }
+            b.putVec4(cyber != null ? cyber.spread() : 0f, cyber != null ? cyber.circuits() : 0f, 0f, 0f);
+            WeatherChanger wc = on(WeatherChanger.class);
+            b.putVec4(wc != null ? wc.kind() : 0f, wc != null ? wc.cover() : 0f, Ground.daylight(), wc != null ? wc.ground() : 0f);
+            Mist mist = on(Mist.class);
+            float[] m = mist != null ? mist.values(cam) : new float[8];
+            b.putVec4(m[0], m[1], m[2], m[3]).putVec4(m[4], m[5], m[6], m[7]);
+            Haze haze = on(Haze.class);
+            float[] h = haze != null ? haze.values() : new float[9];
+            b.putVec4(h[0], h[1], h[2], 0f).putVec4(h[3], h[4], h[5], 0f).putVec4(h[6], h[7], h[8], 0f);
+            Vec3d sun = Ground.sun();
+            b.putVec4((float) sun.x, (float) sun.y, (float) sun.z, 0f);
             ByteBuffer bb = b.get();
             enc.writeToBuffer(ubo.slice(), bb);
         }
@@ -103,6 +119,7 @@ public final class WorldFx {
             p.setPipeline(AquaPipelines.POST_WORLD);
             p.bindTexture("InSampler", copy, linear);
             p.bindTexture("DepthSampler", depth, nearest);
+            p.bindTexture("GroundSampler", Ground.view(), nearest);
             p.setUniform("AquaWorld", ubo);
             p.draw(0, 3);
         }

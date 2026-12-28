@@ -359,6 +359,7 @@ public final class Hooks {
     }
 
     static void tick(MinecraftClient mc) {
+        dev.aqua.client.render.world.Ground.tick();
         if (!SUSPENDED.isEmpty()) {
             SUSPENDED.removeIf(m -> !m.isEnabled());
         }

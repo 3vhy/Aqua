@@ -27,7 +27,9 @@ public final class Catalog {
         // Render
         put("custom_sky", Icon.ORBIT, "Eight living skies, from a galaxy to a sky on fire");
         put("time_changer", Icon.SUN, "Hold the sun wherever you like it");
-        put("weather_changer", Icon.CLOUD, "Pick your own sky's mood");
+        put("weather_changer", Icon.CLOUD, "Glassy rain, snow that settles, ember showers");
+        put("mist", Icon.WAVE, "Soft mist that hangs low over the world");
+        put("haze", Icon.SUN, "A soft haze of colour over the world around you");
         put("custom_rain", Icon.DROP, "Rain and snow in your colour");
         put("custom_fog", Icon.MIST, "Soft autumn mist that hangs low in the world");
         put("world_tint", Icon.PALETTE, "A soft haze of colour over the world");

@@ -18,6 +18,8 @@ public final class Shockwave extends Module implements WorldEffect {
     private final NumberSetting reach = this.add(new NumberSetting("reach", "Radius", 4.5, 1.0, 10.0, 0.25));
     private final NumberSetting speed = this.add(new NumberSetting("duration", "Duration", 900.0, 250.0, 2000.0, 50.0).unit(" ms"));
     private final ColorSetting color = this.add(new ColorSetting("color", "Colour", -4556554, false, false));
+    private final dev.aqua.client.setting.BoolSetting lift = this.add(new dev.aqua.client.setting.BoolSetting("lift", "Ground lifts", true)
+            .describe("The blocks around you rise and fall as the wave passes, with light between them"));
     private final ArrayDeque<Shockwave.Pulse> waves = new ArrayDeque<>();
     private boolean air;
     private double top;
@@ -63,6 +65,12 @@ public final class Shockwave extends Module implements WorldEffect {
         }
 
         if (!this.waves.isEmpty()) {
+            if (this.lift.on()) {
+                for (Shockwave.Pulse wave : this.waves) {
+                    float t = (float) (var3 - wave.start) / (this.speed.f() * 1000000.0F);
+                    this.lift(var1, var2, wave, t);
+                }
+            }
             VertexConsumer var5 = var2.getBuffer(FxLayers.GLOW);
 
             for (Shockwave.Pulse var6 : this.waves) {
@@ -102,6 +110,49 @@ public final class Shockwave extends Module implements WorldEffect {
                         0.016F,
                         var16
                     );
+                }
+            }
+        }
+    }
+
+    /** The blocks under the wave, drawn again a little higher, with light in the gaps they leave. */
+    private void lift(Fx fx, VertexConsumerProvider vcp, Pulse wave, float t) {
+        float front = 0.3F + this.reach.f() * (1.0F - (1.0F - t) * (1.0F - t)) * wave.energy;
+        int r = (int) Math.ceil(front + 1), y = net.minecraft.util.math.MathHelper.floor(wave.pos.y - 0.2);
+        int cx = net.minecraft.util.math.MathHelper.floor(wave.pos.x), cz = net.minecraft.util.math.MathHelper.floor(wave.pos.z);
+        float fade = (1.0F - t) * (1.0F - t * 0.4F);
+        int hot = Colors.lerp(this.color.color(), 0xFFFFFFFF, 0.35F), edge = this.color.color();
+        var ms = fx.matrices;
+        for (int x = cx - r; x <= cx + r; x++) {
+            for (int z = cz - r; z <= cz + r; z++) {
+                double d = Math.hypot(x + 0.5 - wave.pos.x, z + 0.5 - wave.pos.z);
+                float near = (float) Math.max(0, 1 - Math.abs(d - front) / 1.35);
+                float up = near * near * (3 - 2 * near) * 0.30F * fade * wave.energy;
+                if (up < 0.012F) {
+                    continue;
+                }
+                var at = new net.minecraft.util.math.BlockPos(x, y, z);
+                var state = mc.world.getBlockState(at);
+                if (!state.isFullCube(mc.world, at) || state.getRenderType() != net.minecraft.block.BlockRenderType.MODEL || !mc.world.getBlockState(at.up()).getCollisionShape(mc.world, at.up()).isEmpty()) {
+                    continue;
+                }
+                ms.push();
+                ms.translate(x - fx.cam.x, y + up - fx.cam.y, z - fx.cam.z);
+                int light = net.minecraft.client.render.WorldRenderer.getLightmapCoordinates(mc.world, at.up());
+                mc.getBlockRenderManager().renderBlockAsEntity(state, ms, vcp, light, net.minecraft.client.render.OverlayTexture.DEFAULT_UV);
+                ms.pop();
+                // Light rises out of the gap on each side, brightest at the ground.
+                VertexConsumer glow = vcp.getBuffer(FxLayers.GLOW);
+                org.joml.Matrix4f m = ms.peek().getPositionMatrix();
+                float x0 = (float) (x - fx.cam.x), z0 = (float) (z - fx.cam.z), y0 = (float) (y + 1.002 - fx.cam.y), o = 0.004F;
+                int low = Colors.withAlpha(hot, Math.min(1F, up * 5.5F)), high = Colors.withAlpha(edge, Math.min(0.55F, up * 1.8F));
+                float[][] c = {{x0 - o, z0 - o}, {x0 + 1 + o, z0 - o}, {x0 + 1 + o, z0 + 1 + o}, {x0 - o, z0 + 1 + o}};
+                for (int i = 0; i < 4; i++) {
+                    float[] a = c[i], b = c[(i + 1) % 4];
+                    glow.vertex(m, a[0], y0, a[1]).color(low);
+                    glow.vertex(m, b[0], y0, b[1]).color(low);
+                    glow.vertex(m, b[0], y0 + up, b[1]).color(high);
+                    glow.vertex(m, a[0], y0 + up, a[1]).color(high);
                 }
             }
         }

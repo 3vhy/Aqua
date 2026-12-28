@@ -53,6 +53,8 @@ final class Modules {
         m.add(new CustomSky());
         m.add(new TimeChanger());
         m.add(new WeatherChanger());
+        m.add(new dev.aqua.client.module.visual.Mist());
+        m.add(new dev.aqua.client.module.visual.Haze());
         m.add(new CustomRain());
         m.add(new CustomFog());
         m.add(new WorldTint());

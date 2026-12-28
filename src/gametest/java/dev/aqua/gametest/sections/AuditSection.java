@@ -572,6 +572,7 @@ public final class AuditSection extends Section {
         check(server == 6000, "Time Changer leaves the world's real time alone (" + server + ")");
         command("weather rain");
         ticks(130);
+        set("weather_changer", "kind", "\"CLEAR\"");
         visible("weather_changer", "Weather Changer clears the rain", 40, 0, 0, 1, 1, 0.02);
         check(context.computeOnClient(mc -> dev.aqua.client.Hooks.serverRain(mc.world) > 0.9f), "Aqua still knows it really rains");
         // Rain never stands still, so its colour is counted instead: green, a colour Minecraft's rain never has.

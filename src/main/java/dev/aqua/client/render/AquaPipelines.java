@@ -180,6 +180,7 @@ public final class AquaPipelines {
                     .withVertexShader(Identifier.ofVanilla("core/screenquad"))
                     .withFragmentShader(Identifier.of("aqua", "core/world_fx"))
                     .withSampler("InSampler")
+                    .withSampler("GroundSampler")
                     .withSampler("DepthSampler")
                     .withUniform("AquaWorld", net.minecraft.client.gl.UniformType.UNIFORM_BUFFER)
                     .withoutBlend()
