@@ -404,6 +404,11 @@ final class ModulePage implements Page {
 
     /** A grid of picture cards; clicking one picks it. Returns the bottom. */
     static float thumbs(Gui g, String pre, List<Looks.Thumb> thumbs, float x, float y, float w, float a) {
+        return thumbs(g, pre, thumbs, x, y, w, a, null);
+    }
+
+    /** @param grab takes a picture that is pressed, to be dragged; null picks it at once */
+    static float thumbs(Gui g, String pre, List<Looks.Thumb> thumbs, float x, float y, float w, float a, java.util.function.@org.jetbrains.annotations.Nullable Consumer<Looks.Thumb> grab) {
         int cols = columns(w);
         float gap = 10;
         float cw = (w - gap * (cols - 1)) / cols;
@@ -413,6 +418,10 @@ final class ModulePage implements Page {
             Looks.Thumb t = thumbs.get(i);
             float cx = x + (i % cols) * (cw + gap);
             float cy = y + (i / cols) * (ch + gap);
+            if (grab != null && g.clicked && g.visible(cx, cy, cw, ch) && g.hover(cx, cy, cw, ch)) {
+                g.clicked = false;
+                grab.accept(t);
+            }
             if (g.visible(cx, cy, cw, ch) && Looks.thumb(g, pre + i, cx, cy, cw, ch, t, a)) {
                 t.select().run();
                 Aqua.config().markDirty();

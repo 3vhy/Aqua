@@ -36,6 +36,10 @@ public abstract class LivingEntityRendererMixin {
                     ? dev.aqua.client.Aqua.module(dev.aqua.client.module.cosmetic.GlassSkin.class) : null;
             if (glass != null && glass.isEnabled() && ps.skinTextures != null && !ps.invisible) {
                 // Your own player only (a Look is attached to your player's render state alone).
+                if (dev.aqua.client.render.world.ShaderPacks.inWorld()) {
+                    glass.shape(matrices, pm, ps);
+                    return;
+                }
                 RenderLayer clear = net.minecraft.client.render.RenderLayers.entityTranslucent(ps.skinTextures.body().texturePath());
                 original.call(queue, model, state, matrices, clear, light, overlay, glass.tint(), sprite, outline, crumbling);
                 glass.edges(matrices, queue, pm, ps);
@@ -68,6 +72,13 @@ public abstract class LivingEntityRendererMixin {
                 return;
             }
         }
-        original.call(feature, matrices, queue, light, state, limbAngle, limbDistance);
+        var glass = feature instanceof HeldItemFeatureRenderer<?, ?> && state instanceof PlayerEntityRenderState ps && Look.of(ps) != null && Look.of(ps).character() == null
+                && dev.aqua.client.render.world.ShaderPacks.inWorld() ? dev.aqua.client.Aqua.module(dev.aqua.client.module.cosmetic.GlassSkin.class) : null;
+        dev.aqua.client.render.world.GlassBodies.holding = glass != null && glass.isEnabled();
+        try {
+            original.call(feature, matrices, queue, light, state, limbAngle, limbDistance);
+        } finally {
+            dev.aqua.client.render.world.GlassBodies.holding = false;
+        }
     }
 }

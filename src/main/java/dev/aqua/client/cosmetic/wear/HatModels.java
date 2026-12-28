@@ -923,6 +923,14 @@ public final class HatModels {
                 // A glint travelling along the ring.
                 float a = t * 0.9f;
                 q.mat(new Material(0, 0.4f, 0, 0)).ellipsoid((float) Math.cos(a) * R, 0, (float) Math.sin(a) * R, 1.1f * size, 1.1f * size, 1.1f * size, 12, Colors.fade(core, 0.4f));
+                // Small sparkles that run along it and twinkle.
+                for (int i = 0; i < 14; i++) {
+                    float b = TAU * i / 14 + t * (0.35f + 0.09f * (i % 5)) * (i % 2 == 0 ? 1 : -0.7f);
+                    float shine = Math.max(0, (float) Math.sin(t * (2.1f + 0.37f * (i % 4)) + i * 2.4f));
+                    float d = R + 0.5f * (float) Math.sin(i * 1.7f + t * 0.8f), up = 0.5f * (float) Math.sin(i * 2.9f + t);
+                    float big = (0.10f + 0.17f * shine) * size;
+                    q.mat(new Material(0, 0.9f, 1, 0)).ellipsoid((float) Math.cos(b) * d, up, (float) Math.sin(b) * d, big, big, big, 5, Colors.fade(0xFFFFFFFF, 0.95f * shine));
+                }
             }
         });
     }

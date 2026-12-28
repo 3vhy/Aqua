@@ -42,6 +42,7 @@ public abstract class GameRendererMixin {
             target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/memory/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V"))
     private void aqua$worldFx(RenderTickCounter tickCounter, CallbackInfo ci) {
         dev.aqua.client.render.PostFx.applyWorld();
+        dev.aqua.client.Hooks.renderAfter();
     }
 
     @Inject(method = "render", at = @At("HEAD"))

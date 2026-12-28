@@ -276,6 +276,9 @@ public final class Hooks {
     /** After the depth-aware pass: the world's own matrices are gone by now, so they are set up again. */
     public static void renderAfter() {
         boolean any = false;
+        if (Aqua.modules() == null) {
+            return;
+        }
         for (Module m : Aqua.modules().all()) {
             any |= m.isEnabled() && m instanceof WorldEffect e && e.phase() == WorldEffect.Phase.AFTER;
         }

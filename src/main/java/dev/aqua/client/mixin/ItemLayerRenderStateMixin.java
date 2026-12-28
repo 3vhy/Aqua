@@ -22,6 +22,10 @@ public abstract class ItemLayerRenderStateMixin {
     private void aqua$handAura(OrderedRenderCommandQueue queue, MatrixStack matrices, ItemDisplayContext ctx, int light, int overlay,
                                int outline, int[] tints, List<BakedQuad> quads, RenderLayer layer, ItemRenderState.Glint glint,
                                Operation<Void> original) {
+        if (dev.aqua.client.render.world.GlassBodies.holding) {
+            dev.aqua.client.render.world.GlassBodies.item(matrices.peek().getPositionMatrix(), quads);
+            return;
+        }
         original.call(queue, matrices, ctx, light, overlay, outline, tints, quads, layer, glint);
         HandAuraRenderer.afterItem(queue, matrices, quads);
     }

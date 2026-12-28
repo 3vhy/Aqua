@@ -165,7 +165,7 @@ public final class EffectsSection extends Section {
         home(0, 25);
         enable("jump_circles", true);
         for (String s : new String[]{"CLASSIC", "RUNE", "ELECTRIC"}) {
-            set("jump_circles", "style", "\"" + s + "\"");
+            set("jump_circles", "ring_style", "\"" + s + "\"");
             jump();
             ticks(5);
             shot("e_jump_" + s.toLowerCase(Locale.ROOT));

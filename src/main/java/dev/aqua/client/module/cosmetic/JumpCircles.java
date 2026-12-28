@@ -20,7 +20,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.util.math.Vec3d;
 
 public final class JumpCircles extends Module implements WorldEffect {
-    private final EnumSetting<JumpCircles.Style> style = this.add(new EnumSetting<>("style", "Style", JumpCircles.Style.CLASSIC));
+    private final EnumSetting<JumpCircles.Style> style = this.add(new EnumSetting<>("ring_style", "Style", JumpCircles.Style.GLOW));
     private final ColorSetting color = this.add(new ColorSetting("color", "Colour", -2653953, false, false));
     private final BoolSetting onJump = this.add(new BoolSetting("jump", "On jump", true));
     private final BoolSetting onLand = this.add(new BoolSetting("land", "Landing shockwave", true));
@@ -79,6 +79,30 @@ public final class JumpCircles extends Module implements WorldEffect {
 
         while (this.rings.size() > 12) {
             this.rings.removeFirst();
+        }
+    }
+
+    /** A wide soft ring that goes from white through the colour to pink as it grows, over the ground. */
+    private static void soft(Fx fx, JumpCircles.Ring ring, float r, int c, float t) {
+        float fade = (1F - t) * (1F - t * t);
+        int pink = Colors.lerp(c, 0xFFFF8AC8, 0.6F), white = Colors.lerp(c, 0xFFFFFFFF, 0.85F);
+        // From the inside out: nothing, colour, white, pink, nothing.
+        float[] at = {0.30F, 0.66F, 0.86F, 0.95F, 1.12F};
+        int[] col = {Colors.withAlpha(c, 0F), Colors.withAlpha(c, 0.34F * fade), Colors.withAlpha(white, 0.95F * fade), Colors.withAlpha(pink, 0.55F * fade), Colors.withAlpha(pink, 0F)};
+        float x = (float) (ring.pos.x - fx.cam.x), y = (float) (ring.pos.y + 0.022 - fx.cam.y), z = (float) (ring.pos.z - fx.cam.z);
+        org.joml.Matrix4f m = fx.matrices.peek().getPositionMatrix();
+        VertexConsumer vc = fx.glow;
+        int n = 72;
+        for (int i = 0; i < n; i++) {
+            float a0 = (float) (Math.PI * 2 * i / n), a1 = (float) (Math.PI * 2 * (i + 1) / n);
+            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0), c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            for (int k = 0; k < 4; k++) {
+                float in = r * at[k], out = r * at[k + 1];
+                vc.vertex(m, x + c0 * in, y, z + s0 * in).color(col[k]);
+                vc.vertex(m, x + c0 * out, y, z + s0 * out).color(col[k + 1]);
+                vc.vertex(m, x + c1 * out, y, z + s1 * out).color(col[k + 1]);
+                vc.vertex(m, x + c1 * in, y, z + s1 * in).color(col[k]);
+            }
         }
     }
 
@@ -158,6 +182,9 @@ public final class JumpCircles extends Module implements WorldEffect {
                     * Math.min(1.5F, Aqua.ui().effectIntensity.f() + 0.3F);
                 int var12 = Colors.fade(this.color.color(), (1.0F - var9) * 0.9F);
                 switch ((JumpCircles.Style)this.style.get()) {
+                    case GLOW:
+                        soft(var1, var8, var11 * 1.25F, this.color.color(), var9);
+                        break;
                     case CLASSIC:
                         float var13 = Math.min(0.125F, var11 * 0.7F);
 
@@ -183,6 +210,7 @@ public final class JumpCircles extends Module implements WorldEffect {
     }
 
     public static enum Style implements EnumSetting.Displayable {
+        GLOW("Soft light"),
         CLASSIC("Classic"),
         RUNE("Rune circle"),
         ELECTRIC("Electric");

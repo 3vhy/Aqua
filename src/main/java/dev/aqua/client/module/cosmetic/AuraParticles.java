@@ -90,6 +90,7 @@ public final class AuraParticles extends Module implements dev.aqua.client.rende
         }
         var feet = mc.player.getLerpedPos(fx.tickDelta);
         double now = (System.nanoTime() / 1.0e9) % 10000.0;
+        fx.sparks = vcp.getBuffer(dev.aqua.client.render.world.FxLayers.spark());
         var vc = vcp.getBuffer(dev.aqua.client.render.world.FxLayers.GLOW);
         int n = lights.get().intValue(), c = color.color(), hot = dev.aqua.client.render.Colors.lerp(c, 0xFFFFFFFF, 0.65f), parts = 26;
         for (int i = 0; i < n; i++) {

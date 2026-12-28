@@ -2874,7 +2874,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         // Jump circle styles.
         context.runOnClient(mc -> {
             Aqua.modules().byId("jump_circles").setEnabled(true, false);
-            ((dev.aqua.client.setting.EnumSetting) find("jump_circles", "style")).set(dev.aqua.client.module.cosmetic.JumpCircles.Style.RUNE);
+            ((dev.aqua.client.setting.EnumSetting) find("jump_circles", "ring_style")).set(dev.aqua.client.module.cosmetic.JumpCircles.Style.RUNE);
             mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         });
         context.getInput().holdKeyFor(o -> o.jumpKey, 2);

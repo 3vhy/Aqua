@@ -23,7 +23,11 @@ public final class WorldFxSection extends Section {
         ticks(2);
     }
 
+    /** Pixels of fire in the last picture taken. */
+    private int fire;
+
     private double[] middle(String name) {
+        fire = 0;
         try {
             var img = javax.imageio.ImageIO.read(context.takeScreenshot(name).toFile());
             double[] s = new double[3];
@@ -34,6 +38,9 @@ public final class WorldFxSection extends Section {
                     s[0] += c >> 16 & 255;
                     s[1] += c >> 8 & 255;
                     s[2] += c & 255;
+                    if ((c >> 16 & 255) > 150 && (c & 255) < 110) {
+                        fire++;
+                    }
                     n++;
                 }
             }
@@ -103,7 +110,7 @@ public final class WorldFxSection extends Section {
             int drawn = context.computeOnClient(mc -> Aqua.modules().get(WeatherChanger.class).drawn());
             check(drawn > 60, kind + ": it falls around you (" + drawn + " drops)");
             double[] now = middle("fx_weather_" + kind.toLowerCase(java.util.Locale.ROOT));
-            check(far(plain, now) > 12, kind + ": the ground shows it (" + Math.round(far(plain, now)) + ")");
+            check(kind.equals("EMBERS") ? fire > 60 : far(plain, now) > 12, kind + ": the ground shows it (" + Math.round(far(plain, now)) + ", " + fire + " of fire)");
         }
         // Under a roof nothing falls and the floor stays dry.
         command("fill -40 -40 -40 40 -40 40 minecraft:glass");
@@ -163,7 +170,7 @@ public final class WorldFxSection extends Section {
         shot("fx_trail");
         off("player_trail");
         look(0.5, -60, 6.5, 0, 30);
-        on("jump_circles");
+        on("jump_circles", "duration", "2000");
         context.getInput().pressKey(o -> o.jumpKey);
         ticks(9);
         shot("fx_jump_circle");

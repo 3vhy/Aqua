@@ -132,7 +132,6 @@ public final class PostFx {
             GpuTextureView main = fb.getColorAttachmentView();
             enc.copyTextureToTexture(fb.getColorAttachment(), temp, 0, 0, 0, 0, 0, w, h);
             WorldFx.draw(enc, tempView, fb.getDepthAttachmentView(), main);
-            dev.aqua.client.Hooks.renderAfter();
         } catch (Throwable e) {
             worldBroken = true;
             worldBroken(e);

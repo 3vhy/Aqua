@@ -196,6 +196,20 @@ public final class AquaPipelines {
                     .withoutBlend()
                     .build());
 
+    /** Clear glass that bends what is behind it (see render.world.GlassBodies). */
+    public static final RenderPipeline GLASS_BODY = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+                    .withLocation(Identifier.of("aqua", "pipeline/glass_body"))
+                    .withVertexShader(Identifier.of("aqua", "core/glass_body"))
+                    .withFragmentShader(Identifier.of("aqua", "core/glass_body"))
+                    .withSampler("Sampler0")
+                    .withBlend(com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT)
+                    .withVertexFormat(net.minecraft.client.render.VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL, com.mojang.blaze3d.vertex.VertexFormat.DrawMode.QUADS)
+                    .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST)
+                    .withDepthWrite(false)
+                    .withCull(false)
+                    .build());
+
     /** The living skies: a box round the camera, worked out for every pixel. */
     public static final RenderPipeline LIVING_SKY = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)

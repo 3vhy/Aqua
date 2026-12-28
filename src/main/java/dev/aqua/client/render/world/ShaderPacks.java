@@ -33,6 +33,11 @@ public final class ShaderPacks {
         inWorld = on;
     }
 
+    /** Whether the world is being drawn, not a menu. */
+    public static boolean inWorld() {
+        return inWorld;
+    }
+
     /** Whether what is drawn right now goes through a shader pack. Never in menus. */
     public static boolean active() {
         if (!inWorld || IN_USE == null) {

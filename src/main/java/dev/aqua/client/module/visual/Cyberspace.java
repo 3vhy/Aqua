@@ -92,6 +92,7 @@ public final class Cyberspace extends Module implements dev.aqua.client.render.w
             flying.removeLast();
         }
         int col = colour.color();
+        fx.sparks = vcp.getBuffer(dev.aqua.client.render.world.FxLayers.spark());
         var vc = vcp.getBuffer(dev.aqua.client.render.world.FxLayers.GLOW);
         for (var it = flying.iterator(); it.hasNext(); ) {
             Packet p = it.next();
