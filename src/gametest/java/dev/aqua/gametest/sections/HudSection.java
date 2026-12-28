@@ -42,6 +42,7 @@ public final class HudSection extends Section {
         reset();
         layouts();
         sizes();
+        chat();
         island();
         noProblemsSince(before, "HUD elements");
     }
@@ -118,7 +119,7 @@ public final class HudSection extends Section {
             HudWidget b = (HudWidget) Aqua.modules().byId("position");
             return new float[]{a.sx, b.sx, a.sw, b.sw};
         });
-        check(Math.abs(col[0] - col[1]) < 1f && Math.abs(col[2] - col[3]) < 1.5f, "Elements in one column share both edges (" + col[2] + ", " + col[3] + ")");
+        check(Math.abs(col[0] - col[1]) < 1f , "Elements in one column share their edge (" + col[0] + ", " + col[1] + ")");
         // A busy HUD in the smallest and the usual window.
         on("keystrokes", "network", "cps", "clock", "status_bar", "item_counter", "armor");
         context.getInput().resizeWindow(1920, 1080);
@@ -150,6 +151,91 @@ public final class HudSection extends Section {
         on("keybinds", "inventory", "weather_card", "session_timer", "server_address", "account", "island", "music_card", "keystrokes");
         clean();
         shot("hud_cards_1920");
+    }
+
+    private float[] box(String id) {
+        return context.computeOnClient(mc -> {
+            HudWidget w = (HudWidget) Aqua.modules().byId(id);
+            return new float[]{w.sx, w.sy, w.sw, w.sh, w.scale()};
+        });
+    }
+
+    /** Puts the mouse on a point of the HUD, in HUD pixels. */
+    private void mouse(float x, float y) {
+        float[] k = context.computeOnClient(mc -> new float[]{mc.getWindow().getWidth() / HudManager.screenW(), mc.getWindow().getHeight() / HudManager.screenH()});
+        context.getInput().setCursorPos(x * k[0], y * k[1]);
+        ticks(3);
+    }
+
+    /** Arranging the HUD with the chat open. */
+    private void chat() {
+        reset();
+        context.runOnClient(mc -> {
+            Aqua.modules().byId("custom_sky").bind().set(net.minecraft.client.util.InputUtil.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_L);
+            Aqua.modules().byId("halo").bind().set(net.minecraft.client.util.InputUtil.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_H);
+            Aqua.modules().byId("particles").bind().set(net.minecraft.client.util.InputUtil.Type.KEYSYM, org.lwjgl.glfw.GLFW.GLFW_KEY_J);
+            Aqua.modules().byId("custom_sky").setEnabled(true, false);
+        });
+        command("effect give @a night_vision 294 0");
+        command("effect give @a saturation infinite 0");
+        on("keybinds", "keystrokes", "server_address", "armor", "region_map", "music_card");
+        context.runOnClient(mc -> {
+            Aqua.modules().byId("music_card").settings().stream().filter(s -> s.id().equals("hide_idle")).forEach(s -> ((dev.aqua.client.setting.BoolSetting) s).set(false));
+            HudEditorScreen.autoArrange();
+            mc.setScreen(new net.minecraft.client.gui.screen.ChatScreen("", false));
+        });
+        ticks(12);
+        float[] b = box("keybinds");
+        mouse(b[0] + 60, b[1] + 20);
+        ticks(8);
+        check("keybinds".equals(context.computeOnClient(mc -> dev.aqua.client.hud.editor.ChatEditor.overId())), "The chat's mouse finds an element");
+        for (int i = 0; i < 12; i++) {
+            context.getInput().scroll(1);
+        }
+        ticks(6);
+        float[] big = box("keybinds");
+        check(Math.abs(big[4] - 1.6f) < 0.01f, "Scrolling over it resizes it (" + big[4] + ")");
+        shot("hud_chat_keybinds");
+        context.getInput().holdMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ticks(2);
+        mouse(big[0] + 400, big[1] + 60);
+        mouse(big[0] + 460, big[1] + 90);
+        shot("hud_chat_drag");
+        context.getInput().releaseMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ticks(4);
+        float[] there = box("keybinds");
+        check(there[0] > big[0] + 200, "Dragging moves it (" + big[0] + " to " + there[0] + ")");
+        float row = 32f * 1.6f;
+        mouse(there[0] + there[2] - 14 * 1.6f - 8, there[1] + 5 * 1.6f + row * 1.45f);
+        ticks(6);
+        shot("hud_chat_cross");
+        context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ticks(4);
+        long left = context.computeOnClient(mc -> Aqua.modules().all().stream().filter(m -> m.bind().isBound()).count());
+        check(left == 2, "The cross beside a key removes it (" + left + " left)");
+        float[] m = box("music_card");
+        mouse(m[0] + 38 * 1.3f, m[1] + 90 * 1.3f);
+        boolean before = context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.music.MusicModule.class).shuffle());
+        context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ticks(3);
+        check(context.computeOnClient(mc -> Aqua.modules().get(dev.aqua.client.music.MusicModule.class).shuffle()) != before, "The music card's buttons work from the chat");
+        shot("hud_chat_music");
+        context.runOnClient(mc -> Aqua.modules().get(dev.aqua.client.music.MusicModule.class).shuffleSetting().set(before));
+        mouse(m[0] + 30, m[1] + 30);
+        context.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        ticks(8);
+        check(context.computeOnClient(mc -> mc.currentScreen instanceof dev.aqua.client.design.menu.MenuScreen s && s.sheetModule() == Aqua.modules().byId("music_card")),
+                "A right click opens its settings");
+        context.setScreen(() -> null);
+        ticks(10);
+        clean();
+        shot("hud_like_the_clip");
+        context.runOnClient(mc -> {
+            for (String id : new String[]{"custom_sky", "halo", "particles"}) {
+                Aqua.modules().byId(id).bind().clear();
+            }
+        });
+        reset();
     }
 
     private void sizes() {

@@ -4,6 +4,7 @@ import dev.aqua.client.design.Paint;
 import dev.aqua.client.design.Tokens;
 import dev.aqua.client.hud.Anchor;
 import dev.aqua.client.hud.HudKit;
+import dev.aqua.client.hud.HudManager;
 import dev.aqua.client.hud.HudWidget;
 import dev.aqua.client.render.Anim;
 import dev.aqua.client.render.Colors;
@@ -16,12 +17,13 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 
 /**
- * Your movement keys and mouse buttons as you press them. Keys: glass caps that sink and fill with
+ * Your movement keys and mouse buttons as you press them. One card: every key on
+ * one glass. Keys: glass caps that sink and fill with
  * the accent while held. Minimal: just the letters, with a soft shadow.
  */
 public final class KeystrokesWidget extends HudWidget {
     public enum Style implements EnumSetting.Displayable {
-        MINIMAL("Minimal"), BOXES("Glass keys");
+        PANEL("One card"), MINIMAL("Minimal"), BOXES("Glass keys");
         final String l;
 
         Style(String l) {
@@ -33,7 +35,7 @@ public final class KeystrokesWidget extends HudWidget {
         }
     }
 
-    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.BOXES));
+    private final EnumSetting<Style> style = add(new EnumSetting<>("look", "Style", Style.PANEL));
     private final BoolSetting mouse = add(new BoolSetting("mouse", "Mouse buttons", true));
     private final BoolSetting cps = add(new BoolSetting("cps", "Clicks per second", true).describe("Under LMB and RMB").visibleWhen(mouse::on));
     private final BoolSetting space = add(new BoolSetting("space", "Space bar", true));
@@ -57,8 +59,16 @@ public final class KeystrokesWidget extends HudWidget {
     }
 
     private boolean boxes() {
-        return style.is(Style.BOXES);
+        return !style.is(Style.MINIMAL);
     }
+
+    private boolean panel() {
+        return style.is(Style.PANEL);
+    }
+
+    private static final float PAD = 8f;
+    /** The one card is the same picture a little smaller. */
+    private static final float SMALL = 0.74f;
 
     /** The bare letters need their shadow. */
     @Override
@@ -68,7 +78,7 @@ public final class KeystrokesWidget extends HudWidget {
 
     @Override
     public float width(boolean preview) {
-        return FULL;
+        return panel() ? FULL * SMALL + PAD * 2 : FULL;
     }
 
     private float mouseRow() {
@@ -77,7 +87,8 @@ public final class KeystrokesWidget extends HudWidget {
 
     @Override
     public float height(boolean preview) {
-        return KEY * 2 + GAP + (mouse.on() ? GAP + mouseRow() : 0) + (space.on() ? GAP + SPACE : 0);
+        float h = KEY * 2 + GAP + (mouse.on() ? GAP + mouseRow() : 0) + (space.on() ? GAP + SPACE : 0);
+        return panel() ? h * SMALL + PAD * 2 : h;
     }
 
     private static String keyName(KeyBinding kb, String fallback) {
@@ -107,9 +118,14 @@ public final class KeystrokesWidget extends HudWidget {
         int text = Tokens.textPrimary();
         if (boxes()) {
             float r = Math.min(12f, h / 2f);
-            HudKit.surface(ctx, this, x, y, w, h, r, alpha);
+            if (panel()) {
+                Paint.fill(ctx, x, y, w, h, r, Colors.withAlpha(0xFFFFFFFF, 0.045f * alpha));
+            } else {
+                HudKit.surface(ctx, this, x, y, w, h, r, alpha);
+            }
             if (p > 0.01f) {
-                Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(acc, 0xFFFFFFFF, 0.18f), 0.88f * p * alpha), Colors.withAlpha(acc, 0.80f * p * alpha));
+                Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(accented() ? Tokens.gradientEnd() : Colors.lerp(acc, 0xFFFFFFFF, 0.18f), 0.92f * p * alpha),
+                        Colors.withAlpha(accented() ? Tokens.gradientStart() : acc, 0.88f * p * alpha));
                 Paint.borderV(ctx, x, y, w, h, r, 1.2f, Colors.withAlpha(0xFFFFFFFF, 0.55f * p * alpha), Colors.withAlpha(0xFFFFFFFF, 0.12f * p * alpha));
             }
         } else {
@@ -132,6 +148,21 @@ public final class KeystrokesWidget extends HudWidget {
 
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
+        if (panel()) {
+            HudKit.surface(ctx, this, 0, 0, width(preview), height(preview), HudKit.CARD_R + 2, alpha);
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().translate(PAD, PAD);
+            ctx.getMatrices().scale(SMALL, SMALL);
+            float unit = HudKit.measureIn(HudManager.unit() * drawScale() * SMALL);
+            keys(ctx, alpha);
+            HudKit.measureIn(unit);
+            ctx.getMatrices().popMatrix();
+        } else {
+            keys(ctx, alpha);
+        }
+    }
+
+    private void keys(DrawContext ctx, float alpha) {
         var o = mc.options;
         float step = KEY + GAP;
         key(ctx, step, 0, KEY, KEY, keyName(o.forwardKey, "W"), null, 0, o.forwardKey.isPressed(), alpha);

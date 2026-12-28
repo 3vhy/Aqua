@@ -21,15 +21,15 @@ import java.util.List;
  * surface, text with equal-width digits and the element's optional shadow, and {@link Row}, a line
  * of icons, values and units laid out left to right ({@code 60 FPS}).
  *
- * <p>One set of sizes for every element, so a column of them lines up: capsules are 30 tall with 16
+ * <p>One set of sizes for every element, so a column of them lines up: capsules are 32 tall with 16
  * high values and 13 high units, cards have a 14 radius and 14 padding, neighbours sit 8 apart.
  */
 public final class HudKit {
     private HudKit() {}
 
-    public static final float PILL_H = 30f;
-    public static final float PILL_R = 11f;
-    public static final float PAD = 11f;
+    public static final float PILL_H = 32f;
+    public static final float PILL_R = 16f;
+    public static final float PAD = 13f;
     public static final float VALUE = 16f;
     public static final float UNIT = 12.5f;
     public static final float ICON = 16f;
@@ -173,7 +173,9 @@ public final class HudKit {
     /** A rounded square with an icon on it, in {@code tone}: the leading tile of cards. */
     public static void tile(DrawContext ctx, Icon icon, float x, float y, float size, int tone, float alpha) {
         float r = size * 0.3f;
-        Paint.gradientV(ctx, x, y, size, size, r, Colors.withAlpha(Colors.lerp(tone, WHITE, 0.18f), alpha), Colors.withAlpha(tone, alpha));
+        boolean own = tone == Tokens.accent() || tone == Colors.lerp(Tokens.accent(), 0xFFFFFFFF, 0.22f);
+        Paint.gradientV(ctx, x, y, size, size, r, Colors.withAlpha(own ? Tokens.gradientEnd() : Colors.lerp(tone, WHITE, 0.18f), alpha),
+                Colors.withAlpha(own ? Tokens.gradientStart() : tone, alpha));
         Paint.borderV(ctx, x, y, size, size, r, 1f, Colors.withAlpha(WHITE, 0.35f * alpha), Colors.withAlpha(WHITE, 0.05f * alpha));
         float l = 0.2126f * Colors.r(tone) + 0.7152f * Colors.g(tone) + 0.0722f * Colors.b(tone);
         float s = size * 0.56f;
@@ -239,6 +241,16 @@ public final class HudKit {
         }
     }
 
+    /** A thin bar in the accent's gradient, from its deep end to its bright one, on a faint track. */
+    public static void meter(DrawContext ctx, @Nullable HudWidget w, float x, float y, float width, float h, float frac, float alpha) {
+        Paint.fill(ctx, x, y, width, h, h / 2f, Colors.withAlpha(WHITE, 0.13f * alpha));
+        if (frac > 0.001f) {
+            boolean plain = w != null && !w.accented();
+            Paint.gradientH(ctx, x, y, Math.max(h, width * Math.min(1f, frac)), h, h / 2f,
+                    Colors.withAlpha(plain ? 0xFFB9BDC9 : Tokens.gradientStart(), alpha), Colors.withAlpha(plain ? WHITE : Tokens.gradientEnd(), alpha));
+        }
+    }
+
     // ------------------------------------------------------------------ capsule rows
 
     /** Starts a capsule row for {@code owner} (its accent and shadow apply). */
@@ -252,7 +264,7 @@ public final class HudKit {
      * width), the graph moves to the right edge, so stacked capsules can share one width.
      */
     public static final class Row {
-        private enum Kind { ICON, LOGO, VALUE, UNIT, MUTED, DOT, GRAPH, ACCENT, WORDMARK, SPACE }
+        private enum Kind { ICON, LOGO, VALUE, UNIT, MUTED, DOT, GRAPH, METER, ACCENT, WORDMARK, SPACE }
 
         private record Part(Kind kind, String text, Icon icon, Identifier tex, float[] data, int color) {}
 
@@ -290,7 +302,7 @@ public final class HudKit {
         void done(String caption) {
             this.caption = caption;
             if (size == RowWidget.Size.COMPACT) {
-                parts.removeIf(p -> p.kind == Kind.GRAPH);
+                parts.removeIf(p -> p.kind == Kind.GRAPH || p.kind == Kind.METER);
             }
         }
 
@@ -366,6 +378,11 @@ public final class HudKit {
             return part(Kind.GRAPH, null, null, null, values, 0);
         }
 
+        /** A short bar in the accent's gradient, 0..1 full. */
+        public Row meter(float frac) {
+            return part(Kind.METER, null, null, null, new float[]{frac}, 0);
+        }
+
         public float height() {
             return expanded() ? EXPANDED_H : height;
         }
@@ -417,7 +434,7 @@ public final class HudKit {
             if (a.kind == Kind.DOT || b.kind == Kind.DOT) {
                 return 7f * k;
             }
-            if (b.kind == Kind.GRAPH) {
+            if (b.kind == Kind.GRAPH || b.kind == Kind.METER) {
                 return 11f * k;
             }
             return a.kind == Kind.LOGO || b.kind == Kind.WORDMARK ? 9f * k : GAP * k;
@@ -433,6 +450,7 @@ public final class HudKit {
                 case MUTED -> HudKit.width(p.text, VALUE * k, Weight.MEDIUM);
                 case WORDMARK -> HudKit.width(p.text, 14.5f * k, Weight.BOLD, 4f * k);
                 case GRAPH -> p.data.length * 3f * k - 1f * k;
+                case METER -> 42f * k;
                 case DOT -> 3f * k;
                 case SPACE -> p.data[0] * k;
             };
@@ -498,6 +516,10 @@ public final class HudKit {
                         cx = Math.max(cx, right - partWidth(p));
                         HudKit.graph(ctx, owner, p.data, cx, cy + 6.5f * k, partWidth(p), 13f * k, alpha);
                     }
+                    case METER -> {
+                        cx = Math.max(cx, right - partWidth(p));
+                        HudKit.meter(ctx, owner, cx, cy - 1.75f * k, partWidth(p), 3.5f * k, p.data[0], alpha);
+                    }
                     case SPACE -> {
                     }
                 }
@@ -517,13 +539,15 @@ public final class HudKit {
         if (v.length == 0) {
             return;
         }
-        int end = owner != null ? owner.accentColor() : Tokens.accent();
+        boolean plain = owner != null && !owner.accented();
+        int from = plain ? Tokens.textPrimary() : Tokens.gradientStart();
+        int end = plain ? Tokens.textPrimary() : Tokens.gradientEnd();
         float step = (w + w / (v.length * 3f - 1f)) / v.length;
         float bw = step * 2f / 3f;
         for (int i = 0; i < v.length; i++) {
             float t = v.length > 1 ? i / (float) (v.length - 1) : 1f;
             float bh = Math.max(bw, h * Math.max(0f, Math.min(1f, v[i])));
-            Paint.fill(ctx, x + i * step, base - bh, bw, bh, bw / 2f, Colors.withAlpha(end, alpha * (0.35f + 0.6f * t)));
+            Paint.fill(ctx, x + i * step, base - bh, bw, bh, bw / 2f, Colors.withAlpha(Colors.lerp(from, end, t), alpha * (0.5f + 0.5f * t)));
         }
     }
 }

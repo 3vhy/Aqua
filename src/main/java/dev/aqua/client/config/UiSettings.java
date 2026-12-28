@@ -97,7 +97,7 @@ public final class UiSettings {
     public final NumberSetting effectIntensity = add(new NumberSetting("effect_intensity", "Cosmetic intensity", 1.0, 0.0, 1.5, 0.05)
             .unit("x").describe("Master scale for cosmetic particle counts, glow and animation strength"));
     public final BoolSetting colorSync = add(new BoolSetting("color_sync", "Colour Sync", false)
-            .describe("Every module colour follows the theme accent, so one colour wheel changes them all (R7)"));
+            .describe("Every module colour follows the theme accent, so one colour wheel changes them all"));
     public final BoolSetting sounds = add(new BoolSetting("sounds", "Interface sounds", true));
     /** Starred modules (comma-separated ids), shown under Starred in the menu. Hidden from the Settings page. */
     public final dev.aqua.client.setting.StringSetting starred = add(new dev.aqua.client.setting.StringSetting("starred", "Starred", "", 4000)

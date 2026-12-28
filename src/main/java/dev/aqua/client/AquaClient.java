@@ -125,6 +125,7 @@ public final class AquaClient implements ClientModInitializer {
         });
         Hooks.registerWorldRendering();
         Hooks.registerDisconnectScreen();
+        dev.aqua.client.hud.editor.ChatEditor.register();
         net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES).registerReloadListener(
                 new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener() {
                     @Override

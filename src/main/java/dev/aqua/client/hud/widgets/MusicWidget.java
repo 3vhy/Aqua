@@ -26,7 +26,7 @@ import java.util.List;
 /** Now playing: album art, track, artist and progress, with synced lyrics if you like (uses Music). */
 public final class MusicWidget extends HudWidget {
     public enum Style implements EnumSetting.Displayable {
-        ISLAND("Island and lyric line"), CARD("Card"), COMPACT("Compact");
+        CARD("Card with controls"), ISLAND("Island and lyric line"), COMPACT("Compact");
         final String l;
 
         Style(String l) {
@@ -38,8 +38,8 @@ public final class MusicWidget extends HudWidget {
         }
     }
 
-    private final EnumSetting<Style> style = add(new EnumSetting<>("look", "Style", Style.ISLAND)
-            .describe("Island: a small card with the controls and the lyric line under it, as in the reference"));
+    private final EnumSetting<Style> style = add(new EnumSetting<>("card", "Style", Style.CARD)
+            .describe("Card: cover, progress and controls you can click while the chat is open. Island: smaller, with the lyric line under it"));
     private final BoolSetting nextLine = add(new BoolSetting("next_line", "Show next lyric", true)
             .describe("The coming lyric, smaller and dimmer, under the lyric line").visibleWhen(() -> style.is(Style.ISLAND)));
     private final Anim islandChange = new Anim(1f, 300f);
@@ -51,12 +51,13 @@ public final class MusicWidget extends HudWidget {
     private final Anim lyricScroll = new Anim(0f, 260f);
     private int lastLyric = -2;
 
-    private static final float W = 270;
-    private static final float ART = 48;
-    private static final float PAD = 10;
+    private static final float W = 266;
+    private static final float CARD_H = 112;
+    private static final float ART = 54;
+    private static final float PAD = 12;
 
     public MusicWidget() {
-        super("music_card", "Now Playing", "The song that's playing, with its progress.", Icon.NOTE, true, Anchor.TOP_CENTER, 0, 74,
+        super("music_card", "Now Playing", "The song that's playing, with its progress.", Icon.NOTE, true, Anchor.MIDDLE_RIGHT, -10, 0,
                 "music", "song", "lyrics", "now playing", "spotify", "music card");
         hide(align);
     }
@@ -99,7 +100,7 @@ public final class MusicWidget extends HudWidget {
             return 44;
         }
         Track t = MusicPlayer.get().current();
-        return PAD * 2 + ART + 22 + (showLyrics(t, preview) ? 56 : 0);
+        return CARD_H + (showLyrics(t, preview) ? 56 : 0);
     }
 
     private void art(DrawContext ctx, float x, float y, float s, float alpha) {
@@ -149,6 +150,106 @@ public final class MusicWidget extends HudWidget {
         long dur = t != null ? t.durationMs() : 0;
         float frac = dur > 0 ? Math.min(1f, mp.positionMs() / (float) dur) : (preview ? 0.3f : 0f);
         HudKit.bar(ctx, 45, 38, w - 55, 2f, frac, accentColor(), alpha);
+    }
+
+    // ------------------------------------------------------------------ the card's controls
+
+    private enum Control {
+        SHUFFLE(38), PREVIOUS(67), PLAY(97), NEXT(128), REPEAT(158), VOLUME(214);
+        final float x;
+
+        Control(float x) {
+            this.x = x;
+        }
+    }
+
+    private static final float CONTROLS_Y = 90;
+
+    private static dev.aqua.client.music.MusicModule module() {
+        return Aqua.modules().get(dev.aqua.client.music.MusicModule.class);
+    }
+
+    private void controls(DrawContext ctx, MusicPlayer mp, boolean preview, float alpha) {
+        dev.aqua.client.music.MusicModule m = module();
+        Control over = Float.isNaN(overX) ? null : controlAt(overX, overY);
+        for (Control c : Control.values()) {
+            boolean lit = c == Control.SHUFFLE && m != null && m.shuffle() || c == Control.REPEAT && m != null && !m.repeatSetting().is(dev.aqua.client.music.MusicModule.Repeat.OFF);
+            int col = Colors.withAlpha(lit ? accentColor() : over == c ? 0xFFFFFFFF : Colors.lerp(HudKit.muted(), 0xFFFFFFFF, 0.3f), alpha);
+            switch (c) {
+                case PLAY -> {
+                    float r = over == c ? 13.5f : 12.5f;
+                    if (accented()) {
+                        Paint.glow(ctx, c.x - r + 2, CONTROLS_Y - r + 2, r * 2 - 4, r * 2 - 4, r, 7, Colors.withAlpha(Tokens.accent(), 0.45f * alpha));
+                        Paint.gradientV(ctx, c.x - r, CONTROLS_Y - r, r * 2, r * 2, r, Colors.withAlpha(Tokens.gradientEnd(), alpha), Colors.withAlpha(Tokens.gradientStart(), alpha));
+                    } else {
+                        Paint.circle(ctx, c.x, CONTROLS_Y, r, Colors.withAlpha(0xFFFFFFFF, 0.2f * alpha));
+                    }
+                    R2D.icon(ctx, mp.isPlaying() ? Icon.PAUSE : Icon.PLAY, c.x - 6, CONTROLS_Y - 6, 12, Colors.withAlpha(0xFFFFFFFF, alpha));
+                }
+                case VOLUME -> {
+                    R2D.icon(ctx, Icon.VOLUME, c.x - 34, CONTROLS_Y - 6.5f, 13, col);
+                    HudKit.meter(ctx, this, c.x - 16, CONTROLS_Y - 1.5f, VOLUME_W, 3f, m != null ? (float) m.volumeSetting().normalized() : 0.8f, alpha);
+                }
+                default -> {
+                    Icon i = c == Control.SHUFFLE ? Icon.SHUFFLE : c == Control.PREVIOUS ? Icon.PREV : c == Control.NEXT ? Icon.NEXT : Icon.REPEAT;
+                    R2D.icon(ctx, i, c.x - 6.5f, CONTROLS_Y - 6.5f, 13, col);
+                    if (lit) {
+                        Paint.circle(ctx, c.x, CONTROLS_Y + 10, 1.3f, col);
+                    }
+                }
+            }
+        }
+    }
+
+    private static final float VOLUME_W = W - PAD - 198;
+
+    @org.jetbrains.annotations.Nullable
+    private Control controlAt(float x, float y) {
+        if (!style.is(Style.CARD) || Math.abs(y - CONTROLS_Y) > 14) {
+            return null;
+        }
+        for (Control c : Control.values()) {
+            if (c == Control.VOLUME ? x > c.x - 38 && x < W - PAD + 4 : Math.abs(x - c.x) < 14) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public String actionAt(float x, float y) {
+        Control c = controlAt(x, y);
+        return c == null ? null : switch (c) {
+            case SHUFFLE -> "Shuffle";
+            case PREVIOUS -> "Previous song";
+            case PLAY -> MusicPlayer.get().isPlaying() ? "Pause" : "Play";
+            case NEXT -> "Next song";
+            case REPEAT -> module() != null ? dev.aqua.client.setting.EnumSetting.display(module().repeatSetting().get()) : "Repeat";
+            case VOLUME -> "Volume";
+        };
+    }
+
+    @Override
+    public void act(float x, float y) {
+        dev.aqua.client.music.MusicModule m = module();
+        Control c = controlAt(x, y);
+        if (m == null || c == null) {
+            return;
+        }
+        MusicPlayer mp = MusicPlayer.get();
+        switch (c) {
+            case SHUFFLE -> m.shuffleSetting().set(!m.shuffle());
+            case PREVIOUS -> mp.previous();
+            case PLAY -> {
+                if (!m.isEnabled()) {
+                    m.setEnabled(true, true);
+                }
+                mp.togglePause();
+            }
+            case NEXT -> mp.next();
+            case REPEAT -> m.repeatSetting().cycle(1);
+            case VOLUME -> m.volumeSetting().setNormalized(Math.max(0, Math.min(1, (x - c.x + 16) / VOLUME_W)));
+        }
     }
 
     // ------------------------------------------------------------------ island (reference 0:28-0:39)
@@ -256,23 +357,24 @@ public final class MusicWidget extends HudWidget {
         MusicPlayer mp = MusicPlayer.get();
         Track t = mp.current();
         float h = height(preview);
-        HudKit.surface(ctx, this, 0, 0, W, h, 12, alpha);
+        HudKit.surface(ctx, this, 0, 0, W, h, 15, alpha);
         art(ctx, PAD, PAD, ART, alpha);
         String[] tt = titles(t, preview);
-        float tx = PAD + ART + 12;
-        HudKit.text(ctx, this, AquaFont.ellipsize(tt[0], W - tx - 34, 14f, Weight.SEMIBOLD), tx, PAD + 15, 14f, Weight.SEMIBOLD,
+        float tx = PAD + ART + 13;
+        HudKit.text(ctx, this, AquaFont.ellipsize(tt[0], W - tx - 38, 14f, Weight.SEMIBOLD), tx, PAD + 10, 14f, Weight.SEMIBOLD,
                 Colors.withAlpha(Tokens.textPrimary(), alpha));
-        HudKit.text(ctx, this, AquaFont.ellipsize(tt[1], W - tx - 14, 11.5f, Weight.MEDIUM), tx, PAD + 34, 11.5f, Weight.MEDIUM,
-                Colors.withAlpha(Tokens.textSecondary(), alpha));
-        equaliser(ctx, W - PAD, PAD + 20, alpha);
+        HudKit.text(ctx, this, AquaFont.ellipsize(tt[1], W - tx - 38, 11.5f, Weight.MEDIUM), tx, PAD + 27, 11.5f, Weight.MEDIUM,
+                Colors.withAlpha(HudKit.muted(), alpha));
+        equaliser(ctx, W - PAD, PAD + 16, alpha);
         long pos = t == null ? (preview ? 61000 : 0) : mp.positionMs();
         long dur = t == null ? (preview ? 215000 : 0) : t.durationMs();
         float frac = dur > 0 ? Math.min(1f, pos / (float) dur) : 0f;
-        float by = PAD + ART + 13;
-        int muted = Colors.withAlpha(Tokens.textSecondary(), alpha);
-        HudKit.text(ctx, this, Session.format(pos), PAD, by, 10.5f, Weight.MEDIUM, muted);
-        HudKit.textRight(ctx, this, dur > 0 ? Session.format(dur) : "N/A", W - PAD, by, 10.5f, Weight.MEDIUM, muted);
-        HudKit.bar(ctx, PAD + 38, by - 1.25f, W - PAD * 2 - 76, 2.5f, frac, accentColor(), alpha);
+        float by = PAD + 46;
+        int muted = Colors.withAlpha(HudKit.muted(), 0.8f * alpha);
+        HudKit.text(ctx, this, Session.format(pos), tx, by, 9.5f, Weight.MEDIUM, muted);
+        HudKit.textRight(ctx, this, dur > 0 ? Session.format(dur) : "Live", W - PAD, by, 9.5f, Weight.MEDIUM, muted);
+        HudKit.meter(ctx, this, tx + 27, by - 1.5f, W - PAD - 27 - tx - 27, 3f, frac, alpha);
+        controls(ctx, mp, preview, alpha);
 
         if (showLyrics(t, preview)) {
             List<LyricLine> lines = t != null ? mp.lyricsFor(t) : List.of(new LyricLine(0, "First sample lyric line"),
@@ -283,7 +385,7 @@ public final class MusicWidget extends HudWidget {
                 lastLyric = idx;
             }
             float sc = lyricScroll.get();
-            float top = PAD + ART + 26;
+            float top = CARD_H;
             R2D.pushClip(ctx, 6, top, W - 12, 52);
             for (int k = -2; k <= 2; k++) {
                 int li = idx + k;

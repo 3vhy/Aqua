@@ -14,7 +14,7 @@ public final class ClockWidget extends RowWidget {
             .describe("How long you've played, beside the time (also its own element: Session Timer)"));
 
     public ClockWidget() {
-        super("clock", "Clock", "Local time.", Icon.CLOCK, false, Anchor.TOP_LEFT, 10, 182, "time", "playtime");
+        super("clock", "Clock", "Local time.", Icon.CLOCK, true, Anchor.TOP_LEFT, 10, 182, "time", "playtime");
     }
 
     @Override

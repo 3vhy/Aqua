@@ -12,8 +12,9 @@ import java.util.List;
 
 /** Ready-made HUDs: which elements are on, their size and where they stand. Colours and glass stay as they are. */
 public enum HudPreset {
-    CLEAN("Clean", "Wordmark, FPS, coordinates, compass and music", Icon.SPARKLE, RowWidget.Size.STANDARD,
-            "watermark", "performance", "position", "effects", "compass", "music_card", "notifications", "scoreboard", "target_hud", "held_item"),
+    CLEAN("Clean", "Everything at a glance, as Aqua comes", Icon.SPARKLE, RowWidget.Size.STANDARD,
+            "watermark", "performance", "position", "clock", "memory", "effects", "compass", "module_list", "music_card", "notifications", "scoreboard",
+            "target_hud", "held_item"),
     PVP("PvP", "Keys, clicks, ping, armour and your supplies", Icon.SWORD, RowWidget.Size.STANDARD,
             "performance", "network", "cps", "effects", "armor", "keystrokes", "item_counter", "target_hud", "notifications", "scoreboard"),
     STREAMER("Streamer", "Big and tidy; no coordinates or server address", Icon.MONITOR, RowWidget.Size.EXPANDED,
@@ -52,7 +53,7 @@ public enum HudPreset {
             }
         }
         if (Aqua.modules().byId("effects") instanceof EffectsWidget e) {
-            e.style.set(this == MINIMAL ? EffectsWidget.Style.COMPACT : EffectsWidget.Style.CAPSULES);
+            e.style.set(this == MINIMAL ? EffectsWidget.Style.COMPACT : EffectsWidget.Style.PANEL);
         }
         Module armor = Aqua.modules().byId("armor");
         if (this == PVP && armor instanceof HudWidget a) {

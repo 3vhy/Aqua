@@ -926,8 +926,8 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(off.isEmpty(), "Default HUD stays on screen at 1600x900" + (off.isEmpty() ? "" : " (" + off + ")"));
         boolean dockHotbar = context.computeOnClient(mc -> {
             var hb = Aqua.modules().get(dev.aqua.client.hud.hotbar.CustomHotbar.class);
-            return hb.isEnabled() && hb.style.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Style.DOCK && hb.drawsBars()
-                    && hb.highlight.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Highlight.GLASS;
+            return hb.isEnabled() && hb.style.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Style.SLOTS && hb.drawsBars()
+                    && hb.highlight.get() == dev.aqua.client.hud.hotbar.CustomHotbar.Highlight.BOX;
         });
         check(dockHotbar, "The custom hotbar is on by default: the glass dock with glass bars and the lens highlight");
 

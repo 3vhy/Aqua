@@ -58,7 +58,7 @@ public final class PositionWidget extends HudWidget {
     private final BoolSetting biome = add(new BoolSetting("biome", "Biome", false));
     private final BoolSetting speed = add(new BoolSetting("speed", "Speed (blocks/s)", false));
 
-    private static final float ROW = 23f;
+    private static final float ROW = 21.5f;
     private static final float PAD = 13f;
     /** Where the values start, past the axis letters and the compass. */
     private static final float TEXT = 23f;
@@ -175,7 +175,7 @@ public final class PositionWidget extends HudWidget {
         for (String[] e : extras()) {
             need = Math.max(need, PAD + HudKit.width(e[0], HudKit.SMALL, Weight.MEDIUM) + 10 + HudKit.width(e[1], HudKit.BODY, Weight.MEDIUM) + PAD);
         }
-        return Math.max(128, need);
+        return Math.max(122, need);
     }
 
     private float cardHeight() {
@@ -226,7 +226,7 @@ public final class PositionWidget extends HudWidget {
             Direction d = direction();
             HudKit.icon(ctx, this, Icon.COMPASS, PAD, y - 8f, 16, acc);
             float x = PAD + TEXT;
-            x += HudKit.text(ctx, this, HudData.facingName(d), x, y, SIZE, Weight.MEDIUM, text);
+            x += HudKit.text(ctx, this, HudData.facingName(d), x, y, SIZE, Weight.MEDIUM, Colors.withAlpha(HudKit.muted(), alpha));
             HudKit.text(ctx, this, HudData.facingAxis(d), x + 8, y, SIZE, Weight.MEDIUM, Colors.withAlpha(HudKit.muted(), alpha));
             y += ROW / 2f;
         }

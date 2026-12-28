@@ -31,8 +31,11 @@ public final class HudManager {
 
     public final BoolSetting keepApart = add(new BoolSetting("keep_apart", "Keep elements apart", true)
             .describe("Elements that would overlap move aside, also for boss bars"));
-    public final BoolSetting evenColumns = add(new BoolSetting("even_columns", "Even columns", true)
+    public final BoolSetting evenColumns = add(new BoolSetting("same_width", "Even columns", false)
             .describe("Elements stacked under one another share one width"));
+
+    public final BoolSetting editInChat = add(new BoolSetting("edit_in_chat", "Move elements from the chat", true)
+            .describe("Open the chat, then drag an element, scroll over it to resize it or right-click it for its settings"));
 
     private <S extends Setting<?>> S add(S s) {
         settings.add(s);

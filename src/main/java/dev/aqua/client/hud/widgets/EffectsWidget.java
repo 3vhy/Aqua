@@ -25,12 +25,13 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.registry.entry.RegistryEntry;
 
 /**
- * Your own status effects. Capsules: icon, name with its level and the time left, with a thin line
+ * Your own status effects. One card: every effect on one glass, with a thin line of the time under each.
+ * Capsules: icon, name with its level and the time left, with a thin line
  * of the time under them. Compact: icon and time. Rings: round glass tiles whose rim runs out.
  */
 public final class EffectsWidget extends HudWidget {
     public enum Style implements EnumSetting.Displayable {
-        CAPSULES("Capsules"), COMPACT("Compact"), RINGS("Rings");
+        PANEL("One card"), CAPSULES("Capsules"), COMPACT("Compact"), RINGS("Rings");
         final String l;
 
         Style(String l) {
@@ -42,10 +43,10 @@ public final class EffectsWidget extends HudWidget {
         }
     }
 
-    public final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.CAPSULES));
+    public final EnumSetting<Style> style = add(new EnumSetting<>("look", "Style", Style.PANEL));
     public final BoolSetting hideVanilla = add(new BoolSetting("hide_vanilla", "Hide vanilla effect icons", true));
     private final BoolSetting blinkEnding = add(new BoolSetting("blink", "Pulse when ending", true));
-    private final BoolSetting tint = add(new BoolSetting("tint", "Effect colours", true).describe("The time line and ring in each effect's own colour"));
+    private final BoolSetting tint = add(new BoolSetting("effect_colours", "Effect colours", false).describe("The time line and ring in each effect's own colour"));
 
     private static final float H = 34f;
     private static final float ICON = 22f;
@@ -58,7 +59,7 @@ public final class EffectsWidget extends HudWidget {
     private final Map<RegistryEntry<StatusEffect>, Integer> full = new HashMap<>();
 
     public EffectsWidget() {
-        super("effects", "Potion Effects", "Your status effects and the time left.", Icon.FLASK, true, Anchor.TOP_LEFT, 10, 190,
+        super("effects", "Potion Effects", "Your status effects and the time left.", Icon.FLASK, true, Anchor.TOP_RIGHT, -10, 84,
                 "potions", "potion effects", "status", "effects", "potion timers", "rings");
     }
 
@@ -99,7 +100,39 @@ public final class EffectsWidget extends HudWidget {
     }
 
     private static String time(StatusEffectInstance e) {
-        return TextUtil.duration(e.isInfinite() ? -1 : e.getDuration());
+        String s = TextUtil.duration(e.isInfinite() ? -1 : e.getDuration());
+        return s.startsWith("0") ? s.substring(1) : s;
+    }
+
+    private static final float ROW = 32f;
+
+    private boolean panel() {
+        return style.is(Style.PANEL);
+    }
+
+    private void drawPanel(DrawContext ctx, float w, float alpha) {
+        HudKit.surface(ctx, this, 0, 0, w, 10 + ROW * list.size(), HudKit.CARD_R, alpha);
+        for (int i = 0; i < list.size(); i++) {
+            StatusEffectInstance e = list.get(i);
+            float a = alpha * fade(e);
+            float cy = 5 + i * ROW + ROW / 2f - 2;
+            icon(ctx, e, 12, cy - 9, 18, a);
+            HudKit.text(ctx, this, label(e), 40, cy, HudKit.BODY, Weight.MEDIUM, Colors.withAlpha(Tokens.textPrimary(), a));
+            HudKit.textRight(ctx, this, time(e), w - 12, cy, HudKit.BODY, Weight.MEDIUM, Colors.withAlpha(HudKit.muted(), a));
+            if (tint.on()) {
+                HudKit.bar(ctx, 40, cy + 12, w - 52, 2f, left(e), tone(e), a);
+            } else {
+                HudKit.meter(ctx, this, 40, cy + 12, w - 52, 2f, left(e), a);
+            }
+        }
+    }
+
+    private float fade(StatusEffectInstance e) {
+        return blinkEnding.on() && !e.isInfinite() && e.getDuration() < 200 ? 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 250.0)) : 1f;
+    }
+
+    private int tone(StatusEffectInstance e) {
+        return tint.on() ? Colors.lerp(e.getEffectType().value().getColor() | 0xFF000000, 0xFFFFFFFF, 0.25f) : accentColor();
     }
 
     private float rowWidth(StatusEffectInstance e) {
@@ -124,7 +157,7 @@ public final class EffectsWidget extends HudWidget {
             int n = Math.max(1, list.size());
             return n * RING + (n - 1) * (GAP + 2);
         }
-        float w = 60;
+        float w = panel() ? 176 : 60;
         for (StatusEffectInstance e : list) {
             w = Math.max(w, rowWidth(e));
         }
@@ -137,6 +170,9 @@ public final class EffectsWidget extends HudWidget {
             return RING + 18;
         }
         int n = Math.max(1, list.size());
+        if (panel()) {
+            return 10 + ROW * n;
+        }
         return n * H + (n - 1) * GAP;
     }
 
@@ -152,13 +188,14 @@ public final class EffectsWidget extends HudWidget {
     @Override
     public void draw(DrawContext ctx, boolean preview, float alpha) {
         float w = width(preview);
+        if (panel()) {
+            drawPanel(ctx, w, alpha);
+            return;
+        }
         for (int i = 0; i < list.size(); i++) {
             StatusEffectInstance e = list.get(i);
-            float a = alpha;
-            if (blinkEnding.on() && !e.isInfinite() && e.getDuration() < 200) {
-                a *= 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 250.0));
-            }
-            int tone = tint.on() ? Colors.lerp(e.getEffectType().value().getColor() | 0xFF000000, 0xFFFFFFFF, 0.25f) : accentColor();
+            float a = alpha * fade(e);
+            int tone = tone(e);
             if (style.is(Style.RINGS)) {
                 float x = i * (RING + GAP + 2);
                 float c = x + RING / 2f;

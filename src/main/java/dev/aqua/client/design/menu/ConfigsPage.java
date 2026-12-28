@@ -12,6 +12,7 @@ import dev.aqua.client.gui.UiSounds;
 import dev.aqua.client.module.Module;
 import dev.aqua.client.render.Colors;
 import dev.aqua.client.render.Icon;
+import dev.aqua.client.render.R2D;
 import dev.aqua.client.social.ui.Picture;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -244,7 +245,8 @@ final class ConfigsPage implements Page {
         }
         // The picture sinks into the glass below it.
         Paint.gradientV(ctx, x, y + ph * 0.42f, w, ph * 0.58f + r, 0, Colors.withAlpha(ground, 0f), Colors.withAlpha(ground, 0.97f * a));
-        Paint.fill(ctx, x + 1, y + ph + r - 0.5f, w - 2, h - ph - r - 0.5f, 0, Colors.withAlpha(ground, 0.97f * a));
+        R2D.roundGradientVCorners(ctx, x, y + ph + r, w, h - ph - r, r, R2D.BOTTOM, Colors.withAlpha(ground, 0.97f * a), Colors.withAlpha(ground, 0.97f * a));
+        Paint.borderV(ctx, x, y, w, h, r, 1f, Colors.withAlpha(0xFFFFFFFF, (0.20f + 0.14f * hov) * a), Colors.withAlpha(on > 0.5f ? Tokens.accent() : 0xFFFFFFFF, (0.07f + 0.4f * on) * a));
         float ty = y + h - 49;
         float room = w - 32 - (inUse ? 92 : 78);
         Type.CARD_TITLE.draw(ctx, Type.CARD_TITLE.fit(name, room), x + 16, ty, Colors.withAlpha(Tokens.textPrimary(), a));

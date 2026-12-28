@@ -53,6 +53,7 @@ public final class CustomHotbar extends Module {
     }
 
     public enum Style implements EnumSetting.Displayable {
+        SLOTS("Glass slots", new Look(20.5f, 2f, 2f, 7f, 4.5f, true, 18.2f)),
         DOCK("Glass dock", new Look(20f, 3f, 2.5f, 8.5f, 6f, true, 0f)),
         PILL("Pill", new Look(20f, 5f, 2.5f, 12.5f, 10f, true, 0f)),
         TILES("Tiles", new Look(22f, 0f, 0f, 6f, 6f, false, 20f)),
@@ -121,15 +122,15 @@ public final class CustomHotbar extends Module {
     private static final float CENTRE = 13f;
     private static final float CHIP_H = 13f;
 
-    public final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.DOCK));
+    public final EnumSetting<Style> style = add(new EnumSetting<>("look", "Style", Style.SLOTS));
     public final NumberSetting scale = add(new NumberSetting("scale", "Scale", 1.0, 0.75, 1.5, 0.05).unit("x"));
     public final NumberSetting spacing = add(new NumberSetting("spacing", "Spacing", 20, 16, 26, 1)
             .describe("Distance between slots; 20 is the style's own"));
     public final NumberSetting glass = add(new NumberSetting("glass", "Glass strength", 0.5, 0.0, 1.0, 0.05)
             .describe("From clear glass to dark glass"));
-    public final EnumSetting<Highlight> highlight = add(new EnumSetting<>("highlight", "Selected slot", Highlight.GLASS));
+    public final EnumSetting<Highlight> highlight = add(new EnumSetting<>("selected", "Selected slot", Highlight.BOX));
     public final NumberSetting magnify = add(new NumberSetting("magnify", "Magnify", 0.2, 0.0, 0.5, 0.05)
-            .describe("How much the selected item grows, like an icon in a dock"));
+            .describe("How much the selected item grows, like an icon in a dock").visibleWhen(() -> !style().is(Style.SLOTS)));
     public final NumberSetting slideMs = add(new NumberSetting("slide_ms", "Slide time", 70, 0, 200, 10).unit("ms")
             .describe("How long the highlight takes to reach a new slot; 0 jumps straight there"));
     public final EnumSetting<Bars> bars = add(new EnumSetting<>("bars", "Health and hunger", Bars.GLASS)
@@ -149,6 +150,10 @@ public final class CustomHotbar extends Module {
     public final NumberSetting offsetX = add(new NumberSetting("offset_x", "Move sideways", 0, -400, 400, 1)
             .describe("Or drag the hotbar in the HUD editor"));
     public final NumberSetting offsetY = add(new NumberSetting("offset_y", "Move up", 0, 0, 200, 1));
+
+    private EnumSetting<Style> style() {
+        return style;
+    }
 
     /** The highlight's slide: critically damped, so it lands on the slot without bouncing past it. */
     private final Spring slide = new Spring(4f, slideMotion(70));
@@ -243,7 +248,8 @@ public final class CustomHotbar extends Module {
     }
 
     private float magnifyBy() {
-        return magnify.f();
+        // The even slots stay even.
+        return style.is(Style.SLOTS) ? 0f : magnify.f();
     }
 
     /** Extra row width that makes room for the magnified item and its neighbours. */
@@ -421,6 +427,10 @@ public final class CustomHotbar extends Module {
         float strength = glass.f();
         if (l.bar) {
             HudKit.glass(ctx, x, y, w, h, l.radius * k, 1f, strength, 0.5f * k);
+            for (int i = 0; i < 9 && l.tile > 0; i++) {
+                float t = tile(l) * k;
+                Paint.fill(ctx, slotX[i] - t / 2f, cy - t / 2f, t, t, l.slotRadius * k, 0x21FFFFFF);
+            }
         } else if (l.tile > 0) {
             for (int i = 0; i < 9; i++) {
                 float t = tile(l) * k * (1f + (slotScale[i] - 1f) * 0.6f);
@@ -520,11 +530,11 @@ public final class CustomHotbar extends Module {
         float hx = highlightX();
         float grow = 1f + magnifyBy() * 0.6f;
         float w = (l.tile > 0 ? tile(l) : pitch()) * k * grow;
-        float h = Math.min(w, l.bar ? (height() - 2.2f) * k : w);
+        float h = Math.min(w, l.bar && l.tile == 0 ? (height() - 2.2f) * k : w);
         if (l.bar) {
             w = Math.max(w, h);
         }
-        float r = Math.min(h / 2f, (l.bar ? l.radius - 1.1f : l.slotRadius * grow) * k);
+        float r = Math.min(h / 2f, (l.bar && l.tile == 0 ? l.radius - 1.1f : l.slotRadius * grow) * k);
         float x = hx - w / 2f;
         float y = cy - h / 2f;
         int acc = Tokens.accent();
@@ -540,7 +550,8 @@ public final class CustomHotbar extends Module {
                 Paint.border(ctx, x, y, w, h, r, 1.1f * k, 0xF2FFFFFF);
             }
             case BOX -> {
-                Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Colors.lerp(acc, 0xFFFFFFFF, 0.2f), 0.75f), Colors.withAlpha(acc, 0.6f));
+                Paint.glow(ctx, x + k, y + k, w - 2 * k, h - 2 * k, r, 5 * k, Colors.withAlpha(acc, 0.45f));
+                Paint.gradientV(ctx, x, y, w, h, r, Colors.withAlpha(Tokens.gradientEnd(), 0.72f), Colors.withAlpha(Tokens.gradientStart(), 0.62f));
                 Paint.borderV(ctx, x, y, w, h, r, 0.6f * k, 0x99FFFFFF, 0x26FFFFFF);
             }
             case UNDERLINE -> {

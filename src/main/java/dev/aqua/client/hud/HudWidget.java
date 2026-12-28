@@ -192,6 +192,31 @@ public abstract class HudWidget extends Module {
         return accent.on() ? Colors.lerp(Tokens.accent(), 0xFFFFFFFF, 0.22f) : Tokens.textPrimary();
     }
 
+    /** Whether the element uses the accent colour. */
+    public boolean accented() {
+        return accent.on();
+    }
+
+    // ------------------------------------------------------------------ while the chat is open
+
+    /** Where the mouse is over the element while it can be edited, in its own units (NaN = elsewhere). */
+    protected float overX = Float.NaN;
+    protected float overY = Float.NaN;
+
+    public final void over(float x, float y) {
+        overX = x;
+        overY = y;
+    }
+
+    /** What the point under the mouse does when clicked, or null when it only moves the element. */
+    @org.jetbrains.annotations.Nullable
+    public String actionAt(float x, float y) {
+        return null;
+    }
+
+    /** Does what {@link #actionAt} promised. */
+    public void act(float x, float y) {}
+
     public boolean textShadow() {
         return shadow.on();
     }

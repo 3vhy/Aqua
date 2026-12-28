@@ -23,6 +23,8 @@ final class Modules {
         m.add(new WatermarkWidget());
         m.add(new AccountWidget());
         m.add(new PerformanceWidget());
+        m.add(new MemoryWidget());
+        m.add(new RegionMapWidget());
         m.add(new PositionWidget());
         m.add(new NetworkWidget());
         m.add(new ClockWidget());

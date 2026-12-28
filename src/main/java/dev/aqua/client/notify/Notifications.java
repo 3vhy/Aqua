@@ -213,7 +213,13 @@ public final class Notifications {
         }
         // Time left, as a thin line along the bottom.
         float p = 1f - Math.max(0f, Math.min(1f, progress));
-        dev.aqua.client.design.Paint.fill(ctx, tx, y + h - 4.5f, (w - (tx - x) - 12) * p, 1.5f, 0.75f, Colors.withAlpha(tone, 0.85f * a));
+        float lw = (w - 24) * p;
+        if (n.kind == Notification.Kind.WARNING || n.kind == Notification.Kind.DISABLED || owner != null && !owner.accented()) {
+            dev.aqua.client.design.Paint.fill(ctx, x + 12, y + h - 4.5f, lw, 2f, 1f, Colors.withAlpha(tone, 0.85f * a));
+        } else if (lw > 1f) {
+            dev.aqua.client.design.Paint.gradientH(ctx, x + 12, y + h - 4.5f, lw, 2f, 1f,
+                    Colors.withAlpha(dev.aqua.client.design.Tokens.gradientStart(), a), Colors.withAlpha(dev.aqua.client.design.Tokens.gradientEnd(), a));
+        }
     }
 
     /**

@@ -46,7 +46,7 @@ public final class ArmorWidget extends HudWidget {
     }
 
     private final EnumSetting<Layout> layout = add(new EnumSetting<>("layout", "Layout", Layout.COLUMN));
-    private final EnumSetting<Durability> durability = add(new EnumSetting<>("durability", "Durability", Durability.PERCENT));
+    private final EnumSetting<Durability> durability = add(new EnumSetting<>("numbers", "Durability", Durability.VALUE));
     private final BoolSetting held = add(new BoolSetting("held", "Held item", false));
     private final BoolSetting offhand = add(new BoolSetting("offhand", "Off-hand", false));
     private final BoolSetting hideEmpty = add(new BoolSetting("hide_empty", "Hide empty slots", true));

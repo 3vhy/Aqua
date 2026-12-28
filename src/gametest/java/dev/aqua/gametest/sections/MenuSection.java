@@ -96,6 +96,10 @@ public final class MenuSection extends Section {
 
     /** Clicks a named control where it was drawn. */
     private void press(String id) {
+        double[] seen = ask(m -> m.control(id));
+        if (ask(m -> !m.onOrbit() && !m.searching() && m.sheetModule() == null) && (seen == null || seen[1] > 640) && !id.startsWith("cfg.menu")) {
+            reveal(id);
+        }
         double[] at = ask(m -> m.control(id));
         check(at != null, "The menu shows '" + id + "'");
         click(at[0], at[1]);

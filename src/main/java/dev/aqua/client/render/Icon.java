@@ -37,6 +37,53 @@ public enum Icon {
             g.draw(p);
         }
     },
+    HEADING {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(12, 3);
+            p.lineTo(19, 20);
+            p.lineTo(12, 16.4);
+            p.lineTo(5, 20);
+            p.closePath();
+            g.fill(p);
+        }
+    },
+    SHUFFLE {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(3, 7);
+            p.lineTo(7, 7);
+            p.curveTo(12, 7, 11, 17, 16, 17);
+            p.lineTo(20, 17);
+            g.draw(p);
+            p = new Path2D.Double();
+            p.moveTo(3, 17);
+            p.lineTo(7, 17);
+            p.curveTo(12, 17, 11, 7, 16, 7);
+            p.lineTo(20, 7);
+            g.draw(p);
+            arrowHead(g, 21, 7, 1, 0);
+            arrowHead(g, 21, 17, 1, 0);
+        }
+    },
+    REPEAT {
+        void draw(Graphics2D g) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(3.5, 11);
+            p.lineTo(3.5, 10);
+            p.curveTo(3.5, 7.5, 5, 6.5, 7, 6.5);
+            p.lineTo(20, 6.5);
+            g.draw(p);
+            arrowHead(g, 20.5, 6.5, 1, 0);
+            p = new Path2D.Double();
+            p.moveTo(20.5, 13);
+            p.lineTo(20.5, 14);
+            p.curveTo(20.5, 16.5, 19, 17.5, 17, 17.5);
+            p.lineTo(4, 17.5);
+            g.draw(p);
+            arrowHead(g, 3.5, 17.5, -1, 0);
+        }
+    },
     CHECK_ROUND {
         void draw(Graphics2D g) {
             g.draw(new Ellipse2D.Double(3, 3, 18, 18));

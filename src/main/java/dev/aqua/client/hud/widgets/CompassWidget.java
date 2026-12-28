@@ -36,7 +36,7 @@ public final class CompassWidget extends HudWidget {
     private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.STRIP));
     private final BoolSetting degrees = add(new BoolSetting("degrees", "Degrees", true).describe("Your bearing under the strip, like 37°"));
 
-    private static final float STRIP_W = 272f;
+    private static final float STRIP_W = 264f;
     private static final float STRIP_H = 32f;
     private static final float PX_PER_DEG = 1.5f;
     private static final float DIAL = 88f;
@@ -69,7 +69,7 @@ public final class CompassWidget extends HudWidget {
         if (style.is(Style.DIAL)) {
             return DIAL + (degrees.on() ? 20 : 0);
         }
-        return STRIP_H + (degrees.on() ? 24 : 5);
+        return STRIP_H + (degrees.on() ? 28 : 6);
     }
 
     @Override
@@ -84,10 +84,10 @@ public final class CompassWidget extends HudWidget {
     private void drawStrip(DrawContext ctx, float alpha) {
         float w = STRIP_W;
         float b = bearing();
-        HudKit.surface(ctx, this, 0, 0, w, STRIP_H, STRIP_H / 2f - 2, alpha);
+        HudKit.surface(ctx, this, 0, 0, w, height(false), degrees.on() ? HudKit.CARD_R + 2 : height(false) / 2f, alpha);
         int text = Tokens.textPrimary();
         int acc = accentColor();
-        float cy = STRIP_H / 2f;
+        float cy = STRIP_H / 2f + 2f;
         R2D.pushClip(ctx, 6, 0, w - 12, STRIP_H);
         // Ticks every 15 degrees, names every 45.
         int first = (int) Math.floor((b - 95) / 15f);
@@ -114,9 +114,10 @@ public final class CompassWidget extends HudWidget {
         }
         R2D.popClip(ctx);
         // Centre mark and the bearing.
-        Paint.fill(ctx, w / 2f - 9, STRIP_H + 3, 18, 2.5f, 1.25f, Colors.withAlpha(acc, alpha));
+        Paint.gradientH(ctx, w / 2f - 9, STRIP_H - 0.5f, 18, 2.5f, 1.25f, Colors.withAlpha(accented() ? Tokens.gradientStart() : acc, alpha),
+                Colors.withAlpha(accented() ? Tokens.gradientEnd() : acc, alpha));
         if (degrees.on()) {
-            HudKit.textCentered(ctx, this, Math.round(b) % 360 + "°", w / 2f, STRIP_H + 16f, 14f, Weight.SEMIBOLD,
+            HudKit.textCentered(ctx, this, Math.round(b) % 360 + "°", w / 2f, STRIP_H + 14f, 13.5f, Weight.SEMIBOLD,
                     Colors.withAlpha(Tokens.textPrimary(), 0.92f * alpha));
         }
     }

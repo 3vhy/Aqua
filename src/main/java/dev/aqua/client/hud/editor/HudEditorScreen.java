@@ -53,8 +53,9 @@ import java.util.Map;
  */
 public final class HudEditorScreen extends Screen {
     private static final float SNAP = 6f;
-    private static final String[] LEFT_COLUMN = {"watermark", "performance", "position", "network", "server_address", "clock",
-            "session_timer", "cps", "account", "effects", "keybinds"};
+    private static final String[] LEFT_COLUMN = {"watermark", "performance", "position", "clock", "memory", "network", "cps", "session_timer",
+            "account", "keystrokes", "server_address"};
+    private static final String[] RIGHT_COLUMN = {"module_list", "effects", "music_card"};
     private static final String[] TOP_CENTRE = {"status_bar", "compass", "island"};
 
     @Nullable private final Screen parent;
@@ -993,6 +994,15 @@ public final class HudEditorScreen extends Screen {
             w.layout(sw, sh, true);
             ty += w.sh + HudKit.STACK;
         }
+        float ry = 10;
+        for (String id : RIGHT_COLUMN) {
+            if (!(Aqua.modules().byId(id) instanceof HudWidget w) || !w.isEnabled()) {
+                continue;
+            }
+            w.setLayout(Anchor.TOP_RIGHT, -10, ry);
+            w.layout(sw, sh, true);
+            ry += w.sh + HudKit.STACK;
+        }
         Aqua.hud().needsArrange = false;
     }
 
@@ -1058,7 +1068,7 @@ public final class HudEditorScreen extends Screen {
 
     /** The nearest snap of an edge or the centre of [pos, pos + size] to a target: {new pos, line}. */
     @Nullable
-    private static float[] best(float pos, float size, List<Float> targets) {
+    static float[] best(float pos, float size, List<Float> targets) {
         float bestD = SNAP + 0.001f;
         float[] out = null;
         float[] edges = {0, size / 2f, size};

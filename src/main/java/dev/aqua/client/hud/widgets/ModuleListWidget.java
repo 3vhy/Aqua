@@ -23,13 +23,14 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Your enabled Aqua modules, sorted longest first and lined up with the screen edge. Pills: each
+ * Your enabled Aqua modules, sorted longest first and lined up with the screen edge. One card: all names on one
+ * glass. Pills: each
  * name on its own dark capsule with a short accent bar on the outer edge. Clean: just the names,
  * with a soft shadow. Names slide in and out as modules turn on and off.
  */
 public final class ModuleListWidget extends HudWidget {
     public enum Style implements EnumSetting.Displayable {
-        PILLS("Pills"), CLEAN("Clean");
+        PANEL("One card"), PILLS("Pills"), CLEAN("Clean");
         final String l;
 
         Style(String l) {
@@ -67,11 +68,11 @@ public final class ModuleListWidget extends HudWidget {
         }
     }
 
-    private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.PILLS));
+    private final EnumSetting<Style> style = add(new EnumSetting<>("look", "Style", Style.PANEL));
     private final EnumSetting<Sort> sort = add(new EnumSetting<>("sort", "Sort", Sort.LENGTH));
     private final EnumSetting<Case> textCase = add(new EnumSetting<>("case", "Text case", Case.NORMAL));
     private final BoolSetting accentBar = add(new BoolSetting("accent_bar", "Accent bar", true).describe("A short accent line on the outer edge")
-            .visibleWhen(() -> style.is(Style.PILLS)));
+            .visibleWhen(() -> !style.is(Style.CLEAN)));
     private final BoolSetting accentText = add(new BoolSetting("accent_text", "Accent text", false)
             .describe("Names in the accent colour, fading to white down the list"));
     private final BoolSetting includeQol = add(new BoolSetting("include_qol", "Include Utility modules", true));
@@ -86,7 +87,7 @@ public final class ModuleListWidget extends HudWidget {
         super("module_list", "Module List", "Your enabled Aqua cosmetic and visual modules.", Icon.LIST, true, Anchor.TOP_RIGHT, -10, 10,
                 "arraylist", "array list", "enabled modules");
         shadow.withDefault(true);
-        background.visibleWhen(() -> style.is(Style.PILLS));
+        background.visibleWhen(() -> !style.is(Style.CLEAN));
     }
 
     private String label(Module m) {
@@ -134,10 +135,16 @@ public final class ModuleListWidget extends HudWidget {
 
     private float rowWidth(Module m) {
         float tw = HudKit.width(label(m), SIZE, Weight.SEMIBOLD);
-        if (!style.is(Style.PILLS)) {
+        if (style.is(Style.CLEAN)) {
             return tw;
         }
         return tw + PAD * 2 + (accentBar.on() ? 8 : 0);
+    }
+
+    private static final float LINE = 22f;
+
+    private boolean panel() {
+        return style.is(Style.PANEL);
     }
 
     private float vis(Module m, boolean preview) {
@@ -163,9 +170,9 @@ public final class ModuleListWidget extends HudWidget {
     public float height(boolean preview) {
         float h = 0;
         for (Module m : visible(preview)) {
-            h += ROW * vis(m, preview);
+            h += (panel() ? LINE : ROW) * vis(m, preview);
         }
-        return Math.max(H, h);
+        return Math.max(H, panel() ? h + 10 : h);
     }
 
     @Override
@@ -176,33 +183,40 @@ public final class ModuleListWidget extends HudWidget {
         boolean right = al == Align.RIGHT;
         int acc = accentColor();
         float y = 0;
+        if (panel()) {
+            HudKit.surface(ctx, this, 0, 0, w, height(preview), HudKit.CARD_R, alpha);
+            y = 5;
+        }
         for (int i = 0; i < list.size(); i++) {
             Module m = list.get(i);
             float a = vis(m, preview);
             float rw = rowWidth(m);
-            float slide = (1f - Anim.easeOutCubic(a)) * (rw + 12);
+            float slide = panel() ? 0f : (1f - Anim.easeOutCubic(a)) * (rw + 12);
             float x = switch (al) {
                 case RIGHT -> w - rw + slide;
                 case CENTER -> (w - rw) / 2f;
                 default -> -slide;
             };
             float ra = alpha * a;
-            float cy = y + H / 2f;
+            float cy = y + (panel() ? LINE * a : H) / 2f;
             float t = list.size() > 1 ? i / (float) (list.size() - 1) : 0f;
             int c = accentText.on() && accent.on() ? Colors.lerp(acc, Tokens.textPrimary(), t * 0.75f) : Tokens.textPrimary();
-            if (style.is(Style.PILLS)) {
-                HudKit.surface(ctx, this, x, y, rw, H, 8, ra);
+            if (!style.is(Style.CLEAN)) {
+                if (!panel()) {
+                    HudKit.surface(ctx, this, x, y, rw, H, H / 2f, ra);
+                }
                 boolean bar = accentBar.on();
                 float tx = x + PAD + (bar && !right ? 8 : 0);
                 HudKit.text(ctx, this, label(m), tx, cy, SIZE, Weight.SEMIBOLD, Colors.withAlpha(c, ra));
                 if (bar) {
                     float bx = right ? x + rw - 7 : x + 4.5f;
-                    Paint.fill(ctx, bx, y + 6f, 2.5f, H - 12, 1.25f, Colors.withAlpha(acc, ra));
+                    Paint.gradientV(ctx, bx, cy - 6.5f, 2.5f, 13, 1.25f, Colors.withAlpha(accented() ? Tokens.gradientEnd() : acc, ra),
+                            Colors.withAlpha(accented() ? Tokens.gradientStart() : acc, ra));
                 }
             } else {
                 HudKit.text(ctx, this, label(m), x, cy, SIZE, Weight.SEMIBOLD, Colors.withAlpha(c, ra));
             }
-            y += ROW * a;
+            y += (panel() ? LINE : ROW) * a;
         }
     }
 }
