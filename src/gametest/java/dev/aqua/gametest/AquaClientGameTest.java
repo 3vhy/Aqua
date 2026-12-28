@@ -662,8 +662,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         boolean searchClosed = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen m && !m.searching());
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         context.waitTicks(15);
+        boolean orbit = context.computeOnClient(mc -> mc.currentScreen instanceof MenuScreen);
+        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        context.waitTicks(15);
         boolean closed = context.computeOnClient(mc -> mc.currentScreen == null);
-        check(searchClosed && closed, "Escape closes search, then closes the menu");
+        check(searchClosed && orbit && closed, "Escape closes search, then goes back to the planets, then closes the menu");
     }
 
     /** Opens Aqua's menu on a page. */

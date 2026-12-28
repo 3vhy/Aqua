@@ -115,11 +115,13 @@ public final class WorldFx {
         }
         GpuSampler linear = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.LINEAR, false);
         GpuSampler nearest = RenderSystem.getSamplerCache().get(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false);
+        // Made on first use, which is not allowed inside a pass.
+        com.mojang.blaze3d.textures.GpuTextureView ground = Ground.view();
         try (RenderPass p = enc.createRenderPass(() -> "Aqua world fx", out, OptionalInt.empty())) {
             p.setPipeline(AquaPipelines.POST_WORLD);
             p.bindTexture("InSampler", copy, linear);
             p.bindTexture("DepthSampler", depth, nearest);
-            p.bindTexture("GroundSampler", Ground.view(), nearest);
+            p.bindTexture("GroundSampler", ground, nearest);
             p.setUniform("AquaWorld", ubo);
             p.draw(0, 3);
         }

@@ -63,6 +63,10 @@ final class WorldEye {
             id = Identifier.of("aqua", "dynamic/garage_" + name);
         }
 
+        boolean ready() {
+            return texture != null;
+        }
+
         void upload() {
             int[] p = fresh;
             if (texture == null) {

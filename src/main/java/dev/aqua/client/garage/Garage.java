@@ -755,7 +755,7 @@ public final class Garage extends Module implements WorldEffect {
         boolean first = riding() && inside() && !fx.camera.isThirdPerson() && sitting(t) > 0.55f;
         float turn = steerAt(t);
         ModelBatch solid = new ModelBatch().light(lf), clear = new ModelBatch().light(lf);
-        if (mirrors.on()) {
+        if (mirrors.on() && world.environment.ready()) {
             solid.around(world.environment.id);
             clear.around(world.environment.id);
         }
@@ -874,7 +874,7 @@ public final class Garage extends Module implements WorldEffect {
     /** The mirrors, the dash screen and the clocks: pictures on flat faces. */
     private void pictures(MatrixStack ms, VertexConsumerProvider vcp, RideModel m, Matrix4f[] doors, Matrix4f steering, float lf, boolean first) {
         Matrix4f base = ms.peek().getPositionMatrix();
-        if (mirrors.on()) {
+        if (mirrors.on() && world.environment.ready()) {
             int tone = 0xFFFFFFFF;
             for (int i = 0; i < m.mirrors.size(); i++) {
                 int d = m.mirrorDoor.get(i);
