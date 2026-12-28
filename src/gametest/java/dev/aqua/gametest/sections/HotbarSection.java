@@ -132,7 +132,7 @@ public final class HotbarSection extends Section {
 
     private void styles() {
         for (CustomHotbar.Style st : CustomHotbar.Style.values()) {
-            set("hotbar", "style", "\"" + st.name() + "\"");
+            set("hotbar", "look", "\"" + st.name() + "\"");
             select(st.ordinal() % 2 == 0 ? 2 : 6);
             ticks(14);
             clean();
@@ -140,14 +140,14 @@ public final class HotbarSection extends Section {
             String bad = geometry();
             check(bad.isEmpty(), "Style " + st.displayName() + " keeps its geometry " + bad);
         }
-        set("hotbar", "style", "\"DOCK\"");
+        set("hotbar", "look", "\"DOCK\"");
         for (CustomHotbar.Highlight h : CustomHotbar.Highlight.values()) {
-            set("hotbar", "highlight", "\"" + h.name() + "\"");
+            set("hotbar", "selected", "\"" + h.name() + "\"");
             select(1);
             ticks(10);
             shot("highlight_" + h.name().toLowerCase(java.util.Locale.ROOT));
         }
-        set("hotbar", "highlight", "\"GLASS\"");
+        set("hotbar", "selected", "\"GLASS\"");
         context.runOnClient(mc -> {
             mc.options.getMainArm().setValue(Arm.LEFT);
             mc.options.sendClientSettings();

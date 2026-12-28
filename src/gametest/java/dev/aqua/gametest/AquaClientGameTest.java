@@ -956,7 +956,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             ((dev.aqua.client.setting.BoolSetting) find("position", "background")).set(false);
             ((dev.aqua.client.setting.BoolSetting) find("position", "shadow")).set(true);
             pos.setScale(1.35f);
-            setEnum("module_list", "style", "CLEAN");
+            setEnum("module_list", "look", "CLEAN");
             for (String id : SCENE_MODULES) {
                 Aqua.modules().byId(id).setEnabled(true, false);
             }
@@ -1006,7 +1006,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         // The custom hotbar's highlight styles, with the held item's name fading after about 2s.
         for (String style : new String[]{"BOX", "UNDERLINE", "GLOW"}) {
             context.runOnClient(mc -> {
-                setEnum("hotbar", "highlight", style);
+                setEnum("hotbar", "selected", style);
                 mc.player.getInventory().setSelectedSlot(style.equals("BOX") ? 1 : style.equals("UNDERLINE") ? 3 : 0);
             });
             context.waitTicks(10);
@@ -1014,12 +1014,12 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         }
         context.waitTicks(60);
         context.takeScreenshot("62d_custom_hotbar_name_faded");
-        context.runOnClient(mc -> setEnum("hotbar", "style", "TILES"));
+        context.runOnClient(mc -> setEnum("hotbar", "look", "TILES"));
         context.waitTicks(3);
         context.takeScreenshot("62f_custom_hotbar_tiles");
-        context.runOnClient(mc -> setEnum("hotbar", "style", "DOCK"));
+        context.runOnClient(mc -> setEnum("hotbar", "look", "DOCK"));
         context.runOnClient(mc -> {
-            setEnum("hotbar", "highlight", "BOX");
+            setEnum("hotbar", "selected", "BOX");
             ((dev.aqua.client.setting.BoolSetting) find("hotbar", "xp_line")).set(false);
         });
         context.waitTicks(4);

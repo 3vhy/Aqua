@@ -158,7 +158,7 @@ public final class SeasonSection extends Section {
         date("2031-12-25T08:00:00");
         check(countdown().equals("It's Christmas today"), "On the day: " + countdown());
         date("2031-12-26T08:00:00");
-        check(countdown().equals("365 days until Christmas"), "The day after: " + countdown());
+        check(countdown().equals("Christmas time until 7 January"), "The day after: " + countdown());
         // Once made, a choice is not asked about again while the season is on.
         check(control("season_yes") == null, "Nothing is suggested while the season is on");
     }
