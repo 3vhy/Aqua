@@ -980,6 +980,16 @@ public final class AuditSection extends Section {
         context.runOnClient(mc -> Aqua.modules().all().forEach(m -> m.setEnabled(false, false)));
         ticks(40);
         measure("nothing on", false);
+        for (String id : new String[]{"custom_sky", "bokeh", "item_glow", "mist", "haze", "weather_changer", "chroma", "cyberspace", "glass_floor", "nametags", "garage", "fullbright"}) {
+            context.runOnClient(mc -> Aqua.modules().byId(id).setEnabled(true, false));
+            if (id.equals("garage")) {
+                context.runOnClient(mc -> Aqua.modules().get(dev.aqua.client.garage.Garage.class).call());
+            }
+            ticks(id.equals("garage") ? 60 : 20);
+            measure("only " + id, false);
+            context.runOnClient(mc -> Aqua.modules().byId(id).setEnabled(false, false));
+            ticks(4);
+        }
         context.runOnClient(mc -> was.forEach(id -> Aqua.modules().byId(id).setEnabled(true, false)));
         ticks(60);
         measure("defaults", false);
@@ -1003,7 +1013,7 @@ public final class AuditSection extends Section {
     private void measure(String what, boolean jfr) {
         jdk.jfr.Recording r = jfr ? FrameProbe.record() : null;
         context.runOnClient(mc -> FrameProbe.begin());
-        ticks(jfr ? 300 : 120);
+        ticks(jfr ? 300 : 80);
         FrameProbe.Result res = context.computeOnClient(mc -> FrameProbe.end());
         pass("Frames with " + what + ": " + res);
         if (r != null) {
