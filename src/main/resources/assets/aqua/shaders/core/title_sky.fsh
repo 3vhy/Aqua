@@ -26,7 +26,7 @@ vec3 stars(vec3 d) {
 }
 
 bool cloud(vec2 cell) {
-    return valueNoise(cell * 0.21) + 0.34 * valueNoise(cell * 0.62 + 9.0) > 0.86;
+    return valueNoise(cell * 0.21) + 0.34 * valueNoise(cell * 0.62 + 9.0) > 0.90;
 }
 
 void main() {
@@ -37,7 +37,7 @@ void main() {
     c += stars(d) * up * (NIGHT + 0.25 * DUSK);
 
     // A square moon by night, a square sun by day.
-    vec3 m = LIGHT;
+    vec3 m = MOON;
     vec3 mx = normalize(cross(vec3(0.0, 1.0, 0.0), m)), my = cross(m, mx);
     float along = dot(d, m);
     vec2 q = vec2(dot(d, mx), dot(d, my)) / max(along, 0.01);
@@ -59,7 +59,7 @@ void main() {
 
     // Clouds: cells of twelve blocks, four thick, drifting; the underside is darker than the lit side.
     if (d.y > 0.02) {
-        float low = 52.0, thick = 5.0;
+        float low = 86.0, thick = 6.0;
         vec2 drift = vec2(TIME * 0.55, TIME * 0.08);
         vec3 lit = byHour(vec3(1.0), vec3(1.0, 0.72, 0.66), vec3(0.235, 0.25, 0.44));
         vec3 dark = byHour(vec3(0.80, 0.86, 0.95), vec3(0.62, 0.40, 0.52), vec3(0.135, 0.145, 0.29));
@@ -68,7 +68,7 @@ void main() {
             vec2 at = d.xz * (h / d.y) + drift;
             if (cloud(floor(at / 12.0))) {
                 float far = length(d.xz * (h / d.y));
-                float fade = 1.0 - smoothstep(190.0, 420.0, far);
+                float fade = 1.0 - smoothstep(260.0, 560.0, far);
                 c = mix(c, i == 0 ? dark : mix(dark, lit, 0.45 + 0.11 * float(i)), 0.80 * fade);
                 break;
             }

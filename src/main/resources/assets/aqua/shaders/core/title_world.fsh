@@ -38,8 +38,8 @@ void main() {
     }
     vec4 tex = texture(Sampler0, uv);
     vec3 n = normalize(normal);
-    vec3 ambient = byHour(vec3(0.52, 0.58, 0.70), vec3(0.42, 0.33, 0.46), vec3(0.115, 0.130, 0.260));
-    vec3 beam = byHour(vec3(0.72, 0.66, 0.52), vec3(0.95, 0.50, 0.30), vec3(0.230, 0.285, 0.560));
+    vec3 ambient = byHour(vec3(0.52, 0.58, 0.70), vec3(0.42, 0.33, 0.46), vec3(0.200, 0.215, 0.360));
+    vec3 beam = byHour(vec3(0.72, 0.66, 0.52), vec3(0.95, 0.50, 0.30), vec3(0.330, 0.375, 0.640));
     vec3 lamp = vec3(1.0, 0.60, 0.26) * light.x * 1.25 * (0.35 + 0.65 * NIGHT + 0.3 * DUSK);
     if (kind == WATER || kind == ICE) {
         // Ripples in steps of a sixteenth of a block, like the game's own textures.
@@ -57,7 +57,7 @@ void main() {
             deep = mix(deep, tex.rgb * (ambient * 1.5 + beam * 0.8 * light.y), 0.75);
         }
         vec3 c = mix(deep, skyGradient(normalize(r)), clamp(fresnel * (kind == ICE ? 0.7 : 0.9), 0.0, 1.0));
-        float glint = pow(max(dot(normalize(r), LIGHT), 0.0), kind == ICE ? 60.0 : 130.0);
+        float glint = pow(max(dot(normalize(r), MOON), 0.0), kind == ICE ? 60.0 : 130.0);
         c += beam * glint * 2.4 * light.y + lamp * 0.35;
         fragColor = vec4(fog(c, d, dist), 1.0);
         return;

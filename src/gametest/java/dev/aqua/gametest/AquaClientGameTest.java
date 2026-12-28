@@ -3287,6 +3287,9 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         int fakeId = context.computeOnClient(mc -> {
             var tags = Aqua.modules().get(T);
             tags.resetToDefaults();
+            for (String more : new String[]{"show_health", "show_equipment"}) {
+                ((dev.aqua.client.setting.BoolSetting) find("nametags", more)).set(true);
+            }
             tags.mediaPlayers().add("AquaFriend");
             tags.setEnabled(true, false);
             mc.options.setPerspective(Perspective.FIRST_PERSON);

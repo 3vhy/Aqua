@@ -130,6 +130,8 @@ public final class UiSettings {
             .describe("The pause menu on a glass card, with Aqua Settings, starred-module toggles and what is playing"));
     public final BoolSetting vanillaStyle = add(new BoolSetting("vanilla_style", "Aqua-style Minecraft menus", true)
             .describe("Buttons, sliders, text boxes and item tooltips in every Minecraft menu use Aqua's style"));
+    public final BoolSetting glassInventory = add(new BoolSetting("glass_inventory", "Glass inventory", true)
+            .describe("Your inventory, chests and other containers as dark glass over the blurred game"));
     public final EnumSetting<dev.aqua.client.gui.home.Wallpaper.Picture> titleWallpaper = add(new EnumSetting<>("title_scene", "Background",
             dev.aqua.client.gui.home.Wallpaper.Picture.WORLD).describe("Behind the title screen and Minecraft's menus while no world is open").visibleWhen(customTitle::on));
     public final EnumSetting<dev.aqua.client.gui.home.Wallpaper.Light> titleLight = add(new EnumSetting<>("title_hour", "Background light",

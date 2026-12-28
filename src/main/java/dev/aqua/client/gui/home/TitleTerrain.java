@@ -133,7 +133,7 @@ final class TitleTerrain {
             for (int z = 0; z < D; z++) {
                 float dx = x - CX, dz = z - CZ, dist = (float) Math.sqrt(dx * dx + dz * dz);
                 float roll = (noise(x / 15f, z / 15f, 1) - 0.42f) * 7f + (noise(x / 6f, z / 6f, 2) - 0.5f) * 2.2f;
-                float hills = smooth(38, 118, dist) * (15f + 9f * noise(x / 30f, z / 30f, 5));
+                float hills = smooth(38, 118, dist) * (6f + 10f * noise(x / 26f, z / 26f, 5));
                 float h = BASE + roll * smooth(8, 26, dist) + hills;
                 float l = lake(x, z);
                 h = BASE + (h - BASE) * smooth(1.0f, 1.7f, l);
@@ -168,7 +168,7 @@ final class TitleTerrain {
                 // A grove on the right, open grass in the middle, woods on the hills.
                 float grove = smooth(6, 16, dx) * (1f - smooth(38, 60, dist));
                 float woods = smooth(40, 62, dist);
-                float p = 0.10f * smooth(16, 30, dist) + 0.62f * grove + 0.60f * woods;
+                float p = 0.05f * smooth(16, 30, dist) + 0.66f * grove + (place == TitleWorld.Place.PINES || winter() ? 0.30f : 0.15f) * woods;
                 if (rnd(gx, gz, 13) > p) {
                     continue;
                 }
@@ -300,8 +300,8 @@ final class TitleTerrain {
                     }
                     continue;
                 }
-                if (g == BASE && lake(x, z) < 1.12f && noise(x / 4f, z / 4f, 33) > 0.66f) {
-                    int tall = 2 + (int) (r * 2);
+                if (g == BASE && lake(x, z) < 1.12f && noise(x / 4f, z / 4f, 33) > 0.70f && r < 0.45f) {
+                    int tall = 1 + (int) (r * 6.6f);
                     for (int k = 1; k <= tall; k++) {
                         soft(x, g + k, z, Blocks.SUGAR_CANE.getDefaultState());
                     }
@@ -397,6 +397,7 @@ final class TitleTerrain {
                         oz = (rnd(x, z, 42) - 0.5f) * 0.5f;
                     }
                     int kind = leaves[c] ? LEAF : s.isOf(Blocks.LANTERN) ? GLOW : plant && !s.isOf(Blocks.LILY_PAD) ? SWAY : SOLID;
+                    boolean far = (x - CX) * (x - CX) + (z - CZ) * (z - CZ) > 34 * 34;
                     for (Direction d : Direction.values()) {
                         int nx = x + d.getOffsetX(), ny = y + d.getOffsetY(), nz = z + d.getOffsetZ();
                         if (!inside(nx, ny, nz) || solid(nx, ny, nz)) {
@@ -404,7 +405,7 @@ final class TitleTerrain {
                         }
                         int nc = cells[at(nx, ny, nz)];
                         // Between two leaves one face is enough; it is seen from both sides.
-                        if (leaves[c] && leaves[nc] && d.getDirection() == Direction.AxisDirection.NEGATIVE) {
+                        if (leaves[c] && leaves[nc] && (far || d.getDirection() == Direction.AxisDirection.NEGATIVE)) {
                             continue;
                         }
                         if (opaque[c] && nc != 0 && palette.get(nc).isOf(Blocks.SNOW) && d == Direction.UP) {
@@ -446,6 +447,9 @@ final class TitleTerrain {
 
     private int tint(BlockState s, int x, int z) {
         float n = noise(x / 9f, z / 9f, 51);
+        if (s.isOf(Blocks.CHERRY_LEAVES)) {
+            return 0xFFFFFFFF;
+        }
         if (s.isOf(Blocks.LILY_PAD)) {
             return 0xFF2F8A3A;
         }
@@ -483,7 +487,7 @@ final class TitleTerrain {
             float ao = cube ? occlusion(x, y, z, f, p) : kind == SWAY ? 0.70f + 0.30f * Math.min(1f, p.y()) : 1f;
             float px = x + p.x() + ox, py = y + p.y(), pz = z + p.z() + oz;
             float nx = kind == SWAY ? 0 : f.getOffsetX(), ny = kind == SWAY ? 1 : f.getOffsetY(), nz = kind == SWAY ? 0 : f.getOffsetZ();
-            float sh = shadow(px + nx * 0.06f + (x + 0.5f - px) * 0.08f, py + ny * 0.06f + (cube ? 0f : 0.3f), pz + nz * 0.06f + (z + 0.5f - pz) * 0.08f);
+            float sh = kind == LEAF ? crown(px, py, pz) : shadow(px + nx * 0.06f + (x + 0.5f - px) * 0.08f, py + ny * 0.06f + (cube ? 0f : 0.3f), pz + nz * 0.06f + (z + 0.5f - pz) * 0.08f);
             int sway = kind == SWAY && p.y() > 0.3f && !s.isOf(Blocks.PINK_PETALS) ? 1 : 0;
             vertex(px - CX, py - BASE - 1, pz - CZ, color & 0xFFFFFF | Math.round(ao * 255) << 24, Float.intBitsToFloat((int) (uv >> 32)), Float.intBitsToFloat((int) uv),
                     kind, sway, lit(px, py, pz), sh, nx, ny, nz);
@@ -538,6 +542,17 @@ final class TitleTerrain {
         return 1f;
     }
 
+    /** Leaves shine through: only what lies deep in the crown is dark. */
+    private float crown(float x, float y, float z) {
+        int hits = 0;
+        for (float t = 0.6f; t < 7f; t += 0.8f) {
+            if (shade((int) Math.floor(x + light.x * t), (int) Math.floor(y + light.y * t), (int) Math.floor(z + light.z * t))) {
+                hits++;
+            }
+        }
+        return hits <= 3 ? 1f : 0f;
+    }
+
     private float lit(float x, float y, float z) {
         float best = 0f;
         for (float[] l : lamps) {
@@ -584,7 +599,7 @@ final class TitleTerrain {
             int n = winter() ? 900 : 260;
             for (int i = 0; i < n; i++) {
                 // Falls through a box of 12 blocks over the ground in front of the viewer.
-                speck(r.nextFloat() * 74 - 34, r.nextFloat() * 12, -4 - r.nextFloat() * 44, winter() ? 0xFFFFFFFF : petals[i % 3], DRIFT, winter() ? 1 : 2, r.nextFloat());
+                speck(r.nextFloat() * 74 - 34, r.nextFloat() * 12, -9 - r.nextFloat() * 40, winter() ? 0xFFFFFFFF : petals[i % 3], DRIFT, winter() ? 1 : 2, r.nextFloat());
             }
         }
         if (!winter()) {

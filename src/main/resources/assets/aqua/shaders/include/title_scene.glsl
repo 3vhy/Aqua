@@ -1,6 +1,6 @@
 // Aqua Client - light, sky and clouds of the title screen's block world. DynamicTransforms carries:
 // ModelViewMat = world to clip, ColorModulator = (time, night, dusk, winter), ModelOffset = eye,
-// TextureMat = (right, accent r) (up, accent g) (ahead, accent b) (towards the light, how far it has risen).
+// TextureMat = (right, accent r) (up, accent g) (ahead, accent b) (towards the moon, how far it has risen).
 layout(std140) uniform DynamicTransforms {
     mat4 ModelViewMat;
     vec4 ColorModulator;
@@ -13,7 +13,9 @@ layout(std140) uniform DynamicTransforms {
 #define DUSK ColorModulator.z
 #define WINTER ColorModulator.w
 #define EYE ModelOffset
-#define LIGHT TextureMat[3].xyz
+#define MOON TextureMat[3].xyz
+// Where the light on the blocks comes from (TitleWorld.LIGHT).
+#define LIGHT normalize(vec3(0.56, 0.70, 0.24))
 #define RISEN TextureMat[3].w
 
 vec3 accent() {
@@ -47,7 +49,7 @@ vec3 skyGradient(vec3 d) {
     float h = clamp(d.y, 0.0, 1.0);
     vec3 c = mix(horizon(), zenith, pow(h, 0.52));
     // The west still glows at dusk.
-    float west = max(dot(normalize(vec3(d.x, 0.0, d.z) + 1.0e-4), normalize(vec3(LIGHT.x, 0.0, LIGHT.z))), 0.0);
+    float west = max(dot(normalize(vec3(d.x, 0.0, d.z) + 1.0e-4), normalize(vec3(MOON.x, 0.0, MOON.z))), 0.0);
     c += DUSK * vec3(1.0, 0.45, 0.16) * 0.42 * pow(west, 3.0) * exp(-h * 5.0);
     return c;
 }

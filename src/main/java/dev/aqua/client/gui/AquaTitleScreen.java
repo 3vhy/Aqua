@@ -254,6 +254,8 @@ public final class AquaTitleScreen extends TitleScreen {
             float minX = w * 0.08f, maxX = w * 0.92f, feet;
             if (world) {
                 feet = TitleWorld.groundAt(PATH) * h;
+                minX = w * 0.20f;
+                maxX = w * 0.80f;
                 // The camera turns: the character stays on the spot of grass it stands on.
                 float yaw = TitleWorld.yaw();
                 if (!Float.isNaN(lastYaw) && !Float.isNaN(walker.x())) {

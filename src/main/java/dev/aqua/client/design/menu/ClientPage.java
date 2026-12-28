@@ -25,8 +25,8 @@ final class ClientPage implements Page {
         GLASS("Glass", "How clear, dark and bent the glass is", Icon.DROP, "style", "hud_glass", "glass_clarity", "glass_tint", "glass_blur", "glass_refraction"),
         MOTION("Motion and effects", "How much moves, and how fast", Icon.WAVE, "reduced_motion", "animation_speed", "quality", "shadows", "effect_intensity"),
         SOUNDS("Sounds and notices", "Clicks, volume and little messages", Icon.BELL, "sounds", "sound_volume", "notification_style", "toggle_notifications"),
-        SCREENS("Minecraft's menus", "The title screen, the pause menu and every button", Icon.LAYOUT, "custom_title", "title_wallpaper", "title_light", "title_headline",
-                "title_character", "custom_pause", "vanilla_style"),
+        SCREENS("Minecraft's menus", "The title screen, the pause menu and every button", Icon.LAYOUT, "custom_title", "title_scene", "title_place", "title_hour", "title_headline",
+                "title_character", "custom_pause", "vanilla_style", "glass_inventory"),
         HUD("HUD", "Scale, snapping and what is on your screen", Icon.GRID);
 
         final String title;

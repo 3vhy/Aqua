@@ -47,7 +47,8 @@ public final class TitleWorld {
 
     /** Eye height over the ground and half the vertical field of view. */
     private static final float EYE = 4.4f, HALF = (float) Math.toRadians(30.5);
-    private static final Vector3f LIGHT = new Vector3f(0.52f, 0.66f, -0.54f).normalize();
+    /** Towards the moon in the sky, and where the light on the blocks comes from: more from the side, which shows their shape. */
+    private static final Vector3f MOON = new Vector3f(0.30f, 0.62f, -0.72f).normalize(), LIGHT = new Vector3f(0.56f, 0.70f, 0.24f).normalize();
     private static final long INTERVAL = 11_000_000L;
     private static final long START = System.nanoTime();
 
@@ -78,7 +79,7 @@ public final class TitleWorld {
     }
 
     public static boolean ready() {
-        return buffer != null && building == null;
+        return buffer != null && building == null && shown == place();
     }
 
     public static int quads() {
@@ -245,7 +246,7 @@ public final class TitleWorld {
                 right.x * tx, right.y * tx, right.z * tx, (a >> 16 & 255) / 255f,
                 up.x * ty, up.y * ty, up.z * ty, (a >> 8 & 255) / 255f,
                 ahead.x, ahead.y, ahead.z, (a & 255) / 255f,
-                LIGHT.x, LIGHT.y, LIGHT.z, reveal);
+                MOON.x, MOON.y, MOON.z, reveal);
         var uniform = RenderSystem.getDynamicUniforms().write(all, new Vector4f(t, mix[2], mix[1], shown == Place.WINTER ? 1f : 0f), eye, more);
         CommandEncoder enc = RenderSystem.getDevice().createCommandEncoder();
         try (RenderPass pass = enc.createRenderPass(() -> "Aqua title world", fb.getColorAttachmentView(), OptionalInt.empty(), fb.getDepthAttachmentView(), OptionalDouble.of(1.0))) {

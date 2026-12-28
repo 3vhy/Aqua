@@ -140,18 +140,26 @@ public final class NametagRenderer {
         matrices.multiply(camera.orientation);
         matrices.scale(k, -k, k);
 
-        // Like the game's nametags: not sneaking = dim through walls + normal; sneaking = dimmed, not through walls.
-        float[] alphas = notSneaking ? new float[]{0.32f, 1f} : new float[]{0.5f};
-        boolean[] through = notSneaking ? new boolean[]{true, false} : new boolean[]{false};
-        for (int pass = 0; pass < alphas.length; pass++) {
-            float a = alphas[pass];
-            boolean seeThrough = through[pass];
-            float padX = 4f, padY = 3f;
+        // Only what you can see: never through walls, and dimmed while the player sneaks.
+        float a = notSneaking ? 1f : 0.5f;
+        boolean seeThrough = false;
+        {
+            float padX = 3.4f, padY = 2.2f;
             float bh = Math.max(headS, H) + padY * 2;
             if (background && tag.look().opacity() > 0.003f) {
                 Batch box = new Batch();
-                nineSlice(box, Textures.box(), x0 - padX, cy - bh / 2f, total + padX * 2, bh, bh / 2f, Colors.fade(0xFF101014,
-                        a * tag.look().opacity()));
+                float bx = x0 - padX, bw = total + padX * 2, corner = bh * 0.24f;
+                nineSlice(box, Textures.box(), bx, cy - bh / 2f, bw, bh, corner, Colors.fade(0xFF121016, a * tag.look().opacity()));
+                if (tag.look().line()) {
+                    // The accent runs along the lower edge.
+                    int from = dev.aqua.client.design.Tokens.gradientStart(), to = dev.aqua.client.design.Tokens.gradientEnd();
+                    float lh = 1.15f, lx = bx + corner * 0.55f, lw = bw - corner * 1.1f, ly = cy + bh / 2f - lh * 0.6f;
+                    int parts = 8;
+                    for (int i = 0; i < parts; i++) {
+                        box.add(Textures.box(), new Quad(lx + lw * i / parts, ly, lx + lw * (i + 1) / parts, ly + lh, 0.5f, 0.5f, 0.5f, 0.5f,
+                                Colors.fade(Colors.lerp(from, to, (i + 0.5f) / parts), a)));
+                    }
+                }
                 submitBatch(queue.getBatchingQueue(0), matrices, box, seeThrough);
             }
             if (!seeThrough && !tag.items().isEmpty()) {
@@ -196,7 +204,7 @@ public final class NametagRenderer {
                 x += H * 0.8f * sp;
                 x = text(b, atlas, unit, r.text(), x, cy, 0xFF000000 | r.rgb(), a, outline);
             }
-            // Box first, then the dim through-walls copy, then the tag itself on top (as the game orders them).
+            // Box first, then the tag itself on top (as the game orders them).
             submitBatch(queue.getBatchingQueue(seeThrough ? 1 : 2), matrices, b, seeThrough);
         }
         matrices.pop();

@@ -24,10 +24,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Nametags: [player head] [media badge] [rank] [name] [health ♥] on a subtle dark box, in place of the
- * vanilla nametag of players. The tag is still drawn by the game's own nametag code, so it keeps the
- * vanilla rules: dimmed and hidden behind walls while the player sneaks, hidden for invisible players,
- * hidden with F1, and only within the usual distance.
+ * Nametags: [player head] [media badge] [rank] [name] [health ♥] on a small dark card with an
+ * accent line, in place of the vanilla nametag of players. The tag is still drawn by the game's own
+ * nametag code, so it keeps the vanilla rules: hidden for invisible players, hidden with F1, only within
+ * the usual distance. It is stricter in one point: it never shows through walls.
  *
  * <p>Health is the player's real health (health + absorption) as the server reports it. When the
  * server shows a health score under names, that score is used instead (some servers send other
@@ -86,15 +86,15 @@ public final class PlayerNametags extends Module {
     private final ListSetting mediaPlayers = add(new ListSetting("media_players", "Media badge players", List.of("3vhy"), 64, 16)
             .normalizer(PlayerNametags::playerName).placeholder("player name").visibleWhen(badge::on)
             .describe("Players who get the media badge. Type a name and press Add."));
-    private final BoolSetting health = add(new BoolSetting("health", "Health", true)
+    private final BoolSetting health = add(new BoolSetting("show_health", "Health", false)
             .describe("Real health (with absorption). A health score under names, if the server has one, is used instead."));
     private final EnumSetting<HealthUnit> unit = add(new EnumSetting<>("health_unit", "Health as", HealthUnit.HEARTS).visibleWhen(health::on));
     private final BoolSetting background = add(new BoolSetting("background", "Background", true)
             .describe("A subtle dark see-through box behind the tag"));
     private final NumberSetting scale = add(new NumberSetting("scale", "Size", 1.0, 0.5, 2.0, 0.05).unit("x"));
-    private final BoolSetting ping = add(new BoolSetting("ping", "Ping", true).describe("The player's ping, coloured by how good it is"));
-    private final BoolSetting distance = add(new BoolSetting("distance", "Distance", true).describe("How far away the player is"));
-    private final BoolSetting equipment = add(new BoolSetting("equipment", "Armour and held items", true)
+    private final BoolSetting ping = add(new BoolSetting("show_ping", "Ping", false).describe("The player's ping, coloured by how good it is"));
+    private final BoolSetting distance = add(new BoolSetting("show_distance", "Distance", false).describe("How far away the player is"));
+    private final BoolSetting equipment = add(new BoolSetting("show_equipment", "Armour and held items", false)
             .describe("Small icons above the tag, with enchantment glint and durability bars"));
     public enum HealthColours implements EnumSetting.Displayable {
         GRADIENT("Full to low"), WHITE("White");
@@ -115,8 +115,9 @@ public final class PlayerNametags extends Module {
             0xFF7CF29A, false, false).visibleWhen(() -> health.on() && healthColours.is(HealthColours.GRADIENT)));
     private final dev.aqua.client.setting.ColorSetting lowColour = add(new dev.aqua.client.setting.ColorSetting("low_colour", "Low health",
             0xFFFF5A5A, false, false).visibleWhen(() -> health.on() && healthColours.is(HealthColours.GRADIENT)));
-    private final NumberSetting opacity = add(new NumberSetting("opacity", "Background opacity", 0.45, 0.0, 1.0, 0.05).visibleWhen(background::on));
-    private final BoolSetting outline = add(new BoolSetting("outline", "Text outline", true));
+    private final NumberSetting opacity = add(new NumberSetting("card_opacity", "Background opacity", 0.70, 0.0, 1.0, 0.05).visibleWhen(background::on));
+    private final BoolSetting outline = add(new BoolSetting("text_outline", "Text outline", false));
+    private final BoolSetting line = add(new BoolSetting("line", "Accent line", true).describe("Your colour along the lower edge").visibleWhen(background::on));
     private final NumberSetting spacing = add(new NumberSetting("spacing", "Spacing", 1.0, 0.5, 2.0, 0.05).unit("x"));
     private final BoolSetting keepSize = add(new BoolSetting("keep_size", "Same size at any distance", false)
             .describe("Far tags grow so they stay readable (up to 4 times), corrected for your field of view"));
@@ -127,7 +128,7 @@ public final class PlayerNametags extends Module {
     private static final Set<Integer> HEALTH_KNOWN = ConcurrentHashMap.newKeySet();
 
     public PlayerNametags() {
-        super("nametags", "Nametags", "Player nametags with head, media badge, rank, name and health.", Category.RENDER, false,
+        super("nametags", "Nametags", "Small dark cards with face, rank and name over players you can see.", Category.RENDER, true,
                 "nametag", "name tag", "health", "hearts", "head", "badge", "media", "rank");
     }
 
@@ -198,8 +199,8 @@ public final class PlayerNametags extends Module {
      * that tab-list name is used.
      */
     /** How a tag is drawn (from the settings). */
-    public record Look(float opacity, boolean outline, float spacing, float sizeAt) {
-        static final Look DEFAULT = new Look(0.45f, true, 1f, 1f);
+    public record Look(float opacity, boolean outline, float spacing, float sizeAt, boolean line) {
+        static final Look DEFAULT = new Look(0.70f, false, 1f, 1f, true);
     }
 
     /** Item pictures per player (head, chest, legs, feet, main hand, off hand), reused every frame. */
@@ -275,7 +276,7 @@ public final class PlayerNametags extends Module {
             float fovFix = (float) (Math.tan(fov / 2) / Math.tan(Math.toRadians(70) / 2));
             sizeAt = Math.max(1f, Math.min(4f, mc.player.distanceTo(p) / 8f)) * fovFix;
         }
-        Look look = new Look(background.on() ? opacity.f() : 0f, outline.on(), spacing.f(), sizeAt);
+        Look look = new Look(background.on() ? opacity.f() : 0f, outline.on(), spacing.f(), sizeAt, line.on());
         return new Tag(head.on(), skin, badge.on() && hasBadge(p.getGameProfile().name()), runs(rankedName(p, name)), hp, hpColour,
                 extras, items, dur, look);
     }
