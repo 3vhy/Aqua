@@ -68,7 +68,7 @@ sha256sum aqua-client-2.1.0+mc1.21.11.jar
 | Call: answer, hang up, mute | `=`, `-`, M |
 | Zoom (hold, scroll to adjust) | C |
 | Freelook (hold) | Left Alt |
-| Garage: call or send away your ride; next ride | G; X |
+| Garage: call or send away your ride; next ride | M; X |
 | Emote wheel | B |
 | Inspect held item | Y |
 

@@ -8,7 +8,7 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
   right-click a card for its settings. Dark violet glass everywhere, one accent colour for menu, HUD and effects, and a
   search over everything. The menu can be in English or Russian.
 - **Eight living skies**, drawn pixel by pixel every frame: Galaxy, Aether, Nocturne, Amethyst, Opaline, Rain, Snow, Fire.
-- **Garage:** six cars, a superbike, a quad and a bicycle, all made for Aqua. Press **G** to call your ride and **X** for the next. You walk
+- **Garage:** six cars, a superbike, a quad and a bicycle, all made for Aqua. Press **M** to call your ride and **X** for the next. You walk
   up, get in and drive in first person with your hands on the wheel, mirrors, lights, engine sound and a screen with your
   map, your music and your speed. Only you see it, and you move exactly as fast as you walk.
 - **Effects:** glass rain with puddles, snow that settles, embers, low mist, haze in colours, Radiance, Bokeh that focuses
