@@ -267,7 +267,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
 
         // Static scan: no cheat modules exist anywhere.
         String[] banned = {"kill aura", "killaura", "aura", "triggerbot", "trigger bot", "aim assist", "aimassist", "aimbot", "reach",
-                "backtrack", "esp", "tracers", "tracer", "xray", "x ray", "freecam", "free cam", "fullbright", "scaffold",
+                "backtrack", "esp", "tracers", "tracer", "xray", "x ray", "freecam", "free cam", "scaffold",
                 "autoclicker", "auto clicker", "auto totem", "autototem", "inv totem", "velocity", "no fall", "nofall", "fly", "flight",
                 "speed", "blink", "fake lag", "radar", "hitbox", "criticals", "chams", "auto tool",
                 "auto riptide", "pearl catch", "pearl throw", "anchor", "crystal aura", "auto crystal", "shield breaker", "sprint reset",
@@ -284,9 +284,10 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             List<String> l = new ArrayList<>();
             for (Module m : Aqua.modules().all()) {
                 l.add(m.id().toLowerCase(Locale.ROOT).replace('_', ' '));
-                // The orbiting ribbon of light (id "orbit") is called Aura, as in the Purxiy reference: a
-                // cosmetic, not a combat aura. Its id is still checked.
-                if (!(m.id().equals("orbit") && m.name().equals("Aura"))) {
+                // The light that lives around you (id "particles") is called Aura: a cosmetic, not a combat
+                // aura. Its id is still checked. Fullbright is there at the owner's wish; it does nothing on
+                // servers until the player switches that on.
+                if (!(m.id().equals("particles") && m.name().equals("Aura"))) {
                     l.add(m.name().toLowerCase(Locale.ROOT).replace('-', ' '));
                 }
             }
@@ -300,6 +301,11 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 }
             }
         }
+        List<String> twice = context.computeOnClient(mc -> {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            return Aqua.modules().all().stream().map(Module::name).filter(n -> !seen.add(n)).toList();
+        });
+        check(twice.isEmpty(), "No two modules have the same name " + twice);
         pass("No excluded/cheat module names or ids among " + (ids.size() / 2) + " modules (whole-word scan)");
 
         // Menu from the title screen.

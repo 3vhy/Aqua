@@ -31,8 +31,8 @@ public final class Catalog {
         put("mist", Icon.WAVE, "Soft mist that hangs low over the world");
         put("haze", Icon.SUN, "A soft haze of colour over the world around you");
         put("custom_rain", Icon.DROP, "Rain and snow in your colour");
-        put("custom_fog", Icon.MIST, "Soft autumn mist that hangs low in the world");
-        put("world_tint", Icon.PALETTE, "A soft haze of colour over the world");
+        put("custom_fog", Icon.MIST, "Fog in your colour, as thick as you like");
+        put("world_tint", Icon.PALETTE, "One soft tint over everything you see");
         put("block_outline", Icon.BOX, "A glowing edge on the block you look at");
         put("color_grading", Icon.SLIDERS, "Warmth, contrast and a quiet vignette");
         put("custom_glint", Icon.SPARKLE, "Enchantments that shimmer your way");
@@ -128,7 +128,7 @@ public final class Catalog {
         put("position", Icon.COMPASS, "Where you stand, and which way you look");
         put("network", Icon.WIFI, "How far away the server feels");
         put("clock", Icon.CLOCK, "The hour, in the corner of your eye");
-        put("speed", Icon.GAUGE, "How fast you are really going");
+        put("speedometer", Icon.GAUGE, "How fast you are really going");
         put("memory", Icon.MEMORY, "How full Minecraft's memory is");
         put("region_map", Icon.GLOBE, "Which part of the world you stand in");
         put("keybinds", Icon.COMMAND, "Your bound modules and their keys");

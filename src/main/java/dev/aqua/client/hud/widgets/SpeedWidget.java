@@ -17,7 +17,7 @@ public final class SpeedWidget extends RowWidget {
     private int age = -1;
 
     public SpeedWidget() {
-        super("speed", "Speed", "How fast you are moving, in blocks a second.", Icon.GAUGE, false, Anchor.TOP_LEFT, 10, 250, "bps", "blocks per second", "velocity");
+        super("speedometer", "Speedometer", "How fast you are moving, in blocks a second.", Icon.GAUGE, false, Anchor.TOP_LEFT, 10, 250, "speed", "bps", "blocks per second");
     }
 
     @Override

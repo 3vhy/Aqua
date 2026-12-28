@@ -23,7 +23,7 @@ public final class DashTrail extends Module implements WorldEffect {
     private final ArrayDeque<DashTrail.Point> points = new ArrayDeque<>();
 
     public DashTrail() {
-        super("dash_trail", "Trail", "A glowing ribbon trailing behind you.", Category.COSMETICS, false, "trail", "dash", "ribbon");
+        super("dash_trail", "Ribbon", "A glowing ribbon trailing behind you.", Category.COSMETICS, false, "trail", "dash", "ribbon");
     }
 
     @Override

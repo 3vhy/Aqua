@@ -14,7 +14,7 @@ public final class WorldTint extends Module {
     private final NumberSetting strength = add(new NumberSetting("strength", "Strength", 0.12, 0.02, 0.35, 0.01));
 
     public WorldTint() {
-        super("world_tint", "Haze", "A soft tint over the world, under the HUD.", Category.RENDER, false,
+        super("world_tint", "World Tint", "A soft tint over the world, under the HUD.", Category.RENDER, false,
                 "world lighting", "colour grading", "filter");
     }
 

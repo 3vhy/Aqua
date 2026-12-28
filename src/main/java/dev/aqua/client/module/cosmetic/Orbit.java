@@ -20,7 +20,7 @@ public final class Orbit extends Module implements WorldEffect {
     private final NumberSetting speed = this.add(new NumberSetting("speed", "Speed", 1.0, 0.2, 3.0, 0.1).unit("x"));
 
     public Orbit() {
-        super("orbit", "Aura", "Spirals, comets, twin arcs or a cloud of stars.", Category.COSMETICS, false, "orbs", "spiral", "particles");
+        super("orbit", "Orbit", "Spirals, comets, twin arcs or a cloud of stars.", Category.COSMETICS, false, "orbs", "spiral", "particles");
     }
 
     @Override

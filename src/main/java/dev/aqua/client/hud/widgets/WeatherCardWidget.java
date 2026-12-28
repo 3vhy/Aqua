@@ -27,7 +27,7 @@ public final class WeatherCardWidget extends HudWidget {
     private static final float W = 230, H_FULL = 96, H_SHORT = 74;
 
     public WeatherCardWidget() {
-        super("weather_card", "Weather", "The weather where you stand, on a little card.", Icon.SUN, false, Anchor.TOP_LEFT, 10, 300,
+        super("weather_card", "Weather Card", "The weather where you stand, on a little card.", Icon.SUN, false, Anchor.TOP_LEFT, 10, 300,
                 "weather", "forecast", "temperature", "widget");
         hide(align);
     }
