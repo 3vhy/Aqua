@@ -209,6 +209,18 @@ def productionTest = { String name, String dirName, boolean compat, boolean user
                 "-Daqua.test.musicFixture=${project.projectDir}/build/test-fixtures/music".toString())
         runDir = project.layout.projectDirectory.dir("build/run/${dirName}")
         outputs.upToDateWhen { false }
+        if (compat) {
+            // Here and not before Gradle starts, because the run directory is emptied first.
+            def script = file('tools/make_test_shaderpack.sh').path
+            def game = file("build/run/${dirName}").path
+            def pack = System.getenv('AQUA_SHADER_PACK') ?: ''
+            doFirst {
+                def p = new ProcessBuilder(script, game, pack).inheritIO().start()
+                if (p.waitFor() != 0) {
+                    throw new GradleException('The test shader pack could not be made')
+                }
+            }
+        }
     }
 }
 productionTest('runProductionGameTest', 'productionTest', false, false)

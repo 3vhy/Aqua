@@ -9,6 +9,8 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
   they are, and without Iris nothing changes.
 - **3D characters, knives and weapons are much lighter to draw with Iris installed.** They always took the slow way next to
   Iris; now only while a shader pack is really on.
+- **Knives, weapons, characters, wings, hats, capes and the phone are now drawn while a shader pack is on.** Before, the pack
+  left them out. Fine surface patterns and soft glows are simpler while a pack is on.
 
 ## 2.0.2: knives for any item, and wings that grow from the back
 

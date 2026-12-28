@@ -140,7 +140,7 @@ public final class ModelsSection extends Section {
      */
     private void shaderPack() {
         if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris")
-                || !java.nio.file.Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("iris.properties"))) {
+                || !packs()) {
             return;
         }
         command("gamemode creative @a");
@@ -149,6 +149,15 @@ public final class ModelsSection extends Section {
         context.runOnClient(mc -> mc.options.hudHidden = true);
         shaders(true);
         ticks(40);
+        boolean on = context.computeOnClient(mc -> {
+            try {
+                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                return (Boolean) api.getMethod("isShaderPackInUse").invoke(api.getMethod("getInstance").invoke(null));
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        check(on, "Iris uses the shader pack of the test");
         for (String[] what : new String[][]{{"weapon_models", "a 3D sword"}, {"knives", "a knife with your arm"}, {"phone", "the phone in the hand"}}) {
             seen(what[0], what[1], Perspective.FIRST_PERSON);
         }
@@ -167,6 +176,14 @@ public final class ModelsSection extends Section {
         enable("weapon_models", false);
         context.runOnClient(mc -> mc.options.hudHidden = false);
         command("item replace entity @a hotbar.0 with minecraft:air");
+    }
+
+    private static boolean packs() {
+        try (var in = java.nio.file.Files.list(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("shaderpacks"))) {
+            return in.findAny().isPresent();
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     /** Two pictures, without the module and with it: they must differ clearly. */
