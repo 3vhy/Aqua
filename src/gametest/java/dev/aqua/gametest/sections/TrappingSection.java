@@ -47,6 +47,19 @@ public final class TrappingSection extends Section {
         command("time set 1000");
         command("tp @a 200 -60 200 0 0");
         ticks(20);
+        // Aqua takes land it has not received for a wall, so the land has to be there first.
+        for (int i = 0; i < 120 && !context.computeOnClient(mc -> {
+            for (int cx = 11; cx <= 13; cx++) {
+                for (int cz = 11; cz <= 14; cz++) {
+                    if (mc.world.getChunk(cx, cz, net.minecraft.world.chunk.ChunkStatus.FULL, false) == null) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }); i++) {
+            ticks(5);
+        }
         ground();
         int[] at = context.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
         x = at[0];
