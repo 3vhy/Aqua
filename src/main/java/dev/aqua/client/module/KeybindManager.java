@@ -39,6 +39,11 @@ public final class KeybindManager {
 
     private static final boolean IRIS = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("iris");
 
+    /** The Garage's key: R, which Iris uses to load its shaders again. */
+    public static int garageKey() {
+        return IRIS ? GLFW.GLFW_KEY_SEMICOLON : GLFW.GLFW_KEY_R;
+    }
+
     /**
      * Iris opens its shader menu with O and turns shaders off with K. Next to Iris, VR mode and the menu in the
      * air therefore begin on ] and [ instead, so that one key does one thing.

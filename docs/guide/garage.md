@@ -4,7 +4,7 @@
 
 Nine rides, modelled for Aqua: six cars, a superbike, a quad and a bicycle. Switch **Garage** on, then:
 
-- **,** (comma) calls your ride to a free place near you, or sends it away. **X** changes to the next one.
+- **R** (**;** with Iris) calls your ride to a free place near you, or sends it away. **X** changes to the next one.
 - Walk up, look at it and right-click to get in. **Sneak** gets you out.
 - In first person your hands are on the wheel, the mirrors show the blocks behind you, and the screen shows a map, your
   speed and your music. Look at the screen and click to change the song, the lights or to sound the horn.
