@@ -71,6 +71,11 @@ public final class WorldFxSection extends Section {
         command("time set 6000");
         command("weather clear");
         command("gamerule doMobSpawning false");
+        // Whatever an earlier section built here goes first.
+        for (int y = -60; y < -36; y += 4) {
+            command("fill -40 " + y + " -8 40 " + (y + 3) + " 56 minecraft:air");
+        }
+        command("fill -40 -61 -8 40 -61 56 minecraft:grass_block");
         for (int i = 0; i < 9; i++) {
             int in = i * 2;
             command("fill " + (-30 + in) + " " + (-60 + i) + " " + (22 + in) + " " + (30 - in) + " " + (-60 + i) + " 52 minecraft:grass_block");
