@@ -40,6 +40,11 @@ public final class ModelsSection extends Section {
         if (only == null || only.contains("weapons")) {
             weapons();
         }
+        if (only == null || only.contains("wand")) {
+            enable("weapon_models", true);
+            starWand();
+            enable("weapon_models", false);
+        }
         if (only == null || only.contains("characters")) {
             characters();
         }
@@ -277,7 +282,6 @@ public final class ModelsSection extends Section {
             shot("m_weapon_third_" + item);
         }
         perspective(Perspective.FIRST_PERSON);
-        starWand();
         placesAndCoexistence();
         enable("weapon_models", false);
     }
@@ -293,6 +297,7 @@ public final class ModelsSection extends Section {
             ticks(3);
             check((last().kind() == dev.aqua.client.cosmetic.model.WeaponModels.Kind.STAR_WAND) == item.endsWith("pickaxe"), "Star Wand: " + item + " shows " + last().kind());
             if (item.startsWith("diamond_p")) {
+                ticks(30);
                 shot("m_star_wand");
                 context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
                 ticks(3);
