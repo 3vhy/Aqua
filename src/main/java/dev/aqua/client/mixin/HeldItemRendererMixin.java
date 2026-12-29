@@ -45,7 +45,35 @@ public abstract class HeldItemRendererMixin {
         boolean switching = hand == Hand.MAIN_HAND && dev.aqua.client.module.cosmetic.Knives.shownMainSlot() != player.getInventory().getSelectedSlot();
         if (dev.aqua.client.cosmetic.knife.KnifeView.render(player, tickProgress, hand, item, switching ? equipProgress : 0f, matrices, queue, light)) {
             ci.cancel();
+            return;
         }
+        dev.aqua.client.module.cosmetic.WeaponSkins skins = Aqua.module(dev.aqua.client.module.cosmetic.WeaponSkins.class);
+        if (skins == null || !skins.isEnabled() || item.isEmpty() || player.isUsingSpyglass()) {
+            return;
+        }
+        boolean main = hand == Hand.MAIN_HAND, right = main == (player.getMainArm() == net.minecraft.util.Arm.RIGHT);
+        var look = skins.look(item, right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND, player);
+        if (look == null || look.kind() != dev.aqua.client.cosmetic.model.WeaponModels.Kind.STAR_WAND) {
+            return;
+        }
+        matrices.push();
+        Animations a = Aqua.module(Animations.class);
+        if (a != null) {
+            a.apply(matrices, main);
+        }
+        dev.aqua.client.module.visual.HandPose pose = Aqua.module(dev.aqua.client.module.visual.HandPose.class);
+        if (pose != null) {
+            pose.apply(matrices, main);
+        }
+        Runnable inspect = () -> {
+            if (a != null) {
+                a.applyInspect(matrices, main, right, tickProgress);
+            }
+        };
+        if (dev.aqua.client.cosmetic.weapon.WeaponRenderer.wand(matrices, queue, look, swingProgress, switching ? equipProgress : 0f, item.hasGlint(), light, inspect)) {
+            ci.cancel();
+        }
+        matrices.pop();
     }
 
     @Inject(method = "renderFirstPersonItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/util/math/MatrixStack;push()V",

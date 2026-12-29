@@ -103,27 +103,42 @@ public final class WeaponRenderer {
                 }
             }
             // Longer than a pickaxe: in a slot it has to shrink to fit.
-            case STAR_WAND -> {
-                if (w.context().isFirstPerson()) {
-                    upright(m, w.context() == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -1 : 1);
-                } else {
-                    diagonal(m, flat ? 0.66f : 1f);
-                }
-            }
+            case STAR_WAND -> diagonal(m, flat ? 0.66f : 1f);
             default -> diagonal(m, 1f);
         }
     }
 
-    /** Before your eyes the wand stands upright and whole beside the crosshair, turned a little to show its depth. */
-    private static void upright(MatrixStack m, int side) {
-        m.translate(0.5f, 0.5f, 0.5f);
-        // Undo the way tools are tilted in the hand: from here on x is right, y is up and z comes towards you.
-        m.multiply(new Quaternionf().rotationZ((float) Math.toRadians(-25)).rotateY((float) Math.toRadians(90)));
-        m.translate(-0.08f * side, 0.22f, -0.52f);
-        m.multiply(new Quaternionf().rotationZ((float) Math.toRadians(3 * side)).rotateY((float) Math.toRadians(-24 * side)));
-        float s = 0.48f / 16f;
-        m.scale(s, s, s);
-        m.translate(0f, -15f, 0f);
+    /**
+     * The Star Wand in first person: upright and whole beside the crosshair, with a swing of its own that keeps
+     * it in view (the game's swing is made for something held low in the corner).
+     *
+     * @param lowered 1 while it is put away for another item
+     * @return false for anything else, and while the model is being built
+     */
+    public static boolean wand(MatrixStack m, OrderedRenderCommandQueue queue, WeaponLook w, float swing, float lowered, boolean glint, int light, Runnable inspect) {
+        ModelBatch batch = new ModelBatch().light(Mesh.lightFactor(light, 0f)).glint(glint ? 1f : 0f);
+        if (w.kind() != Kind.STAR_WAND || !collect(batch, w)) {
+            return false;
+        }
+        int side = w.context().isLeftHand() ? -1 : 1;
+        float hit = (float) Math.sin(Math.sqrt(swing) * Math.PI), rad = (float) Math.PI / 180f, unit = 0.0204f;
+        m.push();
+        m.translate(side * (0.575f - 0.14f * hit), -0.40f + 0.05f * hit - 0.9f * lowered, -1.0f + 0.10f * hit);
+        inspect.run();
+        // Top forward and towards the crosshair, round the lower end of the staff.
+        m.multiply(new Quaternionf().rotateX(-58 * hit * rad).rotateZ(side * (3 + 26 * hit) * rad).rotateY(side * (-24 + 14 * hit) * rad));
+        m.scale(unit, unit, unit);
+        m.translate(0f, -4f, 0f);
+        HandAura ha = Aqua.modules().get(HandAura.class);
+        int aura = ha == null ? 0 : ha.outline(!w.context().isLeftHand());
+        if (aura != 0) {
+            batch.submitAura(m, queue, aura);
+        }
+        batch.submit(m, queue);
+        m.pop();
+        drawn++;
+        last = w;
+        return true;
     }
 
     private static void diagonal(MatrixStack m, float scale) {

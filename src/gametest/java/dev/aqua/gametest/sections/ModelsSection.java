@@ -300,8 +300,11 @@ public final class ModelsSection extends Section {
                 ticks(30);
                 shot("m_star_wand");
                 context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-                ticks(3);
+                ticks(1);
                 shot("m_star_wand_swing");
+                ticks(1);
+                shot("m_star_wand_swing_b");
+                ticks(10);
                 perspective(Perspective.THIRD_PERSON_FRONT);
                 ticks(4);
                 shot("m_star_wand_third");
