@@ -19,7 +19,8 @@ public final class SmoothSection extends Section {
         check(sway[2] < 0.2f, String.format(Locale.ROOT, "Sneaking is blended (at most %.2f of the way in a frame at 144 fps)", sway[2]));
         float[] cape = context.computeOnClient(mc -> cape());
         check(cape[0] == 0, String.format(Locale.ROOT, "The cape moves in every frame at 144 fps (%.0f of 288 without movement)", cape[0]));
-        check(cape[1] < 3, String.format(Locale.ROOT, "And evenly: its largest step is %.1f times the usual one", cape[1]));
+        check(cape[1] < 0.5, String.format(Locale.ROOT, "And evenly: from one frame to the next its speed changes by %.2f of itself (moved in 60 steps a second: %.2f)", cape[1], cape[2]));
+        check(cape[2] > 1, "The measure tells jerky from smooth (" + cape[2] + ")");
         // The real player, running: what the cosmetics see changes in every frame, not once in a tick.
         command("gamemode creative @a");
         command("tp @a 0.5 -60 0.5 0 0");
@@ -82,19 +83,28 @@ public final class SmoothSection extends Section {
         WearMotion m = WearMotion.me();
         float keep = m.forward;
         m.forward = 5.6f;
-        int still = 0;
-        float sum = 0, most = 0, last = 0;
-        for (int i = 0; i < 576; i++) {
+        int still = 0, n = 576;
+        float[] h = new float[n], held = new float[n];
+        for (int i = 0; i < n; i++) {
             c.advance(1 / 144f, m, 1f, 0.3f);
-            float h = c.hem(), d = Math.abs(h - last);
-            if (i >= 288) {
-                still += d == 0 ? 1 : 0;
-                sum += d;
-                most = Math.max(most, d);
-            }
-            last = h;
+            h[i] = c.hem();
+            still += i > 288 && h[i] == h[i - 1] ? 1 : 0;
+        }
+        // The same movement as it would look if it only went on 60 times a second.
+        for (int i = 0; i < n; i++) {
+            held[i] = h[(int) (Math.floor(i * 60 / 144.0) * 144 / 60)];
         }
         m.forward = keep;
-        return new float[]{still, most / (sum / 288)};
+        return new float[]{still, jerk(h), jerk(held)};
+    }
+
+    /** How much the step changes from one frame to the next, measured against the steps themselves. */
+    private static float jerk(float[] h) {
+        float step = 0, change = 0;
+        for (int i = 290; i < h.length; i++) {
+            step += Math.abs(h[i] - h[i - 1]);
+            change += Math.abs(h[i] - 2 * h[i - 1] + h[i - 2]);
+        }
+        return change / step;
     }
 }
