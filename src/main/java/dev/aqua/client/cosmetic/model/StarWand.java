@@ -15,19 +15,19 @@ final class StarWand {
     private static final Material PEARL = new Material(0.15f, 0.92f, 0.05f, 0.6f);
     private static final Material STAR = new Material(0.72f, 0.80f, 0.10f, 0.25f);
 
-    private static final float UP = 9f, CY = 16.7f + UP;
+    private static final float UP = 11f, CY = 16.7f + UP;
 
     static void build(Mesh m) {
         staff(m);
         ribbon(m);
         bow(m);
         // The star leans a little, as if it looked at you.
-        star(m.rotatedZ(-11f, 0, CY));
+        star(m.rotatedZ(-11f, 0, CY).scaled(0.70f, 0.70f, 0.70f, 0, CY, 0));
     }
 
     private static void staff(Mesh m) {
         m.mat(LACQUER).lathe(0, 0, new float[][]{{0.02f, -1.40f}, {0.75f, -1.38f}, {1.12f, -1.08f}, {1.16f, -0.70f}, {0.98f, -0.34f}, {0.72f, 0.12f}, {0.60f, 0.9f}, {0.55f, 4.2f}, {0.52f, 9f}, {0.52f, 8.6f + UP},
-                {0.60f, 10.2f + UP}, {0.84f, 11.3f + UP}, {1.06f, 11.8f + UP}, {1.02f, 12.12f + UP}, {0.70f, 12.32f + UP}, {0.46f, 12.7f + UP}, {0.42f, 14.2f + UP}, {0.02f, 14.3f + UP}}, 36, PINK);
+                {0.60f, 10.2f + UP}, {0.84f, 11.3f + UP}, {1.06f, 11.8f + UP}, {1.02f, 12.12f + UP}, {0.70f, 12.32f + UP}, {0.46f, 12.7f + UP}, {0.42f, 15.6f + UP}, {0.02f, 15.7f + UP}}, 36, PINK);
         // Two darker rings where the staff widens.
         for (float[] r : new float[][]{{0.98f, -0.34f}, {0.88f, 11.35f + UP}}) {
             m.mat(LACQUER).lathe(0, 0, new float[][]{{r[0] - 0.05f, r[1] - 0.16f}, {r[0] + 0.09f, r[1]}, {r[0] - 0.05f, r[1] + 0.16f}, {r[0] - 0.12f, r[1]}, {r[0] - 0.05f, r[1] - 0.16f}}, 32, DEEP);
@@ -55,13 +55,13 @@ final class StarWand {
     private static void ribbon(Mesh m) {
         for (int side = -1; side <= 1; side += 2) {
             int d = side;
-            m.mat(SILK).surface(230, 4, (u, v) -> v < 0.13f || v > 0.87f ? Colors.brighten(silk(u), 0.35f) : silk(u), (u, v, o) -> {
+            m.mat(SILK).surface(260, 4, (u, v) -> v < 0.13f || v > 0.87f ? Colors.brighten(silk(u), 0.35f) : silk(u), (u, v, o) -> {
                 float loose = KnifeModels.smooth(0.72f, 1f, u);
-                double a = 0.6 + u * Math.PI * 2 * 7.6;
+                double a = 0.6 + u * Math.PI * 2 * 9;
                 float r = 0.67f + 0.62f * loose + 0.05f * (float) Math.sin(u * 40);
                 float wide = (0.30f + 0.14f * loose) * (u > 0.96f ? Math.max(0.05f, (1 - u) / 0.04f) : 1f);
                 float w = (v - 0.5f) * 2 * wide * d;
-                o.set((float) Math.cos(a) * (r + 0.012f * d), 0.6f + 17f * u + 0.5f * loose * (float) Math.sin(a) + w, (float) Math.sin(a) * (r + 0.012f * d));
+                o.set((float) Math.cos(a) * (r + 0.012f * d), 0.6f + 19.5f * u + 0.5f * loose * (float) Math.sin(a) + w, (float) Math.sin(a) * (r + 0.012f * d));
             });
         }
     }

@@ -102,10 +102,28 @@ public final class WeaponRenderer {
                     m.translate(-0.86f, 0f, 0f);
                 }
             }
-            // Longer than a pickaxe: smaller in a slot to fit, and before your eyes so that the star stays in view.
-            case STAR_WAND -> diagonal(m, flat ? 0.70f : w.context().isFirstPerson() ? 0.78f : 1f);
+            // Longer than a pickaxe: in a slot it has to shrink to fit.
+            case STAR_WAND -> {
+                if (w.context().isFirstPerson()) {
+                    upright(m, w.context() == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -1 : 1);
+                } else {
+                    diagonal(m, flat ? 0.66f : 1f);
+                }
+            }
             default -> diagonal(m, 1f);
         }
+    }
+
+    /** Before your eyes the wand stands upright and whole beside the crosshair, turned a little to show its depth. */
+    private static void upright(MatrixStack m, int side) {
+        m.translate(0.5f, 0.5f, 0.5f);
+        // Undo the way tools are tilted in the hand: from here on x is right, y is up and z comes towards you.
+        m.multiply(new Quaternionf().rotationZ((float) Math.toRadians(-25)).rotateY((float) Math.toRadians(90)));
+        m.translate(-0.08f * side, 0.22f, -0.52f);
+        m.multiply(new Quaternionf().rotationZ((float) Math.toRadians(3 * side)).rotateY((float) Math.toRadians(-24 * side)));
+        float s = 0.48f / 16f;
+        m.scale(s, s, s);
+        m.translate(0f, -15f, 0f);
     }
 
     private static void diagonal(MatrixStack m, float scale) {

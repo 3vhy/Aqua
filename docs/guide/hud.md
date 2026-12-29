@@ -25,3 +25,9 @@ the offhand, attack indicator and item names have their own place.
 
 New models for wings, hats, capes, pets, relics and headdresses. Wings fold and beat with how you move, capes hang and
 swing like cloth, hats fit every 3D character, and pets look around and follow.
+
+## Auto Elytra (`auto_elytra`, Utility, off by default)
+
+While you glide with firework rockets in either hand, the next one is used just before the last one runs out. You fire the first one
+yourself, unless *Fire the first one too* is on. Put the rockets away or land and it stops. Rockets that explode are never used. Some
+servers may count automatic rockets as a macro: check the rules before you use it.

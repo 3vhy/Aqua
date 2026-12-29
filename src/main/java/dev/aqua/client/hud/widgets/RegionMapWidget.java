@@ -59,7 +59,10 @@ public final class RegionMapWidget extends HudWidget {
     private final BoolSetting names = add(new BoolSetting("names", "Waypoint names", true).visibleWhen(waypoints::on));
     private final NumberSetting nearest = add(new NumberSetting("nearest", "Nearest listed", 3, 0, 6, 1).visibleWhen(waypoints::on));
 
+    private final BoolSetting legend = add(new BoolSetting("legend", "Colour key", true));
+
     private static final float SIZE = 180f;
+    private static final float KEY = 34f;
     private static final float PAD = 8f;
     private static final float ROW = 17f;
 
@@ -129,7 +132,7 @@ public final class RegionMapWidget extends HudWidget {
     @Override
     public float height(boolean preview) {
         int n = Math.min(nearest.i(), pins(x(), z()).size());
-        return SIZE + PAD * 2 + 22 + (n == 0 ? 0 : n * ROW + 4);
+        return SIZE + PAD * 2 + 22 + (key(preview) ? KEY : 0) + (n == 0 ? 0 : n * ROW + 4);
     }
 
     @Override
@@ -210,7 +213,20 @@ public final class RegionMapWidget extends HudWidget {
         String right = secret ? "Hidden" : !donut ? "r." + ci + "." + cj : at == null ? "" : "Region " + at.number();
         HudKit.text(ctx, this, left, PAD + (at != null ? 16 : 3), cy, HudKit.SMALL, Weight.SEMIBOLD, Colors.withAlpha(Tokens.textPrimary(), alpha));
         HudKit.textRight(ctx, this, right, PAD + SIZE - 3, cy, HudKit.SMALL, Weight.MEDIUM, Colors.withAlpha(HudKit.muted(), alpha));
+        if (key(preview)) {
+            Regions.Zone[] z = Regions.Zone.values();
+            for (int i = 0; i < z.length; i++) {
+                float x = PAD + 7 + i % 3 * 62f, y = cy + 17 + i / 3 * 14f;
+                Paint.circle(ctx, x, y, 2.6f, Colors.withAlpha(z[i].color, alpha));
+                HudKit.text(ctx, this, z[i].displayName(), x + 7, y, 8.8f, Weight.MEDIUM, Colors.withAlpha(HudKit.muted(), alpha));
+            }
+            cy += KEY;
+        }
         list(ctx, pins(px, pz), px, pz, cy + 13, alpha);
+    }
+
+    private boolean key(boolean preview) {
+        return legend.on() && donut(preview);
     }
 
     private static float clamp(float v, float in) {

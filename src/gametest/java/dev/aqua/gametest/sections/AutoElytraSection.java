@@ -46,20 +46,23 @@ public final class AutoElytraSection extends Section {
                 gaps++;
             }
         }
-        int used = 64 - left(), own = fired();
+        int own = fired();
         shot("auto_elytra");
-        check(own >= 5 && own <= 9 && used == own + 1, "It went on by itself, one rocket at a time (" + own + " in 7 s, " + used + " used)");
+        check(own >= 5 && own <= 9, "It went on by itself (" + own + " in 7 s)");
         check(gaps <= 3, "The boost goes on without a gap (" + gaps + " of 65 looks)");
         // Another item in the hand: the chain ends and does not start again by itself.
         command("item replace entity @a hotbar.1 with minecraft:stick");
         context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(1));
         int n = fired();
         ticks(80);
+        check(64 - left() == n + 1, "Every rocket counted: yours and " + n + " of its own, " + (64 - left()) + " used");
         context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
         ticks(20);
         check(fired() == n, "Putting the rockets away ends it");
         // Rockets that explode hurt, so they are never used.
         command("item replace entity @a hotbar.0 with minecraft:firework_rocket[fireworks={flight_duration:1b,explosions:[{shape:\"small_ball\",colors:[I;255]}]}] 64");
+        ticks(5);
+        n = fired();
         set("auto_elytra", "first", "true");
         glide();
         ticks(20);
