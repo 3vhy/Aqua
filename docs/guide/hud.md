@@ -13,8 +13,13 @@ the offhand, attack indicator and item names have their own place.
 
 ## Sky Lyrics
 
-The words stand still in the sky where you put them, large and level, instead of moving with your view. *Place it where I
-look* moves them. Hills and buildings can cover them.
+*Where* chooses one of three places:
+
+- **In the sky, where I look:** large words in the sky. They rest while you look around a little and come round to your side when you
+  turn further or a new line begins. Hills and buildings can cover them.
+- **In front of me, word by word:** each word springs up just above the crosshair as it is sung and stays before your eyes wherever you
+  look. *Word size* and *Above the crosshair* adjust it; *Progress: Line by line* shows whole lines instead.
+- **At a place I choose:** the words never move. *Place it where I look* puts them there.
 
 ## Wardrobe
 

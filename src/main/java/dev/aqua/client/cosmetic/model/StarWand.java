@@ -15,7 +15,7 @@ final class StarWand {
     private static final Material PEARL = new Material(0.15f, 0.92f, 0.05f, 0.6f);
     private static final Material STAR = new Material(0.72f, 0.80f, 0.10f, 0.25f);
 
-    private static final float CY = 17.2f;
+    private static final float UP = 9f, CY = 16.7f + UP;
 
     static void build(Mesh m) {
         staff(m);
@@ -26,15 +26,15 @@ final class StarWand {
     }
 
     private static void staff(Mesh m) {
-        m.mat(LACQUER).lathe(0, 0, new float[][]{{0.02f, 0.10f}, {0.75f, 0.12f}, {1.12f, 0.42f}, {1.16f, 0.80f}, {0.98f, 1.16f}, {0.72f, 1.62f}, {0.60f, 2.4f}, {0.55f, 4.2f}, {0.52f, 7.2f}, {0.52f, 9.4f},
-                {0.60f, 10.6f}, {0.84f, 11.5f}, {1.06f, 12.0f}, {1.02f, 12.32f}, {0.70f, 12.52f}, {0.46f, 12.9f}, {0.42f, 14.4f}, {0.02f, 14.5f}}, 36, PINK);
+        m.mat(LACQUER).lathe(0, 0, new float[][]{{0.02f, -1.40f}, {0.75f, -1.38f}, {1.12f, -1.08f}, {1.16f, -0.70f}, {0.98f, -0.34f}, {0.72f, 0.12f}, {0.60f, 0.9f}, {0.55f, 4.2f}, {0.52f, 9f}, {0.52f, 8.6f + UP},
+                {0.60f, 10.2f + UP}, {0.84f, 11.3f + UP}, {1.06f, 11.8f + UP}, {1.02f, 12.12f + UP}, {0.70f, 12.32f + UP}, {0.46f, 12.7f + UP}, {0.42f, 14.2f + UP}, {0.02f, 14.3f + UP}}, 36, PINK);
         // Two darker rings where the staff widens.
-        for (float[] r : new float[][]{{0.98f, 1.16f}, {0.88f, 11.55f}}) {
+        for (float[] r : new float[][]{{0.98f, -0.34f}, {0.88f, 11.35f + UP}}) {
             m.mat(LACQUER).lathe(0, 0, new float[][]{{r[0] - 0.05f, r[1] - 0.16f}, {r[0] + 0.09f, r[1]}, {r[0] - 0.05f, r[1] + 0.16f}, {r[0] - 0.12f, r[1]}, {r[0] - 0.05f, r[1] - 0.16f}}, 32, DEEP);
         }
         // The pearl ring floats round the neck, tipped to one side.
-        Mesh ring = m.rotatedZ(14f, 0, 12.9f);
-        ring.mat(PEARL).lathe(0, 0, circle(1.62f, 12.9f, 0.25f), 48, 0xFFFFF1FA);
+        Mesh ring = m.rotatedZ(14f, 0, 12.7f + UP);
+        ring.mat(PEARL).lathe(0, 0, circle(1.62f, 12.7f + UP, 0.25f), 48, 0xFFFFF1FA);
     }
 
     private static float[][] circle(float x, float y, float r) {
@@ -55,19 +55,19 @@ final class StarWand {
     private static void ribbon(Mesh m) {
         for (int side = -1; side <= 1; side += 2) {
             int d = side;
-            m.mat(SILK).surface(150, 4, (u, v) -> v < 0.13f || v > 0.87f ? Colors.brighten(silk(u), 0.35f) : silk(u), (u, v, o) -> {
-                float loose = KnifeModels.smooth(0.55f, 1f, u);
-                double a = 0.6 + u * Math.PI * 2 * 4.6;
+            m.mat(SILK).surface(230, 4, (u, v) -> v < 0.13f || v > 0.87f ? Colors.brighten(silk(u), 0.35f) : silk(u), (u, v, o) -> {
+                float loose = KnifeModels.smooth(0.72f, 1f, u);
+                double a = 0.6 + u * Math.PI * 2 * 7.6;
                 float r = 0.67f + 0.62f * loose + 0.05f * (float) Math.sin(u * 40);
                 float wide = (0.30f + 0.14f * loose) * (u > 0.96f ? Math.max(0.05f, (1 - u) / 0.04f) : 1f);
                 float w = (v - 0.5f) * 2 * wide * d;
-                o.set((float) Math.cos(a) * (r + 0.012f * d), 2.0f + 7.6f * u + 0.5f * loose * (float) Math.sin(a) + w, (float) Math.sin(a) * (r + 0.012f * d));
+                o.set((float) Math.cos(a) * (r + 0.012f * d), 0.6f + 17f * u + 0.5f * loose * (float) Math.sin(a) + w, (float) Math.sin(a) * (r + 0.012f * d));
             });
         }
     }
 
     private static void bow(Mesh m) {
-        float y = 2.1f, z = 0.82f;
+        float y = 0.6f, z = 0.82f;
         for (int s = -1; s <= 1; s += 2) {
             // A loop, then a tail that hangs down.
             m.mat(SILK).tube(new float[][]{{s * 0.05f, y, z, 0.13f}, {s * 0.85f, y + 0.75f, z + 0.25f, 0.19f}, {s * 1.65f, y + 0.55f, z + 0.12f, 0.21f}, {s * 1.45f, y - 0.10f, z + 0.10f, 0.19f},
@@ -82,7 +82,7 @@ final class StarWand {
         float[][] p = new float[10][];
         for (int i = 0; i < 10; i++) {
             double a = Math.PI / 2 + Math.PI * i / 5;
-            float r = i % 2 == 0 ? 6.0f : 2.7f;
+            float r = i % 2 == 0 ? 5.6f : 2.5f;
             p[i] = new float[]{(float) Math.cos(a) * r, CY + (float) Math.sin(a) * r, i % 2 == 0 ? 0.85f : 0.55f};
         }
         float[][] edge = Shapes.rounded(p, 0.8f, 8);

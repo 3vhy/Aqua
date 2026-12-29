@@ -1658,6 +1658,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
             ((dev.aqua.client.setting.EnumSetting<dev.aqua.client.module.cosmetic.SkyLyrics.Source>) find("sky_lyrics", "source"))
                     .set(dev.aqua.client.module.cosmetic.SkyLyrics.Source.CUSTOM);
             ((dev.aqua.client.setting.StringSetting) find("sky_lyrics", "text")).set("Don\u2019t stop \u2013 \u201cna\u00efve\u201d \u2665 \u00bfs\u00ed? \u266a");
+            find("sky_lyrics", "where").fromJson(new com.google.gson.JsonPrimitive("FIXED"));
             Aqua.modules().byId("sky_lyrics").setEnabled(true, false);
             mc.player.setPitch(-12f);
         });

@@ -123,6 +123,7 @@ public final class SkyLyricsWorldSection extends Section {
         set("sky_lyrics", "text", "\"hold on to the light\"");
         set("sky_lyrics", "color", "{\"argb\":\"#FF00FF00\"}");
         set("sky_lyrics", "glow_strength", "0");
+        set("sky_lyrics", "where", "\"FIXED\"");
         look(0.5, 0.5, 30, -26);
         enable("sky_lyrics", true);
         context.runOnClient(mc -> Aqua.modules().get(SkyLyrics.class).placeHere());
@@ -205,16 +206,68 @@ public final class SkyLyricsWorldSection extends Section {
         }
         set("sky_lyrics", "style", "\"GLOW\"");
         karaoke();
+        following();
         enable("sky_lyrics", false);
         context.runOnClient(mc -> mc.options.hudHidden = false);
         noProblemsSince(before, "Sky Lyrics");
     }
 
-    /** A real playing song from the test fixtures, if it has lyrics. */
-    private void karaoke() {
-        command("time set 13400");
-        set("sky_lyrics", "source", "\"LYRICS\"");
-        boolean playing = context.computeOnClient(mc -> {
+    /** How far the text is from the middle of the view, in degrees: sideways and up. */
+    private double[] aside() {
+        return context.computeOnClient(mc -> {
+            var cam = mc.gameRenderer.getCamera();
+            Vec3d d = Aqua.modules().get(SkyLyrics.class).anchor().subtract(cam.getCameraPos());
+            double yaw = Math.toDegrees(Math.atan2(-d.x, d.z)), up = Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+            return new double[]{Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - cam.getYaw())), up + cam.getPitch()};
+        });
+    }
+
+    private void settle() {
+        long t = System.currentTimeMillis();
+        context.waitFor(mc -> System.currentTimeMillis() - t > 1800, 2000);
+    }
+
+    /** The two places that follow you: in the sky on the side you look at, and word by word before your eyes. */
+    private void following() {
+        play();
+        set("sky_lyrics", "where", "\"SKY\"");
+        look(0.5, 0.5, 30, -20);
+        context.waitFor(mc -> !Aqua.modules().get(SkyLyrics.class).shownLine().isEmpty(), 900);
+        settle();
+        shot("sky_follow_a");
+        check(aside()[0] < 28.5, "In the sky: the text is on the side you look at (" + aside()[0] + ")");
+        for (float yaw : new float[]{100, 200, -40}) {
+            look(0.5, 0.5, yaw, -20);
+            settle();
+            double off = aside()[0];
+            check(off < 28.5, "In the sky: it came round after turning to " + yaw + " (" + off + ")");
+        }
+        shot("sky_follow_b");
+        set("sky_lyrics", "where", "\"FRONT\"");
+        java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<>();
+        boolean one = true;
+        for (int i = 0; i < 40 && words.size() < 5; i++) {
+            look(0.5, 0.5, 30 + i * 9, i % 2 == 0 ? -10 : 25);
+            String w = context.computeOnClient(mc -> Aqua.modules().get(SkyLyrics.class).word());
+            if (!w.isEmpty() && words.add(w)) {
+                one &= !w.contains(" ");
+                shot("sky_word_" + words.size());
+            }
+        }
+        check(words.size() >= 4 && one, "In front of you: one word at a time " + words);
+        look(0.5, 0.5, 75, 15);
+        settle();
+        double[] a = aside();
+        check(a[0] < 1 && Math.abs(a[1] - 11) < 1.5, String.format(Locale.ROOT, "In front of you: just above the crosshair wherever you look (%.1f, %.1f)", a[0], a[1]));
+        context.runOnClient(mc -> dev.aqua.client.music.MusicPlayer.get().stop());
+        set("sky_lyrics", "source", "\"CUSTOM\"");
+        ticks(12);
+        shot("sky_word_custom");
+        set("sky_lyrics", "where", "\"SKY\"");
+    }
+
+    private boolean play() {
+        return context.computeOnClient(mc -> {
             var mp = dev.aqua.client.music.MusicPlayer.get();
             for (int i = 0; i < mp.library().size(); i++) {
                 if (!mp.lyricsFor(mp.library().get(i)).isEmpty()) {
@@ -224,6 +277,13 @@ public final class SkyLyricsWorldSection extends Section {
             }
             return false;
         });
+    }
+
+    /** A real playing song from the test fixtures, if it has lyrics. */
+    private void karaoke() {
+        command("time set 13400");
+        set("sky_lyrics", "source", "\"LYRICS\"");
+        boolean playing = play();
         check(playing, "A song with lyrics plays");
         float[] seen = new float[2];
         context.waitFor(mc -> {

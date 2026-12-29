@@ -17,15 +17,15 @@ import dev.aqua.client.setting.EnumSetting;
 import dev.aqua.client.setting.NumberSetting;
 import dev.aqua.client.setting.StringSetting;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The words of the song (or your own) written large across the sky. The text has a fixed place in the
- * world: a compass bearing, a height above the horizon and a distance from the spot where it was set up.
- * Looking around or walking never moves it.
+ * The words of the song (or your own), in one of three places: in front of you, one word at a time;
+ * large in the sky, coming round to the side you look at; or at one spot of the world that never moves.
  */
 public final class SkyLyrics extends Module implements WorldEffect {
     public enum Source implements EnumSetting.Displayable {
@@ -33,6 +33,19 @@ public final class SkyLyrics extends Module implements WorldEffect {
         final String l;
 
         Source(String l) {
+            this.l = l;
+        }
+
+        public String displayName() {
+            return l;
+        }
+    }
+
+    public enum Where implements EnumSetting.Displayable {
+        SKY("In the sky, where I look"), FRONT("In front of me, word by word"), FIXED("At a place I choose");
+        final String l;
+
+        Where(String l) {
             this.l = l;
         }
 
@@ -82,26 +95,30 @@ public final class SkyLyrics extends Module implements WorldEffect {
 
     private final EnumSetting<Source> source = add(new EnumSetting<>("source", "Source", Source.LYRICS));
     private final StringSetting text = add(new StringSetting("text", "Custom text", "aqua", 48).visibleWhen(this::isCustom));
+    private final EnumSetting<Where> where = add(new EnumSetting<>("where", "Where", Where.SKY)
+            .describe("In the sky: large, and it comes round when you turn. In front: each word as it is sung, always before your eyes"));
     private final EnumSetting<Style> style = add(new EnumSetting<>("style", "Style", Style.GLOW));
     private final EnumSetting<Karaoke> karaoke = add(new EnumSetting<>("karaoke", "Progress", Karaoke.WORDS)
             .describe("Word by word follows the singer: exactly when the lyrics have word times, otherwise estimated from the length of the line")
             .visibleWhen(() -> !isCustom()));
     private final ColorSetting color = add(new ColorSetting("color", "Text colour", 0xFFFFFFFF, false, false));
     private final ColorSetting glow = add(new ColorSetting("glow", "Glow colour", 0xFF52E4F2, false, true));
-    private final ActionSetting place = add(new ActionSetting("place", "Place it where I look", "Place here", this::placeHere));
+    private final ActionSetting place = add(new ActionSetting("place", "Place it where I look", "Place here", this::placeHere).visibleWhen(this::isFixed));
     private final NumberSetting bearing = add(new NumberSetting("bearing", "Direction", 0, 0, 359, 1).unit("\u00b0")
-            .describe("Compass direction of the text: 0 south, 90 west, 180 north, 270 east"));
+            .describe("Compass direction of the text: 0 south, 90 west, 180 north, 270 east").visibleWhen(this::isFixed));
     // New ids: the old "distance", "size" and "height" were for small text that floated in front of the camera.
     private final NumberSetting height = add(new NumberSetting("sky_height", "Height", 24, 2, 70, 1).unit("\u00b0")
-            .describe("How high above the horizon"));
-    private final NumberSetting distance = add(new NumberSetting("sky_distance", "Distance", 110, 30, 240, 5).unit(" blocks"));
-    private final NumberSetting size = add(new NumberSetting("sky_size", "Size", 9.0, 2.0, 24.0, 0.5).unit(" blocks"));
+            .describe("How high above the horizon").visibleWhen(() -> !isFront()));
+    private final NumberSetting distance = add(new NumberSetting("sky_distance", "Distance", 110, 30, 240, 5).unit(" blocks").visibleWhen(() -> !isFront()));
+    private final NumberSetting size = add(new NumberSetting("sky_size", "Size", 9.0, 2.0, 24.0, 0.5).unit(" blocks").visibleWhen(() -> !isFront()));
+    private final NumberSetting frontSize = add(new NumberSetting("front_size", "Word size", 1.0, 0.4, 2.0, 0.1).visibleWhen(this::isFront));
+    private final NumberSetting frontHeight = add(new NumberSetting("front_height", "Above the crosshair", 11, -20, 25, 1).unit("\u00b0").visibleWhen(this::isFront));
     private final EnumSetting<Stay> stay = add(new EnumSetting<>("stay", "Stays", Stay.WORLD)
-            .describe("At one place: you can walk towards it. Like the moon: same direction wherever you go"));
+            .describe("At one place: you can walk towards it. Like the moon: same direction wherever you go").visibleWhen(this::isFixed));
     private final BoolSetting terrain = add(new BoolSetting("terrain", "Behind hills and buildings", true)
-            .describe("Off: the text shows through everything"));
+            .describe("Off: the text shows through everything").visibleWhen(() -> !isFront()));
     private final BoolSetting showNext = add(new BoolSetting("show_next", "Show next line", true)
-            .describe("The coming line, smaller and dimmer, under the current one").visibleWhen(() -> !isCustom()));
+            .describe("The coming line, smaller and dimmer, under the current one").visibleWhen(() -> !isCustom() && !isFront()));
     private final NumberSetting glowStrength = add(new NumberSetting("glow_strength", "Glow", 0.8, 0.0, 1.0, 0.05)
             .describe("How strongly the letters glow"));
     private final NumberSetting opacity = add(new NumberSetting("opacity", "Opacity", 1.0, 0.2, 1.0, 0.05));
@@ -135,6 +152,14 @@ public final class SkyLyrics extends Module implements WorldEffect {
         return source.is(Source.CUSTOM);
     }
 
+    private boolean isFront() {
+        return where.is(Where.FRONT);
+    }
+
+    private boolean isFixed() {
+        return where.is(Where.FIXED);
+    }
+
     /** The highlighted line and the coming one (used by the in-game tests). */
     public String shownLine() {
         return shown;
@@ -152,7 +177,13 @@ public final class SkyLyrics extends Module implements WorldEffect {
     /** The middle of the text in the world (null when nothing is shown); used by the in-game tests. */
     @org.jetbrains.annotations.Nullable
     public Vec3d anchor() {
-        return shown.isEmpty() || centre == null ? null : SkyText.middle(centre, distance.f(), bearing.f(), height.f());
+        return shown.isEmpty() || centre == null ? null : isFront() ? SkyText.middle(centre, FRONT, turn, tilt)
+                : SkyText.middle(centre, distance.f(), isFixed() ? bearing.f() : turn, height.f());
+    }
+
+    /** The word before your eyes ("In front of me"); used by the in-game tests. */
+    public String word() {
+        return word;
     }
 
     /** Puts the text exactly where the camera looks, and keeps it there. */
@@ -167,6 +198,7 @@ public final class SkyLyrics extends Module implements WorldEffect {
         height.set((double) Math.max(2, Math.min(70, Math.round(-pitch))));
         centre = mc.options.getPerspective().isFirstPerson() ? cam.getCameraPos() : mc.player.getEyePos();
         placed.set(true);
+        where.set(Where.FIXED);
         settled.snap(1f);
     }
 
@@ -245,7 +277,9 @@ public final class SkyLyrics extends Module implements WorldEffect {
     }
 
     private void reset() {
-        shown = leaving = upcoming = shownKey = "";
+        shown = leaving = upcoming = shownKey = word = wordBefore = "";
+        wordKey = -1;
+        turn = Float.NaN;
         lastIndex = -2;
         presence.snap(0f);
         change.snap(1f);
@@ -275,6 +309,94 @@ public final class SkyLyrics extends Module implements WorldEffect {
             centre = fx.cam;
         }
         return centre;
+    }
+
+    /** How far away the words in front of you are, in blocks. */
+    private static final float FRONT = 7f;
+    /** Where the text is now, in degrees, on its way to where you look; NaN before the first frame. */
+    private float turn = Float.NaN, tilt;
+    private boolean coming;
+    private long lastFrame;
+    private String word = "", wordBefore = "";
+    private int wordKey = -1;
+    private final Anim wordIn = new Anim(1f, 200f);
+
+    /**
+     * Brings the text to the side you look at. In front of you it trails your eyes by a moment. In the sky it
+     * rests while you look around a little, and comes round when you turn further or a new line begins.
+     */
+    private void follow(Fx fx, boolean newLine) {
+        var cam = mc.gameRenderer.getCamera();
+        long now = System.nanoTime();
+        float dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
+        lastFrame = now;
+        centre = fx.cam;
+        settled.snap(1f);
+        float yaw = cam.getYaw(), up = -cam.getPitch() + frontHeight.f();
+        if (Float.isNaN(turn)) {
+            turn = yaw;
+            tilt = up;
+        }
+        float off = MathHelper.wrapDegrees(yaw - turn);
+        if (isFront()) {
+            float k = 1f - (float) Math.exp(-dt * 14f);
+            turn += off * k;
+            tilt += (up - tilt) * k;
+        } else {
+            coming = (coming || newLine || Math.abs(off) > 28f) && Math.abs(off) > 0.5f;
+            if (coming) {
+                turn += off * (1f - (float) Math.exp(-dt * 5f));
+            }
+        }
+        turn = MathHelper.wrapDegrees(turn);
+    }
+
+    /** The place of the word being sung in the line: its first letter and the one after its last; null before the first. */
+    static int[] wordAt(String line, float sung) {
+        int[] found = null;
+        for (int i = 0; i < line.length(); i++) {
+            if (line.charAt(i) != ' ' && (i == 0 || line.charAt(i - 1) == ' ') && i < sung) {
+                int end = line.indexOf(' ', i);
+                found = new int[]{i, end < 0 ? line.length() : end};
+            }
+        }
+        return found;
+    }
+
+    /** One word at a time before your eyes: the new one springs up, the one before drifts away above it. */
+    private void inFront(Fx fx, VertexConsumerProvider vcp, Now n) {
+        boolean whole = n.sung() >= ALL;
+        int[] at = whole ? new int[]{0, shown.length()} : wordAt(shown, n.sung());
+        int key = at == null || shown.isEmpty() ? -1 : shownKey.hashCode() * 31 + at[0];
+        if (key != wordKey) {
+            wordBefore = word;
+            word = key == -1 ? "" : shown.substring(at[0], at[1]);
+            wordKey = key;
+            wordIn.snap(0f).target(1f);
+        }
+        presence.target(1f);
+        float alpha = presence.get() * opacity.f() * (1f - 0.45f * pausedDim.get()), t = wordIn.get();
+        SkyText sky = new SkyText(fx, vcp, centre, FRONT, turn, tilt, true);
+        float h = 0.95f * frontSize.f();
+        if (!wordBefore.isEmpty() && t < 1f) {
+            front(sky, wordBefore, h * 1.25f * Anim.easeInOutCubic(t), h * (1f - 0.35f * t), (1f - t) * (1f - t) * alpha, 0.5f * (1f - t), whole);
+        }
+        if (!word.isEmpty()) {
+            float back = t - 1f, spring = 1f + 2.7f * back * back * back + 1.7f * back * back;
+            front(sky, word, 0f, h * (0.55f + 0.45f * spring), Math.min(1f, t * 2.2f) * alpha, 1f, whole);
+        }
+    }
+
+    private void front(SkyText sky, String s, float y, float h, float alpha, float lit, boolean line) {
+        if (line) {
+            // A whole line (line by line, or your own text) is smaller, in two rows if need be.
+            h *= 0.62f;
+        }
+        String[] rows = line ? rows(s, h, FRONT * 0.75f) : new String[]{s};
+        for (int i = 0; i < rows.length; i++) {
+            float fit = Math.min(1f, FRONT * 1.05f / Math.max(0.01f, SkyText.width(rows[i], h)));
+            styled(sky, rows[i], y + ((rows.length - 1) / 2f - i) * h * 1.35f, h * fit, ALL, alpha, lit);
+        }
     }
 
     /** Splits a line that would wrap too far around the sky into two. */
@@ -310,7 +432,8 @@ public final class SkyLyrics extends Module implements WorldEffect {
             }
         }
         String key = n.track() + "#" + n.index();
-        if (!key.equals(shownKey) || isCustom() && !shown.equals(n.line())) {
+        boolean newLine = !key.equals(shownKey);
+        if (newLine || isCustom() && !shown.equals(n.line())) {
             boolean next = n.index() == lastIndex + 1;
             leaving = next ? shown : "";
             shown = n.line();
@@ -324,12 +447,19 @@ public final class SkyLyrics extends Module implements WorldEffect {
         upcoming = showNext.on() ? n.next() : "";
         pausedDim.target(n.paused() ? 1f : 0f);
         presence.target(shown.isEmpty() && upcoming.isEmpty() ? 0f : 1f);
-        Vec3d c0 = keepCentre(fx);
+        if (!isFixed()) {
+            follow(fx, newLine);
+            if (isFront()) {
+                inFront(fx, vcp, n);
+                return;
+            }
+        }
+        Vec3d c0 = isFixed() ? keepCentre(fx) : centre;
         float pres = presence.get() * opacity.f() * (1f - 0.45f * pausedDim.get()) * settled.get();
         if (pres < 0.01f) {
             return;
         }
-        SkyText sky = new SkyText(fx, vcp, c0, distance.f(), bearing.f(), height.f(), !terrain.on());
+        SkyText sky = new SkyText(fx, vcp, c0, distance.f(), isFixed() ? bearing.f() : turn, height.f(), !terrain.on());
         float c = Anim.easeInOutCubic(change.get());
         float h = size.f(), gap = h * 1.55f, small = 0.52f;
         if (slide && !leaving.isEmpty() && c < 1f) {
