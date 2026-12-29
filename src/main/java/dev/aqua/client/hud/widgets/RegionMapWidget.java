@@ -219,10 +219,11 @@ public final class RegionMapWidget extends HudWidget {
         for (int i = pins.size() - 1; i >= 0; i--) {
             Pin p = pins.get(i);
             float x = mid + (float) (p.x - cx) * scale, y = mid + (float) (p.z - cz) * scale;
-            float bx = clamp(x, 5), by = clamp(y, 5);
-            float a = bx == x && by == y ? 1f : 0.55f;
+            float bx = clamp(x, 8), by = clamp(y, 8);
+            float a = bx == x && by == y ? 1f : 0.65f;
             at[i] = new float[]{bx, by};
-            Paint.circle(ctx, bx, by, 4.4f, Colors.withAlpha(0xFF0B0812, 0.85f * a * alpha));
+            Paint.circle(ctx, bx, by, 5.2f, Colors.withAlpha(0xFF0B0812, 0.55f * a * alpha));
+            Paint.circle(ctx, bx, by, 4.4f, Colors.withAlpha(0xFFFFFFFF, a * alpha));
             Paint.circle(ctx, bx, by, 3f, Colors.withAlpha(p.color, a * alpha));
         }
         if (!names.on()) {
@@ -267,7 +268,7 @@ public final class RegionMapWidget extends HudWidget {
             ctx.getMatrices().pushMatrix();
             ctx.getMatrices().translate(PAD + SIZE - 9, cy);
             ctx.getMatrices().rotate((float) Math.toRadians(to - yaw));
-            R2D.icon(ctx, Icon.HEADING, -5.5f, -5.5f, 11, Colors.withAlpha(p.color, alpha));
+            R2D.icon(ctx, Icon.HEADING, -6.5f, -6.5f, 13, Colors.withAlpha(0xFFFFFFFF, 0.95f * alpha));
             ctx.getMatrices().popMatrix();
         }
     }

@@ -6,7 +6,7 @@ import dev.aqua.client.setting.BoolSetting;
 
 /** Hides your coordinates and server address in Aqua's HUD (see also Name Protect and Skin Protect). */
 public final class StreamerMode extends Module {
-    private final BoolSetting hideCoords = add(new BoolSetting("coords", "Hide coordinates in HUD", false));
+    private final BoolSetting hideCoords = add(new BoolSetting("coords", "Hide coordinates in HUD", true));
     private final BoolSetting hideServer = add(new BoolSetting("server", "Hide server address in HUD", true));
 
     public StreamerMode() {
