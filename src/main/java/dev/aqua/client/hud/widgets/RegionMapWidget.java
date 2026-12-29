@@ -149,7 +149,11 @@ public final class RegionMapWidget extends HudWidget {
         float px1 = (float) (SIZE / (n * cell));
         float mid = PAD + SIZE / 2f;
         HudKit.well(ctx, PAD, PAD, SIZE, SIZE, 9, alpha);
-        R2D.pushClip(ctx, PAD, PAD, SIZE, SIZE);
+        // The whole map ends exactly at the edge, where a clip would shave off its last pixels.
+        boolean whole = donut && n == Regions.ACROSS;
+        if (!whole) {
+            R2D.pushClip(ctx, PAD, PAD, SIZE + 1, SIZE + 1);
+        }
         double edge = donut ? Regions.EDGE : 0;
         int ci = (int) Math.floor((px - edge) / cell), cj = (int) Math.floor((pz - edge) / cell);
         int i0 = (int) Math.floor((cx - n * cell / 2 - edge) / cell), j0 = (int) Math.floor((cz - n * cell / 2 - edge) / cell);
@@ -194,7 +198,9 @@ public final class RegionMapWidget extends HudWidget {
             pins(ctx, pins, cx, cz, px1, mid, ax, ay, alpha);
             arrow(ctx, ax, ay, mc.player != null ? mc.player.getYaw() : 200, 15, alpha);
         }
-        R2D.popClip(ctx);
+        if (!whole) {
+            R2D.popClip(ctx);
+        }
         float cy = PAD + SIZE + 13;
         Regions.Region at = donut && here ? Regions.at(px, pz) : null;
         if (at != null) {
