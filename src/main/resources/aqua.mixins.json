@@ -33,6 +33,7 @@
     "GameViewMixin",
     "GuiRendererMixin",
     "ContainerPictureMixin",
+    "CreativeInventoryMixin",
     "HandledScreenAccessor",
     "HandledScreenMixin",
     "InventoryScreenMixin",

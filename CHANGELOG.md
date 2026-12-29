@@ -2,6 +2,14 @@
 
 All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, Fabric API, Java 21).
 
+## 2.1.1: smoother characters
+
+- **Tails, ears, capes, wings and scarves move evenly in every frame.** They followed the computer's clock while the player follows
+  the game's, so they trembled a little; capes only moved 60 times a second, and wings and hats took their speed 20 times a second.
+- Sneaking, sitting and gliding no longer make them jump. A 3D skin no longer turns into the normal one for a moment when someone walks
+  away from you or up to you.
+- **The Creative inventory is glass too**, with its tabs, search field and scroll bar.
+
 ## 2.1.0: a new look, living skies and a garage
 
 - **A new menu.** Right Shift opens an orbit of planets, one for each part of Aqua. Click one for its page of picture cards;

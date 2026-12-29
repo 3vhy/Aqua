@@ -13,12 +13,14 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.AbstractFurnaceScreen;
 import net.minecraft.client.gui.screen.ingame.CraftingScreen;
+import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.Generic3x3ContainerScreen;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.HopperScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.screen.ingame.ShulkerBoxScreen;
+import net.minecraft.item.ItemGroup;
 import net.minecraft.screen.slot.CraftingResultSlot;
 import net.minecraft.screen.slot.FurnaceOutputSlot;
 import net.minecraft.screen.slot.Slot;
@@ -48,7 +50,7 @@ public final class ContainerGlass {
 
     private static boolean known(HandledScreen<?> s) {
         return s instanceof InventoryScreen || s instanceof GenericContainerScreen || s instanceof CraftingScreen || s instanceof ShulkerBoxScreen
-                || s instanceof Generic3x3ContainerScreen || s instanceof HopperScreen || s instanceof AbstractFurnaceScreen<?>;
+                || s instanceof Generic3x3ContainerScreen || s instanceof HopperScreen || s instanceof AbstractFurnaceScreen<?> || s instanceof CreativeInventoryScreen;
     }
 
     /** Servers draw their own menus with characters from the private use area. */
@@ -80,7 +82,8 @@ public final class ContainerGlass {
             arrow(ctx, x + 81, y + 36, 19);
         }
         for (Slot slot : s.getScreenHandler().slots) {
-            if (slot.isEnabled()) {
+            // The Creative inventory puts slots it does not show far off the screen.
+            if (slot.isEnabled() && slot.x > -1000) {
                 cell(ctx, x + slot.x, y + slot.y, slot instanceof CraftingResultSlot || slot instanceof FurnaceOutputSlot);
             }
         }
@@ -136,6 +139,55 @@ public final class ContainerGlass {
             m.rotate((float) Math.toRadians(180 + 45 * k));
             R2D.round(ctx, -0.5f, -0.5f, 5f, 1f, 0.5f, c);
             m.popMatrix();
+        }
+    }
+
+    /** What the Creative inventory's own pictures show besides slots. */
+    public static void creative(DrawContext ctx, HandledScreen<?> s, ItemGroup tab) {
+        HandledScreenAccessor a = (HandledScreenAccessor) s;
+        int x = a.aqua$x(), y = a.aqua$y();
+        if (tab.getType() == ItemGroup.Type.INVENTORY) {
+            well(ctx, x + 73, y + 6, 32, 43, 5);
+            // A cross for the slot that throws things away.
+            var m = ctx.getMatrices();
+            int c = 0x66FF6B7A;
+            R2D.round(ctx, x + 172.25f, y + 111.25f, 17.5f, 17.5f, 3.8f, 0x22FF5566);
+            for (int k = -1; k <= 1; k += 2) {
+                m.pushMatrix();
+                m.translate(x + 181, y + 120);
+                m.rotate((float) Math.toRadians(45 * k));
+                R2D.round(ctx, -5, -0.7f, 10, 1.4f, 0.7f, c);
+                m.popMatrix();
+            }
+        }
+        if (tab.getType() == ItemGroup.Type.SEARCH) {
+            well(ctx, x + 79, y + 3.5f, 92, 12.5f, 4);
+        }
+        if (tab.hasScrollbar()) {
+            well(ctx, x + 174, y + 17, 14, 112, 5);
+        }
+    }
+
+    /** One of the Creative inventory's tabs; its icon is drawn on it afterwards. */
+    public static void tab(DrawContext ctx, float x, float y, boolean top, boolean selected, boolean hovered) {
+        float w = 24, h = 24, l = x + 1, t = y + (top ? 3 : 5), r = 6.5f;
+        if (selected) {
+            Paint.glow(ctx, l, t, w, h, r, 6, Tokens.glow(0.40f));
+            R2D.roundGradientV(ctx, l, t, w, h, r, Colors.withAlpha(Tokens.gradientEnd(), 0.85f), Colors.withAlpha(Tokens.gradientStart(), 0.85f));
+            R2D.outlineGradientV(ctx, l, t, w, h, r, 0.5f, R2D.ALL, 0x8CFFFFFF, 0x30FFFFFF);
+            return;
+        }
+        int base = Colors.lerp(Colors.lerp(Tokens.bgBase(), Tokens.bgPanel(), 0.6f), Tokens.accent(), hovered ? 0.35f : 0.05f);
+        R2D.roundGradientV(ctx, l, t, w, h, r, Colors.withAlpha(Colors.lerp(base, 0xFFFFFFFF, 0.09f), 0.72f), Colors.withAlpha(base, 0.80f));
+        R2D.outlineGradientV(ctx, l, t, w, h, r, 0.5f, R2D.ALL, hovered ? 0x8CFFFFFF : 0x4CFFFFFF, 0x1CFFFFFF);
+    }
+
+    public static void scroller(DrawContext ctx, float x, float y, float w, float h, boolean active, boolean held) {
+        if (active) {
+            R2D.roundGradientV(ctx, x + 1, y, w - 2, h, 4, Colors.withAlpha(Tokens.gradientEnd(), held ? 1f : 0.85f), Colors.withAlpha(Tokens.gradientStart(), held ? 1f : 0.85f));
+            R2D.outlineGradientV(ctx, x + 1, y, w - 2, h, 4, 0.5f, R2D.ALL, 0x70FFFFFF, 0x28FFFFFF);
+        } else {
+            R2D.round(ctx, x + 1, y, w - 2, h, 4, 0x1CFFFFFF);
         }
     }
 

@@ -111,9 +111,50 @@ public final class ContainerSection extends Section {
         context.setScreen(() -> null);
         command("effect clear @a");
         command("clear @a");
-        command("gamemode creative @a");
+        creative();
         noProblemsSince(problems, "Containers");
         tags();
+    }
+
+    private void creative() {
+        command("gamemode creative @a");
+        ticks(10);
+        long before = context.computeOnClient(mc -> ContainerGlass.drawn());
+        context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen(mc.player, mc.player.networkHandler.getEnabledFeatures(), false)));
+        ticks(8);
+        check(context.computeOnClient(mc -> ContainerGlass.drawn()) > before, "The Creative inventory is drawn as glass");
+        point(12);
+        shot("container_creative");
+        click(12);
+        String held = context.computeOnClient(mc -> ((HandledScreen<?>) mc.currentScreen).getScreenHandler().getCursorStack().getItem().toString());
+        check(!held.equals("minecraft:air"), "An item is picked up from it (" + held + ")");
+        click(45);
+        check(item(45).equals(held), "And put into the hotbar");
+        // Its tabs by their places: search (top right) and your own things (bottom right).
+        tab(6, true);
+        for (char c : "nether star".toCharArray()) {
+            context.getInput().typeChar(c);
+        }
+        ticks(6);
+        shot("container_creative_search");
+        check(item(0).contains("star"), "The search finds things (" + item(0) + ")");
+        tab(6, false);
+        shot("container_creative_mine");
+        check(context.computeOnClient(mc -> ((net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen) mc.currentScreen).isInventoryTabSelected()), "The tabs are clicked where they are seen");
+        context.setScreen(() -> null);
+        command("clear @a");
+    }
+
+    private void tab(int column, boolean top) {
+        double[] p = context.computeOnClient(mc -> {
+            var a = (dev.aqua.client.mixin.HandledScreenAccessor) mc.currentScreen;
+            double k = mc.getWindow().getScaleFactor();
+            return new double[]{(a.aqua$x() + a.aqua$width() - 27 * (7 - column) + 14) * k, (top ? a.aqua$y() - 14 : a.aqua$y() + a.aqua$height() + 14) * k};
+        });
+        context.getInput().setCursorPos(p[0], p[1]);
+        ticks(2);
+        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ticks(5);
     }
 
     private void tags() {
