@@ -24,7 +24,8 @@ Shows swords, axes, tools, maces, spears, tridents, bows, crossbows and shields 
 metal follow the item: wood, stone, copper, iron, gold, diamond or netherite.
 
 - Styles: Classic, Katana, Royal, Neon, Crystal and Runic.
-- *Pickaxe* → **Star Wand** turns every pickaxe into a smiling golden star on a pink staff with a ribbon and a pearl ring.
+- *Pickaxe* → **Star Wand** turns every pickaxe into a smiling golden star on a pink staff with a ribbon and a pearl ring. The quickest way there is
+  *Closet* → *Blades* → **Star Wand**; to put it on something else, open *CS Knife*, click the item from your hotbar and then **Star Wand**.
 - Each kind of item can be switched off on its own.
 - It works in first person and third person. Other players, dropped items and inventory slots are off at first.
 - You can still see how far a bow is drawn, whether a crossbow is loaded, and whether a shield is up.
