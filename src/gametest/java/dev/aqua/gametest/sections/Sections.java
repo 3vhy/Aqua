@@ -34,6 +34,7 @@ public final class Sections {
         ALL.put("audit", AuditSection::new);
         ALL.put("region_map", RegionMapSection::new);
         ALL.put("auto_elytra", AutoElytraSection::new);
+        ALL.put("smooth", SmoothSection::new);
         ALL.put("money", MoneySection::new);
         ALL.put("memory", MemorySection::new);
     }

@@ -33,15 +33,20 @@ public final class CharacterRenderer {
         Rig rig = character.rig();
         boolean near = state.squaredDistanceToCamera < FAR;
         if (!rig.ready(near)) {
-            return false;
+            // Walking away or up to someone for the first time: the other model stands in until this one is built.
+            near = !near;
+            if (!rig.ready(near)) {
+                return false;
+            }
         }
+        boolean detailed = near;
         drawn++;
         model.setAngles(state);
         Matrix4fc[] bones = {new Matrix4f().scale(1f / 16f), bone(model.body), bone(model.head), bone(model.rightArm), bone(model.leftArm), bone(model.rightLeg), bone(model.leftLeg)};
         // Parts are placed in blocks but modelled in pixels.
         ModelBatch batch = new ModelBatch().light(light(state.light));
         int tint = state.hurt || state.deathTime > 0 ? HURT : 0xFFFFFFFF;
-        rig.place(bones, pose(state), (n, at) -> batch.add(n.mesh(near), at, tint));
+        rig.place(bones, pose(state), (n, at) -> batch.add(n.mesh(detailed), at, tint));
         batch.submit(ms, queue);
         return true;
     }

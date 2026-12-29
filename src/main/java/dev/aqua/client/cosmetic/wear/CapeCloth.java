@@ -14,6 +14,8 @@ public final class CapeCloth {
 
     private final float[] x = new float[NX * NY], y = new float[NX * NY], z = new float[NX * NY];
     private final float[] px = new float[NX * NY], py = new float[NX * NY], pz = new float[NX * NY];
+    /** Where the points were a step ago: the cloth is drawn between its last two steps, so it moves in every frame. */
+    private final float[] ox = new float[NX * NY], oy = new float[NX * NY], oz = new float[NX * NY];
     private float carry, clock;
     private long last;
     private int age;
@@ -45,6 +47,9 @@ public final class CapeCloth {
         carry += dt;
         while (carry >= STEP) {
             carry -= STEP;
+            System.arraycopy(x, 0, ox, 0, x.length);
+            System.arraycopy(y, 0, oy, 0, y.length);
+            System.arraycopy(z, 0, oz, 0, z.length);
             step(m.forward, m.up, m.right, m.turn, m.prone(), m.sneaking && m.ground, m.ground, wave, legs);
         }
     }
@@ -150,13 +155,22 @@ public final class CapeCloth {
     private static final int SX = 20, SY = 26, W = SX + 1, H = SY + 1;
     private final float[] g = new float[W * H * 6];
     private int meshAge = -1;
+    private float meshCarry = -1;
+
+    /** How far the middle of the hem stands off the back, as drawn (used by the in-game tests). */
+    public float hem() {
+        mesh();
+        return g[(SY * W + SX / 2) * 6 + 2];
+    }
 
     /** The smooth surface through the points, with pleats that open towards the hem. */
     private void mesh() {
-        if (meshAge == age) {
+        if (meshAge == age && meshCarry == carry) {
             return;
         }
         meshAge = age;
+        meshCarry = carry;
+        float now = age == 0 ? 1 : Math.min(1, carry / STEP), old = 1 - now;
         float[] wu = new float[4], wv = new float[4];
         for (int j = 0; j < H; j++) {
             float v = (float) j / SY * (NY - 1);
@@ -172,9 +186,9 @@ public final class CapeCloth {
                     for (int p = 0; p < 4; p++) {
                         int k = jj * NX + Math.max(0, Math.min(NX - 1, i0 + p - 1));
                         float w = wu[p] * wv[q];
-                        a += x[k] * w;
-                        b += y[k] * w;
-                        c += z[k] * w;
+                        a += (x[k] * now + ox[k] * old) * w;
+                        b += (y[k] * now + oy[k] * old) * w;
+                        c += (z[k] * now + oz[k] * old) * w;
                     }
                 }
                 int o = (j * W + i) * 6;

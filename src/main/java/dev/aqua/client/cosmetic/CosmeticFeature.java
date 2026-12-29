@@ -52,7 +52,8 @@ public final class CosmeticFeature extends FeatureRenderer<PlayerEntityRenderSta
         }
         boolean helmet = !state.equippedHeadStack.isEmpty();
         // The normal player is shown while a character is still being built.
-        HeadFit fit = HeadFit.of(look.character() != null && look.character().rig().ready(state.squaredDistanceToCamera < dev.aqua.client.cosmetic.character.CharacterRenderer.FAR) ? look.character() : null);
+        HeadFit fit = HeadFit.of(look.character() != null && (look.character().rig().ready(state.squaredDistanceToCamera < dev.aqua.client.cosmetic.character.CharacterRenderer.FAR)
+                || look.character().rig().ready(state.squaredDistanceToCamera >= dev.aqua.client.cosmetic.character.CharacterRenderer.FAR)) ? look.character() : null);
         // The season's hat (Santa, ...) takes the place of the chosen one on your own head.
         var player = net.minecraft.client.MinecraftClient.getInstance().player;
         boolean own = player == null || state.id == player.getId() || state.id == dev.aqua.client.gui.home.Walker.ID;
