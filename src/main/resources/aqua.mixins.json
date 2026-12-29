@@ -27,6 +27,7 @@
     "EntityLookMixin",
     "EntityRendererInvoker",
     "FogRendererMixin",
+    "FireworkRocketAccessor",
     "GameRendererAccessor",
     "GameRendererMixin",
     "GameViewMixin",

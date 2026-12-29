@@ -267,6 +267,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
         check(context.computeOnClient(mc -> dev.aqua.client.social.SocialClient.core() == null), "Nothing of the network runs before it is used");
 
         // Static scan: no cheat modules exist anywhere.
+        // Not on the list: "auto elytra". Aqua's module of that name uses the rocket in your hand as you would; the owner asked for it, and it is off at first.
         String[] banned = {"kill aura", "killaura", "aura", "triggerbot", "trigger bot", "aim assist", "aimassist", "aimbot", "reach",
                 "backtrack", "esp", "tracers", "tracer", "xray", "x ray", "freecam", "free cam", "scaffold",
                 "autoclicker", "auto clicker", "auto totem", "autototem", "inv totem", "velocity", "no fall", "nofall", "fly", "flight",
@@ -279,7 +280,7 @@ public final class AquaClientGameTest implements FabricClientGameTest {
                 "spear lance", "target esp", "player esp", "storage esp", "block esp", "block entity debug", "sus chunk finder",
                 // "auto tpa" was on this list until the owner asked for TP Macro (1.4.1), which sends
                 // teleport requests only to listed players, with cooldown, permission and spam safeguards.
-                "staff list", "click pearl", "auto potion", "auto gapple", "auto elytra", "water speed", "step",
+                "staff list", "click pearl", "auto potion", "auto gapple", "water speed", "step",
                 "target marker"};
         List<String> ids = context.computeOnClient(mc -> {
             List<String> l = new ArrayList<>();

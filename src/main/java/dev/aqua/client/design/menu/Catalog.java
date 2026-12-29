@@ -112,6 +112,7 @@ public final class Catalog {
         put("streamer_mode", Icon.MONITOR, "Keeps your location off the stream");
         put("toggle_sprint", Icon.BOLT, "Sprint without holding a key");
         put("toggle_sneak", Icon.SHIFT, "Sneak with one press");
+        put("auto_elytra", Icon.FIREWORK, "The next rocket, right on time");
         put("auto_jump", Icon.MOVE, "Minecraft's own step-up, one click away");
         put("auto_reconnect", Icon.WIFI, "Back to the server after a drop");
         put("weather_notifier", Icon.CLOUD, "A note when the rain begins");

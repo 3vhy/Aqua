@@ -140,7 +140,7 @@ public final class SpatialSection extends Section {
         double[] page = on(mc -> {
             MenuScreen m = (MenuScreen) ((ScreenContent) menu.content).screen();
             double[] c = m.control("planet." + m.orbitSelected().name());
-            double k = 2 * dev.aqua.client.design.Logical.pixelRatio();
+            double k = dev.aqua.client.design.Logical.pixelRatio() * m.laidOut() / m.airSize()[0];
             return c == null ? null : new double[]{c[0] / k, c[1] / k};
         });
         if (page != null) {

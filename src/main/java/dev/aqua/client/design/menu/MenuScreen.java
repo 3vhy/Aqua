@@ -45,6 +45,7 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
 
     @Nullable private final Screen parent;
     final Gui gui = new Gui();
+    private float laidOut;
     private final Spring open = new Spring(0f, Motion.STANDARD);
     private boolean closing;
     private final Map<Tab, Page> pages = new EnumMap<>(Tab.class);
@@ -321,6 +322,11 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
         return r == null ? null : new double[]{r[0] * k, r[1] * k};
     }
 
+    /** For tests: the width the menu was last laid out for, in the units of its own drawing. */
+    public float laidOut() {
+        return laidOut;
+    }
+
     /** For tests: see {@link #airHook}. */
     public static void setAirHook(@Nullable java.util.function.Consumer<Screen> hook) {
         airHook = hook;
@@ -369,6 +375,7 @@ public final class MenuScreen extends Screen implements dev.aqua.client.spatial.
         ModulesPage.DRAWN.clear();
         Logical.push(ctx);
         float w = Logical.width();
+        laidOut = w;
         float h = Logical.height();
         if (GuiSurface.current() != null) {
             Skin.window(ctx, 0, 0, w, h, Skin.WINDOW_R, a, 1f);

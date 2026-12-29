@@ -102,8 +102,8 @@ public final class WeaponRenderer {
                     m.translate(-0.86f, 0f, 0f);
                 }
             }
-            // Longer than a pickaxe: in a slot it has to shrink to fit.
-            case STAR_WAND -> diagonal(m, flat ? 0.70f : 1f);
+            // Longer than a pickaxe: smaller in a slot to fit, and before your eyes so that the star stays in view.
+            case STAR_WAND -> diagonal(m, flat ? 0.70f : w.context().isFirstPerson() ? 0.78f : 1f);
             default -> diagonal(m, 1f);
         }
     }

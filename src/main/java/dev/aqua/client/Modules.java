@@ -124,6 +124,7 @@ final class Modules {
         m.add(new dev.aqua.client.module.qol.WeatherNotifier());
         m.add(new dev.aqua.client.module.qol.ToggleSneak());
         m.add(new dev.aqua.client.module.qol.AutoJump());
+        m.add(new dev.aqua.client.module.qol.AutoElytra());
         m.add(new dev.aqua.client.module.qol.DiscordPresence());
         m.add(new dev.aqua.client.hud.HudModule());
         m.add(new dev.aqua.client.module.perf.PerformanceMode());

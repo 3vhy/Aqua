@@ -22,6 +22,8 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
   a relay. Only looks are shared and taken over: never texts, macros, keys or player names.
 - **HUD** in the new style, with memory, a speedometer and HUD Hider. Open the chat to move elements.
 - **Sky Lyrics** follow you: large in the sky on the side you look at, or word by word right in front of you. The fixed place is still there.
+- **Auto Elytra** (off by default): uses the next firework rocket from your hand just before the last one runs out. Check that your server allows it.
+- **Knives** are shown without your hand; *Show my hand* brings it back.
 - **Star Wand:** a new look for pickaxes (3D Weapons → Pickaxe): a smiling golden star on a pink staff.
 - **Region Map:** Donut SMP's 81 regions with their numbers and places (NA East, EU Central, Asia ...), you, your waypoints and your last
   death on it, and the nearest waypoints with distance and direction. On other servers it shows Minecraft's 512-block regions.

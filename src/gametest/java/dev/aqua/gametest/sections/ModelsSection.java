@@ -160,7 +160,7 @@ public final class ModelsSection extends Section {
             }
         });
         check(on, "Iris uses the shader pack of the test");
-        for (String[] what : new String[][]{{"weapon_models", "a 3D sword"}, {"knives", "a knife with your arm"}, {"phone", "the phone in the hand"}}) {
+        for (String[] what : new String[][]{{"weapon_models", "a 3D sword"}, {"knives", "a knife"}, {"phone", "the phone in the hand"}}) {
             seen(what[0], what[1], Perspective.FIRST_PERSON);
         }
         command("item replace entity @a hotbar.0 with minecraft:air");
