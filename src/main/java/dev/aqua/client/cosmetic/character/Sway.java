@@ -6,18 +6,20 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Follows a player's movement with springs, per player: what a figure's loose parts swing by. */
-final class Sway {
+public final class Sway {
     private static final Map<Integer, Sway> ALL = new HashMap<>();
     private static final float STIFF = 62f, DAMP = 8.5f;
 
     private double x, y, z;
     private float yaw;
-    private long at;
+    private float at = Float.NaN;
     private final float[] value = new float[4];
     private final float[] speed = new float[4];
     private final float[] goal = new float[4];
+    /** Sneaking, gliding and sitting, blended: the game switches them within one frame. */
+    private float sneak, glide, sit;
 
-    static Sway of(int id) {
+    public static Sway of(int id) {
         if (ALL.size() > 64) {
             ALL.clear();
         }
@@ -25,22 +27,29 @@ final class Sway {
     }
 
     /** Moves the springs on to this frame and writes them into the pose. */
-    void step(PlayerEntityRenderState s, RigPose p) {
-        long now = System.nanoTime();
-        float dt = at == 0 ? 1f : (now - at) / 1e9f;
-        if (dt < 0.0025f) {
-            // Drawn again in the same frame (a menu's preview, a shader's shadows): measuring speed over
-            // almost no time would jerk the loose parts, so they stay where they are.
+    public void step(PlayerEntityRenderState s, RigPose p) {
+        // Time as the game counts it for this very frame. The player is placed by the same clock, so the speed
+        // comes out even; measured by the computer's clock it jitters with every frame that is a little late.
+        float dt = Float.isNaN(at) ? 1f : (s.age - at) / 20f;
+        if (dt < 0 && dt > -0.25f) {
+            dt = 0;
+        }
+        if (dt == 0) {
+            // Drawn again in the same frame (a menu's preview, a shader's shadows): nothing moves on.
             write(p);
             return;
         }
         float turn = net.minecraft.util.math.MathHelper.wrapDegrees(s.bodyYaw - yaw);
         double dx = s.x - x, dy = s.y - y, dz = s.z - z;
-        boolean jump = dt > 0.5f || Math.abs(turn) > 60f || dx * dx + dy * dy + dz * dz > 16;
+        boolean jump = dt < 0 || dt > 0.5f || Math.abs(turn) > 60f || dx * dx + dy * dy + dz * dz > 16;
+        float blend = jump ? 1f : 1f - (float) Math.exp(-14f * dt);
+        sneak += (p.sneak - sneak) * blend;
+        glide += (p.glide - glide) * blend;
+        sit += (p.sit - sit) * blend;
         if (jump) {
             java.util.Arrays.fill(value, 0f);
             java.util.Arrays.fill(speed, 0f);
-        } else if (dt > 1e-4f) {
+        } else {
             double a = Math.toRadians(s.bodyYaw);
             float fx = (float) -Math.sin(a), fz = (float) Math.cos(a);
             float ahead = (float) (dx * fx + dz * fz) / dt, side = (float) (dx * fz - dz * fx) / dt;
@@ -64,7 +73,7 @@ final class Sway {
         y = s.y;
         z = s.z;
         yaw = s.bodyYaw;
-        at = now;
+        at = s.age;
         write(p);
     }
 
@@ -73,6 +82,9 @@ final class Sway {
         p.dragSide = value[1];
         p.dragUp = value[2];
         p.dragTurn = value[3];
+        p.sneak = sneak;
+        p.glide = glide;
+        p.sit = sit;
     }
 
     private static float clamp(float v, float m) {

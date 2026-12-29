@@ -20,6 +20,8 @@ public final class WearMotion {
     /** 0..1 blends. */
     private float glide, fall, sprint, swim, effort;
     private float fold = 0.62f, open = 24, raise, flex, beat, time;
+    /** The same speeds as measured at the last tick; the public ones glide towards them every frame. */
+    private float toForward, toUp, toRight, toTurn, step;
     private float lastYaw;
     private long last;
     private int age;
@@ -68,10 +70,10 @@ public final class WearMotion {
             }
             double yaw = Math.toRadians(p.bodyYaw);
             float f = (float) (-Math.sin(yaw) * dx + Math.cos(yaw) * dz), r = (float) (-Math.cos(yaw) * dx - Math.sin(yaw) * dz);
-            forward += (f - forward) * 0.5f;
-            right += (r - right) * 0.5f;
-            up += ((float) dy - up) * 0.6f;
-            turn += (MathHelper.wrapDegrees(p.bodyYaw - lastYaw) * 20 / ticks - turn) * 0.4f;
+            toForward += (f - toForward) * 0.5f;
+            toRight += (r - toRight) * 0.5f;
+            toUp += ((float) dy - toUp) * 0.6f;
+            toTurn += (MathHelper.wrapDegrees(p.bodyYaw - lastYaw) * 20 / ticks - toTurn) * 0.4f;
             lastYaw = p.bodyYaw;
             ground = p.isOnGround();
             gliding = p.isGliding();
@@ -80,6 +82,11 @@ public final class WearMotion {
             sprinting = p.isSprinting();
             flying = p.getAbilities().flying;
         }
+        forward = toward(forward, toForward, 22, dt);
+        right = toward(right, toRight, 22, dt);
+        up = toward(up, toUp, 22, dt);
+        turn = toward(turn, toTurn, 22, dt);
+        step = toward(step, ground ? MathHelper.clamp(Math.abs(toForward) / 5f, 0, 1) : 0, 14, dt);
         glide = toward(glide, gliding ? 1 : 0, 6, dt);
         swim = toward(swim, swimming ? 1 : 0, 6, dt);
         sprint = toward(sprint, sprinting && !swimming && !gliding ? 1 : 0, 5, dt);
@@ -97,7 +104,7 @@ public final class WearMotion {
     /** The pose of a pair of wings. */
     public WingPose wings(WingModels.Design d, float speed) {
         boolean insect = d == WingModels.Design.BUTTERFLY || d == WingModels.Design.FAIRY || d == WingModels.Design.STAINED_GLASS;
-        float walk = ground ? MathHelper.clamp(Math.abs(forward) / 5f, 0, 1) : 0;
+        float walk = step;
         float air = Math.max(effort > 0.36f ? (effort - 0.35f) / 0.65f : 0, fall);
         float b = beat * speed;
         // A wing beats down fast and comes up slowly.
