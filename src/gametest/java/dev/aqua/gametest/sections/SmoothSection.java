@@ -18,7 +18,8 @@ public final class SmoothSection extends Section {
         check(sway[1] == 0, "Drawn twice in a frame, nothing moves in between (" + sway[1] + ")");
         check(sway[2] < 0.2f, String.format(Locale.ROOT, "Sneaking is blended (at most %.2f of the way in a frame at 144 fps)", sway[2]));
         float[] cape = context.computeOnClient(mc -> cape());
-        check(cape[0] == 0, String.format(Locale.ROOT, "The cape moves in every frame at 144 fps (%.0f of 288 without movement)", cape[0]));
+        // Where a flutter turns round, two frames may agree by chance; in 60 steps a second 168 of them would.
+        check(cape[0] < 4, String.format(Locale.ROOT, "The cape moves in every frame at 144 fps (%.0f of 288 without movement)", cape[0]));
         check(cape[1] < 0.5, String.format(Locale.ROOT, "And evenly: from one frame to the next its speed changes by %.2f of itself (moved in 60 steps a second: %.2f)", cape[1], cape[2]));
         check(cape[2] > 1, "The measure tells jerky from smooth (" + cape[2] + ")");
         // The real player, running: what the cosmetics see changes in every frame, not once in a tick.
