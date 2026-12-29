@@ -36,7 +36,9 @@ public final class Knives extends Module {
         FROST("Frostbite", true), SUN("Sunforge", true), VOID("Voidrend", true), THORN("Thornheart", true),
         KATANA("Katana", false), GREATSWORD("Greatsword", false), SCYTHE("Scythe", false),
         KUKRI("Kukri", false), KUNAI("Kunai", false), TANTO("Tanto", false), SWITCH("Switchblade", false), BOWIE("Bowie", false),
-        FANG("Dragon Fang", true);
+        FANG("Dragon Fang", true),
+        /** Not a blade: stands upright before you, without a hand, and goes on pickaxes unless you say otherwise. */
+        STAR_WAND("Star Wand", true);
         final String l;
         /** Fantasy swords keep their own colours; knives use the chosen finish. */
         public final boolean sword;
@@ -113,6 +115,8 @@ public final class Knives extends Module {
             .describe("Show the enchantment shine on the knife when the item is enchanted"));
     private final EnumSetting<Mode> mode = add(new EnumSetting<>("mode", "Knife is", Mode.ITEMS)
             .describe("Slots: whatever you hold in the chosen hotbar slots. Items: the items in the list. Slots or Items: either one."));
+    private final BoolSetting general = add(new BoolSetting("general", "Knife on these items", true)
+            .describe("The items below get the knife you chose. Off: only items you gave a look of their own"));
     private final BoolSetting[] slots = new BoolSetting[9];
 
     {
@@ -139,7 +143,7 @@ public final class Knives extends Module {
         super("knives", "CS Knife", "Turn any item in your hotbar into a detailed 3D knife with its own animations (looks only).",
                 Category.PLAYER, false, "knife", "karambit", "butterfly", "balisong", "bayonet", "stiletto", "sword skin", "3d swords",
                 "cs:go", "csgo", "knife skins", "knife slots", "knife items", "kukri", "kunai",
-                "tanto", "switchblade", "bowie");
+                "tanto", "switchblade", "bowie", "star wand", "wand");
     }
 
     /** The knife an item is shown as. */
@@ -189,6 +193,34 @@ public final class Knives extends Module {
         putLook(itemId, t.name() + "/" + f.name());
     }
 
+    private static final List<String> PICKAXES = List.of("minecraft:wooden_pickaxe", "minecraft:stone_pickaxe", "minecraft:copper_pickaxe",
+            "minecraft:iron_pickaxe", "minecraft:golden_pickaxe", "minecraft:diamond_pickaxe", "minecraft:netherite_pickaxe");
+
+    /** Whether the Star Wand is on your pickaxes. */
+    public boolean wandOnPickaxes() {
+        return PICKAXES.stream().allMatch(id -> lookOf(id) instanceof Held h && h.type == Type.STAR_WAND);
+    }
+
+    /** Puts the Star Wand on every pickaxe, or takes it off again. */
+    public void wandOnPickaxes(boolean on) {
+        if (on && !isEnabled()) {
+            // Only the wand was asked for: swords stay swords until you choose a knife.
+            general.set(false);
+        }
+        for (String id : PICKAXES) {
+            if (on) {
+                setLook(id, Type.STAR_WAND, finish.get());
+            } else {
+                clearLook(id);
+            }
+        }
+    }
+
+    /** Whether you hold something that is shown as the Star Wand. */
+    public boolean holdingWand() {
+        return mainHand() instanceof Held h && h.type == Type.STAR_WAND;
+    }
+
     /** This item is never shown as a knife. */
     public void setNoKnife(String itemId) {
         putLook(itemId, "NONE");
@@ -220,7 +252,7 @@ public final class Knives extends Module {
         if (o != null) {
             return o.orElse(null);
         }
-        return mode.get() != Mode.SLOTS && items.contains(itemId) ? new Held(type.get(), finish.get()) : null;
+        return general.on() && mode.get() != Mode.SLOTS && items.contains(itemId) ? new Held(type.get(), finish.get()) : null;
     }
 
     @Nullable private String picked;
@@ -283,6 +315,7 @@ public final class Knives extends Module {
     }
 
     public void select(Type t) {
+        general.set(true);
         type.set(t);
     }
 
@@ -354,6 +387,9 @@ public final class Knives extends Module {
         if (chosen != null) {
             return chosen.orElse(null);
         }
+        if (!general.on()) {
+            return null;
+        }
         boolean bySlot = hotbarSlot >= 0 && hotbarSlot < 9 && slots[hotbarSlot].on();
         boolean byItem = items.contains(id);
         boolean knife = switch (mode.get()) {
@@ -391,6 +427,11 @@ public final class Knives extends Module {
     @Nullable
     public Held mainHand() {
         return mc.player == null ? null : look(mc.player.getMainHandStack(), mc.player.getInventory().getSelectedSlot());
+    }
+
+    /** Whether the items of the list are shown as the chosen knife. */
+    public boolean general() {
+        return general.on();
     }
 
     public Finish finish() {
@@ -475,9 +516,14 @@ public final class Knives extends Module {
             case KATANA -> 0.7f;
             case GREATSWORD -> 0.62f;
             case SCYTHE -> 0.46f;
+            case STAR_WAND -> 0.62f;
             default -> 1f;
         };
         matrices.scale(s, s, s);
+        if (ty == Type.STAR_WAND) {
+            // Held a little above its end.
+            matrices.translate(0f, -6f, 0f);
+        }
         HandAura ha = Aqua.modules().get(HandAura.class);
         int aura = ha != null && !thirdPerson ? ha.outline(!left) : 0;
         if (aura != 0) {

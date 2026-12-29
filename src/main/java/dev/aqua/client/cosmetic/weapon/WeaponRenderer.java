@@ -23,6 +23,7 @@ public final class WeaponRenderer {
     /** The bend of a bow's limbs is built for this many steps of the draw. */
     private static final int STEPS = 6;
     private static final ModelCache CACHE = new ModelCache(160);
+    private static final long[] SEEN = new long[2], RAISED = new long[2];
     private static long drawn;
     private static WeaponLook last;
 
@@ -121,6 +122,15 @@ public final class WeaponRenderer {
             return false;
         }
         int side = w.context().isLeftHand() ? -1 : 1;
+        // It rises into view when you change to it.
+        long now = System.nanoTime();
+        int hand = side > 0 ? 0 : 1;
+        if (now - SEEN[hand] > 200_000_000L) {
+            RAISED[hand] = now;
+        }
+        SEEN[hand] = now;
+        float up = Math.min(1f, (now - RAISED[hand]) / 0.24e9f);
+        lowered = Math.max(lowered, (1 - up) * (1 - up));
         float hit = (float) Math.sin(Math.sqrt(swing) * Math.PI), rad = (float) Math.PI / 180f, unit = 0.0204f;
         m.push();
         m.translate(side * (0.575f - 0.14f * hit), -0.40f + 0.05f * hit - 0.9f * lowered, -1.0f + 0.10f * hit);

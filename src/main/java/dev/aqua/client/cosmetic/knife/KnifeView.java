@@ -130,7 +130,8 @@ public final class KnifeView {
         Side s = SIDES[main ? 0 : 1];
         int slot = main ? Knives.shownMainSlot() : -1;
         Knives.Held held = module.look(stack, slot);
-        if (held == null) {
+        if (held == null || held.type() == Knives.Type.STAR_WAND) {
+            // Not a knife; the wand has a pose and a swing of its own (WeaponRenderer).
             s.key = null;
             s.act = Act.IDLE;
             s.clip = null;

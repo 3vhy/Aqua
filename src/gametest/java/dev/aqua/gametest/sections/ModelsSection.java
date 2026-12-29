@@ -78,7 +78,7 @@ public final class ModelsSection extends Section {
         set("knives", "finish", "\"SILVER\"");
         Knives.Finish[] fins = Knives.Finish.values();
         for (Knives.Type t : Knives.Type.values()) {
-            if (onlyKnife != null && !onlyKnife.equals(t.name())) {
+            if (onlyKnife != null && !onlyKnife.equals(t.name()) || t == Knives.Type.STAR_WAND) {
                 continue;
             }
             String n = t.name().toLowerCase(Locale.ROOT);
@@ -312,6 +312,63 @@ public final class ModelsSection extends Section {
             }
         }
         set("weapon_models", "pickaxe", "\"STYLE\"");
+        enable("weapon_models", false);
+        equipWand();
+    }
+
+    /** Puts the wand on the way a player does: Closet, Blades, a click on its picture; then on another item in CS Knife. */
+    private void equipWand() {
+        context.runOnClient(mc -> {
+            Knives k = Aqua.modules().get(Knives.class);
+            k.resetToDefaults();
+            k.setEnabled(false, false);
+        });
+        command("item replace entity @a hotbar.0 with minecraft:diamond_pickaxe");
+        command("item replace entity @a hotbar.1 with minecraft:diamond_sword");
+        command("item replace entity @a hotbar.2 with minecraft:stick");
+        context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(0));
+        context.setScreen(() -> new dev.aqua.client.design.menu.MenuScreen(null));
+        ticks(10);
+        context.runOnClient(mc -> ((dev.aqua.client.design.menu.MenuScreen) mc.currentScreen).openTab(dev.aqua.client.design.menu.Tab.WARDROBE));
+        ticks(20);
+        press("wear.rack.4");
+        ticks(12);
+        built();
+        shot("m_star_wand_closet");
+        press("wear.knives.0");
+        ticks(10);
+        shot("m_star_wand_closet_on");
+        check(context.computeOnClient(mc -> Aqua.modules().get(Knives.class).isEnabled() && Aqua.modules().get(Knives.class).wandOnPickaxes()), "Closet, Blades, Star Wand: it is on your pickaxes");
+        context.setScreen(() -> null);
+        drawnAs(0, true, "The pickaxe is the Star Wand");
+        shot("m_star_wand_equipped");
+        drawnAs(1, false, "The sword stays a sword");
+        context.runOnClient(mc -> Aqua.modules().get(Knives.class).setLook("minecraft:stick", Knives.Type.STAR_WAND, Knives.Finish.EMERALD));
+        drawnAs(2, true, "Any other item can be the Star Wand too");
+        perspective(Perspective.THIRD_PERSON_FRONT);
+        ticks(4);
+        shot("m_star_wand_third_equipped");
+        perspective(Perspective.FIRST_PERSON);
+        context.runOnClient(mc -> Aqua.modules().get(Knives.class).resetToDefaults());
+        enable("knives", false);
+    }
+
+    private void press(String id) {
+        double[] at = context.computeOnClient(mc -> ((dev.aqua.client.design.menu.MenuScreen) mc.currentScreen).control(id));
+        check(at != null, "The menu shows '" + id + "'");
+        context.getInput().setCursorPos(at[0], at[1]);
+        ticks(2);
+        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ticks(4);
+    }
+
+    private void drawnAs(int slot, boolean wand, String what) {
+        context.runOnClient(mc -> mc.player.getInventory().setSelectedSlot(slot));
+        ticks(16);
+        built();
+        long a = context.computeOnClient(mc -> Knives.drawnMain());
+        ticks(4);
+        check((context.computeOnClient(mc -> Knives.drawnMain()) > a) == wand, what);
     }
 
     private WeaponLook last() {

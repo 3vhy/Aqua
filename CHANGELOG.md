@@ -8,6 +8,8 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
   the game's, so they trembled a little; capes only moved 60 times a second, and wings and hats took their speed 20 times a second.
 - Sneaking, sitting and gliding no longer make them jump. A 3D skin no longer turns into the normal one for a moment when someone walks
   away from you or up to you.
+- **The Star Wand is where you look for it:** Closet → Blades → Star Wand puts it on your pickaxes, and CS Knife puts it on any item you
+  pick from your hotbar. It rises into view when you change to it.
 - **The Creative inventory is glass too**, with its tabs, search field and scroll bar.
 
 ## 2.1.0: a new look, living skies and a garage

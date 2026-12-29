@@ -171,7 +171,7 @@ final class Looks {
     @SuppressWarnings("unchecked")
     static List<Thumb> knives(Knives km, @Nullable String item, boolean finishes) {
         List<Thumb> out = new ArrayList<>();
-        Knives.Held now = item == null ? new Knives.Held(km.type(), km.finish()) : km.lookOf(item);
+        Knives.Held now = item != null ? km.lookOf(item) : km.general() ? new Knives.Held(km.type(), km.finish()) : null;
         Knives.Held base = now != null ? now : new Knives.Held(km.type(), km.finish());
         EnumSetting<Knives.Finish> fin = (EnumSetting<Knives.Finish>) find(km, "finish");
         if (finishes) {
@@ -183,9 +183,27 @@ final class Looks {
         }
         for (Knives.Type k : Knives.Type.values()) {
             Knives.Held h = new Knives.Held(k, base.finish());
-            out.add(new Thumb(k.displayName(), "", now != null && now.type() == k, h, () -> choose(km, item, h, fin)));
+            // The wand comes first: it is not one knife among many.
+            int place = k == Knives.Type.STAR_WAND ? 0 : out.size();
+            if (k == Knives.Type.STAR_WAND && item == null) {
+                // Without an item chosen it goes on your pickaxes and leaves the knife on your swords; another click takes it off.
+                out.add(place, new Thumb(k.displayName(), "", km.isEnabled() && km.wandOnPickaxes(), h, () -> wand(km)));
+                continue;
+            }
+            out.add(place, new Thumb(k.displayName(), "", now != null && now.type() == k, h, () -> choose(km, item, h, fin)));
         }
         return out;
+    }
+
+    private static void wand(Knives km) {
+        boolean on = !(km.isEnabled() && km.wandOnPickaxes());
+        km.wandOnPickaxes(on);
+        if (!on) {
+            dev.aqua.client.Aqua.notifications().info("Star Wand", "Taken off your pickaxes");
+            return;
+        }
+        km.setEnabled(true, false);
+        dev.aqua.client.Aqua.notifications().success("Star Wand", km.holdingWand() ? "On all your pickaxes" : "Hold any pickaxe to see it. For another item, click that item in CS Knife first");
     }
 
     private static void choose(Knives km, @Nullable String item, Knives.Held h, EnumSetting<Knives.Finish> fin) {

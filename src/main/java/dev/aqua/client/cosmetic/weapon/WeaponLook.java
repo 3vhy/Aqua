@@ -12,4 +12,8 @@ import net.minecraft.item.ItemDisplayContext;
  */
 public record WeaponLook(WeaponModels.Kind kind, WeaponModels.Style style, WeaponModels.Tier tier, float pull, Load load, ItemDisplayContext context, float detail) {
     public enum Load { NONE, ARROW, ROCKET }
+
+    public static WeaponLook wand(ItemDisplayContext context) {
+        return new WeaponLook(WeaponModels.Kind.STAR_WAND, WeaponModels.Style.CLASSIC, WeaponModels.Tier.GOLD, 0f, Load.NONE, context, 1f);
+    }
 }

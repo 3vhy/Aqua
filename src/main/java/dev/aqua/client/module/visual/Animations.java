@@ -93,6 +93,9 @@ public final class Animations extends Module {
                     && mc.options.getPerspective().isFirstPerson()) {
                 dev.aqua.client.module.cosmetic.Knives knives = Aqua.module(dev.aqua.client.module.cosmetic.Knives.class);
                 dev.aqua.client.module.cosmetic.Knives.Held held = knives == null ? null : knives.mainHand();
+                if (held != null && held.type() == dev.aqua.client.module.cosmetic.Knives.Type.STAR_WAND) {
+                    held = null;
+                }
                 inspectKnife = held != null;
                 inspectType = held != null ? held.type() : null;
                 inspectStack = mc.player.getMainHandStack();

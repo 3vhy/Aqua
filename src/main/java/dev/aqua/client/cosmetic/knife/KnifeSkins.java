@@ -7,6 +7,7 @@ import dev.aqua.client.cosmetic.ModelBatch;
 import dev.aqua.client.cosmetic.ModelCache;
 import dev.aqua.client.cosmetic.model.Finish;
 import dev.aqua.client.cosmetic.model.KnifeModels;
+import dev.aqua.client.cosmetic.model.WeaponModels;
 import dev.aqua.client.donut.money.fx.MeshView;
 import dev.aqua.client.module.cosmetic.Knives;
 import net.minecraft.client.gui.DrawContext;
@@ -87,6 +88,7 @@ public final class KnifeSkins {
             case SWITCH -> new float[]{-2f, 2f, -11.4f, 10.8f};
             case BOWIE -> new float[]{-2.4f, 3f, -7.9f, 15.4f};
             case TANTO -> new float[]{-1.5f, 2.3f, -8.3f, 15f};
+            case STAR_WAND -> new float[]{-5f, 5f, -3f, 33f};
         };
     }
 
@@ -125,6 +127,7 @@ public final class KnifeSkins {
             case TANTO -> m -> KnifeModels.tanto(m, f);
             case BOWIE -> m -> KnifeModels.bowie(m, f);
             case FANG -> KnifeModels::fang;
+            case STAR_WAND -> m -> WeaponModels.build(m, WeaponModels.Kind.STAR_WAND, WeaponModels.Style.CLASSIC, WeaponModels.Tier.GOLD);
             case BUTTERFLY, SWITCH -> throw new IllegalArgumentException(type.name());
         };
     }

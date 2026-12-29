@@ -47,12 +47,16 @@ public abstract class HeldItemRendererMixin {
             ci.cancel();
             return;
         }
-        dev.aqua.client.module.cosmetic.WeaponSkins skins = Aqua.module(dev.aqua.client.module.cosmetic.WeaponSkins.class);
-        if (skins == null || !skins.isEnabled() || item.isEmpty() || player.isUsingSpyglass()) {
+        if (item.isEmpty() || player.isUsingSpyglass()) {
             return;
         }
         boolean main = hand == Hand.MAIN_HAND, right = main == (player.getMainArm() == net.minecraft.util.Arm.RIGHT);
-        var look = skins.look(item, right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND, player);
+        ItemDisplayContext ctx = right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+        dev.aqua.client.module.cosmetic.Knives knives = Aqua.module(dev.aqua.client.module.cosmetic.Knives.class);
+        dev.aqua.client.module.cosmetic.WeaponSkins skins = Aqua.module(dev.aqua.client.module.cosmetic.WeaponSkins.class);
+        var held = knives == null ? null : knives.look(item, ctx, player);
+        boolean chosen = held != null && held.type() == dev.aqua.client.module.cosmetic.Knives.Type.STAR_WAND;
+        var look = chosen ? dev.aqua.client.cosmetic.weapon.WeaponLook.wand(ctx) : held == null && skins != null && skins.isEnabled() ? skins.look(item, ctx, player) : null;
         if (look == null || look.kind() != dev.aqua.client.cosmetic.model.WeaponModels.Kind.STAR_WAND) {
             return;
         }
@@ -71,6 +75,9 @@ public abstract class HeldItemRendererMixin {
             }
         };
         if (dev.aqua.client.cosmetic.weapon.WeaponRenderer.wand(matrices, queue, look, swingProgress, switching ? equipProgress : 0f, item.hasGlint(), light, inspect)) {
+            if (chosen) {
+                dev.aqua.client.module.cosmetic.Knives.countDrawn(main);
+            }
             ci.cancel();
         }
         matrices.pop();
