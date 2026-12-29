@@ -74,7 +74,16 @@ public final class SparringSection extends Section {
             ticks(5);
         }
         check(score()[2] == before + 1, "A lost round is counted");
-        check(context.computeOnClient(mc -> mc.player.isAlive() && mc.player.getHealth() > 15 && mc.currentScreen == null), "You are alive after a lost round");
+        // The score is read from the server; the health it gave back reaches the client a moment later.
+        String state = "";
+        for (int i = 0; i < 20; i++) {
+            state = context.computeOnClient(mc -> (mc.player.isAlive() ? "alive" : "dead") + ", health " + mc.player.getHealth() + ", " + (mc.currentScreen == null ? "no screen" : mc.currentScreen.getClass().getSimpleName()));
+            if (state.equals("alive, health 20.0, no screen")) {
+                break;
+            }
+            ticks(1);
+        }
+        check(state.equals("alive, health 20.0, no screen"), "You are alive with full health after a lost round (" + state + ")");
         ticks(70);
         check(report() != null, "The next round begins by itself");
         ticks(70);

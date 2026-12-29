@@ -66,3 +66,8 @@ be replaced with another version. Its source is on Maven Central (`javazoom:jlay
 
 Christmas Radio plays public streams of SomaFM, 181.FM, Christmas FM, 0nlineradio, Sky Radio, Ella Radio, Radio Regenbogen and
 weihnachtsmusik.fm straight from their servers. Names and music belong to them; Aqua is not connected with them.
+
+## Donut SMP region layout
+
+The numbers and places of Donut SMP's regions in the Region Map follow the players' map by Miep / StackingDev. Only these facts are used;
+no picture or code of it is part of Aqua. Aqua is not affiliated with Donut SMP.

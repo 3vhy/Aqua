@@ -63,6 +63,7 @@ public final class GarageSection extends Section {
     public void run() {
         int problems = problems();
         context.getInput().resizeWindow(1280, 720);
+        java.util.List<String> on = context.computeOnClient(mc -> Aqua.modules().all().stream().filter(m -> m.isEnabled()).map(m -> m.id()).toList());
         context.runOnClient(mc -> {
             for (var m : Aqua.modules().all()) {
                 m.setEnabled(false, false);
@@ -76,6 +77,12 @@ public final class GarageSection extends Section {
         }
         night();
         noProblemsSince(problems, "Garage: no recovered errors");
+        // Leave the world and the modules as they were for the tests after this one.
+        command("fill 7 -60 -30 13 -51 90 air");
+        command("fill -14 -60 -30 -9 -51 90 air");
+        command("fill -4 -61 -30 4 -61 90 grass_block");
+        context.runOnClient(mc -> on.forEach(id -> Aqua.modules().byId(id).setEnabled(true, false)));
+        ticks(10);
     }
 
     private void one(Ride r) {
