@@ -48,6 +48,7 @@ public final class RegionMapSection extends Section {
         command("gamemode creative @a");
         command("tp @a 61200.5 -60 40800.5 150 8");
         ticks(60);
+        List<String> on0 = context.computeOnClient(mc -> Aqua.modules().all().stream().filter(m -> m.isEnabled()).map(m -> m.id()).toList());
         context.runOnClient(mc -> {
             Aqua.modules().all().forEach(m -> m.setEnabled(false, false));
             Aqua.modules().byId("hud").setEnabled(true, false);
@@ -74,7 +75,10 @@ public final class RegionMapSection extends Section {
         command("kill @a");
         ticks(20);
         context.runOnClient(mc -> mc.player.requestRespawn());
-        ticks(30);
+        for (int i = 0; i < 80 && context.computeOnClient(mc -> mc.currentScreen != null); i++) {
+            ticks(5);
+        }
+        ticks(10);
         command("gamemode creative @a");
         check(context.computeOnClient(mc -> map().drawn().stream().anyMatch(p -> p.name().equals("Last death") && Math.abs(p.x() - 61200) < 3)), "Your last death is on the map");
         shot("region_death");
@@ -89,7 +93,7 @@ public final class RegionMapSection extends Section {
         context.runOnClient(mc -> {
             ((StringSetting) setting("waypoints", "data")).set("");
             Aqua.modules().byId("death_waypoints").setEnabled(false, false);
-            map().setEnabled(false, false);
+            Aqua.modules().all().forEach(m -> m.setEnabled(on0.contains(m.id()), false));
         });
         check(problems() == before, "Region map: no recovered errors");
     }

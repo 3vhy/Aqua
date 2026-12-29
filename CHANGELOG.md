@@ -21,6 +21,7 @@ All versions are for Minecraft Java Edition 1.21.11 on Fabric (Loader 0.20.1+, F
 - **Configs** have a photo of your world. **Discover** has nine looks made for Aqua, and looks other players share if you use
   a relay. Only looks are shared and taken over: never texts, macros, keys or player names.
 - **HUD** in the new style, with memory, a speedometer and HUD Hider. Open the chat to move elements.
+- **Star Wand:** a new look for pickaxes (3D Weapons → Pickaxe): a smiling golden star on a pink staff.
 - **Region Map:** Donut SMP's 81 regions with their numbers and places (NA East, EU Central, Asia ...), you, your waypoints and your last
   death on it, and the nearest waypoints with distance and direction. On other servers it shows Minecraft's 512-block regions.
 - **New hotbar, inventory screens and name tags** in the same glass.

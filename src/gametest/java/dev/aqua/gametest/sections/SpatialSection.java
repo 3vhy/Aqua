@@ -136,6 +136,20 @@ public final class SpatialSection extends Section {
         shot("spatial_menu_front");
         Vec3d place = menu.panel.pos;
 
+        // The planet in front opens its page, also in the air.
+        double[] page = on(mc -> {
+            MenuScreen m = (MenuScreen) ((ScreenContent) menu.content).screen();
+            double[] c = m.control("planet." + m.orbitSelected().name());
+            double k = 2 * dev.aqua.client.design.Logical.pixelRatio();
+            return c == null ? null : new double[]{c[0] / k, c[1] / k};
+        });
+        if (page != null) {
+            click(menu, (float) page[0], (float) page[1]);
+            ticks(30);
+        }
+        check(on(mc -> !((MenuScreen) ((ScreenContent) menu.content).screen()).onOrbit()), "A click in the Orbit menu in the air opens its page");
+        shot("spatial_menu_page");
+
         // Toggle a module by looking and clicking.
         float[] card = on(mc -> {
             for (dev.aqua.client.module.Module m : Aqua.modules().all()) {

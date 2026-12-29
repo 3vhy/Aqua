@@ -49,10 +49,25 @@ public final class WeaponSkins extends Module {
         }
     }
 
+    public enum Pick implements EnumSetting.Displayable {
+        STYLE("Same as the style"), STAR_WAND("Star Wand");
+        final String l;
+
+        Pick(String l) {
+            this.l = l;
+        }
+
+        @Override
+        public String displayName() {
+            return l;
+        }
+    }
+
     private final EnumSetting<Look> style = add(new EnumSetting<>("style", "Style", Look.CLASSIC).describe("The colours follow the material: wood, iron, diamond..."));
     private final BoolSetting swords = add(new BoolSetting("swords", "Swords", true));
     private final BoolSetting axes = add(new BoolSetting("axes", "Axes", true));
     private final BoolSetting tools = add(new BoolSetting("tools", "Pickaxes, shovels and hoes", true));
+    private final EnumSetting<Pick> pickaxe = add(new EnumSetting<>("pickaxe", "Pickaxe", Pick.STYLE).describe("Star Wand: a smiling golden star on a pink staff").visibleWhen(tools::on));
     private final BoolSetting maces = add(new BoolSetting("maces", "Maces", true));
     private final BoolSetting spears = add(new BoolSetting("spears", "Spears and tridents", true));
     private final BoolSetting bows = add(new BoolSetting("bows", "Bows and crossbows", true).describe("The string and the limbs follow the draw"));
@@ -70,7 +85,7 @@ public final class WeaponSkins extends Module {
 
     public WeaponSkins() {
         super("weapon_models", "3D Weapons", "Swords, axes, bows, shields and tools as detailed 3D models (looks only).", Category.PLAYER, false,
-                "3d swords", "3d items", "sword skin", "weapon skins", "3d tools", "pickaxe", "axe", "mace", "spear", "trident", "bow", "crossbow", "shield", "katana");
+                "3d swords", "3d items", "sword skin", "weapon skins", "3d tools", "pickaxe", "axe", "mace", "spear", "trident", "bow", "crossbow", "shield", "katana", "star wand");
     }
 
     public void select(Look l) {
@@ -124,7 +139,7 @@ public final class WeaponSkins extends Module {
         return switch (k) {
             case SWORD -> swords.on();
             case AXE -> axes.on();
-            case PICKAXE, SHOVEL, HOE -> tools.on();
+            case PICKAXE, SHOVEL, HOE, STAR_WAND -> tools.on();
             case MACE -> maces.on();
             case SPEAR, TRIDENT -> spears.on();
             case BOW, CROSSBOW -> bows.on();
@@ -204,6 +219,9 @@ public final class WeaponSkins extends Module {
         if (style.get() == Look.NEON || style.get() == Look.CRYSTAL || style.get() == Look.RUNIC) {
             // Things without a material of their own glow in blue-green rather than plain white.
             tier = k.kind == Kind.BOW || k.kind == Kind.CROSSBOW || k.kind == Kind.SHIELD ? Tier.DIAMOND : tier;
+        }
+        if (k.kind == Kind.PICKAXE && pickaxe.is(Pick.STAR_WAND)) {
+            return new WeaponLook(Kind.STAR_WAND, Style.CLASSIC, Tier.GOLD, 0f, load, ctx, detail);
         }
         return new WeaponLook(k.kind, style.get().style(), tier, pull, load, ctx, detail);
     }

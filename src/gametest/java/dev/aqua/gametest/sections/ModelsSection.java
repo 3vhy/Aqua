@@ -13,6 +13,8 @@ import dev.aqua.client.module.cosmetic.WeaponSkins;
 import dev.aqua.client.module.visual.ThreeDHand;
 import net.minecraft.client.option.Perspective;
 
+import org.lwjgl.glfw.GLFW;
+
 import java.util.Locale;
 
 /** Detailed 3D models: knives, 3D weapons and characters, on the ground, in the hand and from the front. */
@@ -275,8 +277,33 @@ public final class ModelsSection extends Section {
             shot("m_weapon_third_" + item);
         }
         perspective(Perspective.FIRST_PERSON);
+        starWand();
         placesAndCoexistence();
         enable("weapon_models", false);
+    }
+
+    /** The Star Wand look: on every pickaxe and on nothing else. */
+    private void starWand() {
+        set("weapon_models", "style", "\"CLASSIC\"");
+        set("weapon_models", "pickaxe", "\"STAR_WAND\"");
+        for (String item : new String[]{"diamond_pickaxe", "netherite_pickaxe", "diamond_shovel"}) {
+            command("item replace entity @a hotbar.0 with minecraft:" + item);
+            ticks(16);
+            built();
+            ticks(3);
+            check((last().kind() == dev.aqua.client.cosmetic.model.WeaponModels.Kind.STAR_WAND) == item.endsWith("pickaxe"), "Star Wand: " + item + " shows " + last().kind());
+            if (item.startsWith("diamond_p")) {
+                shot("m_star_wand");
+                context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                ticks(3);
+                shot("m_star_wand_swing");
+                perspective(Perspective.THIRD_PERSON_FRONT);
+                ticks(4);
+                shot("m_star_wand_third");
+                perspective(Perspective.FIRST_PERSON);
+            }
+        }
+        set("weapon_models", "pickaxe", "\"STYLE\"");
     }
 
     private WeaponLook last() {

@@ -19,7 +19,7 @@ import dev.aqua.client.render.Colors;
 public final class WeaponModels {
     private WeaponModels() {}
 
-    public enum Kind { SWORD, AXE, PICKAXE, SHOVEL, HOE, MACE, SPEAR, TRIDENT, BOW, CROSSBOW, SHIELD }
+    public enum Kind { SWORD, AXE, PICKAXE, SHOVEL, HOE, MACE, SPEAR, TRIDENT, BOW, CROSSBOW, SHIELD, STAR_WAND }
 
     public enum Style { CLASSIC, KATANA, ROYAL, NEON, CRYSTAL, RUNIC }
 
@@ -147,6 +147,7 @@ public final class WeaponModels {
             case SWORD -> sword(m, k);
             case AXE -> axe(m, k);
             case PICKAXE -> pickaxe(m, k);
+            case STAR_WAND -> StarWand.build(m);
             case SHOVEL -> shovel(m, k);
             case HOE -> hoe(m, k);
             case MACE -> mace(m, k);
