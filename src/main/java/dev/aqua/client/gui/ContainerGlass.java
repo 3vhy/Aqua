@@ -170,7 +170,7 @@ public final class ContainerGlass {
 
     /** One of the Creative inventory's tabs; its icon is drawn on it afterwards. */
     public static void tab(DrawContext ctx, float x, float y, boolean top, boolean selected, boolean hovered) {
-        float w = 24, h = 24, l = x + 1, t = y + (top ? 3 : 5), r = 6.5f;
+        float w = 24, h = 22, l = x + 1, t = y + (top ? 5.5f : 4.5f), r = 6.5f;
         if (selected) {
             Paint.glow(ctx, l, t, w, h, r, 6, Tokens.glow(0.40f));
             R2D.roundGradientV(ctx, l, t, w, h, r, Colors.withAlpha(Tokens.gradientEnd(), 0.85f), Colors.withAlpha(Tokens.gradientStart(), 0.85f));
