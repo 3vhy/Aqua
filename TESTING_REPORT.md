@@ -154,7 +154,7 @@ For each module: on for twelve frames in first and third person, every setting t
 | 3D Hand | `three_d_hand` | 0 / 0 | PASS | PASS |  |
 | 3D Skins | `character_skin` | 1 / 1 | PASS | PASS |  |
 | 3D Weapons | `weapon_models` | 14 / 14 | PASS | PASS |  |
-| CS Knife | `knives` | 20 / 21 (1 button not pressed) | PASS | PASS |  |
+| CS Knife | `knives` | 21 / 22 (1 button not pressed) | PASS | PASS |  |
 | Emotes | `emotes` | 4 / 4 | PASS | PASS |  |
 | Garage | `garage` | 13 / 13 | PASS | PASS |  |
 | Hand Movement | `hand_pose` | 11 / 11 | PASS | PASS |  |
